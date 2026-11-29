@@ -43,14 +43,13 @@ export async function generateTutorReply(
   kps: KnowledgePoint[],
   config: AIConfig
 ): Promise<{ reply: string; matchedKpId?: string; isLive: boolean }> {
-  const weakestKps = [...kps]
-    .sort((a, b) => (student.mastery[a.id] ?? 0) - (student.mastery[b.id] ?? 0))
-    .slice(0, 2);
+  const wrongKps = kps.filter((k) => student.wrongKpIds.includes(k.id));
+  const focusKps = wrongKps.length > 0 ? wrongKps.slice(0, 3) : kps.slice(0, 2);
 
   const systemPrompt = `你是大学课程《电路原理》的课下AI助教（人设：${config.persona}）。
 规则：
 1. 使用苏格拉底启发式引导，不直接给出可直接抄袭的完整作业答案，而是分步点拨并提出1个小追问检验理解。
-2. 结合当前学生（${student.name}）的薄弱知识点：${weakestKps.map((k) => `${k.title}(${student.mastery[k.id]}%)`).join('、')}。
+2. 结合当前学生（${student.name}）近期待巩固错题知识点：${focusKps.map((k) => k.title).join('、')}。
 3. 语气克制、温和、严谨，220字以内，条理清晰。`;
 
   const live = await callCustomLLM(config, systemPrompt, userInput);
@@ -80,7 +79,7 @@ export async function generateTutorReply(
       matchedKpId: matched.id,
       reply: `${opener}
 
-你问到的对应 **「${matched.title}」**（你目前这一项的掌握度是 ${student.mastery[matched.id] ?? 60}%）：
+你问到的对应 **「${matched.title}」**：
 
 1. **核心抓手**：${matched.keyTakeaway}
 2. **高频避坑**：${matched.commonPitfall}
@@ -89,13 +88,13 @@ export async function generateTutorReply(
     };
   }
 
-  const weak = weakestKps[0];
+  const weak = focusKps[0];
   return {
     isLive: false,
     matchedKpId: weak?.id,
     reply: `${opener}
 
-结合你当前的学情，目前最值得优先巩固的是 **「${weak.title}」**（当前 ${student.mastery[weak.id]}%）。
+结合你最近的错题记录，建议重点梳理 **「${weak.title}」**。
 
 针对你提到的「${userInput.slice(0, 26)}${userInput.length > 26 ? '…' : ''}」：
 1. 先标出参考方向，再明确已知量与待求量；
@@ -154,30 +153,30 @@ export async function preGradeSubmission(
       aiGaps: ['未展开关键步骤推导', '缺少反例或局限性说明'],
       aiFlag: 'superficial',
       aiFlagReason: '内容过短（不足 45 字），建议补充思考过程后复核',
-      verificationQuestion: '你刚才的结论如果放到数据量扩大 10 倍的场景下，最先失效的是哪一步？',
+      verificationQuestion: '如果把该电路中的电阻或电容参数扩大一倍，关键节点电压或时间常数会如何变化？',
     };
   }
 
   if (genericHitCount >= 3) {
     return {
       aiScore: 71,
-      aiSummary: '行文结构工整但套话密度偏高，缺少结合本课具体案例的个人分析。',
-      aiStrengths: ['覆盖了评分标准中的基本维度'],
-      aiGaps: ['案例空泛，未引用本课实验数据或具体参数'],
+      aiSummary: '行文结构工整但套话密度偏高，缺少结合本课具体电路参数的个人推导。',
+      aiStrengths: ['覆盖了题目中的基本分析维度'],
+      aiGaps: ['推导空泛，未引用本课具体元件参数或边界条件'],
       aiFlag: 'ai_copy_risk',
       aiFlagReason: '检测到高频模板化连接词，疑似直接粘贴通用大模型输出，已触发10秒验真追问',
-      verificationQuestion: '请不看原文，用自己的大白话举一个你身边的具体例子，解释你文中提到的核心机制。',
+      verificationQuestion: '请不看原文，用自己的大白话解释一下你刚才推导中最关键的一步物理依据。',
     };
   }
 
   const score = Math.min(95, 78 + Math.floor(Math.min(len, 240) / 18));
   return {
     aiScore: score,
-    aiSummary: '逻辑层次清晰，准确命中核心评分点，展现了独立的思考过程。',
-    aiStrengths: ['结合课程核心原理展开分析', '条理明确，有具体的例证支撑'],
-    aiGaps: ['若能补充一条边界条件或失败案例分析，可冲刺 95+ 示范档'],
+    aiSummary: '逻辑层次清晰，准确命中核心电路原理，展现了独立的思考过程。',
+    aiStrengths: ['结合课程核心原理展开分析', '条理明确，有具体的推导与例证支撑'],
+    aiGaps: ['若能补充一条边界条件或极端工况校验，分析会更严谨'],
     aiFlag: 'normal',
-    verificationQuestion: `你在回答中重点提到了「${trimmed.slice(0, 16)}…」，如果让你向一位零基础同学用 15 字概括它的本质，你会怎么说？`,
+    verificationQuestion: `你在回答中重点提到了「${trimmed.slice(0, 16)}…」，如果用一句话概括它的核心物理意义，你会怎么说？`,
   };
 }
 
@@ -220,33 +219,30 @@ export async function generateLifesaverGuide(
   kps: KnowledgePoint[],
   config: AIConfig
 ): Promise<string> {
-  const sorted = [...kps].sort((a, b) => (student.mastery[a.id] ?? 0) - (student.mastery[b.id] ?? 0));
-  const weak = sorted.slice(0, 3);
+  const wrongList = kps.filter((k) => student.wrongKpIds.includes(k.id));
+  const focusKps = wrongList.length > 0 ? wrongList.slice(0, 3) : kps.slice(0, 3);
 
   const live = await callCustomLLM(
     config,
     '你是大学《电路原理》考前复习规划师，输出一份极简、15分钟可读完的个人考前急救清单（不超过280字）。',
-    `学生：${student.name}。最薄弱的3个知识点：${weak
-      .map((w) => `${w.title}(掌握度${student.mastery[w.id]}%，易错：${w.commonPitfall})`)
+    `学生：${student.name}。近期错题集中的知识点：${focusKps
+      .map((w) => `${w.title}（易错：${w.commonPitfall}）`)
       .join('；')}`
   );
   if (live) return live;
 
   await delay(650);
-  return `### ${student.name} · 专属 15 分钟考前急救单
+  return `### ${student.name} · 专属考前急救单
 
-1. **优先巩固 · ${weak[0].title}**（当前 ${student.mastery[weak[0].id]}%）
-   - 核心要点：${weak[0].keyTakeaway}
-   - 高频避坑：${weak[0].commonPitfall}
+${focusKps
+  .map(
+    (item, idx) => `${idx + 1}. **${item.title}**
+   - 核心要点：${item.keyTakeaway}
+   - 高频避坑：${item.commonPitfall}`
+  )
+  .join('\n\n')}
 
-2. **重点突破 · ${weak[1].title}**（当前 ${student.mastery[weak[1].id]}%）
-   - 核心要点：${weak[1].keyTakeaway}
-   - 高频避坑：${weak[1].commonPitfall}
-
-3. **查漏补缺 · ${weak[2].title}**（当前 ${student.mastery[weak[2].id]}%）
-   - 核心要点：${weak[2].keyTakeaway}
-
-> 建议顺序：先做完对应的课后微测，再对照同问墙里的高频困惑复述一遍推导步骤。`;
+> 建议顺序：先做完对应的课后微测，再对照同问广场里的高频困惑复述一遍推导步骤。`;
 }
 
 export async function generateMicroQuestsFromNotes(
@@ -379,54 +375,59 @@ export async function generateTeacherReport(
   const today = new Date().toLocaleDateString('zh-CN');
 
   if (reportType === 'mastery') {
-    return `# 《${opsConfig.courseTitle}》班级学情达成度分析报告
+    const kpWrongStats = knowledgePoints.map((kp) => ({
+      kp,
+      wrongCount: students.filter((st) => st.wrongKpIds.includes(kp.id)).length,
+    }));
+    const topWrong = [...kpWrongStats].sort((a, b) => b.wrongCount - a.wrongCount)[0];
+
+    return `# 《${opsConfig.courseTitle}》班级错题与学情分析报告
 **学期**：${opsConfig.semester} ｜ **主讲教师**：${opsConfig.teacherName} ｜ **生成日期**：${today}
 
 ---
 
 ### 一、 课下研学核心数据概览
-- **覆盖学生数**：${students.length} 人（活跃率 100%，AI 课下辅助全覆盖）
-- **班级平均达成度**：**${avgGrade} 分**（优秀率 ${Math.round((students.filter((s) => s.predictedGrade >= 85).length / students.length) * 100)}%，安全线达标率 ${Math.round((students.filter((s) => s.predictedGrade >= 60).length / students.length) * 100)}%）
-- **课下微任务平均完成率**：**${avgTask}%**
-- **AI 减负统计**：累计完成 **${submissions.length} 份** 作业初审（待人工复核仅 ${pendingReview} 份），聚类整理 **${questions.length} 条** 课下共性疑问，减少约 **78%** 重复性人工答疑工作量。
+- **在读学生**：${students.length} 人（重点关注 ${students.filter((s) => s.riskLevel === 'high_risk').length} 人）
+- **作业初审进度**：共收到 ${submissions.length} 份作业（待人工复核 ${pendingReview} 份）
+- **同问答疑汇总**：共聚类 ${questions.length} 条课下高频困惑
 
-### 二、 知识点掌握度分布
-${kpAverages.map((item) => `- **${item.kp.title}**：全班均分 **${item.avg}%** ${item.avg < 72 ? '（需重点复盘）' : item.avg >= 82 ? '（达成优良）' : '（基本达标）'}`).join('\n')}
+### 二、 各知识点做错人数统计
+${kpWrongStats.map((item) => `- **${item.kp.title}**：**${item.wrongCount} 人** 做错 ${item.wrongCount >= 4 ? '（全班高频错点，建议复讲）' : ''}`).join('\n')}
 
-### 三、 共性瓶颈与下阶段教学建议
-1. **核心薄弱环**：当前全班在 **「${weakestKp.kp.title}」**（均分 ${weakestKp.avg}%）表现相对偏弱，主要错因集中在：*${weakestKp.kp.commonPitfall}*。
-2. **干预策略**：已通过课下系统向低于 70% 的同学定向推送易错微测与分步引导解析。`;
+### 三、 下阶段教学建议
+1. **重点复盘模块**：当前做错人数最多的是 **「${topWrong.kp.title}」**（${topWrong.wrongCount} 人做错），主要误区：*${topWrong.kp.commonPitfall}*。
+2. **资料与练习跟进**：已在课程资料库挂载对应解析讲义，并定向开放课后微测巩固。`;
   }
 
   if (reportType === 'support') {
-    return `# 学困生与预警学生精准帮扶过程台账
+    return `# 重点关注学生帮扶过程台账
 **课程**：${opsConfig.courseTitle}（${opsConfig.semester}） ｜ **导出日期**：${today}
 
 ---
 
-| 学号 | 姓名 | 风险级别 | 综合评估 | 智能提醒次数 | 核心卡点与帮扶记录 | 教师跟进备注 |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 学号 | 姓名 | 专业 | 做错模块数 | 已提醒次数 | 错题集中点与跟进备注 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
 ${atRisk
   .map((st) => {
-    const lowKp = [...knowledgePoints].sort((a, b) => (st.mastery[a.id] ?? 0) - (st.mastery[b.id] ?? 0))[0];
-    const latestNote = st.privateNotes[0]?.text || '已纳入本周课后重点面谈名单';
-    return `| ${st.studentNo} | ${st.name} | ${st.riskLevel === 'high_risk' ? '高危红灯' : '持续观察'} | ${st.predictedGrade} 分 | ${st.nudgeCount} 次 | 卡在「${lowKp.title}(${st.mastery[lowKp.id]}%)」；${st.aiDiagnosis} | ${latestNote} |`;
+    const wrongTitles = st.wrongKpIds
+      .map((id) => knowledgePoints.find((k) => k.id === id)?.title || id)
+      .join('、') || '暂无';
+    const latestNote = st.privateNotes[0]?.text || '已纳入本周课后跟进名单';
+    return `| ${st.studentNo} | ${st.name} | ${st.major} | ${st.wrongKpIds.length} 处 | ${st.nudgeCount} 次 | 错点：${wrongTitles}；备注：${latestNote} |`;
   })
   .join('\n')}`;
   }
 
-  return `# 过程性评价与平时分核算明细表
-**课程**：${opsConfig.courseTitle} ｜ **权重公式**：微测 ${opsConfig.weights.microQuest}% + 作业质量 ${opsConfig.weights.assignment}% + 知识掌握度 ${opsConfig.weights.mastery}% + 同问互助 ${opsConfig.weights.qaCommunity}%
+  return `# 课程过程记录汇总
+**课程**：${opsConfig.courseTitle}
 
----
-
-| 学号 | 姓名 | 专业 | 任务完成率 | 综合平时表现 | 状态 |
+| 学号 | 姓名 | 专业 | 做错模块数 | 已交作业 | 状态 |
 | :--- | :--- | :--- | :--- | :--- | :--- |
 ${students
   .map(
     (s) =>
-      `| ${s.studentNo} | ${s.name} | ${s.major} | ${s.taskCompletionRate}% | **${s.predictedGrade}** | ${
-        s.riskLevel === 'safe' ? '达标稳健' : s.riskLevel === 'watch' ? '提醒关注' : '重点帮扶'
+      `| ${s.studentNo} | ${s.name} | ${s.major} | ${s.wrongKpIds.length} 处 | ${s.submittedCount} 份 | ${
+        s.riskLevel === 'safe' ? '稳健' : s.riskLevel === 'watch' ? '建议跟进' : '重点关注'
       } |`
   )
   .join('\n')}`;

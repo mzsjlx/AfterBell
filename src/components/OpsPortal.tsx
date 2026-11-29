@@ -1,16 +1,16 @@
 import React, { useState } from 'react';
-import { Copy, RefreshCw, Shield, Sparkles } from 'lucide-react';
-import { AIConfig, AppState, OpsConfig, PerkItem } from '../types';
-import { GlassRadialGauge, MinimalSwitch, StatusDot } from './MinimalWidgets';
+import { Copy, Loader2, Printer, RefreshCw, Shield, Sparkles } from 'lucide-react';
+import { generateTeacherReport } from '../services/aiService';
+import { AIConfig, AppState, OpsConfig } from '../types';
+import { MinimalSwitch, StatusDot } from './MinimalWidgets';
 
-type SettingsSection = 'rules' | 'automation' | 'access' | 'ai';
+type ProfileSection = 'course' | 'automation' | 'reports' | 'ai';
 
 interface OpsPortalProps {
   state: AppState;
   onUpdateOpsConfig: (next: OpsConfig) => void;
   onUpdateAIConfig: (next: AIConfig) => void;
   onRunAutoSweep: () => number;
-  onUpdatePerk: (perkId: string, patch: Partial<PerkItem>) => void;
   showToast: (msg: string) => void;
 }
 
@@ -21,16 +21,14 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
   onRunAutoSweep,
   showToast,
 }) => {
-  const { opsConfig, aiConfig, nudgeLogs } = state;
-  const [section, setSection] = useState<SettingsSection>('rules');
+  const { opsConfig, aiConfig, nudgeLogs, students, resources } = state;
+  const [section, setSection] = useState<ProfileSection>('course');
   const [localOps, setLocalOps] = useState<OpsConfig>(opsConfig);
   const [localAI, setLocalAI] = useState<AIConfig>(aiConfig);
 
-  const weightTotal =
-    localOps.weights.microQuest +
-    localOps.weights.assignment +
-    localOps.weights.mastery +
-    localOps.weights.qaCommunity;
+  const [reportType, setReportType] = useState<'mastery' | 'support'>('mastery');
+  const [reportContent, setReportContent] = useState('');
+  const [generatingReport, setGeneratingReport] = useState(false);
 
   const toggleAuto = (key: keyof OpsConfig['automation']) => {
     const next: OpsConfig = {
@@ -42,70 +40,108 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
     showToast('已更新策略');
   };
 
+  const handleGenerateReport = async (type: 'mastery' | 'support') => {
+    setReportType(type);
+    setGeneratingReport(true);
+    const text = await generateTeacherReport(type, state);
+    setReportContent(text);
+    setGeneratingReport(false);
+  };
+
   return (
     <div className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h1 className="text-[18px] font-semibold tracking-tight text-[#141928]">课程配置</h1>
-        <div className="inline-flex flex-wrap p-0.5 rounded-[10px] glass-track">
-          {(
-            [
-              { key: 'rules', label: '权重与准入' },
-              { key: 'automation', label: '自动巡检' },
-              { key: 'access', label: '助教协同' },
-              { key: 'ai', label: '模型直连' },
-            ] as const
-          ).map((t) => (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setSection(t.key)}
-              className={`px-3 py-1 rounded-[7px] text-[12px] cursor-pointer ${
-                section === t.key ? 'bg-white text-[#141928] font-medium shadow-2xs' : 'text-[#627084]'
-              }`}
-            >
-              {t.label}
-            </button>
-          ))}
+      {/* Teacher Profile Hero Card */}
+      <div className="glacial-card rounded-[20px] p-5 flex flex-wrap items-center justify-between gap-4">
+        <div className="flex items-center gap-4">
+          <div className="w-13 h-13 rounded-[16px] bg-[#141928] text-white flex items-center justify-center text-[20px] font-semibold">
+            {opsConfig.teacherName.slice(0, 1)}
+          </div>
+          <div>
+            <div className="text-[17px] font-semibold text-[#1E2D45]">{opsConfig.teacherName}</div>
+            <div className="text-[12.5px] text-[#6B7D95] mt-0.5">
+              {opsConfig.courseTitle} · {opsConfig.semester}
+            </div>
+          </div>
+        </div>
+
+        <div className="flex items-center gap-6 text-center tabular">
+          <div>
+            <div className="text-[18px] font-semibold text-[#1E2D45]">{students.length}</div>
+            <div className="text-[11px] text-[#74869D]">班级人数</div>
+          </div>
+          <div>
+            <div className="text-[18px] font-semibold text-[#1E2D45]">{resources.length}</div>
+            <div className="text-[11px] text-[#74869D]">资料库文件</div>
+          </div>
+          <div>
+            <div className="text-[18px] font-semibold text-[#1E2D45]">
+              {resources.filter((r) => r.publishedToPlaza).length}
+            </div>
+            <div className="text-[11px] text-[#74869D]">广场公开</div>
+          </div>
         </div>
       </div>
 
-      {/* SECTION 1: RULES & CIRCULAR WEIGHTS */}
-      {section === 'rules' && (
+      {/* Sub-Section Switch */}
+      <div className="inline-flex flex-wrap p-0.5 rounded-[10px] glass-track">
+        {(
+          [
+            { key: 'course', label: '课程与助教' },
+            { key: 'automation', label: '自动巡检' },
+            { key: 'reports', label: '教研台账导出' },
+            { key: 'ai', label: '模型直连' },
+          ] as const
+        ).map((t) => (
+          <button
+            key={t.key}
+            type="button"
+            onClick={() => setSection(t.key)}
+            className={`px-3 py-1.5 rounded-[7px] text-[12px] cursor-pointer ${
+              section === t.key ? 'bg-white text-[#141928] font-medium shadow-2xs' : 'text-[#627084]'
+            }`}
+          >
+            {t.label}
+          </button>
+        ))}
+      </div>
+
+      {/* COURSE & ASSISTANTS */}
+      {section === 'course' && (
         <div className="space-y-4">
           <div className="glacial-card rounded-[16px] p-4 sm:p-5 space-y-3.5 text-[13px]">
             <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
               <div>
-                <label className="block text-[11px] text-[#7A869A] mb-1">课程名称</label>
+                <label className="block text-[11px] text-[#74869D] mb-1">课程名称</label>
                 <input
                   type="text"
                   value={localOps.courseTitle}
                   onChange={(e) => setLocalOps({ ...localOps, courseTitle: e.target.value })}
-                  className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/90"
+                  className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/95"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#7A869A] mb-1">学期</label>
+                <label className="block text-[11px] text-[#74869D] mb-1">学期</label>
                 <input
                   type="text"
                   value={localOps.semester}
                   onChange={(e) => setLocalOps({ ...localOps, semester: e.target.value })}
-                  className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/90"
+                  className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/95"
                 />
               </div>
               <div>
-                <label className="block text-[11px] text-[#7A869A] mb-1">主讲教师</label>
+                <label className="block text-[11px] text-[#74869D] mb-1">主讲教师</label>
                 <input
                   type="text"
                   value={localOps.teacherName}
                   onChange={(e) => setLocalOps({ ...localOps, teacherName: e.target.value })}
-                  className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/90"
+                  className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/95"
                 />
               </div>
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-white/75">
               <div className="flex items-center gap-2">
-                <span className="text-[12px] text-[#7A869A]">入班码</span>
+                <span className="text-[12px] text-[#74869D]">入班码</span>
                 <span className="id-chip px-2.5 py-1 rounded-[7px] text-[12px] font-medium tabular">
                   {localOps.inviteCode}
                 </span>
@@ -117,7 +153,7 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
                     navigator.clipboard?.writeText(localOps.inviteCode);
                     showToast('已复制入班码');
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-white/75 border border-white text-[11.5px] text-[#1C2436] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-white/75 border border-white text-[11.5px] text-[#1E2D45] cursor-pointer"
                 >
                   <Copy className="w-3 h-3" /> 复制
                 </button>
@@ -130,77 +166,62 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
                     onUpdateOpsConfig(next);
                     showToast(`新入班码：${code}`);
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-white/75 border border-white text-[11.5px] text-[#1C2436] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-white/75 border border-white text-[11.5px] text-[#1E2D45] cursor-pointer"
                 >
                   <RefreshCw className="w-3 h-3" /> 刷新
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    onUpdateOpsConfig(localOps);
+                    showToast('课程信息已保存');
+                  }}
+                  className="px-3 py-1 rounded-[7px] bg-[#141928] text-white text-[11.5px] font-medium cursor-pointer"
+                >
+                  保存
                 </button>
               </div>
             </div>
           </div>
 
-          <div className="glacial-card rounded-[16px] p-4 sm:p-5 space-y-4">
-            <div className="flex items-center justify-between">
-              <span className="text-[13.5px] font-semibold text-[#141928]">平时分权重</span>
-              <span
-                className={`text-[12px] font-medium tabular ${
-                  weightTotal === 100 ? 'text-[#2E7D5B]' : 'text-[#A23E3E]'
-                }`}
-              >
-                合计 {weightTotal}%
-              </span>
-            </div>
-
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-              {(
-                [
-                  { key: 'microQuest', label: '课后微测' },
-                  { key: 'assignment', label: '作业验真' },
-                  { key: 'mastery', label: '知识掌握' },
-                  { key: 'qaCommunity', label: '同问互助' },
-                ] as const
-              ).map((w) => (
-                <div
-                  key={w.key}
-                  className="glacial-card-subtle rounded-[14px] p-3 flex flex-col items-center gap-2.5 text-center"
-                >
-                  <GlassRadialGauge value={localOps.weights[w.key]} size={64} tone="primary" />
-                  <span className="text-[12px] font-medium text-[#1C2436]">{w.label}</span>
-                  <input
-                    type="range"
-                    min={0}
-                    max={60}
-                    step={5}
-                    value={localOps.weights[w.key]}
-                    onChange={(e) =>
-                      setLocalOps({
-                        ...localOps,
-                        weights: { ...localOps.weights, [w.key]: Number(e.target.value) },
-                      })
-                    }
-                    className="w-full swiss-range"
-                  />
+          <div className="glacial-card rounded-[16px] divide-y divide-white/75">
+            {localOps.assistants.map((ast) => (
+              <div key={ast.id} className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
+                <div>
+                  <div className="text-[13.5px] font-medium text-[#1E2D45]">{ast.name}</div>
+                  <div className="text-[11.5px] text-[#74869D]">{ast.roleTitle}</div>
                 </div>
-              ))}
-            </div>
-
-            <div className="flex justify-end pt-1">
-              <button
-                type="button"
-                disabled={weightTotal !== 100}
-                onClick={() => {
-                  onUpdateOpsConfig(localOps);
-                  showToast('配置已同步全站');
-                }}
-                className="px-4 py-1.5 rounded-[9px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[12px] font-medium cursor-pointer"
-              >
-                保存配置
-              </button>
-            </div>
+                <div className="flex items-center gap-2 text-[11.5px]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      const next = {
+                        ...localOps,
+                        assistants: localOps.assistants.map((a) =>
+                          a.id === ast.id ? { ...a, canReviewDrafts: !a.canReviewDrafts } : a
+                        ),
+                      };
+                      setLocalOps(next);
+                      onUpdateOpsConfig(next);
+                      showToast('已更新助教权限');
+                    }}
+                    className={`px-2.5 py-1 rounded-[7px] cursor-pointer ${
+                      ast.canReviewDrafts ? 'bg-[#141928] text-white' : 'bg-white/75 border border-white text-[#4C586D]'
+                    }`}
+                  >
+                    {ast.canReviewDrafts ? '可初审作业' : '仅查看'}
+                  </button>
+                  <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] glass-well text-[#6B7D95]">
+                    <Shield className="w-3 h-3" /> 备注锁定
+                  </span>
+                </div>
+              </div>
+            ))}
           </div>
         </div>
       )}
 
-      {/* SECTION 2: AUTOMATION ENGINE */}
+      {/* AUTOMATION */}
       {section === 'automation' && (
         <div className="space-y-4">
           <div className="flex justify-end">
@@ -208,7 +229,7 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
               type="button"
               onClick={() => {
                 const n = onRunAutoSweep();
-                showToast(`已巡检并触达 ${n} 位预警学生`);
+                showToast(`已巡检并触达 ${n} 位需关注学生`);
               }}
               className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-[9px] bg-[#141928] text-white text-[12px] font-medium cursor-pointer"
             >
@@ -223,12 +244,12 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
                 { key: 'autoNudge24h', title: '截止前 24 小时自动提醒' },
                 { key: 'autoBreakdownTask', title: '拖延任务自动拆解首步卡' },
                 { key: 'autoBuddyPing', title: '3 日未练习触发搭子提醒' },
-                { key: 'autoTeacherEscalate', title: '高危学生自动推送教师待办' },
+                { key: 'autoTeacherEscalate', title: '多点做错自动推送教师关注' },
                 { key: 'antiCopyVerify', title: '作业提交强制 10 秒验真' },
               ] as const
             ).map((item) => (
               <div key={item.key} className="px-4 py-3 flex items-center justify-between gap-3">
-                <span className="text-[13px] text-[#1C2436]">{item.title}</span>
+                <span className="text-[13px] text-[#1E2D45]">{item.title}</span>
                 <MinimalSwitch
                   checked={localOps.automation[item.key]}
                   onChange={() => toggleAuto(item.key)}
@@ -239,7 +260,7 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
           </div>
 
           <div className="space-y-1.5">
-            <div className="text-[12px] font-medium text-[#7A869A] px-1">触达日志</div>
+            <div className="text-[12px] font-medium text-[#74869D] px-1">触达日志</div>
             {nudgeLogs.map((log) => (
               <div
                 key={log.id}
@@ -249,8 +270,8 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
                   <StatusDot
                     tone={log.stage === 'teacher_alert' ? 'risk' : log.stage === 'buddy_ping' ? 'warn' : 'ok'}
                   />
-                  <span className="font-medium text-[#141928] shrink-0">{log.studentName}</span>
-                  <span className="text-[#5B677B] truncate">{log.message}</span>
+                  <span className="font-medium text-[#1E2D45] shrink-0">{log.studentName}</span>
+                  <span className="text-[#5B6D86] truncate">{log.message}</span>
                 </div>
                 <span className="text-[11px] text-[#8B97AA] tabular shrink-0">{log.timestamp}</span>
               </div>
@@ -259,45 +280,75 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
         </div>
       )}
 
-      {/* SECTION 3: ASSISTANTS */}
-      {section === 'access' && (
-        <div className="glacial-card rounded-[16px] divide-y divide-white/75">
-          {localOps.assistants.map((ast) => (
-            <div key={ast.id} className="px-4 py-3.5 flex flex-wrap items-center justify-between gap-3">
-              <div>
-                <div className="text-[13.5px] font-medium text-[#141928]">{ast.name}</div>
-                <div className="text-[11.5px] text-[#7A869A]">{ast.roleTitle}</div>
-              </div>
-              <div className="flex items-center gap-2 text-[11.5px]">
+      {/* REPORTS */}
+      {section === 'reports' && (
+        <div className="space-y-3">
+          <div className="flex gap-2">
+            <button
+              type="button"
+              onClick={() => handleGenerateReport('mastery')}
+              className={`px-3.5 py-1.5 rounded-[9px] text-[12px] font-medium cursor-pointer ${
+                reportType === 'mastery' && reportContent
+                  ? 'bg-[#141928] text-white'
+                  : 'bg-white/75 border border-white text-[#2C3F59]'
+              }`}
+            >
+              生成错题与学情报告
+            </button>
+            <button
+              type="button"
+              onClick={() => handleGenerateReport('support')}
+              className={`px-3.5 py-1.5 rounded-[9px] text-[12px] font-medium cursor-pointer ${
+                reportType === 'support' && reportContent
+                  ? 'bg-[#141928] text-white'
+                  : 'bg-white/75 border border-white text-[#2C3F59]'
+              }`}
+            >
+              生成重点帮扶台账
+            </button>
+          </div>
+
+          <div className="glacial-card rounded-[16px] overflow-hidden">
+            {reportContent && (
+              <div className="px-4 py-2.5 border-b border-white/75 flex justify-end gap-2 no-print">
                 <button
                   type="button"
                   onClick={() => {
-                    const next = {
-                      ...localOps,
-                      assistants: localOps.assistants.map((a) =>
-                        a.id === ast.id ? { ...a, canReviewDrafts: !a.canReviewDrafts } : a
-                      ),
-                    };
-                    setLocalOps(next);
-                    onUpdateOpsConfig(next);
-                    showToast('已更新助教权限');
+                    navigator.clipboard?.writeText(reportContent);
+                    showToast('已复制全文');
                   }}
-                  className={`px-2.5 py-1 rounded-[7px] cursor-pointer ${
-                    ast.canReviewDrafts ? 'bg-[#141928] text-white' : 'bg-white/75 border border-white text-[#4C586D]'
-                  }`}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-white/75 border border-white text-[11.5px] text-[#1E2D45] cursor-pointer"
                 >
-                  {ast.canReviewDrafts ? '可初审作业' : '仅查看'}
+                  <Copy className="w-3 h-3" /> 复制
                 </button>
-                <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] glass-well text-[#6B7689]">
-                  <Shield className="w-3 h-3" /> 备注锁定
-                </span>
+                <button
+                  type="button"
+                  onClick={() => window.print()}
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-[#141928] text-white text-[11.5px] cursor-pointer"
+                >
+                  <Printer className="w-3 h-3" /> 打印
+                </button>
               </div>
+            )}
+            <div className="p-5 min-h-[200px]">
+              {generatingReport ? (
+                <div className="py-10 flex items-center justify-center gap-2 text-[12.5px] text-[#6B7D95]">
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                  <span>生成中…</span>
+                </div>
+              ) : reportContent ? (
+                <pre className="whitespace-pre-wrap font-sans text-[12.5px] text-[#222B3D] leading-relaxed">
+                  {reportContent}
+                </pre>
+              ) : (
+                <div className="py-10 text-center text-[12.5px] text-[#7A8DA6]">点击上方按钮即可基于最新数据生成文档</div>
+              )}
             </div>
-          ))}
+          </div>
         </div>
       )}
 
-      {/* SECTION 4: MODEL API */}
+      {/* AI MODEL */}
       {section === 'ai' && (
         <div className="glacial-card rounded-[16px] p-4 sm:p-5 space-y-4">
           <div className="inline-flex p-0.5 rounded-[10px] glass-track">
@@ -333,40 +384,39 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
                     key={p.name}
                     type="button"
                     onClick={() => setLocalAI({ ...localAI, baseUrl: p.url, model: p.model })}
-                    className="px-2.5 py-1 rounded-[7px] bg-white/75 border border-white text-[#1C2436] hover:bg-white cursor-pointer"
+                    className="px-2.5 py-1 rounded-[7px] bg-white/75 border border-white text-[#1E2D45] hover:bg-white cursor-pointer"
                   >
                     {p.name}
                   </button>
                 ))}
               </div>
-
               <div>
-                <label className="block text-[11px] text-[#7A869A] mb-1">接口地址</label>
+                <label className="block text-[11px] text-[#74869D] mb-1">接口地址</label>
                 <input
                   type="text"
                   value={localAI.baseUrl}
                   onChange={(e) => setLocalAI({ ...localAI, baseUrl: e.target.value })}
-                  className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/90 font-mono text-[12px]"
+                  className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/95 font-mono text-[12px]"
                 />
               </div>
               <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                 <div>
-                  <label className="block text-[11px] text-[#7A869A] mb-1">密钥（仅存本机）</label>
+                  <label className="block text-[11px] text-[#74869D] mb-1">密钥（仅存本机）</label>
                   <input
                     type="password"
                     value={localAI.apiKey}
                     onChange={(e) => setLocalAI({ ...localAI, apiKey: e.target.value })}
                     placeholder="输入接口密钥…"
-                    className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/90 font-mono text-[12px]"
+                    className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/95 font-mono text-[12px]"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-[#7A869A] mb-1">模型名称</label>
+                  <label className="block text-[11px] text-[#74869D] mb-1">模型名称</label>
                   <input
                     type="text"
                     value={localAI.model}
                     onChange={(e) => setLocalAI({ ...localAI, model: e.target.value })}
-                    className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/90 font-mono text-[12px]"
+                    className="w-full rounded-[9px] bg-white/60 border border-white/85 px-3 py-2 outline-none focus:bg-white/95 font-mono text-[12px]"
                   />
                 </div>
               </div>

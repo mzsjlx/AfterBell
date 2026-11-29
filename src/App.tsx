@@ -8,21 +8,21 @@ import {
   AppState,
   MicroQuest,
   OpsConfig,
-  PerkItem,
+  ResourceFile,
   Submission,
   SubmissionStatus,
   TutorPersona,
   ViewMode,
 } from './types';
 
-const STORAGE_KEY = 'afterbell_circuits_v5';
+const STORAGE_KEY = 'afterbell_circuits_v6';
 
 function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.students && parsed.friends && parsed.friendRequests) {
+      if (parsed && parsed.students && parsed.resources && parsed.plazaPosts && parsed.teacherInbox) {
         return parsed;
       }
     }
@@ -35,7 +35,7 @@ function loadState(): AppState {
 export default function App() {
   const [state, setState] = useState<AppState>(loadState);
   const [viewMode, setViewMode] = useState<ViewMode>('teacher');
-  const [teacherTab, setTeacherTab] = useState<TeacherTab>('matrix');
+  const [teacherTab, setTeacherTab] = useState<TeacherTab>('overview');
   const [studentTab, setStudentTab] = useState<StudentTab>('home');
   const [toast, setToast] = useState<string | null>(null);
 
@@ -63,7 +63,7 @@ export default function App() {
     setState((prev) => ({ ...prev, currentStudentId: studentId }));
   };
 
-  // Student Learning Actions
+  // Student Learning Actions (Live syncs wrongKpIds -> Teacher error counts!)
   const handleCompleteQuest = (questId: string, selectedIndex: number, isCorrect: boolean) => {
     setState((prev) => {
       const target = prev.microQuests.find((q) => q.id === questId);
@@ -75,14 +75,12 @@ export default function App() {
         ),
         students: prev.students.map((st) => {
           if (st.id !== prev.currentStudentId) return st;
+          const nextWrong = isCorrect
+            ? st.wrongKpIds.filter((id) => id !== target.kpId)
+            : Array.from(new Set([...st.wrongKpIds, target.kpId]));
           return {
             ...st,
-            predictedGrade: Math.min(100, st.predictedGrade + (isCorrect ? 2 : 1)),
-            taskCompletionRate: Math.min(100, st.taskCompletionRate + 3),
-            mastery: {
-              ...st.mastery,
-              [target.kpId]: Math.min(100, (st.mastery[target.kpId] ?? 60) + (isCorrect ? 10 : 4)),
-            },
+            wrongKpIds: nextWrong,
             recentActivity: `完成「${target.title}」`,
           };
         }),
@@ -110,6 +108,9 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       submissions: [sub, ...prev.submissions],
+      students: prev.students.map((st) =>
+        st.id === sub.studentId ? { ...st, submittedCount: st.submittedCount + 1 } : st
+      ),
     }));
   };
 
@@ -117,17 +118,6 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       submissions: prev.submissions.map((s) => (s.id === subId ? { ...s, verificationPassed: passed } : s)),
-      students: passed
-        ? prev.students.map((st) =>
-            st.id === prev.currentStudentId
-              ? {
-                  ...st,
-                  predictedGrade: Math.min(100, st.predictedGrade + 3),
-                  mastery: { ...st.mastery, 'kp-transient': Math.min(100, (st.mastery['kp-transient'] ?? 60) + 8) },
-                }
-              : st
-          )
-        : prev.students,
     }));
   };
 
@@ -178,7 +168,7 @@ export default function App() {
     }));
   };
 
-  // Student Friend & Peer Messaging Actions
+  // Student Peer / Teacher Messaging (Live two-way sync with Teacher Message Center!)
   const handleMarkFriendRead = (friendId: string) => {
     setState((prev) => ({
       ...prev,
@@ -189,26 +179,47 @@ export default function App() {
   const handleSendPeerMessage = (friendId: string, text: string) => {
     const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
     const target = state.friends.find((f) => f.id === friendId);
-    setState((prev) => ({
-      ...prev,
-      friends: prev.friends.map((f) =>
-        f.id === friendId
-          ? {
-              ...f,
-              unread: 0,
-              messages: [...f.messages, { id: `pm-${Date.now()}`, sender: 'me', text, time: now }],
-            }
-          : f
-      ),
-    }));
+    const activeStudent = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
 
-    // Subtle simulated peer acknowledgement so chat feels alive during demo
-    if (target) {
+    setState((prev) => {
+      const nextFriends = prev.friends.map((f) =>
+        f.id === friendId
+          ? { ...f, unread: 0, messages: [...f.messages, { id: `pm-${Date.now()}`, sender: 'me' as const, text, time: now }] }
+          : f
+      );
+
+      // If student messages the Teacher, push directly into Teacher's Message Center!
+      if (target?.role === 'teacher') {
+        const exists = prev.teacherInbox.some((t) => t.studentId === activeStudent.id);
+        const nextInbox = exists
+          ? prev.teacherInbox.map((t) =>
+              t.studentId === activeStudent.id
+                ? {
+                    ...t,
+                    unread: t.unread + 1,
+                    messages: [...t.messages, { id: `tm-${Date.now()}`, sender: 'student' as const, text, time: now }],
+                  }
+                : t
+            )
+          : [
+              {
+                id: `ti-${Date.now()}`,
+                studentId: activeStudent.id,
+                studentName: activeStudent.name,
+                major: activeStudent.major,
+                unread: 1,
+                messages: [{ id: `tm-${Date.now()}`, sender: 'student' as const, text, time: now }],
+              },
+              ...prev.teacherInbox,
+            ];
+        return { ...prev, friends: nextFriends, teacherInbox: nextInbox };
+      }
+
+      return { ...prev, friends: nextFriends };
+    });
+
+    if (target && target.role === 'classmate') {
       window.setTimeout(() => {
-        const replyText =
-          target.role === 'teacher'
-            ? '收到，这个问题很典型，我已在共性答疑区做了补充，晚上再核对一遍等效图即可。'
-            : '收到！我刚也在看电路原理这一节，等会儿把我的推导草稿发你一起对一下。';
         const replyTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
         setState((prev) => ({
           ...prev,
@@ -216,12 +227,15 @@ export default function App() {
             f.id === friendId
               ? {
                   ...f,
-                  messages: [...f.messages, { id: `pm-r-${Date.now()}`, sender: 'peer', text: replyText, time: replyTime }],
+                  messages: [
+                    ...f.messages,
+                    { id: `pm-r-${Date.now()}`, sender: 'peer', text: '收到！我刚也在看电路原理这一节，一会儿发你我的推导草稿。', time: replyTime },
+                  ],
                 }
               : f
           ),
         }));
-      }, 750);
+      }, 700);
     }
   };
 
@@ -253,8 +267,7 @@ export default function App() {
   };
 
   const handleAddClassmateFriend = (name: string, major: string) => {
-    const exists = state.friends.some((f) => f.name === name);
-    if (exists) {
+    if (state.friends.some((f) => f.name === name)) {
       showToast(`${name} 已在好友列表中`);
       return;
     }
@@ -330,13 +343,7 @@ export default function App() {
         ...prev,
         students: prev.students.map((s) => (s.id === studentId ? { ...s, nudgeCount: s.nudgeCount + 1 } : s)),
         nudgeLogs: [
-          {
-            id: `log-${Date.now()}`,
-            timestamp: now,
-            studentName: target.name,
-            stage: 'gentle_ai',
-            message: '教师触发首步拆解提醒。',
-          },
+          { id: `log-${Date.now()}`, timestamp: now, studentName: target.name, stage: 'gentle_ai', message: '教师触发首步拆解提醒。' },
           ...prev.nudgeLogs,
         ],
       };
@@ -345,6 +352,105 @@ export default function App() {
 
   const handlePublishMicroQuests = (quests: MicroQuest[]) => {
     setState((prev) => ({ ...prev, microQuests: [...quests, ...prev.microQuests] }));
+  };
+
+  // Teacher Inbox Actions (Syncs back to Student Phone!)
+  const handleMarkInboxRead = (threadId: string) => {
+    setState((prev) => ({
+      ...prev,
+      teacherInbox: prev.teacherInbox.map((t) => (t.id === threadId ? { ...t, unread: 0 } : t)),
+    }));
+  };
+
+  const handleReplyStudentInbox = (threadId: string, text: string) => {
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    setState((prev) => {
+      const thread = prev.teacherInbox.find((t) => t.id === threadId);
+      const nextInbox = prev.teacherInbox.map((t) =>
+        t.id === threadId
+          ? { ...t, unread: 0, messages: [...t.messages, { id: `tm-${Date.now()}`, sender: 'teacher' as const, text, time: now }] }
+          : t
+      );
+      // Sync to Student's teacher chat if same student
+      const nextFriends =
+        thread && thread.studentId === prev.currentStudentId
+          ? prev.friends.map((f) =>
+              f.role === 'teacher'
+                ? { ...f, unread: f.unread + 1, messages: [...f.messages, { id: `pm-${Date.now()}`, sender: 'peer' as const, text, time: now }] }
+                : f
+            )
+          : prev.friends;
+      return { ...prev, teacherInbox: nextInbox, friends: nextFriends };
+    });
+  };
+
+  // Database & Plaza Actions
+  const handleUploadResource = (file: ResourceFile) => {
+    setState((prev) => ({ ...prev, resources: [file, ...prev.resources] }));
+  };
+
+  const handleToggleResourcePlaza = (resId: string) => {
+    const target = state.resources.find((r) => r.id === resId);
+    setState((prev) => ({
+      ...prev,
+      resources: prev.resources.map((r) =>
+        r.id === resId ? { ...r, publishedToPlaza: !r.publishedToPlaza } : r
+      ),
+    }));
+    if (target) {
+      showToast(target.publishedToPlaza ? '已从广场撤回（仍保留在私有资料库）' : '已同步公开至教研广场');
+    }
+  };
+
+  const handleToggleResourceAI = (resId: string) => {
+    setState((prev) => ({
+      ...prev,
+      resources: prev.resources.map((r) => (r.id === resId ? { ...r, mountedToAI: !r.mountedToAI } : r)),
+    }));
+    showToast('已更新助教知识库挂载状态');
+  };
+
+  const handleDeleteResource = (resId: string) => {
+    setState((prev) => ({ ...prev, resources: prev.resources.filter((r) => r.id !== resId) }));
+    showToast('已从资料库移除文件');
+  };
+
+  const handleAddPlazaPost = (title: string, content: string, kpId?: string) => {
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    setState((prev) => ({
+      ...prev,
+      plazaPosts: [
+        {
+          id: `pp-${Date.now()}`,
+          authorName: prev.opsConfig.teacherName,
+          authorRole: `${prev.opsConfig.courseTitle} · 主讲教师`,
+          title,
+          content,
+          kpId,
+          createdAt: `今天 ${now}`,
+          likes: 0,
+        },
+        ...prev.plazaPosts,
+      ],
+    }));
+  };
+
+  const handleToggleLikeResource = (resId: string) => {
+    setState((prev) => ({
+      ...prev,
+      resources: prev.resources.map((r) =>
+        r.id === resId ? { ...r, likedByMe: !r.likedByMe, likes: r.likedByMe ? Math.max(0, r.likes - 1) : r.likes + 1 } : r
+      ),
+    }));
+  };
+
+  const handleToggleLikePost = (postId: string) => {
+    setState((prev) => ({
+      ...prev,
+      plazaPosts: prev.plazaPosts.map((p) =>
+        p.id === postId ? { ...p, likedByMe: !p.likedByMe, likes: p.likedByMe ? Math.max(0, p.likes - 1) : p.likes + 1 } : p
+      ),
+    }));
   };
 
   const handleUpdateOpsConfig = (next: OpsConfig) => setState((prev) => ({ ...prev, opsConfig: next }));
@@ -362,19 +468,12 @@ export default function App() {
           timestamp: now,
           studentName: st.name,
           stage: (st.riskLevel === 'high_risk' ? 'teacher_alert' : 'gentle_ai') as 'teacher_alert' | 'gentle_ai',
-          message: st.riskLevel === 'high_risk' ? `综合评估 ${st.predictedGrade} 分，已置顶预警。` : '已发送薄弱点微测提醒。',
+          message: `存在 ${st.wrongKpIds.length} 处错题模块，已发送巩固提醒。`,
         })),
         ...prev.nudgeLogs,
       ],
     }));
     return atRisk.length;
-  };
-
-  const handleUpdatePerk = (perkId: string, patch: Partial<PerkItem>) => {
-    setState((prev) => ({
-      ...prev,
-      perks: prev.perks.map((p) => (p.id === perkId ? { ...p, ...patch } : p)),
-    }));
   };
 
   return (
@@ -386,7 +485,6 @@ export default function App() {
           navItems={getTeacherNavItems(state)}
           activeTab={teacherTab}
           onChangeTab={(k) => setTeacherTab(k as TeacherTab)}
-          aiConfig={state.aiConfig}
           markedDays={[17, 21, 25, 29]}
           onOpenStudentSimulator={() => setViewMode('student_preview')}
           onResetDemo={handleResetDemo}
@@ -403,7 +501,15 @@ export default function App() {
             onUpdateOpsConfig={handleUpdateOpsConfig}
             onUpdateAIConfig={handleUpdateAIConfig}
             onRunAutoSweep={handleRunAutoSweep}
-            onUpdatePerk={handleUpdatePerk}
+            onMarkInboxRead={handleMarkInboxRead}
+            onReplyStudentInbox={handleReplyStudentInbox}
+            onUploadResource={handleUploadResource}
+            onToggleResourcePlaza={handleToggleResourcePlaza}
+            onToggleResourceAI={handleToggleResourceAI}
+            onDeleteResource={handleDeleteResource}
+            onAddPlazaPost={handleAddPlazaPost}
+            onToggleLikeResource={handleToggleLikeResource}
+            onToggleLikePost={handleToggleLikePost}
             showToast={showToast}
           />
         </WorkspaceShell>

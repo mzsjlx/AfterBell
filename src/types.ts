@@ -98,6 +98,10 @@ export interface StudentProfile {
   taskCompletionRate: number;
   qaCount: number;
   riskLevel: 'safe' | 'watch' | 'high_risk';
+  /** Knowledge point IDs where this student has recorded mistakes */
+  wrongKpIds: string[];
+  /** Number of submitted assignments */
+  submittedCount: number;
   mastery: Record<string, number>;
   tags: string[];
   privateNotes: PrivateNote[];
@@ -197,6 +201,52 @@ export interface FriendRequest {
   status: 'pending' | 'accepted' | 'ignored';
 }
 
+/** File stored in Teacher's Course Database */
+export interface ResourceFile {
+  id: string;
+  name: string;
+  fileType: 'PDF' | 'PPT' | 'DOC' | 'MD' | '其他';
+  sizeLabel: string;
+  kpId: string;
+  uploaderName: string;
+  uploadedAt: string;
+  summary: string;
+  /** True only when teacher opts to publish it to the public Plaza */
+  publishedToPlaza: boolean;
+  mountedToAI: boolean;
+  likes: number;
+  likedByMe?: boolean;
+}
+
+/** Community Post inside Plaza (from other teachers/peers or teacher notes) */
+export interface PlazaPost {
+  id: string;
+  authorName: string;
+  authorRole: string;
+  title: string;
+  content: string;
+  kpId?: string;
+  attachmentName?: string;
+  createdAt: string;
+  likes: number;
+  likedByMe?: boolean;
+}
+
+/** Direct Message Thread in Teacher's Message Center */
+export interface TeacherInboxThread {
+  id: string;
+  studentId: string;
+  studentName: string;
+  major: string;
+  unread: number;
+  messages: {
+    id: string;
+    sender: 'student' | 'teacher';
+    text: string;
+    time: string;
+  }[];
+}
+
 export interface AppState {
   currentStudentId: string;
   knowledgePoints: KnowledgePoint[];
@@ -212,4 +262,7 @@ export interface AppState {
   nudgeLogs: NudgeLog[];
   friends: FriendContact[];
   friendRequests: FriendRequest[];
+  resources: ResourceFile[];
+  plazaPosts: PlazaPost[];
+  teacherInbox: TeacherInboxThread[];
 }

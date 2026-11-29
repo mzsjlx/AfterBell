@@ -42,7 +42,7 @@ import {
   IconResonanceCoil,
   IconTargetFocus,
 } from './BespokeIcons';
-import { GlassRadialGauge, GroupHeader, MinimalSwitch, StatusDot } from './MinimalWidgets';
+import { GroupHeader, MinimalSwitch, StatusDot } from './MinimalWidgets';
 
 export type StudentTab = 'home' | 'messages' | 'study' | 'profile';
 
@@ -198,12 +198,8 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
   const pendingQuests = useMemo(() => microQuests.filter((q) => !q.completed), [microQuests]);
   const doneQuests = useMemo(() => microQuests.filter((q) => q.completed), [microQuests]);
   const mySubmissions = useMemo(() => submissions.filter((s) => s.studentId === student.id), [submissions, student.id]);
-  const overallMastery = useMemo(() => {
-    const vals = knowledgePoints.map((kp) => student.mastery[kp.id] ?? 0);
-    return Math.round(vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length));
-  }, [knowledgePoints, student.mastery]);
-  const masteredCount = knowledgePoints.filter((kp) => (student.mastery[kp.id] ?? 0) >= 75).length;
-  const weakKps = useMemo(() => knowledgePoints.filter((kp) => (student.mastery[kp.id] ?? 0) < 75), [knowledgePoints, student.mastery]);
+  const weakKps = useMemo(() => knowledgePoints.filter((kp) => student.wrongKpIds.includes(kp.id)), [knowledgePoints, student.wrongKpIds]);
+  const publicResources = useMemo(() => state.resources.filter((r) => r.publishedToPlaza), [state.resources]);
   const pendingRequests = useMemo(() => friendRequests.filter((r) => r.status === 'pending'), [friendRequests]);
   const totalUnread = useMemo(
     () => friends.reduce((sum, f) => sum + f.unread, 0) + pendingRequests.length,
@@ -302,7 +298,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
       case 'submission_history':
         return '提交记录';
       case 'mastery':
-        return '知识掌握度';
+        return '错题记录';
       case 'qa':
         return '同问广场';
       case 'lifesaver':
@@ -436,27 +432,24 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
               {/* LEVEL 1 VIEWS (CLEAN BENTO ENTRANCE CARDS / MESSAGES / PROFILE)   */}
               {/* ================================================================= */}
 
-              {/* TAB 1 · 首页 (Bento Entrance Cards ONLY) */}
+              {/* TAB 1 · 首页 (Pure Numbers Overview + Bento Entrance Cards — ZERO Circular Percentages!) */}
               {!currentSubPage && activeTab === 'home' && (
                 <div className="space-y-3 pt-1">
-                  {/* Top Overview Medallion Card -> pushes Knowledge Mastery */}
-                  <button
-                    type="button"
-                    onClick={() => pushPage({ type: 'mastery' })}
-                    className="bento-card w-full glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
-                  >
-                    <div className="space-y-1 min-w-0">
-                      <div className="text-[11.5px] text-[#637288]">课程掌握总览</div>
-                      <div className="text-[16px] font-semibold text-[#141928]">
-                        已掌握 {masteredCount} / {knowledgePoints.length} 项
-                      </div>
-                      <div className="inline-flex items-center gap-1 text-[11.5px] text-[#4C5C74] pt-0.5">
-                        <span>查看六维图谱</span>
-                        <ChevronRight className="w-3.5 h-3.5" />
-                      </div>
-                    </div>
-                    <GlassRadialGauge value={overallMastery} size={68} tone="primary" />
-                  </button>
+                  {/* Top Pure-Number Summary Strip */}
+                  <div className="glacial-card rounded-[20px] p-3.5 grid grid-cols-3 divide-x divide-white/75 text-center tabular">
+                    <button type="button" onClick={() => pushPage({ type: 'quizzes' })} className="cursor-pointer px-1">
+                      <div className="text-[20px] font-semibold text-[#1E2D45] leading-none">{pendingQuests.length}</div>
+                      <div className="text-[11px] text-[#6B7D95] mt-1">待做微测</div>
+                    </button>
+                    <button type="button" onClick={() => pushPage({ type: 'assignments_hub' })} className="cursor-pointer px-1">
+                      <div className="text-[20px] font-semibold text-[#1E2D45] leading-none">{assignments.length}</div>
+                      <div className="text-[11px] text-[#6B7D95] mt-1">课后作业</div>
+                    </button>
+                    <button type="button" onClick={() => pushPage({ type: 'mastery' })} className="cursor-pointer px-1">
+                      <div className="text-[20px] font-semibold text-[#1E2D45] leading-none">{weakKps.length}</div>
+                      <div className="text-[11px] text-[#6B7D95] mt-1">待固错点</div>
+                    </button>
+                  </div>
 
                   {/* 2x2 Rigorous Standard Animated Duotone Entrance Cards */}
                   <div className="grid grid-cols-2 gap-3">
@@ -503,10 +496,19 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                       onClick={() => pushPage({ type: 'mastery' })}
                       className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
                     >
-                      <IconOrbitalMastery />
+                      <div className="flex items-start justify-between">
+                        <IconOrbitalMastery />
+                        {weakKps.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#E87E91]/14 text-[#B94A5E] border border-white/80 text-[10.5px] font-medium tabular">
+                            {weakKps.length}
+                          </span>
+                        )}
+                      </div>
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">知识掌握</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">六维环形评估</div>
+                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">错题本</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">
+                          {weakKps.length > 0 ? `${weakKps.length} 个模块待巩固` : '暂无错题记录'}
+                        </div>
                       </div>
                     </button>
 
@@ -717,33 +719,30 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                 </div>
               )}
 
-              {/* TAB 4 · 我的 (Classic High-Craft Mobile Profile) */}
+              {/* TAB 4 · 我的 (Classic Clean Profile — ZERO Circular Percentages!) */}
               {!currentSubPage && activeTab === 'profile' && (
                 <div className="space-y-3.5 pt-1">
                   {/* Profile Identity Glass Card */}
-                  <div className="glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3">
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <div className="w-13 h-13 rounded-[16px] bg-[#141928] text-white flex items-center justify-center text-[19px] font-semibold shrink-0 shadow-xs">
-                        {student.name.slice(0, 1)}
-                      </div>
-                      <div className="min-w-0">
-                        <div className="text-[16px] font-semibold text-[#141928] truncate">{student.name}</div>
-                        <div className="text-[12px] text-[#637288] mt-0.5 truncate">{student.major}</div>
-                        <div className="text-[11px] text-[#8A96A8] tabular">{student.studentNo}</div>
-                      </div>
+                  <div className="glacial-card rounded-[20px] p-4 flex items-center gap-3.5">
+                    <div className="w-13 h-13 rounded-[16px] bg-[#141928] text-white flex items-center justify-center text-[19px] font-semibold shrink-0 shadow-xs">
+                      {student.name.slice(0, 1)}
                     </div>
-                    <GlassRadialGauge value={overallMastery} size={60} tone="primary" />
+                    <div className="min-w-0">
+                      <div className="text-[16px] font-semibold text-[#1E2D45] truncate">{student.name}</div>
+                      <div className="text-[12px] text-[#637288] mt-0.5 truncate">{student.major}</div>
+                      <div className="text-[11px] text-[#8A96A8] tabular">{student.studentNo}</div>
+                    </div>
                   </div>
 
-                  {/* 3-Column Quiet Stat Strip */}
+                  {/* 3-Column Pure-Number Stat Strip */}
                   <div className="grid grid-cols-3 gap-2">
                     {[
-                      { label: '已掌握', val: `${masteredCount}/${knowledgePoints.length}` },
                       { label: '已完成微测', val: `${doneQuests.length}/${microQuests.length}` },
+                      { label: '待固错点', val: `${weakKps.length}` },
                       { label: '学习好友', val: `${friends.length}` },
                     ].map((item) => (
                       <div key={item.label} className="glacial-card-subtle rounded-[15px] py-2.5 text-center">
-                        <div className="text-[15px] font-semibold text-[#141928] tabular">{item.val}</div>
+                        <div className="text-[15px] font-semibold text-[#1E2D45] tabular">{item.val}</div>
                         <div className="text-[10.5px] text-[#7A869A] mt-0.5">{item.label}</div>
                       </div>
                     ))}
@@ -752,7 +751,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                   {/* Classic Grouped Settings / My Content Lists */}
                   <div className="glacial-card rounded-[18px] divide-y divide-white/75 overflow-hidden">
                     {[
-                      { icon: <BookOpen className="w-4 h-4 text-[#3B5B7D]" />, label: '我的知识图谱', meta: `${overallMastery}%`, onClick: () => pushPage({ type: 'mastery' }) },
+                      { icon: <BookOpen className="w-4 h-4 text-[#3B5B7D]" />, label: '我的错题本', meta: `${weakKps.length} 处`, onClick: () => pushPage({ type: 'mastery' }) },
                       { icon: <FileText className="w-4 h-4 text-[#3B5B7D]" />, label: '我的作业记录', meta: `${mySubmissions.length} 份`, onClick: () => pushPage({ type: 'submission_history' }) },
                       { icon: <MessageCircle className="w-4 h-4 text-[#3B5B7D]" />, label: '我的同问与答疑', meta: `${questions.length} 条`, onClick: () => pushPage({ type: 'qa' }) },
                     ].map((row) => (
@@ -855,7 +854,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                                       const ok = picked === q.correctIndex;
                                       onCompleteQuest(q.id, picked, ok);
                                       setActiveQuestId(null);
-                                      showToast(ok ? '回答正确，掌握度已提升' : `已记录错点：${q.explanation}`);
+                                      showToast(ok ? '回答正确，该错点已巩固' : `已记录错点：${q.explanation}`);
                                     }}
                                     className="px-4 py-1.5 rounded-[9px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[12px] font-medium cursor-pointer"
                                   >
@@ -1018,7 +1017,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                             10 秒验真
                           </span>
                           <span className="id-chip px-2 py-0.5 rounded-[6px] text-[11px] font-medium">
-                            {activeVerifySub.aiScore} 分
+                            {activeVerifySub.aiFlag === 'normal' ? '初评通过' : '建议补充'}
                           </span>
                         </div>
                         {activeVerifySub.aiFlag !== 'normal' && (
@@ -1059,7 +1058,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                 );
               })()}
 
-              {/* L2: 提交记录 */}
+              {/* L2: 提交记录 (Zero Score Numbers) */}
               {currentSubPage?.type === 'submission_history' && (
                 <div className="animate-page-push space-y-2.5 pt-3">
                   {mySubmissions.length === 0 ? (
@@ -1069,11 +1068,13 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                   ) : (
                     mySubmissions.map((s) => (
                       <div key={s.id} className="glacial-card rounded-[16px] p-3.5 space-y-1.5 text-[12px]">
-                        <div className="flex items-center justify-between">
-                          <span className="font-semibold text-[#141928]">
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-[#1E2D45] truncate">
                             {assignments.find((a) => a.id === s.assignmentId)?.title || '课后作业'}
                           </span>
-                          <span className="id-chip px-2 py-0.5 rounded-[6px] text-[11px]">{s.aiScore} 分</span>
+                          <span className="id-chip px-2 py-0.5 rounded-[6px] text-[11px] shrink-0">
+                            {s.status === 'approved' ? '已通过' : s.status === 'needs_revision' ? '待补充' : '已提交'}
+                          </span>
                         </div>
                         <div className="text-[#4C586D]">{s.aiSummary}</div>
                         <div className="text-[11px] text-[#8A96A8]">
@@ -1085,26 +1086,41 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                 </div>
               )}
 
-              {/* L2: 知识掌握度 (6 GLASS CIRCULAR GAUGES) */}
+              {/* L2: 错题记录 (Pure Clean Module List — ZERO Percentages!) */}
               {currentSubPage?.type === 'mastery' && (
-                <div className="animate-page-push grid grid-cols-2 gap-3 pt-3">
-                  {knowledgePoints.map((kp) => {
-                    const val = student.mastery[kp.id] ?? 0;
-                    return (
-                      <button
-                        key={kp.id}
-                        type="button"
-                        onClick={() => {
-                          pushPage({ type: 'tutor' });
-                          handleSendTutor(`讲解「${kp.title}」的核心要点`);
-                        }}
-                        className="bento-card glacial-card rounded-[20px] p-3.5 flex flex-col items-center text-center gap-2.5 cursor-pointer"
-                      >
-                        <GlassRadialGauge value={val} size={70} />
-                        <span className="text-[12.5px] font-medium text-[#1C2436] leading-snug">{kp.title}</span>
-                      </button>
-                    );
-                  })}
+                <div className="animate-page-push space-y-2.5 pt-3">
+                  {weakKps.length === 0 ? (
+                    <div className="glacial-card rounded-[18px] py-10 text-center text-[13px] text-[#2E7D5B]">
+                      当前没有待巩固的错题记录
+                    </div>
+                  ) : (
+                    weakKps.map((kp) => (
+                      <div key={kp.id} className="glacial-card rounded-[18px] p-4 space-y-2">
+                        <div className="flex items-center justify-between">
+                          <span className="text-[14px] font-semibold text-[#1E2D45]">{kp.title}</span>
+                          <span className="text-[11px] px-2 py-0.5 rounded-[6px] bg-[#E87E91]/14 text-[#B94A5E]">
+                            有错题
+                          </span>
+                        </div>
+                        <div className="text-[12px] text-[#354965] leading-relaxed">要点：{kp.keyTakeaway}</div>
+                        <div className="text-[11.5px] text-[#6B7D95] glass-well px-2.5 py-1.5 rounded-[8px]">
+                          避坑：{kp.commonPitfall}
+                        </div>
+                        <div className="pt-1 flex justify-end">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              pushPage({ type: 'tutor' });
+                              handleSendTutor(`请帮我梳理「${kp.title}」的易错步骤`);
+                            }}
+                            className="px-3 py-1 rounded-[8px] bg-[#141928] text-white text-[11.5px] font-medium cursor-pointer"
+                          >
+                            请助教讲解
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
                 </div>
               )}
 
@@ -1363,33 +1379,41 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                 </div>
               )}
 
-              {/* L2: 薄弱巩固 */}
+              {/* L2: 薄弱巩固 (Zero Circular Percentages!) */}
               {currentSubPage?.type === 'weak_focus' && (
                 <div className="animate-page-push space-y-3 pt-3">
                   {weakKps.length === 0 ? (
                     <div className="glacial-card rounded-[18px] py-10 text-center text-[13px] text-[#2E7D5B]">
-                      当前所有知识点均已达到良好水平
+                      当前没有待巩固的薄弱知识点
                     </div>
                   ) : (
                     weakKps.map((kp) => (
-                      <div key={kp.id} className="glacial-card rounded-[18px] p-4 flex items-center gap-3.5">
-                        <GlassRadialGauge value={student.mastery[kp.id] ?? 0} size={58} strokeWidth={5} />
-                        <div className="flex-1 min-w-0 space-y-1.5">
-                          <div className="text-[13.5px] font-semibold text-[#141928]">{kp.title}</div>
-                          <div className="text-[11.5px] text-[#6B7689] line-clamp-2">{kp.commonPitfall}</div>
-                          <button
-                            type="button"
-                            onClick={() => {
-                              pushPage({ type: 'tutor' });
-                              handleSendTutor(`请针对我的薄弱项「${kp.title}」做一次分步梳理`);
-                            }}
-                            className="px-2.5 py-1 rounded-[7px] bg-[#141928] text-white text-[11px] font-medium cursor-pointer"
-                          >
-                            请助教梳理
-                          </button>
-                        </div>
+                      <div key={kp.id} className="glacial-card rounded-[18px] p-4 space-y-2">
+                        <div className="text-[14px] font-semibold text-[#1E2D45]">{kp.title}</div>
+                        <div className="text-[12px] text-[#6B7D95] leading-relaxed">{kp.commonPitfall}</div>
+                        <button
+                          type="button"
+                          onClick={() => {
+                            pushPage({ type: 'tutor' });
+                            handleSendTutor(`请针对「${kp.title}」做一次分步梳理`);
+                          }}
+                          className="px-3 py-1 rounded-[8px] bg-[#141928] text-white text-[11.5px] font-medium cursor-pointer"
+                        >
+                          请助教梳理
+                        </button>
                       </div>
                     ))
+                  )}
+                  {publicResources.length > 0 && (
+                    <div className="space-y-2 pt-2">
+                      <div className="text-[11.5px] text-[#74869D] px-1">教师公开参考课件</div>
+                      {publicResources.map((r) => (
+                        <div key={r.id} className="glacial-card-subtle rounded-[14px] p-3 text-[12px]">
+                          <div className="font-medium text-[#1E2D45]">{r.name}</div>
+                          <div className="text-[#6B7D95] mt-0.5">{r.summary}</div>
+                        </div>
+                      ))}
+                    </div>
                   )}
                 </div>
               )}
