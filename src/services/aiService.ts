@@ -47,11 +47,11 @@ export async function generateTutorReply(
     .sort((a, b) => (student.mastery[a.id] ?? 0) - (student.mastery[b.id] ?? 0))
     .slice(0, 2);
 
-  const systemPrompt = `你是大学课程《人工智能与计算思维导论》的课下AI助教（人设：${config.persona}）。
+  const systemPrompt = `你是大学课程《电路原理》的课下AI助教（人设：${config.persona}）。
 规则：
 1. 使用苏格拉底启发式引导，不直接给出可直接抄袭的完整作业答案，而是分步点拨并提出1个小追问检验理解。
 2. 结合当前学生（${student.name}）的薄弱知识点：${weakestKps.map((k) => `${k.title}(${student.mastery[k.id]}%)`).join('、')}。
-3. 语气克制、温和、有学术美感，220字以内，条理清晰。`;
+3. 语气克制、温和、严谨，220字以内，条理清晰。`;
 
   const live = await callCustomLLM(config, systemPrompt, userInput);
   if (live) {
@@ -64,12 +64,12 @@ export async function generateTutorReply(
   let matched = kps.find(
     (k) =>
       lower.includes(k.title.slice(0, 2).toLowerCase()) ||
-      (k.id === 'kp-bayes' && (lower.includes('贝叶斯') || lower.includes('概率') || lower.includes('先验'))) ||
-      (k.id === 'kp-grad' && (lower.includes('梯度') || lower.includes('过拟合') || lower.includes('学习率') || lower.includes('loss'))) ||
-      (k.id === 'kp-search' && (lower.includes('复杂度') || lower.includes('搜索') || lower.includes('a*') || lower.includes('o('))) ||
-      (k.id === 'kp-llm' && (lower.includes('提示') || lower.includes('prompt') || lower.includes('大模型') || lower.includes('幻觉'))) ||
-      (k.id === 'kp-encode' && (lower.includes('编码') || lower.includes('抽象') || lower.includes('比特'))) ||
-      (k.id === 'kp-ethics' && (lower.includes('伦理') || lower.includes('偏见') || lower.includes('对齐')))
+      (k.id === 'kp-kcl' && (lower.includes('kcl') || lower.includes('kvl') || lower.includes('基尔霍夫') || lower.includes('参考方向') || lower.includes('功率'))) ||
+      (k.id === 'kp-thevenin' && (lower.includes('戴维南') || lower.includes('诺顿') || lower.includes('受控源') || lower.includes('req') || lower.includes('等效'))) ||
+      (k.id === 'kp-node' && (lower.includes('节点') || lower.includes('网孔') || lower.includes('回路') || lower.includes('无伴'))) ||
+      (k.id === 'kp-transient' && (lower.includes('暂态') || lower.includes('三要素') || lower.includes('换路') || lower.includes('跃变') || lower.includes('时间常数') || lower.includes('rc') || lower.includes('rl') || lower.includes('电容') || lower.includes('电感'))) ||
+      (k.id === 'kp-phasor' && (lower.includes('相量') || lower.includes('复阻抗') || lower.includes('阻抗') || lower.includes('感抗') || lower.includes('容抗') || lower.includes('正弦'))) ||
+      (k.id === 'kp-resonance' && (lower.includes('谐振') || lower.includes('三相') || lower.includes('品质因数') || lower.includes('过压') || lower.includes('中线')))
   );
 
   const opener = personaOpeners[config.persona];
@@ -143,7 +143,7 @@ export async function preGradeSubmission(
   await delay(800);
   const trimmed = content.trim();
   const len = trimmed.length;
-  const genericAiPhrases = ['综上所述', '总而言之', '随着人工智能的飞速发展', '一方面', '另一方面'];
+  const genericAiPhrases = ['综上所述', '总而言之', '随着现代电子技术的飞速发展', '起着至关重要的作用', '一方面', '另一方面'];
   const genericHitCount = genericAiPhrases.filter((p) => trimmed.includes(p)).length;
 
   if (len < 45) {

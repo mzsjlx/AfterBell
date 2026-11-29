@@ -517,7 +517,9 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
               <button
                 type="button"
                 onClick={() =>
-                  setStudioNotes('大模型本质为条件概率自回归预测，工程中需结合上下文检索与明确拒答边界抑制幻觉。')
+                  setStudioNotes(
+                    '一阶 RC 串联电路换路瞬间电容电压 uC(0+)=uC(0-) 不跃变，但电阻电压与电容电流可发生跃变；求时间常数 τ=Req·C 时须将独立源置零，含受控源须用外加电源法求 Req。'
+                  )
                 }
                 className="text-[12px] text-[#5B677B] hover:text-[#141928] cursor-pointer"
               >

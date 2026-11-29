@@ -436,7 +436,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
 
           {/* Quick Topic Chips */}
           <div className="flex items-center gap-1.5 overflow-x-auto py-2.5 no-scrollbar">
-            {['区分先验与似然', '判断过拟合拐点', '降低大模型幻觉', 'A* 可采纳条件'].map((prompt) => (
+            {['含受控源如何求Req', '电容电流能否跃变', '复阻抗为何用矢量', '串联谐振为何过压'].map((prompt) => (
               <button
                 key={prompt}
                 type="button"
@@ -532,7 +532,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                     type="button"
                     onClick={() =>
                       setSubmissionText(
-                        '将学习率从 0.2 调低至 0.008 后 loss 收敛平稳。第 22 轮训练准确率 96%，验证集停在 79% 且 loss 反弹，确认过拟合。加入 L2(1e-3) 与早停后，验证准确率提升至 88.6%。'
+                        '取 R=10kΩ、C=0.1μF，理论时间常数 τ=1.00ms。换路瞬间 uC(0+)=0V 不跃变，稳态 uC(∞)=5V。示波器测得 uC 升至 3.16V（63.2%）耗时 1.04ms，实测 τ 偏大 4%，主因是电容 ±5% 容差及信号源 50Ω 内阻叠加。'
                       )
                     }
                     className="px-2 py-0.5 rounded-[6px] bg-[#E5EDF4] text-[#2D384D] hover:bg-[#DAE4EE] cursor-pointer"
@@ -543,7 +543,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                     type="button"
                     onClick={() =>
                       setSubmissionText(
-                        '综上所述，随着人工智能的飞速发展，梯度下降算法意义重大。一方面学习率要适中；另一方面过拟合可通过正则化解决。总而言之，合理调参非常关键。'
+                        '综上所述，随着现代电子技术的飞速发展，一阶动态电路起着至关重要的作用。一方面时间常数决定响应快慢；另一方面三要素法非常有效。总而言之，掌握暂态分析十分关键。'
                       )
                     }
                     className="px-2 py-0.5 rounded-[6px] bg-[#E5EDF4] text-[#2D384D] hover:bg-[#DAE4EE] cursor-pointer"
@@ -565,7 +565,7 @@ export const StudentPortal: React.FC<StudentPortalProps> = ({
                 rows={4}
                 value={submissionText}
                 onChange={(e) => setSubmissionText(e.target.value)}
-                placeholder="输入实验观察、拐点数值与改进结论…"
+                placeholder="输入 R/C 参数、实测波形读数、三要素推导与误差原因…"
                 className="w-full rounded-[12px] bg-[#F2F6FA] border border-slate-900/[0.08] focus:border-[#141928]/35 focus:bg-white p-3 text-[13px] text-[#141928] outline-none transition-colors"
               />
 

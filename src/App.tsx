@@ -16,7 +16,7 @@ import {
   TutorPersona,
 } from './types';
 
-const STORAGE_KEY = 'afterbell_minimal_state_v2';
+const STORAGE_KEY = 'afterbell_circuits_state_v3';
 
 function loadState(): AppState {
   try {
@@ -123,7 +123,7 @@ export default function App() {
                   ...st,
                   points: st.points + 15,
                   predictedGrade: Math.min(100, st.predictedGrade + 3),
-                  mastery: { ...st.mastery, 'kp-grad': Math.min(100, (st.mastery['kp-grad'] ?? 60) + 8) },
+                  mastery: { ...st.mastery, 'kp-transient': Math.min(100, (st.mastery['kp-transient'] ?? 60) + 8) },
                 }
               : st
           )
