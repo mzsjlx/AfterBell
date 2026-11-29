@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { INITIAL_STATE } from './data/initialData';
-import { OpsPortal, OpsTab, getOpsNavItems } from './components/OpsPortal';
-import { StudentPortal, StudentTab, getStudentNavItems } from './components/StudentPortal';
+import { StudentPortal, StudentTab } from './components/StudentPortal';
 import { TeacherPortal, TeacherTab, getTeacherNavItems } from './components/TeacherPortal';
 import { WorkspaceShell } from './components/WorkspaceShell';
 import {
@@ -10,20 +9,20 @@ import {
   MicroQuest,
   OpsConfig,
   PerkItem,
-  PortalRole,
   Submission,
   SubmissionStatus,
   TutorPersona,
+  ViewMode,
 } from './types';
 
-const STORAGE_KEY = 'afterbell_circuits_state_v3';
+const STORAGE_KEY = 'afterbell_circuits_v4';
 
 function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.students && parsed.knowledgePoints && parsed.microQuests?.[0]?.code) {
+      if (parsed && parsed.students && parsed.knowledgePoints) {
         return parsed;
       }
     }
@@ -35,10 +34,9 @@ function loadState(): AppState {
 
 export default function App() {
   const [state, setState] = useState<AppState>(loadState);
-  const [role, setRole] = useState<PortalRole>('student');
+  const [viewMode, setViewMode] = useState<ViewMode>('teacher');
+  const [teacherTab, setTeacherTab] = useState<TeacherTab>('matrix');
   const [studentTab, setStudentTab] = useState<StudentTab>('tasks');
-  const [teacherTab, setTeacherTab] = useState<TeacherTab>('review');
-  const [opsTab, setOpsTab] = useState<OpsTab>('rules');
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -61,6 +59,10 @@ export default function App() {
     showToast('已重置演示数据');
   };
 
+  const handleSelectStudent = (studentId: string) => {
+    setState((prev) => ({ ...prev, currentStudentId: studentId }));
+  };
+
   // Student Actions
   const handleCompleteQuest = (questId: string, selectedIndex: number, isCorrect: boolean) => {
     setState((prev) => {
@@ -75,14 +77,13 @@ export default function App() {
           if (st.id !== prev.currentStudentId) return st;
           return {
             ...st,
-            points: st.points + (isCorrect ? target.xpReward : 8),
             predictedGrade: Math.min(100, st.predictedGrade + (isCorrect ? 2 : 1)),
             taskCompletionRate: Math.min(100, st.taskCompletionRate + 3),
             mastery: {
               ...st.mastery,
               [target.kpId]: Math.min(100, (st.mastery[target.kpId] ?? 60) + (isCorrect ? 10 : 4)),
             },
-            recentActivity: `完成 ${target.code}`,
+            recentActivity: `完成「${target.title}」`,
           };
         }),
       };
@@ -121,7 +122,6 @@ export default function App() {
             st.id === prev.currentStudentId
               ? {
                   ...st,
-                  points: st.points + 15,
                   predictedGrade: Math.min(100, st.predictedGrade + 3),
                   mastery: { ...st.mastery, 'kp-transient': Math.min(100, (st.mastery['kp-transient'] ?? 60) + 8) },
                 }
@@ -146,10 +146,9 @@ export default function App() {
     setState((prev) => {
       const stu = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
       const kp = prev.knowledgePoints.find((k) => k.id === kpId);
-      const nextCode = `QA-0${prev.questions.length + 1}`;
       const newQ = {
         id: `q-${Date.now()}`,
-        code: nextCode,
+        code: '',
         kpId,
         clusterTitle: content.slice(0, 18) + (content.length > 18 ? '…' : ''),
         authorName: isAnonymous ? '匿名' : stu.name,
@@ -166,7 +165,7 @@ export default function App() {
         ...prev,
         questions: [newQ, ...prev.questions],
         students: prev.students.map((s) =>
-          s.id === prev.currentStudentId ? { ...s, points: s.points + 10, qaCount: s.qaCount + 1 } : s
+          s.id === prev.currentStudentId ? { ...s, qaCount: s.qaCount + 1 } : s
         ),
       };
     });
@@ -177,29 +176,6 @@ export default function App() {
       ...prev,
       questions: prev.questions.map((q) => (q.id === qId ? { ...q, studentConfirmed: status } : q)),
     }));
-  };
-
-  const handleRedeemPerk = (perkId: string) => {
-    setState((prev) => {
-      const perk = prev.perks.find((p) => p.id === perkId);
-      const stu = prev.students.find((s) => s.id === prev.currentStudentId);
-      if (!perk || !stu || stu.points < perk.costPoints || perk.stockLeft <= 0) return prev;
-      return {
-        ...prev,
-        perks: prev.perks.map((p) =>
-          p.id === perkId ? { ...p, stockLeft: p.stockLeft - 1, redeemedByMe: p.redeemedByMe + 1 } : p
-        ),
-        students: prev.students.map((s) =>
-          s.id === prev.currentStudentId
-            ? {
-                ...s,
-                points: s.points - perk.costPoints,
-                predictedGrade: perkId === 'perk-4' ? Math.min(100, s.predictedGrade + 2) : s.predictedGrade,
-              }
-            : s
-        ),
-      };
-    });
   };
 
   // Teacher Actions
@@ -260,7 +236,7 @@ export default function App() {
             timestamp: now,
             studentName: target.name,
             stage: 'gentle_ai',
-            message: '教师触发 AI 首步拆解提醒。',
+            message: '教师触发首步拆解提醒。',
           },
           ...prev.nudgeLogs,
         ],
@@ -272,7 +248,6 @@ export default function App() {
     setState((prev) => ({ ...prev, microQuests: [...quests, ...prev.microQuests] }));
   };
 
-  // Ops Actions
   const handleUpdateOpsConfig = (next: OpsConfig) => setState((prev) => ({ ...prev, opsConfig: next }));
   const handleUpdateAIConfig = (next: AIConfig) => setState((prev) => ({ ...prev, aiConfig: next }));
 
@@ -288,7 +263,7 @@ export default function App() {
           timestamp: now,
           studentName: st.name,
           stage: (st.riskLevel === 'high_risk' ? 'teacher_alert' : 'gentle_ai') as 'teacher_alert' | 'gentle_ai',
-          message: st.riskLevel === 'high_risk' ? `预测 ${st.predictedGrade}，已置顶预警。` : '已发送薄弱点微测提醒。',
+          message: st.riskLevel === 'high_risk' ? `综合评估 ${st.predictedGrade} 分，已置顶预警。` : '已发送薄弱点微测提醒。',
         })),
         ...prev.nudgeLogs,
       ],
@@ -303,95 +278,58 @@ export default function App() {
     }));
   };
 
-  // Shell configuration per role
-  const shellConfig =
-    role === 'student'
-      ? {
-          plannerTitle: '研学计划',
-          navItems: getStudentNavItems(state),
-          activeTab: studentTab,
-          onChangeTab: (k: string) => setStudentTab(k as StudentTab),
-          markedDays: [18, 22, 24, 29],
-        }
-      : role === 'teacher'
-      ? {
-          plannerTitle: '教师工作台',
-          navItems: getTeacherNavItems(state),
-          activeTab: teacherTab,
-          onChangeTab: (k: string) => setTeacherTab(k as TeacherTab),
-          markedDays: [17, 21, 25, 29],
-        }
-      : {
-          plannerTitle: '运行配置',
-          navItems: getOpsNavItems(state),
-          activeTab: opsTab,
-          onChangeTab: (k: string) => setOpsTab(k as OpsTab),
-          markedDays: [15, 26],
-        };
-
   return (
     <>
-      <WorkspaceShell
-        role={role}
-        onChangeRole={setRole}
-        plannerTitle={shellConfig.plannerTitle}
-        navItems={shellConfig.navItems}
-        activeTab={shellConfig.activeTab}
-        onChangeTab={shellConfig.onChangeTab}
-        courseTitle={state.opsConfig.courseTitle}
-        aiConfig={state.aiConfig}
-        markedDays={shellConfig.markedDays}
-        onResetDemo={handleResetDemo}
-      >
-        {role === 'student' && (
-          <StudentPortal
-            state={state}
-            activeTab={studentTab}
-            onChangeTab={setStudentTab}
-            onCompleteQuest={handleCompleteQuest}
-            onAddChatMessages={handleAddChatMessages}
-            onChangePersona={handleChangePersona}
-            onCreateSubmission={handleCreateSubmission}
-            onVerifySubmission={handleVerifySubmission}
-            onUpvoteQuestion={handleUpvoteQuestion}
-            onAskQuestion={handleAskQuestion}
-            onConfirmQuestionStatus={handleConfirmQuestionStatus}
-            onRedeemPerk={handleRedeemPerk}
-            showToast={showToast}
-          />
-        )}
-
-        {role === 'teacher' && (
+      {viewMode === 'teacher' ? (
+        <WorkspaceShell
+          courseTitle={state.opsConfig.courseTitle}
+          teacherName={state.opsConfig.teacherName}
+          navItems={getTeacherNavItems(state)}
+          activeTab={teacherTab}
+          onChangeTab={(k) => setTeacherTab(k as TeacherTab)}
+          aiConfig={state.aiConfig}
+          markedDays={[17, 21, 25, 29]}
+          onOpenStudentSimulator={() => setViewMode('student_preview')}
+          onResetDemo={handleResetDemo}
+        >
           <TeacherPortal
             state={state}
             activeTab={teacherTab}
-            onChangeTab={setTeacherTab}
             onBatchApproveNormal={handleBatchApproveNormal}
             onUpdateSubmissionStatus={handleUpdateSubmissionStatus}
             onPublishClusterReply={handlePublishClusterReply}
             onAddStudentNote={handleAddStudentNote}
             onTriggerGentleNudge={handleTriggerGentleNudge}
             onPublishMicroQuests={handlePublishMicroQuests}
-            showToast={showToast}
-          />
-        )}
-
-        {role === 'ops' && (
-          <OpsPortal
-            state={state}
-            activeTab={opsTab}
             onUpdateOpsConfig={handleUpdateOpsConfig}
             onUpdateAIConfig={handleUpdateAIConfig}
             onRunAutoSweep={handleRunAutoSweep}
             onUpdatePerk={handleUpdatePerk}
             showToast={showToast}
           />
-        )}
-      </WorkspaceShell>
+        </WorkspaceShell>
+      ) : (
+        <StudentPortal
+          state={state}
+          activeTab={studentTab}
+          onChangeTab={setStudentTab}
+          onSelectStudent={handleSelectStudent}
+          onExitSimulator={() => setViewMode('teacher')}
+          onCompleteQuest={handleCompleteQuest}
+          onAddChatMessages={handleAddChatMessages}
+          onChangePersona={handleChangePersona}
+          onCreateSubmission={handleCreateSubmission}
+          onVerifySubmission={handleVerifySubmission}
+          onUpvoteQuestion={handleUpvoteQuestion}
+          onAskQuestion={handleAskQuestion}
+          onConfirmQuestionStatus={handleConfirmQuestionStatus}
+          showToast={showToast}
+        />
+      )}
 
       {/* Whisper-quiet Obsidian Toast */}
       {toast && (
-        <div className="fixed top-5 left-1/2 -translate-x-1/2 z-50 no-print pointer-events-none px-4">
+        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 no-print pointer-events-none px-4">
           <div className="bg-[#141928] text-white px-4 py-2 rounded-[11px] shadow-lg text-[12.5px] font-medium">
             {toast}
           </div>

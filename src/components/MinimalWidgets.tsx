@@ -1,9 +1,100 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useId, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /**
- * Dieter-Rams inspired minimal analog clock card
- * Uses GPU-only CSS keyframes synced to real time (zero per-second React re-renders!)
+ * Apple Liquid-Glass Circular Percentage Gauge (Replaces ALL horizontal progress bars)
+ */
+export const GlassRadialGauge: React.FC<{
+  value: number;
+  size?: number;
+  strokeWidth?: number;
+  tone?: 'auto' | 'dark' | 'ok' | 'warn' | 'risk';
+  suffix?: string;
+}> = ({ value, size = 62, strokeWidth = 5.5, tone = 'auto', suffix = '%' }) => {
+  const gradId = useId();
+  const clamped = Math.max(0, Math.min(100, Math.round(value)));
+  const resolvedTone =
+    tone === 'auto'
+      ? clamped >= 80
+        ? 'ok'
+        : clamped >= 65
+        ? 'warn'
+        : 'risk'
+      : tone;
+
+  const stops: Record<'dark' | 'ok' | 'warn' | 'risk', [string, string]> = {
+    dark: ['#141928', '#4A6282'],
+    ok: ['#1E3A52', '#3B8269'],
+    warn: ['#4A5A70', '#B68136'],
+    risk: ['#6B3842', '#B95252'],
+  };
+
+  const [startColor, endColor] = stops[resolvedTone];
+  const pad = 4;
+  const svgSize = size - pad * 2;
+  const center = svgSize / 2;
+  const radius = center - strokeWidth / 2;
+  const circumference = 2 * Math.PI * radius;
+  const dashOffset = circumference * (1 - clamped / 100);
+  const innerSize = Math.max(22, Math.round(size - strokeWidth * 2 - 14));
+  const fontSize = size >= 66 ? 13 : size >= 52 ? 11.5 : 10;
+
+  return (
+    <div
+      className="glass-gauge-shell relative rounded-full inline-flex items-center justify-center shrink-0 select-none"
+      style={{ width: size, height: size }}
+      aria-label={`${clamped}${suffix}`}
+    >
+      <svg
+        width={svgSize}
+        height={svgSize}
+        viewBox={`0 0 ${svgSize} ${svgSize}`}
+        className="-rotate-90"
+      >
+        <defs>
+          <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
+            <stop offset="0%" stopColor={startColor} />
+            <stop offset="100%" stopColor={endColor} />
+          </linearGradient>
+        </defs>
+        {/* Recessed frosted track */}
+        <circle
+          cx={center}
+          cy={center}
+          r={radius}
+          fill="none"
+          stroke="rgba(148, 173, 198, 0.28)"
+          strokeWidth={strokeWidth}
+        />
+        {/* Crisp gradient progress arc */}
+        <circle
+          cx={center}
+          cy={center}
+          r={radius}
+          fill="none"
+          stroke={`url(#${gradId})`}
+          strokeWidth={strokeWidth}
+          strokeLinecap="round"
+          strokeDasharray={circumference}
+          strokeDashoffset={dashOffset}
+          style={{ transition: 'stroke-dashoffset 0.35s cubic-bezier(0.16, 1, 0.3, 1)' }}
+        />
+      </svg>
+
+      {/* Floating inner frosted glass cap */}
+      <div
+        className="glass-gauge-core absolute rounded-full flex items-center justify-center font-semibold text-[#141928] tabular"
+        style={{ width: innerSize, height: innerSize, fontSize }}
+      >
+        {clamped}
+        {suffix}
+      </div>
+    </div>
+  );
+};
+
+/**
+ * Dieter-Rams inspired minimal analog clock card (GPU CSS keyframes, zero per-second React re-renders)
  */
 export const AnalogClockWidget: React.FC = () => {
   const [mountTime] = useState(() => new Date());
@@ -34,11 +125,10 @@ export const AnalogClockWidget: React.FC = () => {
 
   return (
     <div
-      className="glacial-card rounded-[20px] p-4 flex items-center gap-4 select-none"
+      className="glacial-card rounded-[18px] p-3 flex items-center gap-3 select-none"
       style={{ contain: 'layout style paint' }}
     >
-      <svg viewBox="0 0 100 100" className="w-[86px] h-[86px] shrink-0" aria-label="实时时钟">
-        {/* Subtle 12 tick marks */}
+      <svg viewBox="0 0 100 100" className="w-[64px] h-[64px] shrink-0" aria-label="实时时钟">
         {Array.from({ length: 12 }).map((_, i) => {
           const major = i % 3 === 0;
           return (
@@ -56,7 +146,6 @@ export const AnalogClockWidget: React.FC = () => {
           );
         })}
 
-        {/* Hour hand */}
         <line
           x1="50"
           y1="50"
@@ -68,7 +157,6 @@ export const AnalogClockWidget: React.FC = () => {
           className="clock-hand-hour"
           style={{ animationDelay: `-${initHours}s` }}
         />
-        {/* Minute hand */}
         <line
           x1="50"
           y1="50"
@@ -80,7 +168,6 @@ export const AnalogClockWidget: React.FC = () => {
           className="clock-hand-min"
           style={{ animationDelay: `-${initMinutes}s` }}
         />
-        {/* Thin continuous GPU-composited sweep second hand */}
         <line
           x1="50"
           y1="56"
@@ -96,17 +183,17 @@ export const AnalogClockWidget: React.FC = () => {
       </svg>
 
       <div className="min-w-0">
-        <div className="text-[22px] font-semibold tracking-tight text-[#141928] tabular leading-tight">
+        <div className="text-[20px] font-semibold tracking-tight text-[#141928] tabular leading-tight">
           {timeLabel}
         </div>
-        <div className="text-xs text-[#6B7689] mt-1 tabular">{dateLabel}</div>
+        <div className="text-[11.5px] text-[#6B7689] mt-1 tabular">{dateLabel}</div>
       </div>
     </div>
   );
 };
 
 /**
- * Swiss Minimal Monthly Calendar Card (matching reference image)
+ * Swiss Minimal Monthly Calendar Card
  */
 export const MinimalCalendarWidget: React.FC<{
   markedDays?: number[];
@@ -115,12 +202,11 @@ export const MinimalCalendarWidget: React.FC<{
 }> = ({ markedDays = [18, 22, 24, 29], selectedDay, onSelectDay }) => {
   const today = new Date();
   const [viewYear, setViewYear] = useState(today.getFullYear());
-  const [viewMonth, setViewMonth] = useState(today.getMonth()); // 0..11
+  const [viewMonth, setViewMonth] = useState(today.getMonth());
   const [internalSelected, setInternalSelected] = useState(today.getDate());
 
   const activeDay = selectedDay ?? internalSelected;
   const firstDayOfMonth = new Date(viewYear, viewMonth, 1);
-  // Monday-first grid (0 = Mon ... 6 = Sun)
   const startOffset = (firstDayOfMonth.getDay() + 6) % 7;
   const daysInMonth = new Date(viewYear, viewMonth + 1, 0).getDate();
   const prevMonthDays = new Date(viewYear, viewMonth, 0).getDate();
@@ -144,16 +230,16 @@ export const MinimalCalendarWidget: React.FC<{
 
   return (
     <div className="select-none">
-      <div className="flex items-center justify-between px-1 mb-2.5">
-        <span className="text-[13px] font-medium text-[#3C4659] tabular">
+      <div className="flex items-center justify-between px-1 mb-2">
+        <span className="text-[12.5px] font-medium text-[#3C4659] tabular">
           {viewYear}年 {viewMonth + 1}月
         </span>
-        <div className="flex items-center gap-1 text-[#6B7689]">
+        <div className="flex items-center gap-0.5 text-[#6B7689]">
           <button
             type="button"
             onClick={() => shiftMonth(-1)}
             aria-label="上月"
-            className="p-1 rounded-md hover:bg-white/60 hover:text-[#141928] transition-colors cursor-pointer"
+            className="p-1 rounded-md hover:bg-white/60 hover:text-[#141928] cursor-pointer"
           >
             <ChevronLeft className="w-3.5 h-3.5" />
           </button>
@@ -161,15 +247,15 @@ export const MinimalCalendarWidget: React.FC<{
             type="button"
             onClick={() => shiftMonth(1)}
             aria-label="下月"
-            className="p-1 rounded-md hover:bg-white/60 hover:text-[#141928] transition-colors cursor-pointer"
+            className="p-1 rounded-md hover:bg-white/60 hover:text-[#141928] cursor-pointer"
           >
             <ChevronRight className="w-3.5 h-3.5" />
           </button>
         </div>
       </div>
 
-      <div className="glacial-card-fade rounded-[22px] p-3.5">
-        <div className="grid grid-cols-7 text-center text-[10px] font-medium text-[#7C8799] mb-2">
+      <div className="glacial-card-fade rounded-[18px] p-2.5">
+        <div className="grid grid-cols-7 text-center text-[10px] font-medium text-[#7C8799] mb-1">
           {['一', '二', '三', '四', '五', '六', '日'].map((w) => (
             <div key={w} className="py-0.5">
               {w}
@@ -177,7 +263,7 @@ export const MinimalCalendarWidget: React.FC<{
           ))}
         </div>
 
-        <div className="grid grid-cols-7 gap-y-1 text-center">
+        <div className="grid grid-cols-7 gap-y-0.5 text-center">
           {cells.map((cell, idx) => {
             const isSelected = cell.inMonth && cell.day === activeDay;
             const isMarked = cell.inMonth && markedDays.includes(cell.day);
@@ -190,7 +276,7 @@ export const MinimalCalendarWidget: React.FC<{
                   setInternalSelected(cell.day);
                   onSelectDay?.(cell.day);
                 }}
-                className={`mx-auto w-7 h-7 rounded-[8px] text-[12px] tabular flex items-center justify-center transition-all ${
+                className={`mx-auto w-6 h-6 rounded-[7px] text-[11px] tabular flex items-center justify-center transition-colors ${
                   !cell.inMonth
                     ? 'text-[#B4BFCE] cursor-default'
                     : isSelected
@@ -211,7 +297,7 @@ export const MinimalCalendarWidget: React.FC<{
 };
 
 /**
- * Clean Collapsible Group Header (^ Unplanned  2)
+ * Clean Collapsible Group Header
  */
 export const GroupHeader: React.FC<{
   title: string;
@@ -227,10 +313,10 @@ export const GroupHeader: React.FC<{
       className="inline-flex items-center gap-2 text-[13px] font-medium text-[#2A3346] hover:text-[#141928] cursor-pointer"
     >
       <ChevronRight
-        className={`w-3.5 h-3.5 text-[#7C8799] transition-transform duration-200 ${open ? 'rotate-90' : ''}`}
+        className={`w-3.5 h-3.5 text-[#7C8799] transition-transform duration-150 ${open ? 'rotate-90' : ''}`}
       />
       <span>{title}</span>
-      <span className="px-1.5 py-0.5 rounded-[6px] bg-[#D6E0EA]/80 text-[11px] font-medium text-[#475368] tabular leading-none">
+      <span className="px-1.5 py-0.5 rounded-[6px] bg-white/55 border border-white/80 text-[11px] font-medium text-[#475368] tabular leading-none">
         {count}
       </span>
     </button>
@@ -252,12 +338,12 @@ export const MinimalSwitch: React.FC<{ checked: boolean; onChange: () => void; l
     aria-checked={checked}
     aria-label={label}
     onClick={onChange}
-    className={`relative shrink-0 w-10 h-6 rounded-full transition-colors duration-200 cursor-pointer ${
+    className={`relative shrink-0 w-10 h-6 rounded-full transition-colors duration-150 cursor-pointer ${
       checked ? 'bg-[#141928]' : 'bg-[#CBD5E1]'
     }`}
   >
     <span
-      className={`block w-4 h-4 rounded-full bg-white shadow-xs transform transition-transform duration-200 ${
+      className={`block w-4 h-4 rounded-full bg-white shadow-xs transform transition-transform duration-150 ${
         checked ? 'translate-x-5' : 'translate-x-1'
       }`}
     />

@@ -80,12 +80,12 @@ export async function generateTutorReply(
       matchedKpId: matched.id,
       reply: `${opener}
 
-你问到的正好对应 **「${matched.code} ${matched.title}」**（你目前这一项的掌握度是 ${student.mastery[matched.id] ?? 60}%）：
+你问到的对应 **「${matched.title}」**（你目前这一项的掌握度是 ${student.mastery[matched.id] ?? 60}%）：
 
 1. **核心抓手**：${matched.keyTakeaway}
 2. **高频避坑**：${matched.commonPitfall}
 
-**小步自检**：先试着用你自己的话回答我——如果把题目里的核心约束条件改严一倍，结果会往哪个方向变化？答完我再帮你把下一步串起来。`,
+**小步自检**：先试着用你自己的话回答——如果把电路里的独立源置零而保留受控源，端口电压与电流的关系会怎样变化？答完我再帮你把下一步串起来。`,
     };
   }
 
@@ -95,12 +95,12 @@ export async function generateTutorReply(
     matchedKpId: weak?.id,
     reply: `${opener}
 
-我结合你当前的学情档案看了一下，你目前最值得顺手补强的是 **「${weak.code} ${weak.title}」**（当前 ${student.mastery[weak.id]}%）。
+结合你当前的学情，目前最值得优先巩固的是 **「${weak.title}」**（当前 ${student.mastery[weak.id]}%）。
 
 针对你提到的「${userInput.slice(0, 26)}${userInput.length > 26 ? '…' : ''}」：
-1. 先把问题拆成 **“已知输入 / 核心变换规则 / 边界反例”** 三行写下来；
-2. 对照课件要点：${weak.keyTakeaway}；
-3. 如果这是课后作业里卡壳的一问，把你已想到的半截思路发给我，我带你逐句修正，不直接给模板答案。`,
+1. 先标出参考方向，再明确已知量与待求量；
+2. 对照本节要点：${weak.keyTakeaway}；
+3. 把你已列出的方程或半截思路发给我，我带你逐项核对，不直接吐成品答案。`,
   };
 }
 
@@ -211,7 +211,7 @@ export async function evaluateVerificationAnswer(
   }
   return {
     passed: true,
-    feedback: '表述贴切且抓住了核心逻辑！10 秒验真已通过，积分 +15 已自动记入你的平时分进度。',
+    feedback: '表述贴切且抓住了核心物理逻辑，验真已通过，进度已同步更新。',
   };
 }
 
@@ -225,30 +225,28 @@ export async function generateLifesaverGuide(
 
   const live = await callCustomLLM(
     config,
-    '你是大学考前复习规划师，输出一份精致、极简、15分钟可读完的个人考前急救清单（Markdown列表，不超过300字）。',
-    `学生：${student.name}，当前预测平时分：${student.predictedGrade}。最薄弱的3个知识点：${weak
+    '你是大学《电路原理》考前复习规划师，输出一份极简、15分钟可读完的个人考前急救清单（不超过280字）。',
+    `学生：${student.name}。最薄弱的3个知识点：${weak
       .map((w) => `${w.title}(掌握度${student.mastery[w.id]}%，易错：${w.commonPitfall})`)
       .join('；')}`
   );
   if (live) return live;
 
-  await delay(700);
+  await delay(650);
   return `### ${student.name} · 专属 15 分钟考前急救单
 
-**当前诊断**：预计平时表现 **${student.predictedGrade} 分**，补齐以下 3 个核心缺口即可稳步跃升至 **88+ 安全优秀区**。
+1. **优先巩固 · ${weak[0].title}**（当前 ${student.mastery[weak[0].id]}%）
+   - 核心要点：${weak[0].keyTakeaway}
+   - 高频避坑：${weak[0].commonPitfall}
 
-1. **优先止血（5 分钟）· ${weak[0].code} ${weak[0].title}**（当前 ${student.mastery[weak[0].id]}%）
-   - 必背抓手：${weak[0].keyTakeaway}
-   - 考场避坑：${weak[0].commonPitfall}
+2. **重点突破 · ${weak[1].title}**（当前 ${student.mastery[weak[1].id]}%）
+   - 核心要点：${weak[1].keyTakeaway}
+   - 高频避坑：${weak[1].commonPitfall}
 
-2. **快速提分（5 分钟）· ${weak[1].code} ${weak[1].title}**（当前 ${student.mastery[weak[1].id]}%）
-   - 必背抓手：${weak[1].keyTakeaway}
-   - 考场避坑：${weak[1].commonPitfall}
+3. **查漏补缺 · ${weak[2].title}**（当前 ${student.mastery[weak[2].id]}%）
+   - 核心要点：${weak[2].keyTakeaway}
 
-3. **稳固优势（5 分钟）· ${weak[2].code} ${weak[2].title}**（当前 ${student.mastery[weak[2].id]}%）
-   - 必背抓手：${weak[2].keyTakeaway}
-
-> **AI 最短路径建议**：先刷完对应章节的 2 道 3 分钟微闯关，再对「同问墙」里标红的高赞困惑复述一遍思路即可。`;
+> 建议顺序：先做完对应的课后微测，再对照同问墙里的高频困惑复述一遍推导步骤。`;
 }
 
 export async function generateMicroQuestsFromNotes(
@@ -266,10 +264,10 @@ export async function generateMicroQuestsFromNotes(
         if (Array.isArray(arr) && arr.length > 0) {
           return arr.slice(0, 2).map((item, idx) => ({
             id: `mq-ai-${Date.now()}-${idx}`,
-            code: `MQ-0${6 + idx}`,
+            code: '',
             kpId: kp.id,
             realm: kp.realm,
-            title: item.title || `${kp.title} · 微测 ${idx + 1}`,
+            title: item.title || `${kp.title}微测`,
             durationMin: 2,
             xpReward: 15,
             question: item.question,
@@ -290,18 +288,18 @@ export async function generateMicroQuestsFromNotes(
   return [
     {
       id: `mq-ai-${Date.now()}-1`,
-      code: 'MQ-06',
+      code: '',
       kpId: kp.id,
       realm: kp.realm,
-      title: `${kp.title} · 概念辨析`,
+      title: `${kp.title}概念辨析`,
       durationMin: 2,
       xpReward: 15,
       question: `结合讲义要点（“${snippet}…”），关于「${kp.title}」判断最准确的是？`,
       options: [
         kp.keyTakeaway,
-        '仅需扩大规模或记忆结论，无需检验前提约束',
-        '该概念仅在理想条件下成立，无法用于真实建模',
-        '该知识点与后续综合应用相互独立',
+        '可忽略参考方向与元件耦合条件直接代入公式',
+        '该结论仅在纯电阻直流条件下成立',
+        '无需校验等效前提即可直接套用',
       ],
       correctIndex: 0,
       explanation: `核心要点：${kp.keyTakeaway}`,
@@ -309,21 +307,21 @@ export async function generateMicroQuestsFromNotes(
     },
     {
       id: `mq-ai-${Date.now()}-2`,
-      code: 'MQ-07',
+      code: '',
       kpId: kp.id,
       realm: kp.realm,
-      title: `${kp.title} · 边界排查`,
+      title: `${kp.title}易错边界排查`,
       durationMin: 2,
       xpReward: 20,
-      question: `课下实操中，针对「${kp.title}」最需防范的误区是？`,
+      question: `课下习题中，针对「${kp.title}」最需防范的误区是？`,
       options: [
-        '忽视模型适用边界，套用表面特征',
+        '忽略适用边界，直接套用表面特征',
         kp.commonPitfall,
-        '混淆定性描述与定量推导',
-        '以上均需警惕，核心在于先验证前提假设',
+        '未区分稳态与暂态响应条件',
+        '以上均需警惕，核心在于先验证电路前提假设',
       ],
       correctIndex: 3,
-      explanation: '先检验前提与边界反例，可规避大部分无谓偏差。',
+      explanation: '先核对电路前提与边界条件，可规避绝大多数推导失误。',
       isTeacherPublished: true,
     },
   ];
@@ -393,11 +391,11 @@ export async function generateTeacherReport(
 - **AI 减负统计**：累计完成 **${submissions.length} 份** 作业初审（待人工复核仅 ${pendingReview} 份），聚类整理 **${questions.length} 条** 课下共性疑问，减少约 **78%** 重复性人工答疑工作量。
 
 ### 二、 知识点掌握度分布
-${kpAverages.map((item) => `- **${item.kp.code} ${item.kp.title}**：全班均分 **${item.avg}%** ${item.avg < 72 ? '（需重点复盘）' : item.avg >= 82 ? '（达成优良）' : '（基本达标）'}`).join('\n')}
+${kpAverages.map((item) => `- **${item.kp.title}**：全班均分 **${item.avg}%** ${item.avg < 72 ? '（需重点复盘）' : item.avg >= 82 ? '（达成优良）' : '（基本达标）'}`).join('\n')}
 
 ### 三、 共性瓶颈与下阶段教学建议
-1. **核心薄弱环**：当前全班在 **「${weakestKp.kp.code} ${weakestKp.kp.title}」**（均分 ${weakestKp.avg}%）表现相对偏弱，主要错因集中在：*${weakestKp.kp.commonPitfall}*。
-2. **干预策略**：已通过 AI 课下系统向低于 70% 的同学定向推送 3 分钟易错微闯关与苏格拉底引导解析，预计一周内可将薄弱点达成度提升 10~15%。`;
+1. **核心薄弱环**：当前全班在 **「${weakestKp.kp.title}」**（均分 ${weakestKp.avg}%）表现相对偏弱，主要错因集中在：*${weakestKp.kp.commonPitfall}*。
+2. **干预策略**：已通过课下系统向低于 70% 的同学定向推送易错微测与分步引导解析。`;
   }
 
   if (reportType === 'support') {
@@ -406,7 +404,7 @@ ${kpAverages.map((item) => `- **${item.kp.code} ${item.kp.title}**：全班均�
 
 ---
 
-| 学号 | 姓名 | 风险级别 | 当前预测 | AI 温和提醒次数 | 核心卡点与 AI 帮扶记录 | 教师跟进备注 |
+| 学号 | 姓名 | 风险级别 | 综合评估 | 智能提醒次数 | 核心卡点与帮扶记录 | 教师跟进备注 |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
 ${atRisk
   .map((st) => {
@@ -414,29 +412,22 @@ ${atRisk
     const latestNote = st.privateNotes[0]?.text || '已纳入本周课后重点面谈名单';
     return `| ${st.studentNo} | ${st.name} | ${st.riskLevel === 'high_risk' ? '高危红灯' : '持续观察'} | ${st.predictedGrade} 分 | ${st.nudgeCount} 次 | 卡在「${lowKp.title}(${st.mastery[lowKp.id]}%)」；${st.aiDiagnosis} | ${latestNote} |`;
   })
-  .join('\n')}
-
----
-
-> **留痕说明**：本台账由「知境学苑」教育智能体根据学生真实课下练习、AI 答疑交互与作业提交时间线自动归档，客观反映过程性帮扶轨迹，可直接作为教学督导与课程考核佐证材料。`;
+  .join('\n')}`;
   }
 
-  return `# 过程性评价与平时分透明核算明细表
-**课程**：${opsConfig.courseTitle} ｜ **权重公式**：微闯关 ${opsConfig.weights.microQuest}% + 作业质量 ${opsConfig.weights.assignment}% + 知识掌握度 ${opsConfig.weights.mastery}% + 同问互助 ${opsConfig.weights.qaCommunity}%
+  return `# 过程性评价与平时分核算明细表
+**课程**：${opsConfig.courseTitle} ｜ **权重公式**：微测 ${opsConfig.weights.microQuest}% + 作业质量 ${opsConfig.weights.assignment}% + 知识掌握度 ${opsConfig.weights.mastery}% + 同问互助 ${opsConfig.weights.qaCommunity}%
 
 ---
 
-| 学号 | 姓名 | 专业 | 任务完成率 | 连续打卡 | 研学积分 | 综合预测平时分 | 状态 |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 学号 | 姓名 | 专业 | 任务完成率 | 综合平时表现 | 状态 |
+| :--- | :--- | :--- | :--- | :--- | :--- |
 ${students
   .map(
     (s) =>
-      `| ${s.studentNo} | ${s.name} | ${s.major} | ${s.taskCompletionRate}% | ${s.streakDays} 天 | ${s.points} pt | **${s.predictedGrade}** | ${
+      `| ${s.studentNo} | ${s.name} | ${s.major} | ${s.taskCompletionRate}% | **${s.predictedGrade}** | ${
         s.riskLevel === 'safe' ? '达标稳健' : s.riskLevel === 'watch' ? '提醒关注' : '重点帮扶'
       } |`
   )
-  .join('\n')}
-
----
-*说明：每位学生在个人手机端均可实时查看自己的分项进度与提分路径，确保平时分评定公开透明、有据可查。*`;
+  .join('\n')}`;
 }

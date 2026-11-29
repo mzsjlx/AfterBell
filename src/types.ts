@@ -1,4 +1,4 @@
-export type PortalRole = 'student' | 'teacher' | 'ops';
+export type ViewMode = 'teacher' | 'student_preview';
 
 export type RealmKey = 'foundation' | 'practice' | 'synthesis';
 

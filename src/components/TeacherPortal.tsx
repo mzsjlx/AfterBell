@@ -12,6 +12,7 @@ import {
   MessageSquareQuote,
   Printer,
   Send,
+  SlidersHorizontal,
   Sparkles,
   Wand2,
   X,
@@ -21,11 +22,12 @@ import {
   generateMicroQuestsFromNotes,
   generateTeacherReport,
 } from '../services/aiService';
-import { AppState, MicroQuest, StudentProfile, SubmissionStatus } from '../types';
-import { GroupHeader, StatusDot } from './MinimalWidgets';
+import { AIConfig, AppState, MicroQuest, OpsConfig, PerkItem, StudentProfile, SubmissionStatus } from '../types';
+import { GlassRadialGauge, GroupHeader, StatusDot } from './MinimalWidgets';
+import { OpsPortal } from './OpsPortal';
 import { NavItemDef } from './WorkspaceShell';
 
-export type TeacherTab = 'review' | 'matrix' | 'clusters' | 'studio' | 'reports';
+export type TeacherTab = 'review' | 'matrix' | 'clusters' | 'studio' | 'reports' | 'settings';
 
 export function getTeacherNavItems(state: AppState): NavItemDef[] {
   const pending = state.submissions.filter((s) => s.status === 'pending_review').length;
@@ -33,24 +35,37 @@ export function getTeacherNavItems(state: AppState): NavItemDef[] {
   const riskCount = state.students.filter((s) => s.riskLevel === 'high_risk').length;
 
   return [
-    { key: 'review', label: '初审队列', short: '初审', count: pending, icon: <ClipboardCheck className="w-[17px] h-[17px] stroke-[1.6]" /> },
-    { key: 'matrix', label: '学情矩阵', short: '学情', count: riskCount, icon: <Grid2x2 className="w-[17px] h-[17px] stroke-[1.6]" /> },
-    { key: 'clusters', label: '共性答疑', short: '答疑', count: openQs, icon: <MessageSquareQuote className="w-[17px] h-[17px] stroke-[1.6]" /> },
-    { key: 'studio', label: '讲义出题', short: '出题', icon: <Wand2 className="w-[17px] h-[17px] stroke-[1.6]" /> },
-    { key: 'reports', label: '教研报告', short: '报告', icon: <FileText className="w-[17px] h-[17px] stroke-[1.6]" /> },
+    { key: 'review', label: '初审队列', short: '初审', count: pending, icon: <ClipboardCheck className="w-[17px] h-[17px] stroke-[1.6]" />, section: 'primary' },
+    { key: 'matrix', label: '学情矩阵', short: '学情', count: riskCount, icon: <Grid2x2 className="w-[17px] h-[17px] stroke-[1.6]" />, section: 'primary' },
+    { key: 'clusters', label: '共性答疑', short: '答疑', count: openQs, icon: <MessageSquareQuote className="w-[17px] h-[17px] stroke-[1.6]" />, section: 'primary' },
+    { key: 'studio', label: '讲义出题', short: '出题', icon: <Wand2 className="w-[17px] h-[17px] stroke-[1.6]" />, section: 'primary' },
+    { key: 'reports', label: '教研报告', short: '报告', icon: <FileText className="w-[17px] h-[17px] stroke-[1.6]" />, section: 'primary' },
+    { key: 'settings', label: '课程配置', short: '配置', icon: <SlidersHorizontal className="w-[17px] h-[17px] stroke-[1.6]" />, section: 'config' },
   ];
 }
+
+const KP_SHORT_LABELS: Record<string, string> = {
+  'kp-kcl': '基尔霍夫',
+  'kp-thevenin': '戴维南',
+  'kp-node': '节点网孔',
+  'kp-transient': '一阶暂态',
+  'kp-phasor': '正弦相量',
+  'kp-resonance': '谐振三相',
+};
 
 interface TeacherPortalProps {
   state: AppState;
   activeTab: TeacherTab;
-  onChangeTab: (tab: TeacherTab) => void;
   onBatchApproveNormal: () => number;
   onUpdateSubmissionStatus: (subId: string, status: SubmissionStatus, comment?: string) => void;
   onPublishClusterReply: (qId: string, reply: string) => void;
   onAddStudentNote: (studentId: string, text: string) => void;
   onTriggerGentleNudge: (studentId: string) => void;
   onPublishMicroQuests: (quests: MicroQuest[]) => void;
+  onUpdateOpsConfig: (next: OpsConfig) => void;
+  onUpdateAIConfig: (next: AIConfig) => void;
+  onRunAutoSweep: () => number;
+  onUpdatePerk: (perkId: string, patch: Partial<PerkItem>) => void;
   showToast: (msg: string) => void;
 }
 
@@ -63,6 +78,10 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   onAddStudentNote,
   onTriggerGentleNudge,
   onPublishMicroQuests,
+  onUpdateOpsConfig,
+  onUpdateAIConfig,
+  onRunAutoSweep,
+  onUpdatePerk,
   showToast,
 }) => {
   const { students, knowledgePoints, submissions, questions, assignments, aiConfig } = state;
@@ -161,7 +180,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
         <button
           type="button"
           onClick={() => setExpandedSubId(expanded ? null : sub.id)}
-          className={`w-full px-3 py-2.5 rounded-[12px] flex items-center justify-between gap-3 text-left transition-all cursor-pointer ${
+          className={`w-full px-3 py-2.5 rounded-[12px] flex items-center justify-between gap-3 text-left transition-colors cursor-pointer ${
             expanded ? 'hatched-row' : 'glacial-card-subtle'
           }`}
         >
@@ -169,10 +188,13 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             <GripVertical className="w-3.5 h-3.5 text-[#9AA6B8] shrink-0" />
             <span className="id-chip px-2 py-0.5 rounded-[7px] text-[11px] font-medium inline-flex items-center gap-1.5 shrink-0">
               <StatusDot tone={isFlagged ? 'risk' : 'ok'} />
-              <span>AI {sub.aiScore}</span>
+              <span>{sub.aiScore} 分</span>
             </span>
             <span className="text-[13px] font-medium text-[#141928] shrink-0">{sub.studentName}</span>
-            <span className="text-[12px] text-[#6B7689] truncate">{asg?.code} · {sub.aiSummary}</span>
+            <span className="text-[12px] text-[#6B7689] truncate">
+              {asg?.title ? `${asg.title} · ` : ''}
+              {sub.aiSummary}
+            </span>
           </div>
           <div className="flex items-center gap-2 text-[11px] text-[#7A869A] shrink-0">
             <span className="hidden sm:inline">{sub.verificationPassed ? '已验真' : '未验真'}</span>
@@ -194,13 +216,13 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             </div>
 
             {sub.status === 'pending_review' && (
-              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-slate-900/[0.06]">
+              <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-2 pt-2 border-t border-white/75">
                 <input
                   type="text"
                   value={commentDrafts[sub.id] || ''}
                   onChange={(e) => setCommentDrafts((p) => ({ ...p, [sub.id]: e.target.value }))}
                   placeholder="选填评语…"
-                  className="flex-1 rounded-[9px] bg-[#F2F6FA] border border-slate-900/[0.08] px-3 py-1.5 text-[12.5px] outline-none focus:bg-white"
+                  className="flex-1 rounded-[9px] bg-white/55 border border-white/80 px-3 py-1.5 text-[12.5px] outline-none focus:bg-white/85"
                 />
                 <div className="flex gap-2">
                   <button
@@ -221,7 +243,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                       setExpandedSubId(null);
                       showToast(`已退回 ${sub.studentName}`);
                     }}
-                    className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-[9px] bg-[#E5EDF4] text-[#2C3649] text-[12px] font-medium hover:bg-[#DAE4EE] cursor-pointer"
+                    className="flex-1 sm:flex-none px-3.5 py-1.5 rounded-[9px] bg-white/70 border border-white text-[#2C3649] text-[12px] font-medium hover:bg-white cursor-pointer"
                   >
                     退回
                   </button>
@@ -234,27 +256,62 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
     );
   };
 
+  if (activeTab === 'settings') {
+    return (
+      <OpsPortal
+        state={state}
+        onUpdateOpsConfig={onUpdateOpsConfig}
+        onUpdateAIConfig={onUpdateAIConfig}
+        onRunAutoSweep={onRunAutoSweep}
+        onUpdatePerk={onUpdatePerk}
+        showToast={showToast}
+      />
+    );
+  }
+
   return (
     <div className="space-y-5">
-      {/* Compact Whisper-Quiet KPI Strip (Always visible, zero noise) */}
-      <div className="grid grid-cols-4 gap-2 sm:gap-3">
-        {[
-          { label: '班均', val: `${avgGrade}` },
-          { label: '待审', val: `${flaggedPending.length + normalPending.length}` },
-          { label: '预警', val: `${highRiskCount}`, risk: highRiskCount > 0 },
-          { label: 'AI 减负', val: '78%' },
-        ].map((item) => (
-          <div key={item.label} className="glacial-card-subtle rounded-[13px] px-3 py-2.5">
-            <div className="text-[11px] text-[#7A869A]">{item.label}</div>
-            <div
-              className={`text-[19px] sm:text-[21px] font-semibold tracking-tight tabular mt-0.5 ${
-                item.risk ? 'text-[#A23E3E]' : 'text-[#141928]'
-              }`}
-            >
-              {item.val}
+      {/* Top Compact KPI Strip with Frosted Glass Circular Gauges */}
+      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
+        <div className="glacial-card-subtle rounded-[15px] px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] text-[#7A869A]">全班均分</div>
+            <div className="text-[22px] font-semibold tracking-tight text-[#141928] tabular mt-0.5">{avgGrade}</div>
+          </div>
+          <GlassRadialGauge value={avgGrade} size={48} strokeWidth={4.5} tone="dark" suffix="" />
+        </div>
+
+        <div className="glacial-card-subtle rounded-[15px] px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] text-[#7A869A]">待审作业</div>
+            <div className="text-[22px] font-semibold tracking-tight text-[#141928] tabular mt-0.5">
+              {flaggedPending.length + normalPending.length}
             </div>
           </div>
-        ))}
+          <span className="text-[11px] text-[#6B7689]">常规 {normalPending.length}</span>
+        </div>
+
+        <div className="glacial-card-subtle rounded-[15px] px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] text-[#7A869A]">重点关注</div>
+            <div
+              className={`text-[22px] font-semibold tracking-tight tabular mt-0.5 ${
+                highRiskCount > 0 ? 'text-[#A23E3E]' : 'text-[#141928]'
+              }`}
+            >
+              {highRiskCount}
+            </div>
+          </div>
+          <StatusDot tone={highRiskCount > 0 ? 'risk' : 'ok'} />
+        </div>
+
+        <div className="glacial-card-subtle rounded-[15px] px-4 py-3 flex items-center justify-between gap-2">
+          <div>
+            <div className="text-[11px] text-[#7A869A]">智能减负</div>
+            <div className="text-[12px] text-[#5B677B] mt-1">初批与答疑托管</div>
+          </div>
+          <GlassRadialGauge value={78} size={48} strokeWidth={4.5} tone="ok" />
+        </div>
       </div>
 
       {/* TAB 1: REVIEW QUEUE */}
@@ -309,7 +366,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
         </div>
       )}
 
-      {/* TAB 2: MASTERY MATRIX */}
+      {/* TAB 2: MASTERY MATRIX + CIRCULAR GLASS GAUGES */}
       {activeTab === 'matrix' && (
         <div className="space-y-4">
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -336,20 +393,34 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             </div>
           </div>
 
+          {/* Class Knowledge Average Circular Glass Gauges */}
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+            {kpAverages.map(({ kp, avg }) => (
+              <div
+                key={kp.id}
+                className="glacial-card-subtle rounded-[15px] p-3 flex flex-col items-center text-center gap-2"
+              >
+                <GlassRadialGauge value={avg} size={56} strokeWidth={5} />
+                <div className="text-[12px] font-medium text-[#1C2436] leading-tight">
+                  {KP_SHORT_LABELS[kp.id] || kp.title}
+                </div>
+              </div>
+            ))}
+          </div>
+
           {/* Desktop Swiss Tabular Matrix */}
           <div className="hidden md:block glacial-card rounded-[16px] overflow-hidden">
             <div className="overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-slate-900/[0.06] text-[11px] text-[#7A869A]">
+                  <tr className="border-b border-slate-900/[0.06] text-[11.5px] text-[#7A869A]">
                     <th className="py-3 px-4 font-medium">学生</th>
-                    {kpAverages.map(({ kp, avg }) => (
-                      <th key={kp.id} className="py-3 px-2 text-center font-medium tabular">
-                        <div className="text-[#1C2436]">{kp.code}</div>
-                        <div className={avg < 70 ? 'text-[#A23E3E]' : 'text-[#8B97AA]'}>{avg}%</div>
+                    {kpAverages.map(({ kp }) => (
+                      <th key={kp.id} className="py-3 px-2 text-center font-medium text-[#2A3447]">
+                        {KP_SHORT_LABELS[kp.id] || kp.title}
                       </th>
                     ))}
-                    <th className="py-3 px-4 text-right font-medium">预测</th>
+                    <th className="py-3 px-4 text-right font-medium">综合</th>
                   </tr>
                 </thead>
                 <tbody className="divide-y divide-slate-900/[0.05] text-[13px] tabular">
@@ -357,12 +428,13 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                     <tr
                       key={st.id}
                       onClick={() => setSelectedStudentId(st.id)}
-                      className="hover:bg-[#EDF2F7]/80 transition-colors cursor-pointer"
+                      className="hover:bg-white/55 transition-colors cursor-pointer"
                     >
                       <td className="py-2.5 px-4">
                         <div className="flex items-center gap-2">
                           <StatusDot tone={st.riskLevel === 'high_risk' ? 'risk' : st.riskLevel === 'watch' ? 'warn' : 'ok'} />
                           <span className="font-medium text-[#141928]">{st.name}</span>
+                          <span className="text-[11px] text-[#7A869A]">{st.major}</span>
                           {st.privateNotes.length > 0 && <Lock className="w-3 h-3 text-[#8C97AA]" />}
                         </div>
                       </td>
@@ -371,7 +443,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                         return (
                           <td key={kp.id} className="py-2 px-1.5 text-center">
                             <span
-                              className={`inline-block w-11 py-0.5 rounded-[6px] text-[12px] ${
+                              className={`inline-block w-11 py-0.5 rounded-[7px] text-[12px] ${
                                 v < 60
                                   ? 'bg-[#B84A4A]/12 text-[#8E3535] font-medium'
                                   : v < 75
@@ -379,7 +451,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                                   : 'text-[#39455A]'
                               }`}
                             >
-                              {v}
+                              {v}%
                             </span>
                           </td>
                         );
@@ -401,7 +473,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                   key={st.id}
                   type="button"
                   onClick={() => setSelectedStudentId(st.id)}
-                  className="w-full glacial-card-subtle rounded-[12px] px-3.5 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
+                  className="w-full glacial-card-subtle rounded-[13px] px-3.5 py-3 text-left flex items-center justify-between gap-3 cursor-pointer"
                 >
                   <div className="min-w-0">
                     <div className="flex items-center gap-2">
@@ -410,10 +482,10 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                       <span className="text-[11px] text-[#7A869A]">{st.major}</span>
                     </div>
                     <div className="text-[11.5px] text-[#6B7689] mt-0.5 truncate">
-                      薄弱 {lowKp.code} ({st.mastery[lowKp.id]}%) · {st.aiDiagnosis}
+                      薄弱：{lowKp.title}（{st.mastery[lowKp.id]}%）
                     </div>
                   </div>
-                  <span className="text-[15px] font-semibold text-[#141928] tabular shrink-0">{st.predictedGrade}</span>
+                  <GlassRadialGauge value={st.predictedGrade} size={44} strokeWidth={4} tone="dark" suffix="" />
                 </button>
               );
             })}
@@ -461,18 +533,18 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                           rows={3}
                           value={draftVal}
                           onChange={(e) => setReplyDrafts((p) => ({ ...p, [q.id]: e.target.value }))}
-                          placeholder="输入回复或点右侧 AI 拟稿…"
-                          className="w-full rounded-[10px] bg-[#F2F6FA] border border-slate-900/[0.08] p-3 text-[13px] outline-none focus:bg-white"
+                          placeholder="输入回复或点左下角智能拟稿…"
+                          className="w-full rounded-[10px] bg-white/55 border border-white/80 p-3 text-[13px] outline-none focus:bg-white/90"
                         />
                         <div className="flex items-center justify-between gap-2">
                           <button
                             type="button"
                             disabled={draftingQId === q.id}
                             onClick={() => handleDraftReply(q.id)}
-                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-[#E5EDF4] text-[#1C2436] text-[12px] font-medium hover:bg-[#DAE4EE] cursor-pointer"
+                            className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[8px] bg-white/75 border border-white text-[#1C2436] text-[12px] font-medium hover:bg-white cursor-pointer"
                           >
                             {draftingQId === q.id ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Sparkles className="w-3.5 h-3.5" />}
-                            <span>AI 拟稿</span>
+                            <span>智能拟稿</span>
                           </button>
                           <button
                             type="button"
@@ -506,11 +578,11 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
               <select
                 value={studioKpId}
                 onChange={(e) => setStudioKpId(e.target.value)}
-                className="rounded-[9px] bg-[#F2F6FA] border border-slate-900/[0.08] px-3 py-1.5 text-[12.5px] text-[#141928] outline-none"
+                className="rounded-[9px] bg-white/65 border border-white/85 px-3 py-1.5 text-[12.5px] text-[#141928] outline-none"
               >
                 {knowledgePoints.map((kp) => (
                   <option key={kp.id} value={kp.id}>
-                    {kp.code} · {kp.title}
+                    {kp.title}
                   </option>
                 ))}
               </select>
@@ -518,7 +590,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                 type="button"
                 onClick={() =>
                   setStudioNotes(
-                    '一阶 RC 串联电路换路瞬间电容电压 uC(0+)=uC(0-) 不跃变，但电阻电压与电容电流可发生跃变；求时间常数 τ=Req·C 时须将独立源置零，含受控源须用外加电源法求 Req。'
+                    '一阶阻容串联电路换路瞬间电容电压不跃变，但电阻电压与电容电流可发生跃变；求时间常数时须将独立源置零，含受控源须用外加电源法求等效电阻。'
                   )
                 }
                 className="text-[12px] text-[#5B677B] hover:text-[#141928] cursor-pointer"
@@ -532,7 +604,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
               value={studioNotes}
               onChange={(e) => setStudioNotes(e.target.value)}
               placeholder="粘贴讲义核心要点…"
-              className="w-full rounded-[11px] bg-[#F2F6FA] border border-slate-900/[0.08] p-3 text-[13px] outline-none focus:bg-white"
+              className="w-full rounded-[11px] bg-white/55 border border-white/80 p-3 text-[13px] outline-none focus:bg-white/90"
             />
 
             <div className="flex justify-end">
@@ -558,7 +630,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                     onPublishMicroQuests(generatedPreview);
                     setGeneratedPreview([]);
                     setStudioNotes('');
-                    showToast('已派发至学生端待办');
+                    showToast('已派发至学生端，点右上角可模拟查看');
                   }}
                   className="px-3.5 py-1.5 rounded-[8px] bg-[#141928] text-white text-[12px] font-medium cursor-pointer"
                 >
@@ -567,12 +639,9 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
               </div>
               {generatedPreview.map((q) => (
                 <div key={q.id} className="glacial-card rounded-[14px] p-4 space-y-2 text-[12.5px]">
-                  <div className="flex items-center gap-2">
-                    <span className="id-chip px-2 py-0.5 rounded-[6px] text-[11px]">{q.code}</span>
-                    <span className="font-medium text-[#141928]">{q.title}</span>
-                  </div>
+                  <div className="font-medium text-[#141928]">{q.title}</div>
                   <div className="text-[#39455A]">{q.question}</div>
-                  <div className="text-[11.5px] text-[#2E7D5B]">答案：{q.options[q.correctIndex]}</div>
+                  <div className="text-[11.5px] text-[#2E7D5B]">参考答案：{q.options[q.correctIndex]}</div>
                 </div>
               ))}
             </div>
@@ -588,16 +657,16 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             <div className="flex flex-wrap gap-1.5">
               {(
                 [
-                  { key: 'mastery', label: '01 达成度' },
-                  { key: 'support', label: '02 帮扶台账' },
-                  { key: 'grades', label: '03 平时分' },
+                  { key: 'mastery', label: '达成度报告' },
+                  { key: 'support', label: '帮扶台账' },
+                  { key: 'grades', label: '平时分明细' },
                 ] as const
               ).map((r) => (
                 <button
                   key={r.key}
                   type="button"
                   onClick={() => handleGenerateReport(r.key)}
-                  className={`px-3 py-1.5 rounded-[9px] text-[12px] font-medium cursor-pointer transition-all ${
+                  className={`px-3 py-1.5 rounded-[9px] text-[12px] font-medium cursor-pointer transition-colors ${
                     reportType === r.key && reportContent
                       ? 'bg-[#141928] text-white'
                       : 'bg-white/75 text-[#3B475C] border border-white hover:bg-white'
@@ -611,14 +680,14 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
 
           <div className="glacial-card rounded-[16px] overflow-hidden">
             {reportContent && (
-              <div className="px-4 py-2.5 border-b border-slate-900/[0.06] flex justify-end gap-2 no-print">
+              <div className="px-4 py-2.5 border-b border-white/75 flex justify-end gap-2 no-print">
                 <button
                   type="button"
                   onClick={() => {
                     navigator.clipboard?.writeText(reportContent);
                     showToast('已复制全文');
                   }}
-                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-[#E5EDF4] text-[11.5px] text-[#1C2436] cursor-pointer"
+                  className="inline-flex items-center gap-1 px-2.5 py-1 rounded-[7px] bg-white/75 border border-white text-[11.5px] text-[#1C2436] cursor-pointer"
                 >
                   <Copy className="w-3 h-3" /> 复制
                 </button>
@@ -649,17 +718,17 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
         </div>
       )}
 
-      {/* STUDENT DOSSIER MODAL */}
+      {/* STUDENT DOSSIER MODAL (WITH 6 GLASS CIRCULAR GAUGES, ZERO HORIZONTAL BARS) */}
       {selectedStudent && (
         <div
           className="fixed inset-0 z-50 bg-[#141928]/30 backdrop-blur-xs flex items-end sm:items-center justify-center p-0 sm:p-4"
           onClick={() => setSelectedStudentId(null)}
         >
           <div
-            className="w-full sm:max-w-md glacial-card rounded-t-[22px] sm:rounded-[22px] max-h-[85vh] flex flex-col overflow-hidden"
+            className="w-full sm:max-w-lg glacial-card rounded-t-[24px] sm:rounded-[24px] max-h-[88vh] flex flex-col overflow-hidden"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="px-5 py-3.5 border-b border-slate-900/[0.06] flex items-center justify-between">
+            <div className="px-5 py-3.5 border-b border-white/75 flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <StatusDot
                   tone={
@@ -676,54 +745,55 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
               <button
                 type="button"
                 onClick={() => setSelectedStudentId(null)}
-                className="p-1 rounded-[7px] text-[#6B7689] hover:bg-slate-900/5 cursor-pointer"
+                className="p-1 rounded-[7px] text-[#6B7689] hover:bg-white/60 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>
             </div>
 
             <div className="p-5 overflow-y-auto space-y-4 text-[12.5px]">
-              <div className="grid grid-cols-3 gap-2 text-center tabular">
-                <div className="p-2.5 rounded-[11px] bg-[#EDF2F7]">
-                  <div className="text-[10.5px] text-[#7A869A]">预测</div>
-                  <div className="text-[17px] font-semibold text-[#141928]">{selectedStudent.predictedGrade}</div>
+              <div className="grid grid-cols-3 gap-2.5 text-center">
+                <div className="p-2.5 rounded-[13px] glass-well flex flex-col items-center gap-1">
+                  <GlassRadialGauge value={selectedStudent.predictedGrade} size={48} strokeWidth={4.5} tone="dark" suffix="" />
+                  <div className="text-[10.5px] text-[#6B7689]">综合评估</div>
                 </div>
-                <div className="p-2.5 rounded-[11px] bg-[#EDF2F7]">
-                  <div className="text-[10.5px] text-[#7A869A]">完成率</div>
-                  <div className="text-[17px] font-semibold text-[#141928]">{selectedStudent.taskCompletionRate}%</div>
+                <div className="p-2.5 rounded-[13px] glass-well flex flex-col items-center gap-1">
+                  <GlassRadialGauge value={selectedStudent.taskCompletionRate} size={48} strokeWidth={4.5} />
+                  <div className="text-[10.5px] text-[#6B7689]">任务完成率</div>
                 </div>
-                <div className="p-2.5 rounded-[11px] bg-[#EDF2F7]">
-                  <div className="text-[10.5px] text-[#7A869A]">已提醒</div>
-                  <div className="text-[17px] font-semibold text-[#141928]">{selectedStudent.nudgeCount}</div>
+                <div className="p-2.5 rounded-[13px] glass-well flex flex-col items-center justify-center gap-1">
+                  <div className="text-[20px] font-semibold text-[#141928] tabular">{selectedStudent.nudgeCount}</div>
+                  <div className="text-[10.5px] text-[#6B7689]">智能提醒次数</div>
                 </div>
               </div>
 
-              <div className="p-3 rounded-[11px] bg-[#F1F5F9] text-[#2C3649]">{selectedStudent.aiDiagnosis}</div>
+              <div className="p-3 rounded-[11px] glass-well text-[#2C3649]">{selectedStudent.aiDiagnosis}</div>
 
-              <div className="space-y-1.5 tabular">
+              {/* 6 Frosted Glass Circular Percentage Gauges */}
+              <div className="grid grid-cols-3 gap-2.5">
                 {knowledgePoints.map((kp) => {
                   const val = selectedStudent.mastery[kp.id] ?? 0;
                   return (
-                    <div key={kp.id} className="flex items-center gap-2.5 text-[12px]">
-                      <span className="w-24 text-[#5A677C] truncate">
-                        {kp.code} {kp.title}
+                    <div
+                      key={kp.id}
+                      className="glacial-card-subtle rounded-[14px] p-2.5 flex flex-col items-center text-center gap-1.5"
+                    >
+                      <GlassRadialGauge value={val} size={52} strokeWidth={4.5} />
+                      <span className="text-[11px] font-medium text-[#2C3649] leading-tight">
+                        {KP_SHORT_LABELS[kp.id] || kp.title}
                       </span>
-                      <div className="flex-1 h-[3px] rounded-full bg-[#DCE4EC] overflow-hidden">
-                        <div className="h-full bg-[#141928]" style={{ width: `${val}%` }} />
-                      </div>
-                      <span className="w-8 text-right font-medium text-[#141928]">{val}%</span>
                     </div>
                   );
                 })}
               </div>
 
-              <div className="space-y-2 pt-2 border-t border-slate-900/[0.06]">
+              <div className="space-y-2 pt-2 border-t border-white/75">
                 <div className="flex items-center gap-1.5 text-[11.5px] font-medium text-[#5A677C]">
                   <Lock className="w-3 h-3" />
                   <span>私密备注（仅教师可见）</span>
                 </div>
                 {selectedStudent.privateNotes.map((n) => (
-                  <div key={n.id} className="px-3 py-2 rounded-[9px] bg-[#F2F6FA] text-[12px] text-[#39455A]">
+                  <div key={n.id} className="px-3 py-2 rounded-[9px] glass-well text-[12px] text-[#39455A]">
                     <span className="text-[#818D9F] mr-1.5 tabular">{n.date}</span>
                     {n.text}
                   </div>
@@ -741,7 +811,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                       }
                     }}
                     placeholder="添加备注…"
-                    className="flex-1 rounded-[9px] bg-[#F2F6FA] border border-slate-900/[0.08] px-3 py-1.5 text-[12.5px] outline-none focus:bg-white"
+                    className="flex-1 rounded-[9px] bg-white/60 border border-white/85 px-3 py-1.5 text-[12.5px] outline-none focus:bg-white/90"
                   />
                   <button
                     type="button"
@@ -764,10 +834,10 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                   onTriggerGentleNudge(selectedStudent.id);
                   showToast(`已向 ${selectedStudent.name} 发送拆步提醒`);
                 }}
-                className="w-full py-2 rounded-[10px] bg-[#E5EDF4] hover:bg-[#DAE4EE] text-[#141928] text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                className="w-full py-2 rounded-[10px] bg-white/75 border border-white hover:bg-white text-[#141928] text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
               >
                 <Bell className="w-3.5 h-3.5" />
-                <span>委托 AI 发送拆步提醒</span>
+                <span>发送拆步提醒</span>
               </button>
             </div>
           </div>
