@@ -155,7 +155,8 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 type="button"
                 onClick={() => collapsed && setCollapsed(false)}
                 className="flex items-center gap-2.5 min-w-0 cursor-pointer"
-                title={collapsed ? '展开菜单' : courseTitle}
+                title={courseTitle}
+                aria-label={courseTitle}
               >
                 <div className="w-9 h-9 rounded-[11px] bg-[#141928] text-white flex items-center justify-center shrink-0 shadow-xs">
                   <Layers className="w-[17px] h-[17px] stroke-[1.75]" />

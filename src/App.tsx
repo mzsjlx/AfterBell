@@ -1,6 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { INITIAL_STATE } from './data/initialData';
 import { StudentPortal, StudentTab } from './components/StudentPortal';
+import { TeacherAIMessage } from './components/TeacherAIWorkbench';
 import { TeacherPortal, TeacherTab, getTeacherNavItems } from './components/TeacherPortal';
 import { WorkspaceShell } from './components/WorkspaceShell';
 import {
@@ -37,6 +38,7 @@ export default function App() {
   const [viewMode, setViewMode] = useState<ViewMode>('teacher');
   const [teacherTab, setTeacherTab] = useState<TeacherTab>('overview');
   const [studentTab, setStudentTab] = useState<StudentTab>('home');
+  const [teacherAIChat, setTeacherAIChat] = useState<TeacherAIMessage[]>([]);
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -56,6 +58,7 @@ export default function App() {
   const handleResetDemo = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(INITIAL_STATE);
+    setTeacherAIChat([]);
     showToast('已重置演示数据');
   };
 
@@ -492,6 +495,9 @@ export default function App() {
           <TeacherPortal
             state={state}
             activeTab={teacherTab}
+            teacherAIChat={teacherAIChat}
+            onUpdateTeacherAIChat={setTeacherAIChat}
+            onNavigateTab={setTeacherTab}
             onBatchApproveNormal={handleBatchApproveNormal}
             onUpdateSubmissionStatus={handleUpdateSubmissionStatus}
             onPublishClusterReply={handlePublishClusterReply}

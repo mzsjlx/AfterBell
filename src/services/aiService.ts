@@ -432,3 +432,185 @@ ${students
   )
   .join('\n')}`;
 }
+
+export async function generateTeacherCopilotReply(
+  prompt: string,
+  state: AppState
+): Promise<{ reply: string; suggestedTitle: string; suggestedKpId?: string; isLive: boolean }> {
+  const { students, knowledgePoints, submissions, questions, resources, aiConfig, opsConfig } = state;
+
+  const kpStats = knowledgePoints
+    .map((kp) => ({
+      kp,
+      wrongStudents: students.filter((st) => st.wrongKpIds.includes(kp.id)),
+    }))
+    .sort((a, b) => b.wrongStudents.length - a.wrongStudents.length);
+
+  const mountedRes = resources.filter((r) => r.mountedToAI);
+  const pendingSubs = submissions.filter((s) => s.status === 'pending_review');
+  const flaggedSubs = pendingSubs.filter((s) => s.aiFlag !== 'normal');
+  const unverifiedSubs = submissions.filter((s) => !s.verificationPassed);
+  const unresolvedQs = questions.filter((q) => !q.officialReply || q.studentConfirmed === 'still_confused');
+
+  const top1 = kpStats[0];
+  const top2 = kpStats[1];
+
+  const contextBrief = [
+    `课程：${opsConfig.courseTitle}（主讲：${opsConfig.teacherName}），在读 ${students.length} 人。`,
+    `各知识点做错人数：${kpStats.map((x) => `${x.kp.title} ${x.wrongStudents.length}人`).join('、')}。`,
+    `已挂载AI资料库文件（${mountedRes.length}份）：${mountedRes.map((r) => r.name).join('；') || '暂无'}。`,
+    `待审作业 ${pendingSubs.length} 份（需重点关注 ${flaggedSubs.length} 份，未通过验真 ${unverifiedSubs.length} 份）；待处理高频答疑 ${unresolvedQs.length} 条。`,
+  ].join('\n');
+
+  const live = await callCustomLLM(
+    aiConfig,
+    `你是高校《电路原理》教师端AI教研助教。规则：
+1. 严格基于真实班级错题人数、资料库文件与答疑数据给出可执行建议；
+2. 严禁虚构单个学生的“掌握度百分比”或分数，只用人数、份数、错题模块数等客观计数；
+3. 语气克制、专业、条理清晰，控制在320字以内。`,
+    `【当前教学数据】\n${contextBrief}\n\n【教师提问】\n${prompt}`
+  );
+
+  if (live) {
+    return {
+      reply: live,
+      suggestedTitle: `AI教研纪要_${prompt.slice(0, 12).replace(/\s+/g, '')}.md`,
+      suggestedKpId: top1?.kp.id,
+      isLive: true,
+    };
+  }
+
+  await delay(550);
+  const q = prompt.trim();
+
+  if (q.includes('分层') || q.includes('名单') || q.includes('跟进') || q.includes('学生')) {
+    const high = students.filter((s) => s.wrongKpIds.length >= 3);
+    const mid = students.filter((s) => s.wrongKpIds.length >= 1 && s.wrongKpIds.length <= 2);
+    const clear = students.filter((s) => s.wrongKpIds.length === 0);
+    return {
+      isLive: false,
+      suggestedTitle: '分层课后跟进建议名单.md',
+      suggestedKpId: top1?.kp.id,
+      reply: `已按班级当前错题模块数量完成分层梳理（共 ${students.length} 人）：
+
+1. **优先一对一跟进（错点 ≥ 3 处，共 ${high.length} 人）**
+   - 涉及同学：${high.map((s) => `${s.name}（${s.wrongKpIds.length} 处错点）`).join('、') || '暂无'}
+   - 建议动作：先从「${top1.kp.title}」与「${top2.kp.title}」切入，推送 2 题基础步骤拆解微测，并在消息中心定向留一句复习提示。
+
+2. **定向巩固组（错点 1–2 处，共 ${mid.length} 人）**
+   - 涉及同学：${mid.map((s) => s.name).join('、') || '暂无'}
+   - 建议动作：无需集中补课，引导其查阅资料库已挂载的 ${mountedRes.length} 份课件例题即可。
+
+3. **稳健拓展组（暂无错点，共 ${clear.length} 人）**
+   - 涉及同学：${clear.map((s) => s.name).join('、') || '暂无'}
+   - 建议动作：可提供综合含受控源或谐振边界拓展题供自主研学。`,
+    };
+  }
+
+  if (q.includes('作业') || q.includes('初审') || q.includes('验真') || q.includes('讲评')) {
+    return {
+      isLive: false,
+      suggestedTitle: '课后作业共性讲评要点.md',
+      suggestedKpId: top1?.kp.id,
+      reply: `基于当前 ${submissions.length} 份已提交作业（待审 ${pendingSubs.length} 份），为您汇总 5 分钟讲评要点：
+
+1. **过程完整性提醒（${flaggedSubs.length} 份触发预警）**
+   - 现状：存在套话偏多（模板预警）或仅写结论未列方程（内容偏短）的情况。
+   - 讲评话术：「电路推导不看辞藻，只看参考方向标注、方程依据与换路边界校验三步是否闭环。」
+
+2. **验真核对（${unverifiedSubs.length} 份尚未通过验真）**
+   - 建议课后请相关同学口头或文字复述：把元件参数放大一倍后，关键节点电压或时间常数如何变化。
+
+3. **减负操作建议**
+   - 可在「作业初审」中一键批量通过常规作业，将精力集中在 ${flaggedSubs.length} 份预警稿件的逐条批注。`,
+    };
+  }
+
+  if (q.includes('课件') || q.includes('资料') || q.includes('辅导') || q.includes('方案')) {
+    return {
+      isLive: false,
+      suggestedTitle: '资料库联动课下辅导方案.md',
+      suggestedKpId: top1?.kp.id,
+      reply: `当前已为 AI 助教挂载资料库文件 **${mountedRes.length} 份**（${mountedRes.map((r) => `《${r.name}》`).join('、') || '暂未挂载'}），为您拟定 15 分钟课下辅导方案：
+
+1. **资料定向引用（前 5 分钟）**
+   - 针对高频错点「${top1.kp.title}」（${top1.wrongStudents.length} 人做错），直接定位讲义中的核心边界：${top1.kp.keyTakeaway}。
+
+2. **高频避坑对照（中间 6 分钟）**
+   - 将「${top2.kp.title}」（${top2.wrongStudents.length} 人做错）的典型失误（${top2.kp.commonPitfall}）做成正反两栏对比板书。
+
+3. **随堂闭环检验（最后 4 分钟）**
+   - 可直接切换到上方「智能出题」，基于已挂载讲义生成 2 道课后微测并推送到学生手机端。`,
+    };
+  }
+
+  const matchedKp = kpStats.find(
+    (item) =>
+      q.includes(item.kp.title.slice(0, 2)) ||
+      (item.kp.id === 'kp-thevenin' && q.includes('戴维南')) ||
+      (item.kp.id === 'kp-transient' && (q.includes('暂态') || q.includes('三要素') || q.includes('换路'))) ||
+      (item.kp.id === 'kp-node' && (q.includes('节点') || q.includes('网孔'))) ||
+      (item.kp.id === 'kp-phasor' && (q.includes('相量') || q.includes('正弦'))) ||
+      (item.kp.id === 'kp-resonance' && (q.includes('谐振') || q.includes('三相'))) ||
+      (item.kp.id === 'kp-kcl' && (q.includes('基尔霍夫') || q.includes('kcl') || q.includes('kvl')))
+  );
+
+  if (matchedKp) {
+    return {
+      isLive: false,
+      suggestedTitle: `${matchedKp.kp.title}_课后复讲提纲.md`,
+      suggestedKpId: matchedKp.kp.id,
+      reply: `已为您整理 **「${matchedKp.kp.title}」** 的课后复讲提纲（当前全班 **${matchedKp.wrongStudents.length} 人** 做错${matchedKp.wrongStudents.length > 0 ? `：${matchedKp.wrongStudents.map((s) => s.name).join('、')}` : ''}）：
+
+1. **核心讲透点**
+   - ${matchedKp.kp.keyTakeaway}
+
+2. **重点拆解误区**
+   - ${matchedKp.kp.commonPitfall}
+
+3. **课后巩固建议**
+   - 课堂花 5 分钟手推一道最小完整回路例题，突出符号约定与前提校验；课后在「智能出题」生成 2 道对应微测定向消缺。`,
+    };
+  }
+
+  return {
+    isLive: false,
+    suggestedTitle: '本周高频错点与复讲提纲.md',
+    suggestedKpId: top1?.kp.id,
+    reply: `已结合全班 **${students.length} 名学生** 的最新错题记录与 **${mountedRes.length} 份挂载资料** 完成梳理：
+
+1. **下节课优先复讲（错题最集中）**
+   - **${top1.kp.title}**：**${top1.wrongStudents.length} 人** 做错（${top1.wrongStudents.map((s) => s.name).join('、')}）
+     要点：${top1.kp.keyTakeaway}
+   - **${top2.kp.title}**：**${top2.wrongStudents.length} 人** 做错（${top2.wrongStudents.map((s) => s.name).join('、')}）
+     避坑：${top2.kp.commonPitfall}
+
+2. **课下高频答疑联动**
+   - 当前「同问墙」有 **${unresolvedQs.length} 条** 仍需教师复核或确认，建议在「消息中心 → 共性答疑」一键草拟并群发。
+
+3. **建议下一步**
+   - 点击本条下方「存入资料库」即可留存为私有复讲提纲，或切换到「智能出题」为这批易错知识点定向出题。`,
+  };
+}
+
+export async function generateTeacherDiagnosisBrief(
+  kind: 'reteach' | 'grouping' | 'homework',
+  state: AppState
+): Promise<{ title: string; content: string; kpId?: string }> {
+  const promptMap = {
+    reteach: '梳理本周高频错点与下节 10 分钟复讲提纲',
+    grouping: '按错点数生成分层课后跟进名单',
+    homework: '针对作业预警与未验真情况起草讲评话术',
+  };
+  const titleMap = {
+    reteach: '高频错点 10 分钟复讲提纲.md',
+    grouping: '班级分层课后跟进清单.md',
+    homework: '作业共性讲评脚本.md',
+  };
+  const res = await generateTeacherCopilotReply(promptMap[kind], state);
+  return {
+    title: titleMap[kind],
+    content: res.reply,
+    kpId: res.suggestedKpId,
+  };
+}

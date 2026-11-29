@@ -1,13 +1,14 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Copy, Loader2, Printer, RefreshCw, Shield, Sparkles } from 'lucide-react';
 import { generateTeacherReport } from '../services/aiService';
 import { AIConfig, AppState, OpsConfig } from '../types';
 import { MinimalSwitch, StatusDot } from './MinimalWidgets';
 
-type ProfileSection = 'course' | 'automation' | 'reports' | 'ai';
+export type ProfileSection = 'course' | 'automation' | 'reports' | 'ai';
 
 interface OpsPortalProps {
   state: AppState;
+  initialSection?: ProfileSection;
   onUpdateOpsConfig: (next: OpsConfig) => void;
   onUpdateAIConfig: (next: AIConfig) => void;
   onRunAutoSweep: () => number;
@@ -16,13 +17,18 @@ interface OpsPortalProps {
 
 export const OpsPortal: React.FC<OpsPortalProps> = ({
   state,
+  initialSection = 'course',
   onUpdateOpsConfig,
   onUpdateAIConfig,
   onRunAutoSweep,
   showToast,
 }) => {
   const { opsConfig, aiConfig, nudgeLogs, students, resources } = state;
-  const [section, setSection] = useState<ProfileSection>('course');
+  const [section, setSection] = useState<ProfileSection>(initialSection);
+
+  useEffect(() => {
+    setSection(initialSection);
+  }, [initialSection]);
   const [localOps, setLocalOps] = useState<OpsConfig>(opsConfig);
   const [localAI, setLocalAI] = useState<AIConfig>(aiConfig);
 

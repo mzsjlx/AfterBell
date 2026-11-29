@@ -31,10 +31,11 @@ import {
   SubmissionStatus,
 } from '../types';
 import { GroupHeader, MinimalSwitch, StatusDot } from './MinimalWidgets';
-import { OpsPortal } from './OpsPortal';
+import { OpsPortal, ProfileSection } from './OpsPortal';
+import { TeacherAIMessage, TeacherAIWorkbench } from './TeacherAIWorkbench';
 import { NavItemDef } from './WorkspaceShell';
 
-export type TeacherTab = 'overview' | 'messages' | 'database' | 'plaza' | 'review' | 'profile';
+export type TeacherTab = 'overview' | 'ai' | 'messages' | 'database' | 'plaza' | 'review' | 'profile';
 
 export function getTeacherNavItems(state: AppState): NavItemDef[] {
   const unreadMsgs =
@@ -44,6 +45,7 @@ export function getTeacherNavItems(state: AppState): NavItemDef[] {
 
   return [
     { key: 'overview', label: '学情错题', short: '错题', icon: <LayoutGrid className="w-[17px] h-[17px] stroke-[1.6]" /> },
+    { key: 'ai', label: 'AI 助教', short: 'AI助教', icon: <Sparkles className="w-[17px] h-[17px] stroke-[1.6]" /> },
     { key: 'messages', label: '消息中心', short: '消息', count: unreadMsgs, icon: <MessageCircle className="w-[17px] h-[17px] stroke-[1.6]" /> },
     { key: 'database', label: '资料库', short: '资料库', count: state.resources.length, icon: <Database className="w-[17px] h-[17px] stroke-[1.6]" /> },
     { key: 'plaza', label: '教研广场', short: '广场', icon: <Compass className="w-[17px] h-[17px] stroke-[1.6]" /> },
@@ -63,6 +65,9 @@ const KP_SHORT_LABELS: Record<string, string> = {
 interface TeacherPortalProps {
   state: AppState;
   activeTab: TeacherTab;
+  teacherAIChat: TeacherAIMessage[];
+  onUpdateTeacherAIChat: React.Dispatch<React.SetStateAction<TeacherAIMessage[]>>;
+  onNavigateTab: (tab: TeacherTab) => void;
   onBatchApproveNormal: () => number;
   onUpdateSubmissionStatus: (subId: string, status: SubmissionStatus, comment?: string) => void;
   onPublishClusterReply: (qId: string, reply: string) => void;
@@ -87,6 +92,9 @@ interface TeacherPortalProps {
 export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   state,
   activeTab,
+  teacherAIChat,
+  onUpdateTeacherAIChat,
+  onNavigateTab,
   onBatchApproveNormal,
   onUpdateSubmissionStatus,
   onPublishClusterReply,
@@ -113,6 +121,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   const [selectedKpFilter, setSelectedKpFilter] = useState<string | null>(null);
   const [selectedStudentId, setSelectedStudentId] = useState<string | null>(null);
   const [noteInput, setNoteInput] = useState('');
+  const [profileInitialSection, setProfileInitialSection] = useState<ProfileSection>('course');
 
   // Messages Center (学生私信 + 共性答疑)
   const [msgMode, setMsgMode] = useState<'inbox' | 'qa'>('inbox');
@@ -249,11 +258,31 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
     setDraftingQId(null);
   };
 
+  // AI WORKBENCH (左侧「AI 助教」)
+  if (activeTab === 'ai') {
+    return (
+      <TeacherAIWorkbench
+        state={state}
+        chatMessages={teacherAIChat}
+        onUpdateChatMessages={onUpdateTeacherAIChat}
+        onPublishMicroQuests={onPublishMicroQuests}
+        onUploadResource={onUploadResource}
+        onToggleResourceAI={onToggleResourceAI}
+        onOpenModelSettings={() => {
+          setProfileInitialSection('ai');
+          onNavigateTab('profile');
+        }}
+        showToast={showToast}
+      />
+    );
+  }
+
   // PROFILE (左下角「我的」)
   if (activeTab === 'profile') {
     return (
       <OpsPortal
         state={state}
+        initialSection={profileInitialSection}
         onUpdateOpsConfig={onUpdateOpsConfig}
         onUpdateAIConfig={onUpdateAIConfig}
         onRunAutoSweep={onRunAutoSweep}
@@ -1152,6 +1181,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
               </div>
               <button
                 type="button"
+                aria-label="关闭弹窗"
                 onClick={() => setSelectedStudentId(null)}
                 className="p-1 rounded-[7px] text-[#6B7689] hover:bg-white/60 cursor-pointer"
               >
