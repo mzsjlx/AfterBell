@@ -2,15 +2,16 @@ import React, { useEffect, useId, useState } from 'react';
 import { ChevronLeft, ChevronRight } from 'lucide-react';
 
 /**
- * Apple Liquid-Glass Circular Percentage Gauge (Replaces ALL horizontal progress bars)
+ * Airy Luminous Apple visionOS / Pinterest-Grade Frosted Glass Circular Gauge
+ * Harmonized luminous pastel-ice gradients (zero murky dark strokes, zero clunky double-rims)
  */
 export const GlassRadialGauge: React.FC<{
   value: number;
   size?: number;
   strokeWidth?: number;
-  tone?: 'auto' | 'dark' | 'ok' | 'warn' | 'risk';
+  tone?: 'auto' | 'primary' | 'dark' | 'ok' | 'warn' | 'risk';
   suffix?: string;
-}> = ({ value, size = 62, strokeWidth = 5.5, tone = 'auto', suffix = '%' }) => {
+}> = ({ value, size = 66, strokeWidth, tone = 'auto', suffix = '%' }) => {
   const gradId = useId();
   const clamped = Math.max(0, Math.min(100, Math.round(value)));
   const resolvedTone =
@@ -20,28 +21,57 @@ export const GlassRadialGauge: React.FC<{
         : clamped >= 65
         ? 'warn'
         : 'risk'
+      : tone === 'dark'
+      ? 'primary'
       : tone;
 
-  const stops: Record<'dark' | 'ok' | 'warn' | 'risk', [string, string]> = {
-    dark: ['#141928', '#4A6282'],
-    ok: ['#1E3A52', '#3B8269'],
-    warn: ['#4A5A70', '#B68136'],
-    risk: ['#6B3842', '#B95252'],
+  // Harmonized high-luminance pastel-glass palette tuned for airy ice-blue backgrounds
+  const palette: Record<'primary' | 'ok' | 'warn' | 'risk', { start: string; end: string; glow: string; dot: string }> = {
+    primary: {
+      start: '#9AD2FF',
+      end: '#5694F2',
+      glow: 'rgba(86, 148, 242, 0.32)',
+      dot: '#4C89EB',
+    },
+    ok: {
+      start: '#7EE0DC',
+      end: '#4BA4E8',
+      glow: 'rgba(75, 164, 232, 0.30)',
+      dot: '#489EE0',
+    },
+    warn: {
+      start: '#B8C4FF',
+      end: '#7A92F5',
+      glow: 'rgba(122, 146, 245, 0.28)',
+      dot: '#728BF0',
+    },
+    risk: {
+      start: '#FAB7C1',
+      end: '#E87E91',
+      glow: 'rgba(232, 126, 145, 0.30)',
+      dot: '#E27488',
+    },
   };
 
-  const [startColor, endColor] = stops[resolvedTone];
-  const pad = 4;
-  const svgSize = size - pad * 2;
+  const colors = palette[resolvedTone];
+  const sw = strokeWidth ?? Math.max(3.6, Number((size * 0.072).toFixed(1)));
+  const pad = Math.max(4, Math.round(size * 0.085));
+  const svgSize = size;
   const center = svgSize / 2;
-  const radius = center - strokeWidth / 2;
+  const radius = center - pad - sw / 2;
   const circumference = 2 * Math.PI * radius;
   const dashOffset = circumference * (1 - clamped / 100);
-  const innerSize = Math.max(22, Math.round(size - strokeWidth * 2 - 14));
-  const fontSize = size >= 66 ? 13 : size >= 52 ? 11.5 : 10;
+
+  // Compute luminous pearl tip position at end of progress arc (clockwise from top 12 o'clock)
+  const angleRad = ((clamped / 100) * 360 - 90) * (Math.PI / 180);
+  const tipX = center + radius * Math.cos(angleRad);
+  const tipY = center + radius * Math.sin(angleRad);
+
+  const numFontSize = size >= 70 ? 16 : size >= 58 ? 14 : size >= 48 ? 12.5 : 11;
 
   return (
     <div
-      className="glass-gauge-shell relative rounded-full inline-flex items-center justify-center shrink-0 select-none"
+      className="glass-gauge-disc relative rounded-full inline-flex items-center justify-center shrink-0 select-none"
       style={{ width: size, height: size }}
       aria-label={`${clamped}${suffix}`}
     >
@@ -49,45 +79,67 @@ export const GlassRadialGauge: React.FC<{
         width={svgSize}
         height={svgSize}
         viewBox={`0 0 ${svgSize} ${svgSize}`}
-        className="-rotate-90"
+        className="overflow-visible"
       >
         <defs>
           <linearGradient id={gradId} x1="0%" y1="0%" x2="100%" y2="100%">
-            <stop offset="0%" stopColor={startColor} />
-            <stop offset="100%" stopColor={endColor} />
+            <stop offset="0%" stopColor={colors.start} />
+            <stop offset="100%" stopColor={colors.end} />
           </linearGradient>
         </defs>
-        {/* Recessed frosted track */}
+
+        {/* Airy translucent glass groove track */}
         <circle
           cx={center}
           cy={center}
           r={radius}
           fill="none"
-          stroke="rgba(148, 173, 198, 0.28)"
-          strokeWidth={strokeWidth}
+          stroke="rgba(148, 178, 210, 0.20)"
+          strokeWidth={sw}
         />
-        {/* Crisp gradient progress arc */}
+
+        {/* Luminous pastel-gradient glass progress arc */}
         <circle
           cx={center}
           cy={center}
           r={radius}
           fill="none"
           stroke={`url(#${gradId})`}
-          strokeWidth={strokeWidth}
+          strokeWidth={sw}
           strokeLinecap="round"
           strokeDasharray={circumference}
           strokeDashoffset={dashOffset}
-          style={{ transition: 'stroke-dashoffset 0.35s cubic-bezier(0.16, 1, 0.3, 1)' }}
+          transform={`rotate(-90 ${center} ${center})`}
+          style={{
+            filter: `drop-shadow(0 2px 5px ${colors.glow})`,
+            transition: 'stroke-dashoffset 0.42s cubic-bezier(0.22, 1, 0.36, 1)',
+          }}
         />
+
+        {/* Delicate luminous pearl specular highlight dot at tip of arc */}
+        {clamped > 4 && clamped < 99 && (
+          <circle
+            cx={tipX}
+            cy={tipY}
+            r={Math.max(1.6, sw * 0.38)}
+            fill="#FFFFFF"
+            stroke={colors.dot}
+            strokeWidth={0.9}
+          />
+        )}
       </svg>
 
-      {/* Floating inner frosted glass cap */}
-      <div
-        className="glass-gauge-core absolute rounded-full flex items-center justify-center font-semibold text-[#141928] tabular"
-        style={{ width: innerSize, height: innerSize, fontSize }}
-      >
-        {clamped}
-        {suffix}
+      {/* Open, airy centered numeral — zero clunky inner solid circle */}
+      <div className="absolute inset-0 flex items-center justify-center tabular">
+        <span
+          className="font-medium tracking-tight text-[#25364F] leading-none"
+          style={{ fontSize: numFontSize }}
+        >
+          {clamped}
+          {suffix && (
+            <span className="text-[0.68em] font-normal text-[#7B8FA8] ml-[1px]">{suffix}</span>
+          )}
+        </span>
       </div>
     </div>
   );

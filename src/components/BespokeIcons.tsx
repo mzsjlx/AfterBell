@@ -43,13 +43,13 @@ export const IconPulseQuiz: React.FC<{ className?: string }> = ({ className = 'w
     {/* Circuit pulse waveform */}
     <path
       d="M17 25.5H21.2L23.8 18.8L27.4 30.2L30.2 23.2L32 25.5H36"
-      stroke="#141928"
+      stroke="#3B72B8"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       className="icon-wave-stroke"
     />
-    <circle cx="35.5" cy="15.5" r="2.2" fill="#3B6E9C" className="icon-dot-pulse" />
+    <circle cx="35.5" cy="15.5" r="2.2" fill="#6AAEF5" className="icon-dot-pulse" />
   </svg>
 );
 
@@ -82,14 +82,14 @@ export const IconCircuitTask: React.FC<{ className?: string }> = ({ className = 
     {/* Precision checkmark + lines */}
     <path
       d="M21 23.2L24.2 26.4L31.5 19"
-      stroke="#141928"
+      stroke="#3B72B8"
       strokeWidth="2.1"
       strokeLinecap="round"
       strokeLinejoin="round"
       className="icon-check-pop"
     />
-    <path d="M21 32.5H32.5" stroke="#6E86A1" strokeWidth="1.8" strokeLinecap="round" />
-    <circle cx="33" cy="14" r="2" fill="#141928" fillOpacity="0.18" />
+    <path d="M21 32.5H32.5" stroke="#8FB2D6" strokeWidth="1.8" strokeLinecap="round" />
+    <circle cx="33" cy="14" r="2" fill="#5D9AF2" fillOpacity="0.32" />
   </svg>
 );
 
@@ -97,12 +97,12 @@ export const IconOrbitalMastery: React.FC<{ className?: string }> = ({ className
   <svg viewBox="0 0 48 48" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
     <defs>
       <linearGradient id="om-ring" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#141928" />
-        <stop offset="100%" stopColor="#5D89B2" />
+        <stop offset="0%" stopColor="#8FD0FF" />
+        <stop offset="100%" stopColor="#4F8CF0" />
       </linearGradient>
       <linearGradient id="om-disc" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-        <stop offset="100%" stopColor="#D6E5F3" stopOpacity="0.62" />
+        <stop offset="100%" stopColor="#DCEBFB" stopOpacity="0.64" />
       </linearGradient>
     </defs>
     <circle cx="24" cy="24" r="18" fill="url(#om-disc)" stroke="#FFFFFF" strokeWidth="1.2" />
@@ -110,19 +110,19 @@ export const IconOrbitalMastery: React.FC<{ className?: string }> = ({ className
       cx="24"
       cy="24"
       r="13.5"
-      stroke="#9BB5CE"
-      strokeOpacity="0.4"
-      strokeWidth="3.2"
+      stroke="#A8C4DF"
+      strokeOpacity="0.34"
+      strokeWidth="3"
     />
     <path
       d="M24 10.5A13.5 13.5 0 1 1 11.4 28.8"
       stroke="url(#om-ring)"
-      strokeWidth="3.2"
+      strokeWidth="3"
       strokeLinecap="round"
       className="icon-orbit-spin"
     />
-    <circle cx="24" cy="24" r="5.5" fill="#141928" fillOpacity="0.1" stroke="#FFFFFF" strokeWidth="1" />
-    <circle cx="24" cy="24" r="2.4" fill="#141928" className="icon-dot-pulse" />
+    <circle cx="24" cy="24" r="5.5" fill="#5A97F2" fillOpacity="0.12" stroke="#FFFFFF" strokeWidth="1" />
+    <circle cx="24" cy="24" r="2.4" fill="#4B87E8" className="icon-dot-pulse" />
   </svg>
 );
 
@@ -148,9 +148,9 @@ export const IconBubbleCluster: React.FC<{ className?: string }> = ({ className 
       strokeWidth="1.2"
       className="icon-layer-float"
     />
-    <circle cx="16.5" cy="25" r="1.7" fill="#141928" className="icon-dot-1" />
-    <circle cx="21" cy="25" r="1.7" fill="#46688A" className="icon-dot-2" />
-    <circle cx="25.5" cy="25" r="1.7" fill="#89A6C4" className="icon-dot-3" />
+    <circle cx="16.5" cy="25" r="1.7" fill="#4B87E8" className="icon-dot-1" />
+    <circle cx="21" cy="25" r="1.7" fill="#77ACF5" className="icon-dot-2" />
+    <circle cx="25.5" cy="25" r="1.7" fill="#A6CEF9" className="icon-dot-3" />
   </svg>
 );
 
@@ -162,8 +162,8 @@ export const IconPrismSpark: React.FC<{ className?: string }> = ({ className = '
         <stop offset="100%" stopColor="#B8D1E8" stopOpacity="0.48" />
       </linearGradient>
       <linearGradient id="ps-star" x1="14" y1="12" x2="34" y2="36" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#141928" />
-        <stop offset="100%" stopColor="#4F79A3" />
+        <stop offset="0%" stopColor="#86C5FC" />
+        <stop offset="100%" stopColor="#4C86E8" />
       </linearGradient>
     </defs>
     <rect x="8" y="8" width="32" height="32" rx="12" fill="url(#ps-halo)" stroke="#FFFFFF" strokeWidth="1.2" />
@@ -172,7 +172,7 @@ export const IconPrismSpark: React.FC<{ className?: string }> = ({ className = '
       fill="url(#ps-star)"
       className="icon-prism-turn"
     />
-    <circle cx="33.5" cy="14.5" r="1.8" fill="#5D88B2" className="icon-dot-pulse" />
+    <circle cx="33.5" cy="14.5" r="1.8" fill="#7DBAF7" className="icon-dot-pulse" />
   </svg>
 );
 
@@ -181,11 +181,11 @@ export const IconMentorCore: React.FC<{ className?: string }> = ({ className = '
     <defs>
       <linearGradient id="mc-outer" x1="6" y1="6" x2="46" y2="46" gradientUnits="userSpaceOnUse">
         <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
-        <stop offset="100%" stopColor="#B6CEE6" stopOpacity="0.52" />
+        <stop offset="100%" stopColor="#C4DDF5" stopOpacity="0.52" />
       </linearGradient>
       <linearGradient id="mc-ring" x1="12" y1="10" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#4D78A3" stopOpacity="0.65" />
-        <stop offset="100%" stopColor="#141928" stopOpacity="0.88" />
+        <stop offset="0%" stopColor="#8CCBFF" stopOpacity="0.85" />
+        <stop offset="100%" stopColor="#4D88EB" stopOpacity="0.92" />
       </linearGradient>
     </defs>
     <circle cx="26" cy="26" r="20" fill="url(#mc-outer)" stroke="#FFFFFF" strokeWidth="1.3" />
@@ -205,13 +205,13 @@ export const IconMentorCore: React.FC<{ className?: string }> = ({ className = '
       rx="14"
       ry="8.5"
       transform="rotate(30 26 26)"
-      stroke="#5C85AD"
-      strokeOpacity="0.55"
+      stroke="#7EB6F2"
+      strokeOpacity="0.65"
       strokeWidth="1.5"
       className="icon-orbit-reverse"
     />
-    <circle cx="26" cy="26" r="5" fill="#141928" className="icon-dot-pulse" />
-    <circle cx="24.5" cy="24.5" r="1.4" fill="#FFFFFF" fillOpacity="0.85" />
+    <circle cx="26" cy="26" r="5" fill="#4E8AEF" className="icon-dot-pulse" />
+    <circle cx="24.5" cy="24.5" r="1.5" fill="#FFFFFF" fillOpacity="0.92" />
   </svg>
 );
 
@@ -237,7 +237,7 @@ export const IconFormulaWave: React.FC<{ className?: string }> = ({ className = 
     {/* Primary sine wave */}
     <path
       d="M12 24C15.5 14 19.5 14 24 24C28.5 34 32.5 34 36 24"
-      stroke="#141928"
+      stroke="#4984E6"
       strokeWidth="2.1"
       strokeLinecap="round"
       className="icon-wave-stroke"
@@ -254,32 +254,32 @@ export const IconTargetFocus: React.FC<{ className?: string }> = ({ className = 
       </linearGradient>
     </defs>
     <circle cx="24" cy="24" r="17" fill="url(#tf-bg)" stroke="#FFFFFF" strokeWidth="1.2" />
-    <circle cx="24" cy="24" r="11" stroke="#6E94B8" strokeOpacity="0.58" strokeWidth="1.8" strokeDasharray="5 3" className="icon-orbit-spin" />
-    <circle cx="24" cy="24" r="5.5" fill="#141928" fillOpacity="0.12" />
-    <circle cx="24" cy="24" r="2.8" fill="#141928" className="icon-dot-pulse" />
+    <circle cx="24" cy="24" r="11" stroke="#7BA6EC" strokeOpacity="0.65" strokeWidth="1.8" strokeDasharray="5 3" className="icon-orbit-spin" />
+    <circle cx="24" cy="24" r="5.5" fill="#5A96F2" fillOpacity="0.14" />
+    <circle cx="24" cy="24" r="2.8" fill="#4B86E8" className="icon-dot-pulse" />
   </svg>
 );
 
 export const IconLabReport: React.FC<{ className?: string }> = ({ className = 'w-10 h-10' }) => (
   <svg viewBox="0 0 44 44" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <rect x="6" y="7" width="24" height="29" rx="7" fill="#6D94B8" fillOpacity="0.32" className="icon-layer-tilt" />
-    <rect x="13" y="9" width="24" height="29" rx="7" fill="#FFFFFF" fillOpacity="0.88" stroke="#FFFFFF" strokeWidth="1.1" className="icon-layer-float" />
-    <path d="M18 27C20 19 25 16 32 16" stroke="#141928" strokeWidth="2" strokeLinecap="round" className="icon-wave-stroke" />
-    <circle cx="23.5" cy="19.5" r="2" fill="#3E6E9B" className="icon-dot-pulse" />
+    <rect x="6" y="7" width="24" height="29" rx="7" fill="#7CAEE8" fillOpacity="0.34" className="icon-layer-tilt" />
+    <rect x="13" y="9" width="24" height="29" rx="7" fill="#FFFFFF" fillOpacity="0.9" stroke="#FFFFFF" strokeWidth="1.1" className="icon-layer-float" />
+    <path d="M18 27C20 19 25 16 32 16" stroke="#4A86E8" strokeWidth="2" strokeLinecap="round" className="icon-wave-stroke" />
+    <circle cx="23.5" cy="19.5" r="2" fill="#7AB7FA" className="icon-dot-pulse" />
   </svg>
 );
 
 export const IconResonanceCoil: React.FC<{ className?: string }> = ({ className = 'w-10 h-10' }) => (
   <svg viewBox="0 0 44 44" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <rect x="6" y="8" width="32" height="28" rx="9" fill="#FFFFFF" fillOpacity="0.82" stroke="#FFFFFF" strokeWidth="1.1" />
+    <rect x="6" y="8" width="32" height="28" rx="9" fill="#FFFFFF" fillOpacity="0.86" stroke="#FFFFFF" strokeWidth="1.1" />
     <path
       d="M11 26C11 19 15 19 15 26C15 19 19 19 19 26C19 19 23 19 23 26C23 19 27 19 27 26H33"
-      stroke="#141928"
+      stroke="#4A86E8"
       strokeWidth="2"
       strokeLinecap="round"
       strokeLinejoin="round"
       className="icon-wave-stroke"
     />
-    <circle cx="32.5" cy="15.5" r="2.2" fill="#5D89B2" className="icon-dot-pulse" />
+    <circle cx="32.5" cy="15.5" r="2.2" fill="#82BDF8" className="icon-dot-pulse" />
   </svg>
 );

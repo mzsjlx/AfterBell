@@ -163,7 +163,7 @@ export const OpsPortal: React.FC<OpsPortalProps> = ({
                   key={w.key}
                   className="glacial-card-subtle rounded-[14px] p-3 flex flex-col items-center gap-2.5 text-center"
                 >
-                  <GlassRadialGauge value={localOps.weights[w.key]} size={58} strokeWidth={5} tone="dark" />
+                  <GlassRadialGauge value={localOps.weights[w.key]} size={64} tone="primary" />
                   <span className="text-[12px] font-medium text-[#1C2436]">{w.label}</span>
                   <input
                     type="range"

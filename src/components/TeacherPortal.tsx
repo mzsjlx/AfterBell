@@ -271,46 +271,48 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
 
   return (
     <div className="space-y-5">
-      {/* Top Compact KPI Strip with Frosted Glass Circular Gauges */}
-      <div className="grid grid-cols-2 md:grid-cols-4 gap-3">
-        <div className="glacial-card-subtle rounded-[15px] px-4 py-3 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] text-[#7A869A]">全班均分</div>
-            <div className="text-[22px] font-semibold tracking-tight text-[#141928] tabular mt-0.5">{avgGrade}</div>
-          </div>
-          <GlassRadialGauge value={avgGrade} size={48} strokeWidth={4.5} tone="dark" suffix="" />
-        </div>
-
-        <div className="glacial-card-subtle rounded-[15px] px-4 py-3 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] text-[#7A869A]">待审作业</div>
-            <div className="text-[22px] font-semibold tracking-tight text-[#141928] tabular mt-0.5">
-              {flaggedPending.length + normalPending.length}
+      {/* Top Compact KPI Strip (No Duplicate Numbers, Harmonious Luminous Glass Gauges) */}
+      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
+        <div className="glacial-card-subtle rounded-[16px] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11.5px] text-[#74869D]">全班均分</div>
+            <div className="text-[12px] text-[#556880] mt-1">
+              达标 {students.filter((s) => s.predictedGrade >= 60).length} / {students.length}
             </div>
           </div>
-          <span className="text-[11px] text-[#6B7689]">常规 {normalPending.length}</span>
+          <GlassRadialGauge value={avgGrade} size={56} tone="primary" suffix="分" />
         </div>
 
-        <div className="glacial-card-subtle rounded-[15px] px-4 py-3 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] text-[#7A869A]">重点关注</div>
-            <div
-              className={`text-[22px] font-semibold tracking-tight tabular mt-0.5 ${
-                highRiskCount > 0 ? 'text-[#A23E3E]' : 'text-[#141928]'
-              }`}
-            >
-              {highRiskCount}
-            </div>
+        <div className="glacial-card-subtle rounded-[16px] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11.5px] text-[#74869D]">待审作业</div>
+            <div className="text-[12px] text-[#556880] mt-1">常规 {normalPending.length} 份可放行</div>
           </div>
-          <StatusDot tone={highRiskCount > 0 ? 'risk' : 'ok'} />
+          <div className="text-[24px] font-medium tracking-tight text-[#25364F] tabular">
+            {flaggedPending.length + normalPending.length}
+          </div>
         </div>
 
-        <div className="glacial-card-subtle rounded-[15px] px-4 py-3 flex items-center justify-between gap-2">
-          <div>
-            <div className="text-[11px] text-[#7A869A]">智能减负</div>
-            <div className="text-[12px] text-[#5B677B] mt-1">初批与答疑托管</div>
+        <div className="glacial-card-subtle rounded-[16px] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11.5px] text-[#74869D]">重点关注</div>
+            <div className="text-[12px] text-[#556880] mt-1">建议课后跟进</div>
           </div>
-          <GlassRadialGauge value={78} size={48} strokeWidth={4.5} tone="ok" />
+          <div
+            className={`text-[24px] font-medium tracking-tight tabular ${
+              highRiskCount > 0 ? 'text-[#D66B7F]' : 'text-[#25364F]'
+            }`}
+          >
+            {highRiskCount}
+          </div>
+        </div>
+
+        <div className="glacial-card-subtle rounded-[16px] px-4 py-3 flex items-center justify-between gap-3">
+          <div className="min-w-0">
+            <div className="text-[11.5px] text-[#74869D]">智能减负</div>
+            <div className="text-[12px] text-[#556880] mt-1 whitespace-nowrap">初批与答疑托管</div>
+          </div>
+          <GlassRadialGauge value={78} size={56} tone="ok" />
         </div>
       </div>
 
@@ -394,14 +396,14 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
           </div>
 
           {/* Class Knowledge Average Circular Glass Gauges */}
-          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-2.5">
+          <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-6 gap-3">
             {kpAverages.map(({ kp, avg }) => (
               <div
                 key={kp.id}
-                className="glacial-card-subtle rounded-[15px] p-3 flex flex-col items-center text-center gap-2"
+                className="glacial-card-subtle rounded-[18px] py-4 px-3 flex flex-col items-center text-center gap-2.5"
               >
-                <GlassRadialGauge value={avg} size={56} strokeWidth={5} />
-                <div className="text-[12px] font-medium text-[#1C2436] leading-tight">
+                <GlassRadialGauge value={avg} size={66} />
+                <div className="text-[12.5px] font-medium text-[#2A3B54] leading-tight">
                   {KP_SHORT_LABELS[kp.id] || kp.title}
                 </div>
               </div>
@@ -754,15 +756,15 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             <div className="p-5 overflow-y-auto space-y-4 text-[12.5px]">
               <div className="grid grid-cols-3 gap-2.5 text-center">
                 <div className="p-2.5 rounded-[13px] glass-well flex flex-col items-center gap-1">
-                  <GlassRadialGauge value={selectedStudent.predictedGrade} size={48} strokeWidth={4.5} tone="dark" suffix="" />
+                  <GlassRadialGauge value={selectedStudent.predictedGrade} size={52} tone="primary" suffix="分" />
                   <div className="text-[10.5px] text-[#6B7689]">综合评估</div>
                 </div>
                 <div className="p-2.5 rounded-[13px] glass-well flex flex-col items-center gap-1">
-                  <GlassRadialGauge value={selectedStudent.taskCompletionRate} size={48} strokeWidth={4.5} />
+                  <GlassRadialGauge value={selectedStudent.taskCompletionRate} size={52} />
                   <div className="text-[10.5px] text-[#6B7689]">任务完成率</div>
                 </div>
                 <div className="p-2.5 rounded-[13px] glass-well flex flex-col items-center justify-center gap-1">
-                  <div className="text-[20px] font-semibold text-[#141928] tabular">{selectedStudent.nudgeCount}</div>
+                  <div className="text-[20px] font-semibold text-[#25364F] tabular">{selectedStudent.nudgeCount}</div>
                   <div className="text-[10.5px] text-[#6B7689]">智能提醒次数</div>
                 </div>
               </div>
@@ -776,9 +778,9 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                   return (
                     <div
                       key={kp.id}
-                      className="glacial-card-subtle rounded-[14px] p-2.5 flex flex-col items-center text-center gap-1.5"
+                      className="glacial-card-subtle rounded-[15px] p-3 flex flex-col items-center text-center gap-1.5"
                     >
-                      <GlassRadialGauge value={val} size={52} strokeWidth={4.5} />
+                      <GlassRadialGauge value={val} size={58} />
                       <span className="text-[11px] font-medium text-[#2C3649] leading-tight">
                         {KP_SHORT_LABELS[kp.id] || kp.title}
                       </span>

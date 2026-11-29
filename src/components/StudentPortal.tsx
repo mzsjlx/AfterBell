@@ -423,7 +423,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                         <ChevronRight className="w-3.5 h-3.5" />
                       </div>
                     </div>
-                    <GlassRadialGauge value={overallMastery} size={64} strokeWidth={5.5} tone="dark" />
+                    <GlassRadialGauge value={overallMastery} size={68} tone="primary" />
                   </button>
 
                   {/* 2x2 Bespoke Animated Emblem Entrance Cards */}
@@ -436,7 +436,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                       <div className="flex items-start justify-between">
                         <IconPulseQuiz className="w-11 h-11" />
                         {pendingQuests.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#141928] text-white text-[10px] font-medium tabular">
+                          <span className="px-2 py-0.5 rounded-full bg-[#5B94EE]/15 text-[#356BC4] border border-white/80 text-[10.5px] font-medium tabular">
                             {pendingQuests.length}
                           </span>
                         )}
@@ -700,7 +700,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                         <div className="text-[11px] text-[#8A96A8] tabular">{student.studentNo}</div>
                       </div>
                     </div>
-                    <GlassRadialGauge value={overallMastery} size={56} strokeWidth={5} tone="dark" />
+                    <GlassRadialGauge value={overallMastery} size={60} tone="primary" />
                   </div>
 
                   {/* 3-Column Quiet Stat Strip */}
@@ -1072,7 +1072,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                         }}
                         className="bento-card glacial-card rounded-[20px] p-3.5 flex flex-col items-center text-center gap-2.5 cursor-pointer"
                       >
-                        <GlassRadialGauge value={val} size={66} strokeWidth={5.5} />
+                        <GlassRadialGauge value={val} size={70} />
                         <span className="text-[12.5px] font-medium text-[#1C2436] leading-snug">{kp.title}</span>
                       </button>
                     );
