@@ -319,6 +319,125 @@
   animation: clockSpin 43200s linear infinite;
 }
 
+/* Tactile Bento Entrance Card & Kinetic Bespoke Icon Micro-Animations (120fps GPU-only) */
+.bento-card {
+  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease;
+}
+
+.bento-card:active {
+  transform: scale(0.968);
+}
+
+.bespoke-icon .icon-layer-tilt,
+.bespoke-icon .icon-layer-float,
+.bespoke-icon .icon-layer-fan,
+.bespoke-icon .icon-orbit-spin,
+.bespoke-icon .icon-orbit-reverse,
+.bespoke-icon .icon-prism-turn,
+.bespoke-icon .icon-dot-pulse,
+.bespoke-icon .icon-check-pop {
+  transform-box: fill-box;
+  transform-origin: center;
+  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+}
+
+.bespoke-icon .icon-layer-tilt {
+  transform: rotate(-6deg);
+}
+
+.bespoke-icon .icon-layer-fan {
+  transform: rotate(-7deg) translateX(-1px);
+}
+
+.bento-card:hover .icon-layer-tilt,
+.bento-card:active .icon-layer-tilt {
+  transform: rotate(3deg) translate(-1px, -1.5px);
+}
+
+.bento-card:hover .icon-layer-float,
+.bento-card:active .icon-layer-float {
+  transform: translateY(-2px) scale(1.03);
+}
+
+.bento-card:hover .icon-layer-fan,
+.bento-card:active .icon-layer-fan {
+  transform: rotate(-14deg) translate(-2.5px, -1px);
+}
+
+.bento-card:hover .icon-orbit-spin,
+.bento-card:active .icon-orbit-spin {
+  transform: rotate(36deg);
+}
+
+.bento-card:hover .icon-orbit-reverse,
+.bento-card:active .icon-orbit-reverse {
+  transform: rotate(-28deg);
+}
+
+.bento-card:hover .icon-prism-turn,
+.bento-card:active .icon-prism-turn {
+  transform: rotate(45deg) scale(1.08);
+}
+
+.bento-card:hover .icon-dot-pulse,
+.bento-card:active .icon-dot-pulse {
+  transform: scale(1.32);
+}
+
+.bento-card:hover .icon-check-pop,
+.bento-card:active .icon-check-pop {
+  transform: scale(1.12);
+}
+
+@keyframes waveFlow {
+  0% {
+    stroke-dashoffset: 0;
+  }
+  50% {
+    stroke-dashoffset: -10;
+  }
+  100% {
+    stroke-dashoffset: 0;
+  }
+}
+
+.bento-card:hover .icon-wave-stroke {
+  stroke-dasharray: 42 8;
+  animation: waveFlow 1.1s ease-in-out infinite;
+}
+
+/* Smooth Apple-style Level-2 Page Push Transition */
+@keyframes pageSlideIn {
+  from {
+    opacity: 0;
+    transform: translateX(16px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+
+.animate-page-push {
+  animation: pageSlideIn 0.24s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes tabPop {
+  0% {
+    transform: scale(0.86);
+  }
+  60% {
+    transform: scale(1.08);
+  }
+  100% {
+    transform: scale(1);
+  }
+}
+
+.animate-tab-pop {
+  animation: tabPop 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
 /* Precision Custom Range Slider */
 input[type='range'].swiss-range {
   -webkit-appearance: none;

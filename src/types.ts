@@ -172,6 +172,31 @@ export interface NudgeLog {
   message: string;
 }
 
+export interface PeerMessage {
+  id: string;
+  sender: 'me' | 'peer';
+  text: string;
+  time: string;
+}
+
+export interface FriendContact {
+  id: string;
+  name: string;
+  subtitle: string;
+  role: 'teacher' | 'classmate';
+  online: boolean;
+  unread: number;
+  messages: PeerMessage[];
+}
+
+export interface FriendRequest {
+  id: string;
+  name: string;
+  major: string;
+  note: string;
+  status: 'pending' | 'accepted' | 'ignored';
+}
+
 export interface AppState {
   currentStudentId: string;
   knowledgePoints: KnowledgePoint[];
@@ -185,4 +210,6 @@ export interface AppState {
   aiConfig: AIConfig;
   opsConfig: OpsConfig;
   nudgeLogs: NudgeLog[];
+  friends: FriendContact[];
+  friendRequests: FriendRequest[];
 }

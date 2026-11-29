@@ -2,20 +2,26 @@ import React, { useMemo, useRef, useState } from 'react';
 import {
   ArrowLeft,
   ArrowRight,
-  Bot,
+  Bell,
+  BookOpen,
   Check,
   CheckCircle2,
+  ChevronLeft,
+  ChevronRight,
+  Compass,
   Copy,
-  FileCheck2,
-  Inbox,
+  FileText,
+  Home,
+  Info,
   Loader2,
-  MessageSquare,
-  Plus,
+  MessageCircle,
+  Search,
   Send,
-  Sparkles,
+  Settings,
   ThumbsUp,
+  User,
+  UserPlus,
   Wifi,
-  X,
 } from 'lucide-react';
 import {
   evaluateVerificationAnswer,
@@ -24,15 +30,44 @@ import {
   preGradeSubmission,
 } from '../services/aiService';
 import { AppState, Submission, TutorPersona } from '../types';
-import { GlassRadialGauge, GroupHeader, StatusDot } from './MinimalWidgets';
+import {
+  IconBubbleCluster,
+  IconCircuitTask,
+  IconFormulaWave,
+  IconLabReport,
+  IconMentorCore,
+  IconOrbitalMastery,
+  IconPrismSpark,
+  IconPulseQuiz,
+  IconResonanceCoil,
+  IconTargetFocus,
+} from './BespokeIcons';
+import { GlassRadialGauge, GroupHeader, MinimalSwitch, StatusDot } from './MinimalWidgets';
 
-export type StudentTab = 'tasks' | 'tutor' | 'assignments' | 'community';
+export type StudentTab = 'home' | 'messages' | 'study' | 'profile';
 
-const MOBILE_TABS: { key: StudentTab; label: string; icon: React.ReactNode }[] = [
-  { key: 'tasks', label: '微测', icon: <Inbox className="w-[18px] h-[18px] stroke-[1.6]" /> },
-  { key: 'tutor', label: '助教', icon: <Bot className="w-[18px] h-[18px] stroke-[1.6]" /> },
-  { key: 'assignments', label: '作业', icon: <FileCheck2 className="w-[18px] h-[18px] stroke-[1.6]" /> },
-  { key: 'community', label: '同问', icon: <MessageSquare className="w-[18px] h-[18px] stroke-[1.6]" /> },
+type SubPage =
+  | null
+  | { type: 'quizzes' }
+  | { type: 'assignments_hub' }
+  | { type: 'assignment_detail'; assignmentId: string }
+  | { type: 'submission_history' }
+  | { type: 'mastery' }
+  | { type: 'qa' }
+  | { type: 'lifesaver' }
+  | { type: 'tutor' }
+  | { type: 'formulas' }
+  | { type: 'weak_focus' }
+  | { type: 'chat'; friendId: string }
+  | { type: 'add_friend' }
+  | { type: 'preferences' }
+  | { type: 'course_info' };
+
+const BOTTOM_TABS: { key: StudentTab; label: string; icon: (active: boolean) => React.ReactNode }[] = [
+  { key: 'home', label: '首页', icon: (a) => <Home className={`w-[19px] h-[19px] ${a ? 'stroke-[2.1]' : 'stroke-[1.6]'}`} /> },
+  { key: 'messages', label: '消息', icon: (a) => <MessageCircle className={`w-[19px] h-[19px] ${a ? 'stroke-[2.1]' : 'stroke-[1.6]'}`} /> },
+  { key: 'study', label: '研学', icon: (a) => <Compass className={`w-[19px] h-[19px] ${a ? 'stroke-[2.1]' : 'stroke-[1.6]'}`} /> },
+  { key: 'profile', label: '我的', icon: (a) => <User className={`w-[19px] h-[19px] ${a ? 'stroke-[2.1]' : 'stroke-[1.6]'}`} /> },
 ];
 
 interface StudentSimulatorProps {
@@ -49,6 +84,10 @@ interface StudentSimulatorProps {
   onUpvoteQuestion: (qId: string) => void;
   onAskQuestion: (kpId: string, content: string, isAnonymous: boolean) => void;
   onConfirmQuestionStatus: (qId: string, status: 'understood' | 'still_confused') => void;
+  onMarkFriendRead: (friendId: string) => void;
+  onSendPeerMessage: (friendId: string, text: string) => void;
+  onRespondFriendRequest: (reqId: string, accept: boolean) => void;
+  onAddClassmateFriend: (name: string, major: string) => void;
   showToast: (msg: string) => void;
 }
 
@@ -66,29 +105,41 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
   onUpvoteQuestion,
   onAskQuestion,
   onConfirmQuestionStatus,
+  onMarkFriendRead,
+  onSendPeerMessage,
+  onRespondFriendRequest,
+  onAddClassmateFriend,
   showToast,
 }) => {
   const student = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
-  const { knowledgePoints, microQuests, assignments, submissions, questions, chatHistory, aiConfig, opsConfig } = state;
+  const { knowledgePoints, microQuests, assignments, submissions, questions, chatHistory, aiConfig, opsConfig, friends, friendRequests } = state;
 
-  // Tasks state
-  const [quickQuestion, setQuickQuestion] = useState('');
-  const [openPending, setOpenPending] = useState(true);
-  const [openMastery, setOpenMastery] = useState(true);
+  // Navigation stack (Level-1 tabs -> Level-2 / Level-3 pages)
+  const [navStack, setNavStack] = useState<Exclude<SubPage, null>[]>([]);
+  const currentSubPage: SubPage = navStack.length > 0 ? navStack[navStack.length - 1] : null;
+
+  const pushPage = (page: Exclude<SubPage, null>) => setNavStack((s) => [...s, page]);
+  const popPage = () => setNavStack((s) => s.slice(0, -1));
+  const switchTab = (tab: StudentTab) => {
+    setNavStack([]);
+    onChangeTab(tab);
+  };
+
+  // Quiz state
   const [openDone, setOpenDone] = useState(false);
   const [activeQuestId, setActiveQuestId] = useState<string | null>(microQuests.find((q) => !q.completed)?.id || null);
   const [draftChoice, setDraftChoice] = useState<Record<string, number>>({});
-  const [lifesaverOpen, setLifesaverOpen] = useState(false);
+
+  // Lifesaver state
   const [lifesaverLoading, setLifesaverLoading] = useState(false);
   const [lifesaverText, setLifesaverText] = useState('');
 
-  // Tutor state
+  // AI Tutor state
   const [chatInput, setChatInput] = useState('');
   const [chatSending, setChatSending] = useState(false);
-  const chatEndRef = useRef<HTMLDivElement>(null);
+  const tutorEndRef = useRef<HTMLDivElement>(null);
 
-  // Assignment state
-  const [selectedAsgId, setSelectedAsgId] = useState(assignments[0]?.id || '');
+  // Assignment detail + 10s verification state
   const [submissionText, setSubmissionText] = useState('');
   const [submitting, setSubmitting] = useState(false);
   const [activeVerifySub, setActiveVerifySub] = useState<Submission | null>(null);
@@ -102,33 +153,55 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
   const [newQAnon, setNewQAnon] = useState(true);
   const [expandedQId, setExpandedQId] = useState<string | null>(questions[0]?.id || null);
 
+  // Messages / Friends state
+  const [msgSearch, setMsgSearch] = useState('');
+  const [peerInput, setPeerInput] = useState('');
+  const [friendSearch, setFriendSearch] = useState('');
+  const peerEndRef = useRef<HTMLDivElement>(null);
+
+  // Local profile preference toggles
+  const [remindDaily, setRemindDaily] = useState(true);
+  const [verifyHint, setVerifyHint] = useState(true);
+
   const pendingQuests = useMemo(() => microQuests.filter((q) => !q.completed), [microQuests]);
   const doneQuests = useMemo(() => microQuests.filter((q) => q.completed), [microQuests]);
-  const weakestKp = useMemo(
-    () => [...knowledgePoints].sort((a, b) => (student.mastery[a.id] ?? 0) - (student.mastery[b.id] ?? 0))[0],
-    [knowledgePoints, student.mastery]
+  const mySubmissions = useMemo(() => submissions.filter((s) => s.studentId === student.id), [submissions, student.id]);
+  const overallMastery = useMemo(() => {
+    const vals = knowledgePoints.map((kp) => student.mastery[kp.id] ?? 0);
+    return Math.round(vals.reduce((a, b) => a + b, 0) / Math.max(1, vals.length));
+  }, [knowledgePoints, student.mastery]);
+  const masteredCount = knowledgePoints.filter((kp) => (student.mastery[kp.id] ?? 0) >= 75).length;
+  const weakKps = useMemo(() => knowledgePoints.filter((kp) => (student.mastery[kp.id] ?? 0) < 75), [knowledgePoints, student.mastery]);
+  const pendingRequests = useMemo(() => friendRequests.filter((r) => r.status === 'pending'), [friendRequests]);
+  const totalUnread = useMemo(
+    () => friends.reduce((sum, f) => sum + f.unread, 0) + pendingRequests.length,
+    [friends, pendingRequests.length]
   );
-  const currentAsg = assignments.find((a) => a.id === selectedAsgId) || assignments[0];
-  const mySubmissions = submissions.filter((s) => s.studentId === student.id);
+
+  const filteredFriends = useMemo(() => {
+    const q = msgSearch.trim();
+    if (!q) return friends;
+    return friends.filter((f) => f.name.includes(q) || f.subtitle.includes(q));
+  }, [friends, msgSearch]);
+
+  const discoverableClassmates = useMemo(() => {
+    const q = friendSearch.trim();
+    return state.students
+      .filter((s) => s.id !== student.id && !friends.some((f) => f.name === s.name))
+      .filter((s) => !q || s.name.includes(q) || s.major.includes(q) || s.studentNo.includes(q));
+  }, [state.students, student.id, friends, friendSearch]);
 
   const nowStr = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
 
-  const handleQuickCapture = () => {
-    if (!quickQuestion.trim()) return;
-    onAskQuestion(weakestKp.id, quickQuestion.trim(), true);
-    setQuickQuestion('');
-    showToast('已匿名存入同问墙');
-  };
-
-  const handleOpenLifesaver = async () => {
-    setLifesaverOpen(true);
+  const openLifesaverPage = async () => {
+    pushPage({ type: 'lifesaver' });
     setLifesaverLoading(true);
     const md = await generateLifesaverGuide(student, knowledgePoints, aiConfig);
     setLifesaverText(md);
     setLifesaverLoading(false);
   };
 
-  const handleSendChat = async (preset?: string) => {
+  const handleSendTutor = async (preset?: string) => {
     const text = (preset ?? chatInput).trim();
     if (!text || chatSending) return;
     setChatInput('');
@@ -136,16 +209,17 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
     const { reply, matchedKpId } = await generateTutorReply(text, student, knowledgePoints, aiConfig);
     onAddChatMessages(text, reply, matchedKpId);
     setChatSending(false);
-    setTimeout(() => chatEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 60);
+    setTimeout(() => tutorEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 60);
   };
 
-  const handleSubmitAsg = async () => {
-    if (!submissionText.trim() || !currentAsg || submitting) return;
+  const handleSubmitAssignment = async (assignmentId: string) => {
+    const asg = assignments.find((a) => a.id === assignmentId);
+    if (!asg || !submissionText.trim() || submitting) return;
     setSubmitting(true);
-    const res = await preGradeSubmission(submissionText, currentAsg.rubric, currentAsg.title, aiConfig);
+    const res = await preGradeSubmission(submissionText, asg.rubric, asg.title, aiConfig);
     const sub: Submission = {
       id: `sub-${Date.now()}`,
-      assignmentId: currentAsg.id,
+      assignmentId: asg.id,
       studentId: student.id,
       studentName: student.name,
       studentNo: student.studentNo,
@@ -185,12 +259,45 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
     }
   };
 
+  const getSubPageTitle = (page: Exclude<SubPage, null>): string => {
+    switch (page.type) {
+      case 'quizzes':
+        return '课后微测';
+      case 'assignments_hub':
+        return '作业中心';
+      case 'assignment_detail':
+        return assignments.find((a) => a.id === page.assignmentId)?.title || '作业详情';
+      case 'submission_history':
+        return '提交记录';
+      case 'mastery':
+        return '知识掌握度';
+      case 'qa':
+        return '同问广场';
+      case 'lifesaver':
+        return '考前急救单';
+      case 'tutor':
+        return '智能助教';
+      case 'formulas':
+        return '电路速查';
+      case 'weak_focus':
+        return '薄弱巩固';
+      case 'chat':
+        return friends.find((f) => f.id === page.friendId)?.name || '好友对话';
+      case 'add_friend':
+        return '添加好友';
+      case 'preferences':
+        return '提醒与偏好';
+      case 'course_info':
+        return '课程信息';
+    }
+  };
+
   return (
     <div className="relative w-full h-screen flex flex-col items-center justify-between overflow-hidden">
       {/* Glacier ambient backdrop */}
       <div className="fixed inset-0 pointer-events-none ambient-field -z-10" aria-hidden="true" />
 
-      {/* Top Simulator Control Bar (Desktop + Mobile Return to Teacher Console) */}
+      {/* Top Desktop Simulator Bar */}
       <div className="w-full px-4 sm:px-6 h-14 flex items-center justify-between gap-3 shrink-0 z-20">
         <button
           type="button"
@@ -205,7 +312,10 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
           <span className="hidden sm:inline text-[#5C6A80]">学生手机端模拟</span>
           <select
             value={student.id}
-            onChange={(e) => onSelectStudent(e.target.value)}
+            onChange={(e) => {
+              onSelectStudent(e.target.value);
+              setNavStack([]);
+            }}
             aria-label="切换模拟学生"
             className="rounded-[9px] glacial-card-subtle px-2.5 py-1.5 text-[12px] font-medium text-[#141928] outline-none cursor-pointer"
           >
@@ -218,12 +328,12 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
         </div>
       </div>
 
-      {/* Centered Mobile Phone Simulator on Desktop / Edge-to-Edge Full Mobile on Real Phones */}
+      {/* Frosted Phone Simulator Frame on Desktop / Native Fullscreen on Phones */}
       <div className="flex-1 w-full flex items-center justify-center sm:px-4 sm:pb-5 min-h-0">
-        <div className="w-full h-full sm:w-[396px] sm:h-[min(812px,100%)] sm:rounded-[46px] sm:p-[10px] sm:phone-bezel flex flex-col overflow-hidden">
+        <div className="w-full h-full sm:w-[396px] sm:h-[min(820px,100%)] sm:rounded-[46px] sm:p-[10px] sm:phone-bezel flex flex-col overflow-hidden">
           <div className="relative w-full h-full sm:rounded-[37px] phone-screen flex flex-col overflow-hidden sm:border sm:border-white/75">
-            {/* Simulated Mobile Status Bar (Desktop Preview Only) */}
-            <div className="hidden sm:flex items-center justify-between px-6 pt-3 pb-1.5 text-[11px] font-semibold text-[#141928] shrink-0 select-none">
+            {/* Desktop Simulated Status Bar */}
+            <div className="hidden sm:flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-semibold text-[#141928] shrink-0 select-none">
               <span className="tabular">{nowStr}</span>
               <div className="w-20 h-[18px] rounded-full bg-[#141928]/90" />
               <div className="flex items-center gap-1.5">
@@ -234,158 +344,502 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
               </div>
             </div>
 
-            {/* Mobile App Header */}
-            <header className="px-4 py-2.5 flex items-center justify-between gap-2 shrink-0">
-              <div>
-                <div className="text-[16px] font-semibold tracking-tight text-[#141928]">{opsConfig.courseTitle}</div>
-                <div className="text-[11px] text-[#637288]">{student.name} · {student.major}</div>
-              </div>
-              <button
-                type="button"
-                onClick={handleOpenLifesaver}
-                className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[9px] bg-[#141928] text-white text-[11.5px] font-medium shadow-xs cursor-pointer"
-              >
-                <Sparkles className="w-3 h-3" />
-                <span>考前急救单</span>
-              </button>
-            </header>
-
-            {/* Scrollable Mobile Content Area */}
-            <div className="flex-1 overflow-y-auto overscroll-contain px-3.5 pb-4 space-y-4 min-h-0">
-              {/* MOBILE TAB 1: MICRO-QUESTS + GLASS CIRCULAR MASTERY GAUGES */}
-              {activeTab === 'tasks' && (
-                <>
-                  {/* Quick Capture */}
-                  <div className="recessed-input rounded-[12px] px-3 py-2 flex items-center gap-2">
-                    <Plus className="w-3.5 h-3.5 text-[#6B7689] shrink-0" />
-                    <input
-                      type="text"
-                      value={quickQuestion}
-                      onChange={(e) => setQuickQuestion(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleQuickCapture()}
-                      placeholder="记一条课下疑问，匿名发至同问墙…"
-                      className="flex-1 bg-transparent text-[12.5px] text-[#141928] placeholder:text-[#7C8799] outline-none min-w-0"
-                    />
-                  </div>
-
-                  {/* Pending Quests (Zero Letter Prefixes, Zero Points/Duration Clutter) */}
+            {/* DYNAMIC HEADER: Level-2 Back Bar OR Level-1 Tab Header */}
+            {currentSubPage ? (
+              <header className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-white/60">
+                <button
+                  type="button"
+                  onClick={popPage}
+                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded-[9px] text-[13px] font-medium text-[#141928] hover:bg-white/60 transition-colors cursor-pointer shrink-0"
+                >
+                  <ChevronLeft className="w-4 h-4 stroke-[2]" />
+                  <span>返回</span>
+                </button>
+                <span className="text-[14px] font-semibold text-[#141928] truncate">
+                  {getSubPageTitle(currentSubPage)}
+                </span>
+                <div className="w-12 shrink-0" />
+              </header>
+            ) : (
+              <header className="px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 shrink-0">
+                {activeTab === 'home' && (
                   <div>
-                    <GroupHeader
-                      title="待完成微测"
-                      count={pendingQuests.length}
-                      open={openPending}
-                      onToggle={() => setOpenPending((v) => !v)}
-                    />
-                    {openPending && (
-                      <div className="space-y-2 mt-1">
-                        {pendingQuests.length === 0 ? (
-                          <div className="py-4 text-center text-[12px] text-[#7A869A]">全部微测已完成</div>
-                        ) : (
-                          pendingQuests.map((q) => {
-                            const expanded = activeQuestId === q.id;
-                            const picked = draftChoice[q.id];
-                            return (
-                              <div key={q.id} className="space-y-2">
-                                <button
-                                  type="button"
-                                  onClick={() => setActiveQuestId(expanded ? null : q.id)}
-                                  className={`w-full px-3 py-2.5 rounded-[12px] flex items-center justify-between gap-2 text-left cursor-pointer ${
-                                    expanded ? 'hatched-row' : 'glacial-card-subtle'
-                                  }`}
-                                >
-                                  <span className="flex items-center gap-2 min-w-0">
-                                    <CheckCircle2 className="w-3.5 h-3.5 text-[#637288] shrink-0" />
-                                    <span className="text-[13px] font-medium text-[#141928] truncate">{q.title}</span>
-                                  </span>
-                                </button>
+                    <div className="text-[11px] text-[#637288]">{opsConfig.courseTitle}</div>
+                    <div className="text-[18px] font-semibold tracking-tight text-[#141928]">
+                      你好，{student.name}
+                    </div>
+                  </div>
+                )}
+                {activeTab === 'messages' && (
+                  <>
+                    <div className="text-[18px] font-semibold tracking-tight text-[#141928]">消息</div>
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'add_friend' })}
+                      className="bento-card relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] glacial-card-subtle text-[12px] font-medium text-[#141928] cursor-pointer"
+                    >
+                      <UserPlus className="w-3.5 h-3.5" />
+                      <span>加好友</span>
+                      {pendingRequests.length > 0 && (
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#B84A4A]" />
+                      )}
+                    </button>
+                  </>
+                )}
+                {activeTab === 'study' && (
+                  <div>
+                    <div className="text-[11px] text-[#637288]">自主研学</div>
+                    <div className="text-[18px] font-semibold tracking-tight text-[#141928]">研学工具</div>
+                  </div>
+                )}
+                {activeTab === 'profile' && (
+                  <div className="text-[18px] font-semibold tracking-tight text-[#141928]">我的</div>
+                )}
+              </header>
+            )}
 
-                                {expanded && (
-                                  <div className="glacial-card rounded-[15px] p-3.5 space-y-2.5">
-                                    <p className="text-[12.5px] text-[#1C2436] leading-relaxed">{q.question}</p>
-                                    <div className="space-y-1.5">
-                                      {q.options.map((opt, idx) => {
-                                        const selected = picked === idx;
-                                        return (
-                                          <button
-                                            key={idx}
-                                            type="button"
-                                            onClick={() => setDraftChoice((p) => ({ ...p, [q.id]: idx }))}
-                                            className={`w-full px-3 py-2 rounded-[10px] text-left text-[12px] border transition-colors cursor-pointer ${
-                                              selected
-                                                ? 'bg-[#141928] text-white border-[#141928]'
-                                                : 'bg-white/75 text-[#2C3548] border-white hover:bg-white'
-                                            }`}
-                                          >
-                                            {opt}
-                                          </button>
-                                        );
-                                      })}
-                                    </div>
-                                    <div className="flex justify-end pt-1">
-                                      <button
-                                        type="button"
-                                        disabled={picked === undefined}
-                                        onClick={() => {
-                                          if (picked === undefined) return;
-                                          const ok = picked === q.correctIndex;
-                                          onCompleteQuest(q.id, picked, ok);
-                                          setActiveQuestId(null);
-                                          showToast(ok ? '回答正确，掌握度已提升' : `已记录错点：${q.explanation}`);
-                                        }}
-                                        className="px-3.5 py-1.5 rounded-[9px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[12px] font-medium cursor-pointer"
-                                      >
-                                        提交答案
-                                      </button>
-                                    </div>
-                                  </div>
-                                )}
-                              </div>
-                            );
-                          })
+            {/* SCROLLABLE MOBILE BODY */}
+            <div className="flex-1 overflow-y-auto overscroll-contain px-3.5 pb-4 min-h-0">
+              {/* ================================================================= */}
+              {/* LEVEL 1 VIEWS (CLEAN BENTO ENTRANCE CARDS / MESSAGES / PROFILE)   */}
+              {/* ================================================================= */}
+
+              {/* TAB 1 · 首页 (Bento Entrance Cards ONLY) */}
+              {!currentSubPage && activeTab === 'home' && (
+                <div className="space-y-3 pt-1">
+                  {/* Top Overview Medallion Card -> pushes Knowledge Mastery */}
+                  <button
+                    type="button"
+                    onClick={() => pushPage({ type: 'mastery' })}
+                    className="bento-card w-full glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
+                  >
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-[11.5px] text-[#637288]">课程掌握总览</div>
+                      <div className="text-[16px] font-semibold text-[#141928]">
+                        已掌握 {masteredCount} / {knowledgePoints.length} 项
+                      </div>
+                      <div className="inline-flex items-center gap-1 text-[11.5px] text-[#4C5C74] pt-0.5">
+                        <span>查看六维图谱</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </div>
+                    </div>
+                    <GlassRadialGauge value={overallMastery} size={64} strokeWidth={5.5} tone="dark" />
+                  </button>
+
+                  {/* 2x2 Bespoke Animated Emblem Entrance Cards */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'quizzes' })}
+                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[138px] text-left cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between">
+                        <IconPulseQuiz className="w-11 h-11" />
+                        {pendingQuests.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#141928] text-white text-[10px] font-medium tabular">
+                            {pendingQuests.length}
+                          </span>
                         )}
                       </div>
-                    )}
-                  </div>
-
-                  {/* Knowledge Mastery: 2-Column Apple Glass Circular Percentage Gauges */}
-                  <div>
-                    <GroupHeader
-                      title="知识掌握度"
-                      count={knowledgePoints.length}
-                      open={openMastery}
-                      onToggle={() => setOpenMastery((v) => !v)}
-                    />
-                    {openMastery && (
-                      <div className="grid grid-cols-2 gap-2.5 mt-1">
-                        {knowledgePoints.map((kp) => {
-                          const val = student.mastery[kp.id] ?? 0;
-                          return (
-                            <button
-                              key={kp.id}
-                              type="button"
-                              onClick={() => {
-                                onChangeTab('tutor');
-                                handleSendChat(`讲解「${kp.title}」的核心要点`);
-                              }}
-                              className="glacial-card-subtle rounded-[16px] p-3 flex flex-col items-center text-center gap-2 cursor-pointer"
-                            >
-                              <GlassRadialGauge value={val} size={62} strokeWidth={5.5} />
-                              <span className="text-[12px] font-medium text-[#1C2436] leading-snug">{kp.title}</span>
-                            </button>
-                          );
-                        })}
+                      <div>
+                        <div className="text-[14.5px] font-semibold text-[#141928]">课后微测</div>
+                        <div className="text-[11px] text-[#6B7689] mt-0.5">
+                          {pendingQuests.length > 0 ? `${pendingQuests.length} 项待完成` : '全部已完成'}
+                        </div>
                       </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'assignments_hub' })}
+                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[138px] text-left cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between">
+                        <IconCircuitTask className="w-11 h-11" />
+                        <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white text-[#2A3447] text-[10px] font-medium tabular">
+                          {assignments.length}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="text-[14.5px] font-semibold text-[#141928]">作业中心</div>
+                        <div className="text-[11px] text-[#6B7689] mt-0.5">分模块提交与验真</div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'mastery' })}
+                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[132px] text-left cursor-pointer"
+                    >
+                      <IconOrbitalMastery className="w-11 h-11" />
+                      <div>
+                        <div className="text-[14.5px] font-semibold text-[#141928]">知识掌握</div>
+                        <div className="text-[11px] text-[#6B7689] mt-0.5">六维环形评估</div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'qa' })}
+                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[132px] text-left cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between">
+                        <IconBubbleCluster className="w-11 h-11" />
+                        <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white text-[#2A3447] text-[10px] font-medium tabular">
+                          {questions.length}
+                        </span>
+                      </div>
+                      <div>
+                        <div className="text-[14.5px] font-semibold text-[#141928]">同问广场</div>
+                        <div className="text-[11px] text-[#6B7689] mt-0.5">匿名提问与同问</div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Wide Bottom Featured Entrance Card -> Exam Lifesaver */}
+                  <button
+                    type="button"
+                    onClick={openLifesaverPage}
+                    className="bento-card w-full glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <IconPrismSpark className="w-11 h-11 shrink-0" />
+                      <div className="min-w-0">
+                        <div className="text-[14.5px] font-semibold text-[#141928]">考前急救单</div>
+                        <div className="text-[11.5px] text-[#6B7689] mt-0.5 truncate">
+                          按个人薄弱点定制 15 分钟复习清单
+                        </div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#7A869A] shrink-0" />
+                  </button>
+                </div>
+              )}
+
+              {/* TAB 2 · 消息 (Friends, Add Classmates, Peer Chat) */}
+              {!currentSubPage && activeTab === 'messages' && (
+                <div className="space-y-3 pt-1">
+                  {/* Minimal Search */}
+                  <div className="recessed-input rounded-[12px] px-3 py-2 flex items-center gap-2">
+                    <Search className="w-3.5 h-3.5 text-[#7A869A] shrink-0" />
+                    <input
+                      type="text"
+                      value={msgSearch}
+                      onChange={(e) => setMsgSearch(e.target.value)}
+                      placeholder="搜索好友或老师…"
+                      className="flex-1 bg-transparent text-[12.5px] text-[#141928] placeholder:text-[#7C8799] outline-none"
+                    />
+                  </div>
+
+                  {/* Incoming Friend Request Entry Banner */}
+                  {pendingRequests.length > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'add_friend' })}
+                      className="bento-card w-full glacial-card rounded-[16px] px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
+                    >
+                      <div className="flex items-center gap-3 min-w-0">
+                        <div className="w-10 h-10 rounded-[13px] bg-[#141928] text-white flex items-center justify-center shrink-0">
+                          <UserPlus className="w-4 h-4" />
+                        </div>
+                        <div className="min-w-0">
+                          <div className="text-[13.5px] font-semibold text-[#141928]">新的好友申请</div>
+                          <div className="text-[11.5px] text-[#6B7689] truncate">
+                            {pendingRequests.map((r) => r.name).join('、')} 请求加你为学习好友
+                          </div>
+                        </div>
+                      </div>
+                      <span className="px-2 py-0.5 rounded-full bg-[#B84A4A] text-white text-[10.5px] font-medium tabular shrink-0">
+                        {pendingRequests.length}
+                      </span>
+                    </button>
+                  )}
+
+                  {/* Friend Conversations */}
+                  <div className="space-y-2">
+                    {filteredFriends.map((f) => {
+                      const lastMsg = f.messages[f.messages.length - 1];
+                      return (
+                        <button
+                          key={f.id}
+                          type="button"
+                          onClick={() => {
+                            onMarkFriendRead(f.id);
+                            pushPage({ type: 'chat', friendId: f.id });
+                          }}
+                          className="bento-card w-full glacial-card-subtle rounded-[16px] px-3.5 py-3 flex items-center gap-3 text-left cursor-pointer"
+                        >
+                          <div className="relative shrink-0">
+                            <div
+                              className={`w-10 h-10 rounded-[13px] flex items-center justify-center text-[14px] font-semibold ${
+                                f.role === 'teacher'
+                                  ? 'bg-[#141928] text-white'
+                                  : 'id-chip text-[#141928]'
+                              }`}
+                            >
+                              {f.name.slice(0, 1)}
+                            </div>
+                            {f.online && (
+                              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#2E7D5B] border-2 border-[#EEF4F9]" />
+                            )}
+                          </div>
+
+                          <div className="flex-1 min-w-0">
+                            <div className="flex items-center justify-between gap-2">
+                              <div className="flex items-center gap-1.5 min-w-0">
+                                <span className="text-[13.5px] font-semibold text-[#141928] truncate">{f.name}</span>
+                                {f.role === 'teacher' && (
+                                  <span className="px-1.5 py-0.5 rounded-[5px] bg-[#141928]/8 text-[10px] text-[#39455A] shrink-0">
+                                    教师
+                                  </span>
+                                )}
+                              </div>
+                              <span className="text-[10.5px] text-[#8B97AA] tabular shrink-0">{lastMsg?.time || ''}</span>
+                            </div>
+                            <div className="flex items-center justify-between gap-2 mt-0.5">
+                              <span className="text-[12px] text-[#6B7689] truncate">{lastMsg?.text || f.subtitle}</span>
+                              {f.unread > 0 && (
+                                <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-[#141928] text-white text-[10px] font-medium flex items-center justify-center tabular shrink-0">
+                                  {f.unread}
+                                </span>
+                              )}
+                            </div>
+                          </div>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
+              )}
+
+              {/* TAB 3 · 研学 (Curated Self-Study Bento Entrance Cards) */}
+              {!currentSubPage && activeTab === 'study' && (
+                <div className="space-y-3 pt-1">
+                  {/* Featured Tall AI Mentor Entrance Card */}
+                  <button
+                    type="button"
+                    onClick={() => pushPage({ type: 'tutor' })}
+                    className="bento-card w-full glacial-card rounded-[24px] p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+                  >
+                    <div className="space-y-1.5 min-w-0">
+                      <div className="text-[11px] font-medium text-[#5A7595]">分步启发引导</div>
+                      <div className="text-[17px] font-semibold text-[#141928]">智能助教</div>
+                      <div className="text-[12px] text-[#6B7689] leading-snug">
+                        随时提问电路难题，只做思路点拨不直接吐答案
+                      </div>
+                    </div>
+                    <IconMentorCore className="w-14 h-14 shrink-0" />
+                  </button>
+
+                  {/* Two Secondary Tool Entrance Cards */}
+                  <div className="grid grid-cols-2 gap-3">
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'formulas' })}
+                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[142px] text-left cursor-pointer"
+                    >
+                      <IconFormulaWave className="w-11 h-11" />
+                      <div>
+                        <div className="text-[14.5px] font-semibold text-[#141928]">电路速查</div>
+                        <div className="text-[11px] text-[#6B7689] mt-0.5">六大核心结论与避坑</div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'weak_focus' })}
+                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[142px] text-left cursor-pointer"
+                    >
+                      <div className="flex items-start justify-between">
+                        <IconTargetFocus className="w-11 h-11" />
+                        {weakKps.length > 0 && (
+                          <span className="px-2 py-0.5 rounded-full bg-[#B84A4A]/14 text-[#8E3535] text-[10px] font-medium tabular">
+                            {weakKps.length}
+                          </span>
+                        )}
+                      </div>
+                      <div>
+                        <div className="text-[14.5px] font-semibold text-[#141928]">薄弱巩固</div>
+                        <div className="text-[11px] text-[#6B7689] mt-0.5">
+                          {weakKps.length > 0 ? `${weakKps.length} 项待补强` : '状态稳健'}
+                        </div>
+                      </div>
+                    </button>
+                  </div>
+
+                  {/* Quick Entry to Exam Lifesaver */}
+                  <button
+                    type="button"
+                    onClick={openLifesaverPage}
+                    className="bento-card w-full glacial-card-subtle rounded-[18px] p-3.5 flex items-center justify-between text-left cursor-pointer"
+                  >
+                    <div className="flex items-center gap-3">
+                      <IconPrismSpark className="w-9 h-9" />
+                      <div>
+                        <div className="text-[13.5px] font-semibold text-[#141928]">一键生成考前急救单</div>
+                        <div className="text-[11px] text-[#6B7689]">汇总近期薄弱环节</div>
+                      </div>
+                    </div>
+                    <ChevronRight className="w-4 h-4 text-[#7A869A]" />
+                  </button>
+                </div>
+              )}
+
+              {/* TAB 4 · 我的 (Classic High-Craft Mobile Profile) */}
+              {!currentSubPage && activeTab === 'profile' && (
+                <div className="space-y-3.5 pt-1">
+                  {/* Profile Identity Glass Card */}
+                  <div className="glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <div className="w-13 h-13 rounded-[16px] bg-[#141928] text-white flex items-center justify-center text-[19px] font-semibold shrink-0 shadow-xs">
+                        {student.name.slice(0, 1)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[16px] font-semibold text-[#141928] truncate">{student.name}</div>
+                        <div className="text-[12px] text-[#637288] mt-0.5 truncate">{student.major}</div>
+                        <div className="text-[11px] text-[#8A96A8] tabular">{student.studentNo}</div>
+                      </div>
+                    </div>
+                    <GlassRadialGauge value={overallMastery} size={56} strokeWidth={5} tone="dark" />
+                  </div>
+
+                  {/* 3-Column Quiet Stat Strip */}
+                  <div className="grid grid-cols-3 gap-2">
+                    {[
+                      { label: '已掌握', val: `${masteredCount}/${knowledgePoints.length}` },
+                      { label: '已完成微测', val: `${doneQuests.length}/${microQuests.length}` },
+                      { label: '学习好友', val: `${friends.length}` },
+                    ].map((item) => (
+                      <div key={item.label} className="glacial-card-subtle rounded-[15px] py-2.5 text-center">
+                        <div className="text-[15px] font-semibold text-[#141928] tabular">{item.val}</div>
+                        <div className="text-[10.5px] text-[#7A869A] mt-0.5">{item.label}</div>
+                      </div>
+                    ))}
+                  </div>
+
+                  {/* Classic Grouped Settings / My Content Lists */}
+                  <div className="glacial-card rounded-[18px] divide-y divide-white/75 overflow-hidden">
+                    {[
+                      { icon: <BookOpen className="w-4 h-4 text-[#3B5B7D]" />, label: '我的知识图谱', meta: `${overallMastery}%`, onClick: () => pushPage({ type: 'mastery' }) },
+                      { icon: <FileText className="w-4 h-4 text-[#3B5B7D]" />, label: '我的作业记录', meta: `${mySubmissions.length} 份`, onClick: () => pushPage({ type: 'submission_history' }) },
+                      { icon: <MessageCircle className="w-4 h-4 text-[#3B5B7D]" />, label: '我的同问与答疑', meta: `${questions.length} 条`, onClick: () => pushPage({ type: 'qa' }) },
+                    ].map((row) => (
+                      <button
+                        key={row.label}
+                        type="button"
+                        onClick={row.onClick}
+                        className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/45 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-3 text-[13.5px] font-medium text-[#141928]">
+                          <span className="w-7 h-7 rounded-[9px] glass-well flex items-center justify-center">{row.icon}</span>
+                          <span>{row.label}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5 text-[12px] text-[#7A869A] tabular">
+                          <span>{row.meta}</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="glacial-card rounded-[18px] divide-y divide-white/75 overflow-hidden">
+                    {[
+                      { icon: <Settings className="w-4 h-4 text-[#3B5B7D]" />, label: '提醒与学习偏好', meta: '', onClick: () => pushPage({ type: 'preferences' }) },
+                      { icon: <Info className="w-4 h-4 text-[#3B5B7D]" />, label: '课程与班级信息', meta: opsConfig.courseTitle, onClick: () => pushPage({ type: 'course_info' }) },
+                    ].map((row) => (
+                      <button
+                        key={row.label}
+                        type="button"
+                        onClick={row.onClick}
+                        className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/45 transition-colors cursor-pointer"
+                      >
+                        <span className="flex items-center gap-3 text-[13.5px] font-medium text-[#141928]">
+                          <span className="w-7 h-7 rounded-[9px] glass-well flex items-center justify-center">{row.icon}</span>
+                          <span>{row.label}</span>
+                        </span>
+                        <span className="flex items-center gap-1.5 text-[12px] text-[#7A869A]">
+                          <span>{row.meta}</span>
+                          <ChevronRight className="w-3.5 h-3.5" />
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              )}
+
+              {/* ================================================================= */}
+              {/* LEVEL 2 & LEVEL 3 SUB-PAGES (SLIDE-IN TRANSITION)                 */}
+              {/* ================================================================= */}
+
+              {/* L2: 课后微测 */}
+              {currentSubPage?.type === 'quizzes' && (
+                <div className="animate-page-push space-y-3 pt-3">
+                  <div className="space-y-2">
+                    {pendingQuests.length === 0 ? (
+                      <div className="glacial-card rounded-[16px] py-10 text-center text-[13px] text-[#6B7689]">
+                        当前全部课后微测已完成
+                      </div>
+                    ) : (
+                      pendingQuests.map((q) => {
+                        const expanded = activeQuestId === q.id;
+                        const picked = draftChoice[q.id];
+                        return (
+                          <div key={q.id} className="space-y-2">
+                            <button
+                              type="button"
+                              onClick={() => setActiveQuestId(expanded ? null : q.id)}
+                              className={`w-full px-3.5 py-3 rounded-[13px] flex items-center gap-2.5 text-left cursor-pointer ${
+                                expanded ? 'hatched-row' : 'glacial-card-subtle'
+                              }`}
+                            >
+                              <CheckCircle2 className="w-4 h-4 text-[#5C6D84] shrink-0" />
+                              <span className="text-[13px] font-medium text-[#141928] truncate">{q.title}</span>
+                            </button>
+                            {expanded && (
+                              <div className="glacial-card rounded-[16px] p-3.5 space-y-2.5">
+                                <p className="text-[12.5px] text-[#1C2436] leading-relaxed">{q.question}</p>
+                                <div className="space-y-1.5">
+                                  {q.options.map((opt, idx) => (
+                                    <button
+                                      key={idx}
+                                      type="button"
+                                      onClick={() => setDraftChoice((p) => ({ ...p, [q.id]: idx }))}
+                                      className={`w-full px-3 py-2 rounded-[10px] text-left text-[12px] border transition-colors cursor-pointer ${
+                                        picked === idx
+                                          ? 'bg-[#141928] text-white border-[#141928]'
+                                          : 'bg-white/75 text-[#2C3548] border-white hover:bg-white'
+                                      }`}
+                                    >
+                                      {opt}
+                                    </button>
+                                  ))}
+                                </div>
+                                <div className="flex justify-end pt-1">
+                                  <button
+                                    type="button"
+                                    disabled={picked === undefined}
+                                    onClick={() => {
+                                      if (picked === undefined) return;
+                                      const ok = picked === q.correctIndex;
+                                      onCompleteQuest(q.id, picked, ok);
+                                      setActiveQuestId(null);
+                                      showToast(ok ? '回答正确，掌握度已提升' : `已记录错点：${q.explanation}`);
+                                    }}
+                                    className="px-4 py-1.5 rounded-[9px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[12px] font-medium cursor-pointer"
+                                  >
+                                    提交答案
+                                  </button>
+                                </div>
+                              </div>
+                            )}
+                          </div>
+                        );
+                      })
                     )}
                   </div>
 
-                  {/* Completed */}
                   <div>
-                    <GroupHeader
-                      title="已完成"
-                      count={doneQuests.length}
-                      open={openDone}
-                      onToggle={() => setOpenDone((v) => !v)}
-                    />
+                    <GroupHeader title="已完成" count={doneQuests.length} open={openDone} onToggle={() => setOpenDone((v) => !v)} />
                     {openDone && (
                       <div className="space-y-1.5 mt-1">
                         {doneQuests.map((q) => (
@@ -400,118 +854,81 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                       </div>
                     )}
                   </div>
-                </>
+                </div>
               )}
 
-              {/* MOBILE TAB 2: AI TUTOR */}
-              {activeTab === 'tutor' && (
-                <div className="flex flex-col h-full min-h-[440px]">
-                  <div className="flex items-center justify-between pb-2.5">
-                    <span className="text-[14px] font-semibold text-[#141928]">课后助教</span>
-                    <div className="inline-flex p-0.5 rounded-[9px] glass-track">
-                      {(
-                        [
-                          { key: 'gentle', label: '引导' },
-                          { key: 'concise', label: '精简' },
-                          { key: 'mentor', label: '反问' },
-                        ] as { key: TutorPersona; label: string }[]
-                      ).map((p) => (
-                        <button
-                          key={p.key}
-                          type="button"
-                          onClick={() => onChangePersona(p.key)}
-                          className={`px-2 py-0.5 rounded-[6px] text-[11px] cursor-pointer ${
-                            aiConfig.persona === p.key ? 'bg-white text-[#141928] font-medium shadow-2xs' : 'text-[#627084]'
-                          }`}
-                        >
-                          {p.label}
-                        </button>
-                      ))}
-                    </div>
-                  </div>
+              {/* L2: 作业中心 (MODULAR ENTRANCE CARDS ONLY -> PUSHES L3 DETAIL) */}
+              {currentSubPage?.type === 'assignments_hub' && (
+                <div className="animate-page-push space-y-3 pt-3">
+                  <div className="text-[11.5px] text-[#637288] px-1">选择作业模块进入提交与验真</div>
 
-                  <div className="flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
-                    {['含受控源求等效电阻', '电容电流能否跃变', '复阻抗为何矢量合成', '串联谐振过压原因'].map((prompt) => (
-                      <button
-                        key={prompt}
-                        type="button"
-                        onClick={() => handleSendChat(prompt)}
-                        className="px-2.5 py-1 rounded-[8px] bg-white/70 border border-white text-[11.5px] text-[#3B475C] whitespace-nowrap cursor-pointer shrink-0"
-                      >
-                        {prompt}
-                      </button>
-                    ))}
-                  </div>
-
-                  <div className="flex-1 space-y-2.5 py-1">
-                    {chatHistory.map((m) => {
-                      const isUser = m.role === 'user';
+                  <div className="space-y-2.5">
+                    {assignments.map((asg, idx) => {
+                      const submitted = mySubmissions.some((s) => s.assignmentId === asg.id);
                       return (
-                        <div key={m.id} className={`flex ${isUser ? 'justify-end' : 'justify-start'}`}>
-                          <div
-                            className={`max-w-[86%] rounded-[14px] px-3 py-2 text-[12.5px] leading-relaxed whitespace-pre-line ${
-                              isUser ? 'bg-[#141928] text-white' : 'glacial-card text-[#1F2739]'
-                            }`}
-                          >
-                            {m.content}
+                        <button
+                          key={asg.id}
+                          type="button"
+                          onClick={() => {
+                            setActiveVerifySub(null);
+                            setSubmissionText('');
+                            pushPage({ type: 'assignment_detail', assignmentId: asg.id });
+                          }}
+                          className="bento-card w-full glacial-card rounded-[20px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
+                        >
+                          <div className="flex items-center gap-3.5 min-w-0">
+                            {idx === 0 ? (
+                              <IconLabReport className="w-10 h-10 shrink-0" />
+                            ) : (
+                              <IconResonanceCoil className="w-10 h-10 shrink-0" />
+                            )}
+                            <div className="min-w-0">
+                              <div className="flex items-center gap-1.5">
+                                <span className="text-[11px] text-[#5B7491] font-medium">
+                                  {idx === 0 ? '实验报告' : '测绘简报'}
+                                </span>
+                                <span className="text-[10.5px] text-[#8A96A8]">· 截止 {asg.deadline}</span>
+                              </div>
+                              <div className="text-[14px] font-semibold text-[#141928] mt-0.5 truncate">
+                                {asg.title}
+                              </div>
+                              <div className="text-[11.5px] text-[#6B7689] mt-0.5">
+                                {submitted ? '已提交，可再次修订' : '点击进入作答与验真'}
+                              </div>
+                            </div>
                           </div>
-                        </div>
+                          <ChevronRight className="w-4 h-4 text-[#7A869A] shrink-0" />
+                        </button>
                       );
                     })}
-                    {chatSending && (
-                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[11px] bg-white/75 text-[11.5px] text-[#6B7689]">
-                        <Loader2 className="w-3 h-3 animate-spin" />
-                        <span>思考中</span>
-                      </div>
-                    )}
-                    <div ref={chatEndRef} />
-                  </div>
 
-                  <div className="recessed-input rounded-[12px] px-2.5 py-1.5 flex items-center gap-2 mt-2 sticky bottom-0">
-                    <input
-                      type="text"
-                      value={chatInput}
-                      onChange={(e) => setChatInput(e.target.value)}
-                      onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
-                      placeholder="输入电路问题或半截思路…"
-                      className="flex-1 bg-transparent text-[12.5px] text-[#141928] placeholder:text-[#7C8799] outline-none"
-                    />
                     <button
                       type="button"
-                      disabled={chatSending || !chatInput.trim()}
-                      onClick={() => handleSendChat()}
-                      className="w-7 h-7 rounded-[8px] bg-[#141928] disabled:bg-[#C6D1DE] text-white flex items-center justify-center cursor-pointer shrink-0"
+                      onClick={() => pushPage({ type: 'submission_history' })}
+                      className="bento-card w-full glacial-card-subtle rounded-[18px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
-                      <Send className="w-3.5 h-3.5" />
+                      <div className="flex items-center gap-3">
+                        <IconCircuitTask className="w-9 h-9 shrink-0" />
+                        <div>
+                          <div className="text-[13.5px] font-semibold text-[#141928]">历史提交与初评记录</div>
+                          <div className="text-[11px] text-[#6B7689]">共 {mySubmissions.length} 份记录</div>
+                        </div>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-[#7A869A]" />
                     </button>
                   </div>
                 </div>
               )}
 
-              {/* MOBILE TAB 3: ASSIGNMENTS + 10S VERIFICATION */}
-              {activeTab === 'assignments' && (
-                <div className="space-y-3">
-                  <div className="flex flex-wrap gap-1.5">
-                    {assignments.map((a) => (
-                      <button
-                        key={a.id}
-                        type="button"
-                        onClick={() => setSelectedAsgId(a.id)}
-                        className={`px-2.5 py-1 rounded-[8px] text-[11.5px] cursor-pointer ${
-                          selectedAsgId === a.id
-                            ? 'bg-[#141928] text-white font-medium'
-                            : 'bg-white/65 text-[#4D596E] border border-white'
-                        }`}
-                      >
-                        {a.title}
-                      </button>
-                    ))}
-                  </div>
-
-                  {currentAsg && (
-                    <div className="glacial-card rounded-[15px] p-3.5 space-y-3">
-                      <div className="flex items-center justify-between gap-2 text-[11px] text-[#6B7689]">
-                        <span>截止：{currentAsg.deadline}</span>
+              {/* L3: 作业提交与 10 秒验真详情页 */}
+              {currentSubPage?.type === 'assignment_detail' && (() => {
+                const asg = assignments.find((a) => a.id === currentSubPage.assignmentId);
+                if (!asg) return null;
+                return (
+                  <div className="animate-page-push space-y-3 pt-3">
+                    <div className="glacial-card rounded-[18px] p-4 space-y-3">
+                      <div className="flex items-center justify-between text-[11px] text-[#6B7689]">
+                        <span>截止：{asg.deadline}</span>
                         <div className="flex gap-1.5">
                           <button
                             type="button"
@@ -539,106 +956,139 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                       </div>
 
                       <div className="space-y-1">
-                        {currentAsg.rubric.map((r, i) => (
-                          <div key={i} className="text-[11px] text-[#536075] px-2 py-1 rounded-[7px] glass-well">
+                        {asg.rubric.map((r, i) => (
+                          <div key={i} className="text-[11.5px] text-[#4E5C70] px-2.5 py-1.5 rounded-[8px] glass-well">
                             {r}
                           </div>
                         ))}
                       </div>
 
                       <textarea
-                        rows={4}
+                        rows={5}
                         value={submissionText}
                         onChange={(e) => setSubmissionText(e.target.value)}
-                        placeholder="输入元件参数、实测波形读数与误差原因…"
-                        className="w-full rounded-[11px] bg-white/60 border border-white/85 p-2.5 text-[12.5px] text-[#141928] outline-none focus:bg-white/90"
+                        placeholder="输入元件参数、实测波形读数与误差分析…"
+                        className="w-full rounded-[12px] bg-white/65 border border-white/85 p-3 text-[12.5px] text-[#141928] outline-none focus:bg-white/95"
                       />
 
                       <button
                         type="button"
                         disabled={submitting || !submissionText.trim()}
-                        onClick={handleSubmitAsg}
-                        className="w-full py-2 rounded-[10px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[12px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                        onClick={() => handleSubmitAssignment(asg.id)}
+                        className="w-full py-2.5 rounded-[11px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
                       >
                         {submitting ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <ArrowRight className="w-3.5 h-3.5" />}
                         <span>{submitting ? '初评中' : '提交并验真'}</span>
                       </button>
                     </div>
-                  )}
 
-                  {activeVerifySub && (
-                    <div className="glacial-card rounded-[15px] p-3.5 space-y-2.5">
-                      <div className="flex items-center justify-between">
-                        <span className="inline-flex items-center gap-1.5 text-[12.5px] font-semibold text-[#141928]">
-                          <StatusDot tone={activeVerifySub.aiFlag === 'normal' ? 'ok' : 'risk'} />
-                          10 秒验真
-                        </span>
-                        <span className="id-chip px-2 py-0.5 rounded-[6px] text-[11px] font-medium">
-                          {activeVerifySub.aiScore} 分
-                        </span>
-                      </div>
-                      {activeVerifySub.aiFlag !== 'normal' && (
-                        <div className="text-[11.5px] text-[#8E3939] bg-[#B84A4A]/[0.08] px-2.5 py-1.5 rounded-[8px]">
-                          {activeVerifySub.aiFlagReason}
-                        </div>
-                      )}
-                      <div className="text-[12px] text-[#4C586D]">{activeVerifySub.aiSummary}</div>
-                      <div className="text-[12.5px] font-medium text-[#141928]">
-                        追问：{activeVerifySub.verificationQuestion}
-                      </div>
-                      <div className="flex gap-1.5">
-                        <input
-                          type="text"
-                          value={verifyAnswer}
-                          onChange={(e) => setVerifyAnswer(e.target.value)}
-                          onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
-                          placeholder="一句话作答…"
-                          className="flex-1 rounded-[9px] bg-white/65 border border-white/85 px-2.5 py-1.5 text-[12px] outline-none"
-                        />
-                        <button
-                          type="button"
-                          disabled={verifying || !verifyAnswer.trim()}
-                          onClick={handleVerify}
-                          className="px-3 py-1.5 rounded-[9px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[11.5px] cursor-pointer"
-                        >
-                          确认
-                        </button>
-                      </div>
-                      {verifyFeedback && (
-                        <div className={`text-[11.5px] ${verifyFeedback.passed ? 'text-[#2E7D5B]' : 'text-[#A66A20]'}`}>
-                          {verifyFeedback.feedback}
-                        </div>
-                      )}
-                    </div>
-                  )}
-
-                  {mySubmissions.length > 0 && (
-                    <div className="space-y-1.5">
-                      {mySubmissions.map((s) => (
-                        <div
-                          key={s.id}
-                          className="glacial-card-subtle rounded-[11px] px-3 py-2 flex items-center justify-between gap-2 text-[12px]"
-                        >
-                          <span className="truncate text-[#263042]">{s.aiSummary}</span>
-                          <span className="id-chip px-2 py-0.5 rounded-[6px] text-[11px] shrink-0">
-                            {s.aiScore} 分
+                    {activeVerifySub && (
+                      <div className="glacial-card rounded-[18px] p-4 space-y-2.5">
+                        <div className="flex items-center justify-between">
+                          <span className="inline-flex items-center gap-1.5 text-[13px] font-semibold text-[#141928]">
+                            <StatusDot tone={activeVerifySub.aiFlag === 'normal' ? 'ok' : 'risk'} />
+                            10 秒验真
+                          </span>
+                          <span className="id-chip px-2 py-0.5 rounded-[6px] text-[11px] font-medium">
+                            {activeVerifySub.aiScore} 分
                           </span>
                         </div>
-                      ))}
+                        {activeVerifySub.aiFlag !== 'normal' && (
+                          <div className="text-[11.5px] text-[#8E3939] bg-[#B84A4A]/[0.08] px-2.5 py-1.5 rounded-[8px]">
+                            {activeVerifySub.aiFlagReason}
+                          </div>
+                        )}
+                        <div className="text-[12px] text-[#4C586D]">{activeVerifySub.aiSummary}</div>
+                        <div className="text-[12.5px] font-medium text-[#141928]">
+                          追问：{activeVerifySub.verificationQuestion}
+                        </div>
+                        <div className="flex gap-1.5">
+                          <input
+                            type="text"
+                            value={verifyAnswer}
+                            onChange={(e) => setVerifyAnswer(e.target.value)}
+                            onKeyDown={(e) => e.key === 'Enter' && handleVerify()}
+                            placeholder="一句话作答…"
+                            className="flex-1 rounded-[9px] bg-white/70 border border-white/85 px-2.5 py-1.5 text-[12px] outline-none"
+                          />
+                          <button
+                            type="button"
+                            disabled={verifying || !verifyAnswer.trim()}
+                            onClick={handleVerify}
+                            className="px-3.5 py-1.5 rounded-[9px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[12px] cursor-pointer"
+                          >
+                            确认
+                          </button>
+                        </div>
+                        {verifyFeedback && (
+                          <div className={`text-[11.5px] ${verifyFeedback.passed ? 'text-[#2E7D5B]' : 'text-[#A66A20]'}`}>
+                            {verifyFeedback.feedback}
+                          </div>
+                        )}
+                      </div>
+                    )}
+                  </div>
+                );
+              })()}
+
+              {/* L2: 提交记录 */}
+              {currentSubPage?.type === 'submission_history' && (
+                <div className="animate-page-push space-y-2.5 pt-3">
+                  {mySubmissions.length === 0 ? (
+                    <div className="glacial-card rounded-[16px] py-10 text-center text-[12.5px] text-[#6B7689]">
+                      暂无提交记录
                     </div>
+                  ) : (
+                    mySubmissions.map((s) => (
+                      <div key={s.id} className="glacial-card rounded-[16px] p-3.5 space-y-1.5 text-[12px]">
+                        <div className="flex items-center justify-between">
+                          <span className="font-semibold text-[#141928]">
+                            {assignments.find((a) => a.id === s.assignmentId)?.title || '课后作业'}
+                          </span>
+                          <span className="id-chip px-2 py-0.5 rounded-[6px] text-[11px]">{s.aiScore} 分</span>
+                        </div>
+                        <div className="text-[#4C586D]">{s.aiSummary}</div>
+                        <div className="text-[11px] text-[#8A96A8]">
+                          {s.verificationPassed ? '已过验真' : '待验真'} · {s.submittedAt}
+                        </div>
+                      </div>
+                    ))
                   )}
                 </div>
               )}
 
-              {/* MOBILE TAB 4: ANONYMOUS Q&A WALL */}
-              {activeTab === 'community' && (
-                <div className="space-y-3">
-                  <div className="glacial-card-subtle rounded-[13px] p-2.5 space-y-2">
+              {/* L2: 知识掌握度 (6 GLASS CIRCULAR GAUGES) */}
+              {currentSubPage?.type === 'mastery' && (
+                <div className="animate-page-push grid grid-cols-2 gap-3 pt-3">
+                  {knowledgePoints.map((kp) => {
+                    const val = student.mastery[kp.id] ?? 0;
+                    return (
+                      <button
+                        key={kp.id}
+                        type="button"
+                        onClick={() => {
+                          pushPage({ type: 'tutor' });
+                          handleSendTutor(`讲解「${kp.title}」的核心要点`);
+                        }}
+                        className="bento-card glacial-card rounded-[20px] p-3.5 flex flex-col items-center text-center gap-2.5 cursor-pointer"
+                      >
+                        <GlassRadialGauge value={val} size={66} strokeWidth={5.5} />
+                        <span className="text-[12.5px] font-medium text-[#1C2436] leading-snug">{kp.title}</span>
+                      </button>
+                    );
+                  })}
+                </div>
+              )}
+
+              {/* L2: 同问广场 */}
+              {currentSubPage?.type === 'qa' && (
+                <div className="animate-page-push space-y-3 pt-3">
+                  <div className="glacial-card rounded-[15px] p-3 space-y-2">
                     <div className="flex items-center justify-between gap-2">
                       <select
                         value={newQKpId}
                         onChange={(e) => setNewQKpId(e.target.value)}
-                        className="bg-white/80 rounded-[8px] px-2 py-1 text-[11.5px] text-[#2A3346] border border-white outline-none max-w-[180px]"
+                        className="bg-white/80 rounded-[8px] px-2 py-1 text-[11.5px] text-[#2A3346] border border-white outline-none max-w-[190px]"
                       >
                         {knowledgePoints.map((kp) => (
                           <option key={kp.id} value={kp.id}>
@@ -665,11 +1115,11 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                           if (e.key === 'Enter' && newQContent.trim()) {
                             onAskQuestion(newQKpId, newQContent.trim(), newQAnon);
                             setNewQContent('');
-                            showToast('已发布至同问墙');
+                            showToast('已发布至同问广场');
                           }
                         }}
-                        placeholder="提出卡点疑问…"
-                        className="flex-1 rounded-[9px] bg-white/65 border border-white/85 px-2.5 py-1.5 text-[12px] outline-none"
+                        placeholder="写下你的电路困惑…"
+                        className="flex-1 rounded-[9px] bg-white/70 border border-white/85 px-2.5 py-1.5 text-[12px] outline-none"
                       />
                       <button
                         type="button"
@@ -677,7 +1127,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                         onClick={() => {
                           onAskQuestion(newQKpId, newQContent.trim(), newQAnon);
                           setNewQContent('');
-                          showToast('已发布至同问墙');
+                          showToast('已发布至同问广场');
                         }}
                         className="px-3 py-1.5 rounded-[9px] bg-[#141928] disabled:bg-[#C6D1DE] text-white text-[11.5px] cursor-pointer"
                       >
@@ -695,7 +1145,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                           <div key={q.id} className="space-y-1.5">
                             <div
                               onClick={() => setExpandedQId(expanded ? null : q.id)}
-                              className={`px-3 py-2.5 rounded-[12px] flex items-center justify-between gap-2 cursor-pointer ${
+                              className={`px-3 py-2.5 rounded-[13px] flex items-center justify-between gap-2 cursor-pointer ${
                                 expanded ? 'hatched-row' : 'glacial-card-subtle'
                               }`}
                             >
@@ -707,18 +1157,15 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                                   onUpvoteQuestion(q.id);
                                 }}
                                 className={`inline-flex items-center gap-1 px-2 py-0.5 rounded-[7px] text-[11px] tabular cursor-pointer shrink-0 ${
-                                  q.upvotedByMe
-                                    ? 'bg-[#141928] text-white'
-                                    : 'bg-white/80 text-[#3B475C] border border-white'
+                                  q.upvotedByMe ? 'bg-[#141928] text-white' : 'bg-white/80 text-[#3B475C] border border-white'
                                 }`}
                               >
                                 <ThumbsUp className="w-3 h-3" />
                                 <span>{q.upvotes}</span>
                               </button>
                             </div>
-
                             {expanded && (
-                              <div className="glacial-card rounded-[14px] p-3.5 space-y-2 text-[12px]">
+                              <div className="glacial-card rounded-[15px] p-3.5 space-y-2 text-[12px]">
                                 <div className="text-[#4B576C]">{q.content}</div>
                                 <div className="p-2.5 rounded-[10px] glass-well text-[#1F2739] leading-relaxed">
                                   <span className="text-[10.5px] font-semibold text-[#5A677C] block mb-0.5">
@@ -732,12 +1179,10 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                                       type="button"
                                       onClick={() => {
                                         onConfirmQuestionStatus(q.id, 'understood');
-                                        showToast('已标记已理解');
+                                        showToast('已标记已懂');
                                       }}
                                       className={`px-2.5 py-1 rounded-[7px] cursor-pointer ${
-                                        q.studentConfirmed === 'understood'
-                                          ? 'bg-[#141928] text-white'
-                                          : 'bg-white/75 text-[#2F3A4E]'
+                                        q.studentConfirmed === 'understood' ? 'bg-[#141928] text-white' : 'bg-white/75 text-[#2F3A4E]'
                                       }`}
                                     >
                                       已懂
@@ -749,9 +1194,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                                         showToast('已回流至教师待办');
                                       }}
                                       className={`px-2.5 py-1 rounded-[7px] cursor-pointer ${
-                                        q.studentConfirmed === 'still_confused'
-                                          ? 'bg-[#B84A4A] text-white'
-                                          : 'bg-white/75 text-[#2F3A4E]'
+                                        q.studentConfirmed === 'still_confused' ? 'bg-[#B84A4A] text-white' : 'bg-white/75 text-[#2F3A4E]'
                                       }`}
                                     >
                                       仍存疑
@@ -766,87 +1209,406 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                   </div>
                 </div>
               )}
-            </div>
 
-            {/* Pinned Mobile Bottom Glass Dock Inside Phone Screen */}
-            <nav
-              aria-label="学生端手机底部导航"
-              className="mobile-glass-dock px-3 pt-1.5 pb-2.5 shrink-0"
-            >
-              <div className="grid grid-cols-4 gap-1">
-                {MOBILE_TABS.map((tab) => {
-                  const active = activeTab === tab.key;
-                  return (
-                    <button
-                      key={tab.key}
-                      type="button"
-                      onClick={() => onChangeTab(tab.key)}
-                      className={`relative flex flex-col items-center justify-center py-1.5 rounded-[12px] transition-colors cursor-pointer ${
-                        active
-                          ? 'bg-white/80 text-[#141928] font-medium shadow-[0_4px_10px_-4px_rgba(24,48,78,0.16)] border border-white'
-                          : 'text-[#637288] border border-transparent'
-                      }`}
-                    >
-                      <span>{tab.icon}</span>
-                      <span className="text-[10px] mt-0.5">{tab.label}</span>
-                      {tab.key === 'tasks' && pendingQuests.length > 0 && !active && (
-                        <span className="absolute top-1.5 right-4 w-1.5 h-1.5 rounded-full bg-[#141928]" />
-                      )}
-                    </button>
-                  );
-                })}
-              </div>
-              {/* Simulated Home Indicator Bar on Desktop */}
-              <div className="hidden sm:block w-28 h-1 rounded-full bg-[#141928]/20 mx-auto mt-2" />
-            </nav>
-
-            {/* Lifesaver Modal scoped cleanly inside the Mobile Screen */}
-            {lifesaverOpen && (
-              <div
-                className="absolute inset-0 z-30 bg-[#141928]/30 backdrop-blur-xs flex items-end"
-                onClick={() => setLifesaverOpen(false)}
-              >
-                <div
-                  className="w-full glacial-card rounded-t-[24px] max-h-[80%] flex flex-col overflow-hidden"
-                  onClick={(e) => e.stopPropagation()}
-                >
-                  <div className="px-4 py-3 border-b border-white/75 flex items-center justify-between">
-                    <span className="text-[13.5px] font-semibold text-[#141928]">个人考前急救单</span>
-                    <button
-                      type="button"
-                      onClick={() => setLifesaverOpen(false)}
-                      className="p-1 rounded-[7px] text-[#6B7689] hover:bg-white/60 cursor-pointer"
-                    >
-                      <X className="w-4 h-4" />
-                    </button>
-                  </div>
-                  <div className="p-4 overflow-y-auto text-[12px] text-[#263042] leading-relaxed whitespace-pre-line">
+              {/* L2: 考前急救单 */}
+              {currentSubPage?.type === 'lifesaver' && (
+                <div className="animate-page-push pt-3 space-y-3">
+                  <div className="glacial-card rounded-[18px] p-4 text-[12.5px] text-[#222B3D] leading-relaxed whitespace-pre-line">
                     {lifesaverLoading ? (
-                      <div className="py-8 flex items-center justify-center gap-2 text-[#6B7689]">
+                      <div className="py-10 flex items-center justify-center gap-2 text-[#6B7689]">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span>生成中…</span>
+                        <span>生成专属急救单中…</span>
                       </div>
                     ) : (
                       lifesaverText
                     )}
                   </div>
                   {!lifesaverLoading && (
-                    <div className="px-4 py-2.5 border-t border-white/75 flex justify-end">
-                      <button
-                        type="button"
-                        onClick={() => {
-                          navigator.clipboard?.writeText(lifesaverText);
-                          showToast('已复制急救单');
-                        }}
-                        className="inline-flex items-center gap-1 px-3 py-1.5 rounded-[8px] bg-[#141928] text-white text-[11.5px] cursor-pointer"
-                      >
-                        <Copy className="w-3 h-3" />
-                        <span>复制</span>
-                      </button>
-                    </div>
+                    <button
+                      type="button"
+                      onClick={() => {
+                        navigator.clipboard?.writeText(lifesaverText);
+                        showToast('已复制急救单');
+                      }}
+                      className="w-full py-2.5 rounded-[12px] bg-[#141928] text-white text-[12.5px] font-medium inline-flex items-center justify-center gap-1.5 cursor-pointer"
+                    >
+                      <Copy className="w-3.5 h-3.5" />
+                      <span>复制急救清单</span>
+                    </button>
                   )}
                 </div>
-              </div>
+              )}
+
+              {/* L2: 智能助教 */}
+              {currentSubPage?.type === 'tutor' && (
+                <div className="animate-page-push flex flex-col h-full pt-2.5">
+                  <div className="flex items-center justify-between pb-2">
+                    <div className="inline-flex p-0.5 rounded-[9px] glass-track">
+                      {(
+                        [
+                          { key: 'gentle', label: '引导' },
+                          { key: 'concise', label: '精简' },
+                          { key: 'mentor', label: '反问' },
+                        ] as { key: TutorPersona; label: string }[]
+                      ).map((p) => (
+                        <button
+                          key={p.key}
+                          type="button"
+                          onClick={() => onChangePersona(p.key)}
+                          className={`px-2.5 py-0.5 rounded-[6px] text-[11px] cursor-pointer ${
+                            aiConfig.persona === p.key ? 'bg-white text-[#141928] font-medium shadow-2xs' : 'text-[#627084]'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="flex items-center gap-1.5 overflow-x-auto pb-2 no-scrollbar">
+                    {['含受控源求等效电阻', '电容电流能否跃变', '复阻抗为何矢量合成', '串联谐振过压原因'].map((prompt) => (
+                      <button
+                        key={prompt}
+                        type="button"
+                        onClick={() => handleSendTutor(prompt)}
+                        className="px-2.5 py-1 rounded-[8px] bg-white/70 border border-white text-[11.5px] text-[#3B475C] whitespace-nowrap cursor-pointer shrink-0"
+                      >
+                        {prompt}
+                      </button>
+                    ))}
+                  </div>
+
+                  <div className="flex-1 space-y-2.5 py-1">
+                    {chatHistory.map((m) => (
+                      <div key={m.id} className={`flex ${m.role === 'user' ? 'justify-end' : 'justify-start'}`}>
+                        <div
+                          className={`max-w-[86%] rounded-[14px] px-3 py-2 text-[12.5px] leading-relaxed whitespace-pre-line ${
+                            m.role === 'user' ? 'bg-[#141928] text-white' : 'glacial-card text-[#1F2739]'
+                          }`}
+                        >
+                          {m.content}
+                        </div>
+                      </div>
+                    ))}
+                    {chatSending && (
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[11px] bg-white/75 text-[11.5px] text-[#6B7689]">
+                        <Loader2 className="w-3 h-3 animate-spin" />
+                        <span>思考中</span>
+                      </div>
+                    )}
+                    <div ref={tutorEndRef} />
+                  </div>
+
+                  <div className="recessed-input rounded-[12px] px-2.5 py-1.5 flex items-center gap-2 mt-2 sticky bottom-0">
+                    <input
+                      type="text"
+                      value={chatInput}
+                      onChange={(e) => setChatInput(e.target.value)}
+                      onKeyDown={(e) => e.key === 'Enter' && handleSendTutor()}
+                      placeholder="输入电路问题或思路…"
+                      className="flex-1 bg-transparent text-[12.5px] text-[#141928] placeholder:text-[#7C8799] outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={chatSending || !chatInput.trim()}
+                      onClick={() => handleSendTutor()}
+                      className="w-7 h-7 rounded-[8px] bg-[#141928] disabled:bg-[#C6D1DE] text-white flex items-center justify-center cursor-pointer shrink-0"
+                    >
+                      <Send className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              )}
+
+              {/* L2: 电路速查 */}
+              {currentSubPage?.type === 'formulas' && (
+                <div className="animate-page-push space-y-2.5 pt-3">
+                  {knowledgePoints.map((kp) => (
+                    <div key={kp.id} className="glacial-card rounded-[16px] p-3.5 space-y-1.5">
+                      <div className="text-[13.5px] font-semibold text-[#141928]">{kp.title}</div>
+                      <div className="text-[12px] text-[#2C3649] leading-relaxed">要点：{kp.keyTakeaway}</div>
+                      <div className="text-[11.5px] text-[#7A5628] bg-[#B47B2B]/[0.08] px-2.5 py-1.5 rounded-[8px]">
+                        避坑：{kp.commonPitfall}
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* L2: 薄弱巩固 */}
+              {currentSubPage?.type === 'weak_focus' && (
+                <div className="animate-page-push space-y-3 pt-3">
+                  {weakKps.length === 0 ? (
+                    <div className="glacial-card rounded-[18px] py-10 text-center text-[13px] text-[#2E7D5B]">
+                      当前所有知识点均已达到良好水平
+                    </div>
+                  ) : (
+                    weakKps.map((kp) => (
+                      <div key={kp.id} className="glacial-card rounded-[18px] p-4 flex items-center gap-3.5">
+                        <GlassRadialGauge value={student.mastery[kp.id] ?? 0} size={58} strokeWidth={5} />
+                        <div className="flex-1 min-w-0 space-y-1.5">
+                          <div className="text-[13.5px] font-semibold text-[#141928]">{kp.title}</div>
+                          <div className="text-[11.5px] text-[#6B7689] line-clamp-2">{kp.commonPitfall}</div>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              pushPage({ type: 'tutor' });
+                              handleSendTutor(`请针对我的薄弱项「${kp.title}」做一次分步梳理`);
+                            }}
+                            className="px-2.5 py-1 rounded-[7px] bg-[#141928] text-white text-[11px] font-medium cursor-pointer"
+                          >
+                            请助教梳理
+                          </button>
+                        </div>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
+
+              {/* L2: 好友私聊页 */}
+              {currentSubPage?.type === 'chat' && (() => {
+                const peer = friends.find((f) => f.id === currentSubPage.friendId);
+                if (!peer) return null;
+                return (
+                  <div className="animate-page-push flex flex-col h-full pt-2.5">
+                    <div className="flex-1 space-y-2.5 pb-2">
+                      {peer.messages.map((m) => (
+                        <div key={m.id} className={`flex ${m.sender === 'me' ? 'justify-end' : 'justify-start'}`}>
+                          <div
+                            className={`max-w-[82%] rounded-[14px] px-3 py-2 text-[12.5px] leading-relaxed ${
+                              m.sender === 'me' ? 'bg-[#141928] text-white' : 'glacial-card text-[#1F2739]'
+                            }`}
+                          >
+                            <div>{m.text}</div>
+                            <div className={`text-[10px] mt-1 ${m.sender === 'me' ? 'text-white/55 text-right' : 'text-[#8B97AA]'}`}>
+                              {m.time}
+                            </div>
+                          </div>
+                        </div>
+                      ))}
+                      <div ref={peerEndRef} />
+                    </div>
+
+                    <div className="recessed-input rounded-[12px] px-2.5 py-1.5 flex items-center gap-2 mt-2 sticky bottom-0">
+                      <input
+                        type="text"
+                        value={peerInput}
+                        onChange={(e) => setPeerInput(e.target.value)}
+                        onKeyDown={(e) => {
+                          if (e.key === 'Enter' && peerInput.trim()) {
+                            onSendPeerMessage(peer.id, peerInput.trim());
+                            setPeerInput('');
+                            setTimeout(() => peerEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 60);
+                          }
+                        }}
+                        placeholder={`给 ${peer.name} 发消息…`}
+                        className="flex-1 bg-transparent text-[12.5px] text-[#141928] placeholder:text-[#7C8799] outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={!peerInput.trim()}
+                        onClick={() => {
+                          if (!peerInput.trim()) return;
+                          onSendPeerMessage(peer.id, peerInput.trim());
+                          setPeerInput('');
+                          setTimeout(() => peerEndRef.current?.scrollIntoView({ behavior: 'smooth' }), 60);
+                        }}
+                        className="w-7 h-7 rounded-[8px] bg-[#141928] disabled:bg-[#C6D1DE] text-white flex items-center justify-center cursor-pointer shrink-0"
+                      >
+                        <Send className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })()}
+
+              {/* L2: 添加好友与新申请 */}
+              {currentSubPage?.type === 'add_friend' && (
+                <div className="animate-page-push space-y-4 pt-3">
+                  <div className="recessed-input rounded-[12px] px-3 py-2 flex items-center gap-2">
+                    <Search className="w-3.5 h-3.5 text-[#7A869A]" />
+                    <input
+                      type="text"
+                      value={friendSearch}
+                      onChange={(e) => setFriendSearch(e.target.value)}
+                      placeholder="按姓名、专业或学号找同学…"
+                      className="flex-1 bg-transparent text-[12.5px] outline-none"
+                    />
+                  </div>
+
+                  {pendingRequests.length > 0 && (
+                    <div className="space-y-2">
+                      <div className="text-[11.5px] font-medium text-[#637288] px-1">收到的好友申请</div>
+                      {pendingRequests.map((req) => (
+                        <div key={req.id} className="glacial-card rounded-[16px] p-3.5 space-y-2.5">
+                          <div className="flex items-center justify-between gap-2">
+                            <div className="flex items-center gap-2.5">
+                              <div className="w-9 h-9 rounded-[11px] id-chip flex items-center justify-center text-[13px] font-semibold">
+                                {req.name.slice(0, 1)}
+                              </div>
+                              <div>
+                                <div className="text-[13.5px] font-semibold text-[#141928]">{req.name}</div>
+                                <div className="text-[11px] text-[#7A869A]">{req.major}</div>
+                              </div>
+                            </div>
+                            <div className="flex gap-1.5">
+                              <button
+                                type="button"
+                                onClick={() => onRespondFriendRequest(req.id, true)}
+                                className="px-2.5 py-1 rounded-[8px] bg-[#141928] text-white text-[11.5px] cursor-pointer"
+                              >
+                                同意
+                              </button>
+                              <button
+                                type="button"
+                                onClick={() => onRespondFriendRequest(req.id, false)}
+                                className="px-2.5 py-1 rounded-[8px] bg-white/75 border border-white text-[#5B677B] text-[11.5px] cursor-pointer"
+                              >
+                                忽略
+                              </button>
+                            </div>
+                          </div>
+                          <div className="text-[11.5px] text-[#5B677B] glass-well px-2.5 py-1.5 rounded-[8px]">
+                            {req.note}
+                          </div>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+
+                  <div className="space-y-2">
+                    <div className="text-[11.5px] font-medium text-[#637288] px-1">同班同学</div>
+                    {discoverableClassmates.length === 0 ? (
+                      <div className="text-center py-6 text-[12px] text-[#7A869A]">暂无更多待添加同学</div>
+                    ) : (
+                      discoverableClassmates.map((c) => (
+                        <div
+                          key={c.id}
+                          className="glacial-card-subtle rounded-[15px] px-3.5 py-3 flex items-center justify-between gap-2"
+                        >
+                          <div className="flex items-center gap-2.5">
+                            <div className="w-9 h-9 rounded-[11px] id-chip flex items-center justify-center text-[13px] font-semibold">
+                              {c.name.slice(0, 1)}
+                            </div>
+                            <div>
+                              <div className="text-[13px] font-medium text-[#141928]">{c.name}</div>
+                              <div className="text-[11px] text-[#7A869A]">
+                                {c.major} · {c.studentNo}
+                              </div>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            onClick={() => onAddClassmateFriend(c.name, c.major)}
+                            className="px-3 py-1 rounded-[8px] bg-[#141928] text-white text-[11.5px] font-medium cursor-pointer"
+                          >
+                            加好友
+                          </button>
+                        </div>
+                      ))
+                    )}
+                  </div>
+                </div>
+              )}
+
+              {/* L2: 提醒与学习偏好 */}
+              {currentSubPage?.type === 'preferences' && (
+                <div className="animate-page-push space-y-3 pt-3">
+                  <div className="glacial-card rounded-[18px] divide-y divide-white/75">
+                    <div className="px-4 py-3.5 flex items-center justify-between">
+                      <span className="inline-flex items-center gap-2 text-[13px] text-[#141928]">
+                        <Bell className="w-4 h-4 text-[#5C6D84]" /> 课后复习提醒
+                      </span>
+                      <MinimalSwitch checked={remindDaily} onChange={() => setRemindDaily((v) => !v)} label="课后复习提醒" />
+                    </div>
+                    <div className="px-4 py-3.5 flex items-center justify-between">
+                      <span className="text-[13px] text-[#141928]">提交作业前验真提示</span>
+                      <MinimalSwitch checked={verifyHint} onChange={() => setVerifyHint((v) => !v)} label="验真提示" />
+                    </div>
+                  </div>
+
+                  <div className="glacial-card rounded-[18px] p-4 space-y-2.5">
+                    <div className="text-[12.5px] font-medium text-[#141928]">助教默认引导风格</div>
+                    <div className="grid grid-cols-3 gap-2">
+                      {(
+                        [
+                          { key: 'gentle', label: '温和引导' },
+                          { key: 'concise', label: '精简要点' },
+                          { key: 'mentor', label: '启发反问' },
+                        ] as { key: TutorPersona; label: string }[]
+                      ).map((p) => (
+                        <button
+                          key={p.key}
+                          type="button"
+                          onClick={() => {
+                            onChangePersona(p.key);
+                            showToast(`已切换为${p.label}`);
+                          }}
+                          className={`py-2 rounded-[10px] text-[12px] cursor-pointer ${
+                            aiConfig.persona === p.key
+                              ? 'bg-[#141928] text-white font-medium'
+                              : 'bg-white/70 border border-white text-[#4C586D]'
+                          }`}
+                        >
+                          {p.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
+
+              {/* L2: 课程信息 */}
+              {currentSubPage?.type === 'course_info' && (
+                <div className="animate-page-push pt-3">
+                  <div className="glacial-card rounded-[18px] divide-y divide-white/75 text-[13px]">
+                    {[
+                      { k: '课程名称', v: opsConfig.courseTitle },
+                      { k: '授课学期', v: opsConfig.semester },
+                      { k: '任课教师', v: opsConfig.teacherName },
+                      { k: '班级入班码', v: opsConfig.inviteCode },
+                    ].map((row) => (
+                      <div key={row.k} className="px-4 py-3.5 flex items-center justify-between">
+                        <span className="text-[#7A869A]">{row.k}</span>
+                        <span className="font-medium text-[#141928] tabular">{row.v}</span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+
+            {/* PINNED 4-TAB BOTTOM GLASS DOCK (Hidden when drilled into deep Level-2/3 sub-pages) */}
+            {!currentSubPage && (
+              <nav aria-label="学生端底部导航" className="mobile-glass-dock px-3 pt-1.5 pb-2.5 shrink-0">
+                <div className="grid grid-cols-4 gap-1">
+                  {BOTTOM_TABS.map((tab) => {
+                    const active = activeTab === tab.key;
+                    return (
+                      <button
+                        key={tab.key}
+                        type="button"
+                        onClick={() => switchTab(tab.key)}
+                        className={`relative flex flex-col items-center justify-center py-1.5 rounded-[13px] transition-colors cursor-pointer ${
+                          active
+                            ? 'bg-white/82 text-[#141928] font-medium shadow-[0_4px_12px_-4px_rgba(24,48,78,0.16)] border border-white'
+                            : 'text-[#637288] border border-transparent'
+                        }`}
+                      >
+                        <span className={active ? 'animate-tab-pop' : ''}>{tab.icon(active)}</span>
+                        <span className="text-[10px] mt-0.5">{tab.label}</span>
+                        {tab.key === 'messages' && totalUnread > 0 && (
+                          <span className="absolute top-1 right-4 min-w-[14px] h-[14px] px-1 rounded-full bg-[#141928] text-white text-[9px] flex items-center justify-center tabular">
+                            {totalUnread}
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+                <div className="hidden sm:block w-28 h-1 rounded-full bg-[#141928]/20 mx-auto mt-2" />
+              </nav>
             )}
           </div>
         </div>

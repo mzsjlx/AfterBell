@@ -489,4 +489,68 @@ export const INITIAL_STATE: AppState = {
     { id: 'log-2', timestamp: '昨日 20:15', studentName: '陈明轩', stage: 'gentle_ai', message: '已发送一阶阻容作业三要素首步拆解卡。' },
     { id: 'log-3', timestamp: '昨日 18:00', studentName: '陆星辞', stage: 'buddy_ping', message: '已触发学习搭子互助提醒。' },
   ],
+  friends: [
+    {
+      id: 'fr-teacher',
+      name: '周明远',
+      subtitle: '任课教师',
+      role: 'teacher',
+      online: true,
+      unread: 1,
+      messages: [
+        { id: 'pm-1', sender: 'peer', text: '一阶阻容换路那道题，记得先画换路瞬间等效图再求电流。', time: '10:24' },
+      ],
+    },
+    {
+      id: 'fr-shen',
+      name: '沈知行',
+      subtitle: '电气工程 · 同班好友',
+      role: 'classmate',
+      online: true,
+      unread: 2,
+      messages: [
+        { id: 'pm-2', sender: 'peer', text: '阻容阶跃实验那个 63.2% 稳态测点你用示波器抓到了吗？', time: '11:18' },
+        { id: 'pm-3', sender: 'peer', text: '我测出来是 1.04 毫秒，和理论值差 4% 左右。', time: '11:19' },
+      ],
+    },
+    {
+      id: 'fr-xu',
+      name: '许嘉宁',
+      subtitle: '通信工程 · 同班好友',
+      role: 'classmate',
+      online: false,
+      unread: 0,
+      messages: [
+        { id: 'pm-4', sender: 'me', text: '串联谐振那页相量图能借我对照一下吗？', time: '昨天' },
+        { id: 'pm-5', sender: 'peer', text: '没问题，电感和电容压降正好反相抵消，一会儿发你笔记。', time: '昨天' },
+      ],
+    },
+    {
+      id: 'fr-lu',
+      name: '陆星辞',
+      subtitle: '微电子 · 同班好友',
+      role: 'classmate',
+      online: true,
+      unread: 0,
+      messages: [
+        { id: 'pm-6', sender: 'peer', text: '今晚自习室一起核对下节点电压方程？', time: '周三' },
+      ],
+    },
+  ],
+  friendRequests: [
+    {
+      id: 'freq-1',
+      name: '周书瑶',
+      major: '电子信息',
+      note: '同修电路原理，加个好友互相核对实验数据',
+      status: 'pending',
+    },
+    {
+      id: 'freq-2',
+      name: '顾言川',
+      major: '光电信息',
+      note: '想请教一下正弦相量作图，互加学习搭子',
+      status: 'pending',
+    },
+  ],
 };

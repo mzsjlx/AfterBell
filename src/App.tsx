@@ -15,14 +15,14 @@ import {
   ViewMode,
 } from './types';
 
-const STORAGE_KEY = 'afterbell_circuits_v4';
+const STORAGE_KEY = 'afterbell_circuits_v5';
 
 function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.students && parsed.knowledgePoints) {
+      if (parsed && parsed.students && parsed.friends && parsed.friendRequests) {
         return parsed;
       }
     }
@@ -36,7 +36,7 @@ export default function App() {
   const [state, setState] = useState<AppState>(loadState);
   const [viewMode, setViewMode] = useState<ViewMode>('teacher');
   const [teacherTab, setTeacherTab] = useState<TeacherTab>('matrix');
-  const [studentTab, setStudentTab] = useState<StudentTab>('tasks');
+  const [studentTab, setStudentTab] = useState<StudentTab>('home');
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
@@ -63,7 +63,7 @@ export default function App() {
     setState((prev) => ({ ...prev, currentStudentId: studentId }));
   };
 
-  // Student Actions
+  // Student Learning Actions
   const handleCompleteQuest = (questId: string, selectedIndex: number, isCorrect: boolean) => {
     setState((prev) => {
       const target = prev.microQuests.find((q) => q.id === questId);
@@ -91,7 +91,7 @@ export default function App() {
   };
 
   const handleAddChatMessages = (userText: string, aiText: string, kpId?: string) => {
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
     setState((prev) => ({
       ...prev,
       chatHistory: [
@@ -178,6 +178,105 @@ export default function App() {
     }));
   };
 
+  // Student Friend & Peer Messaging Actions
+  const handleMarkFriendRead = (friendId: string) => {
+    setState((prev) => ({
+      ...prev,
+      friends: prev.friends.map((f) => (f.id === friendId ? { ...f, unread: 0 } : f)),
+    }));
+  };
+
+  const handleSendPeerMessage = (friendId: string, text: string) => {
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const target = state.friends.find((f) => f.id === friendId);
+    setState((prev) => ({
+      ...prev,
+      friends: prev.friends.map((f) =>
+        f.id === friendId
+          ? {
+              ...f,
+              unread: 0,
+              messages: [...f.messages, { id: `pm-${Date.now()}`, sender: 'me', text, time: now }],
+            }
+          : f
+      ),
+    }));
+
+    // Subtle simulated peer acknowledgement so chat feels alive during demo
+    if (target) {
+      window.setTimeout(() => {
+        const replyText =
+          target.role === 'teacher'
+            ? '收到，这个问题很典型，我已在共性答疑区做了补充，晚上再核对一遍等效图即可。'
+            : '收到！我刚也在看电路原理这一节，等会儿把我的推导草稿发你一起对一下。';
+        const replyTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+        setState((prev) => ({
+          ...prev,
+          friends: prev.friends.map((f) =>
+            f.id === friendId
+              ? {
+                  ...f,
+                  messages: [...f.messages, { id: `pm-r-${Date.now()}`, sender: 'peer', text: replyText, time: replyTime }],
+                }
+              : f
+          ),
+        }));
+      }, 750);
+    }
+  };
+
+  const handleRespondFriendRequest = (reqId: string, accept: boolean) => {
+    const req = state.friendRequests.find((r) => r.id === reqId);
+    if (!req) return;
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    setState((prev) => ({
+      ...prev,
+      friendRequests: prev.friendRequests.map((r) =>
+        r.id === reqId ? { ...r, status: accept ? 'accepted' : 'ignored' } : r
+      ),
+      friends: accept
+        ? [
+            {
+              id: `fr-${Date.now()}`,
+              name: req.name,
+              subtitle: `${req.major} · 同班好友`,
+              role: 'classmate',
+              online: true,
+              unread: 1,
+              messages: [{ id: `pm-hi-${Date.now()}`, sender: 'peer', text: '已通过好友验证，以后一起交流电路原理习题！', time: now }],
+            },
+            ...prev.friends,
+          ]
+        : prev.friends,
+    }));
+    showToast(accept ? `已添加 ${req.name} 为好友` : '已忽略申请');
+  };
+
+  const handleAddClassmateFriend = (name: string, major: string) => {
+    const exists = state.friends.some((f) => f.name === name);
+    if (exists) {
+      showToast(`${name} 已在好友列表中`);
+      return;
+    }
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    setState((prev) => ({
+      ...prev,
+      friends: [
+        {
+          id: `fr-${Date.now()}`,
+          name,
+          subtitle: `${major} · 同班好友`,
+          role: 'classmate',
+          online: true,
+          unread: 0,
+          messages: [{ id: `pm-new-${Date.now()}`, sender: 'me', text: '你好，同修电路原理，加个学习好友。', time: now }],
+        },
+        ...prev.friends,
+      ],
+    }));
+    showToast(`已与 ${name} 互加好友`);
+  };
+
   // Teacher Actions
   const handleBatchApproveNormal = () => {
     const count = state.submissions.filter((s) => s.status === 'pending_review' && s.aiFlag === 'normal').length;
@@ -226,7 +325,7 @@ export default function App() {
     setState((prev) => {
       const target = prev.students.find((s) => s.id === studentId);
       if (!target) return prev;
-      const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+      const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
       return {
         ...prev,
         students: prev.students.map((s) => (s.id === studentId ? { ...s, nudgeCount: s.nudgeCount + 1 } : s)),
@@ -253,7 +352,7 @@ export default function App() {
 
   const handleRunAutoSweep = () => {
     const atRisk = state.students.filter((s) => s.riskLevel !== 'safe');
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit' });
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
     setState((prev) => ({
       ...prev,
       students: prev.students.map((s) => (s.riskLevel !== 'safe' ? { ...s, nudgeCount: s.nudgeCount + 1 } : s)),
@@ -323,6 +422,10 @@ export default function App() {
           onUpvoteQuestion={handleUpvoteQuestion}
           onAskQuestion={handleAskQuestion}
           onConfirmQuestionStatus={handleConfirmQuestionStatus}
+          onMarkFriendRead={handleMarkFriendRead}
+          onSendPeerMessage={handleSendPeerMessage}
+          onRespondFriendRequest={handleRespondFriendRequest}
+          onAddClassmateFriend={handleAddClassmateFriend}
           showToast={showToast}
         />
       )}
