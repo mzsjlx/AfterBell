@@ -1,285 +1,307 @@
 import React from 'react';
 
 /**
- * Bespoke Multi-Layered Glass Emblem Icons crafted specifically for our
- * Glacier-Blue / Frosted-Pearl / Deep-Obsidian Circuit Principles aesthetic.
- * Every icon uses cohesive multi-plane translucent layers + GPU kinetic micro-motion on hover/tap.
+ * Rigorous Standard Duotone Animated Icons (Apple SF Symbols 5 / Animated Lucide Discipline)
+ * - Strictly upright, geometrically standard 24x24 optical grid (zero crooked blobs, zero repetitive circles)
+ * - Unified 40x40 frosted-glass squircle housing with subtle glacier-blue duotone fill + crisp 1.75px stroke
+ * - Subtle anatomical sub-part micro-animations on hover/press (check draw, bar lift, sheet peek, page open, twinkle)
  */
 
-export const IconPulseQuiz: React.FC<{ className?: string }> = ({ className = 'w-11 h-11' }) => (
-  <svg viewBox="0 0 48 48" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <defs>
-      <linearGradient id="pq-back" x1="4" y1="4" x2="42" y2="44" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#6D94B8" stopOpacity="0.46" />
-        <stop offset="100%" stopColor="#141928" stopOpacity="0.22" />
-      </linearGradient>
-      <linearGradient id="pq-front" x1="10" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.94" />
-        <stop offset="100%" stopColor="#DDEAF6" stopOpacity="0.68" />
-      </linearGradient>
-    </defs>
-    {/* Back tilted glass plane */}
-    <rect
-      x="7"
-      y="9"
-      width="29"
-      height="29"
-      rx="9"
-      fill="url(#pq-back)"
-      className="icon-layer-tilt"
-    />
-    {/* Front frosted lens */}
-    <rect
-      x="12"
-      y="10"
-      width="29"
-      height="29"
-      rx="9"
-      fill="url(#pq-front)"
-      stroke="#FFFFFF"
-      strokeWidth="1.2"
-      className="icon-layer-float"
-    />
-    {/* Circuit pulse waveform */}
-    <path
-      d="M17 25.5H21.2L23.8 18.8L27.4 30.2L30.2 23.2L32 25.5H36"
-      stroke="#3B72B8"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="icon-wave-stroke"
-    />
-    <circle cx="35.5" cy="15.5" r="2.2" fill="#6AAEF5" className="icon-dot-pulse" />
-  </svg>
+const IconTile: React.FC<{ children: React.ReactNode; size?: 'md' | 'sm' }> = ({
+  children,
+  size = 'md',
+}) => (
+  <span
+    className={`icon-tile inline-flex items-center justify-center shrink-0 rounded-[12px] select-none ${
+      size === 'sm' ? 'w-9 h-9 rounded-[10px]' : 'w-10 h-10 rounded-[12px]'
+    }`}
+  >
+    {children}
+  </span>
 );
 
-export const IconCircuitTask: React.FC<{ className?: string }> = ({ className = 'w-11 h-11' }) => (
-  <svg viewBox="0 0 48 48" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <defs>
-      <linearGradient id="ct-back" x1="8" y1="6" x2="36" y2="42" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#5C84AA" stopOpacity="0.52" />
-        <stop offset="100%" stopColor="#263B59" stopOpacity="0.24" />
-      </linearGradient>
-      <linearGradient id="ct-front" x1="12" y1="10" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-        <stop offset="100%" stopColor="#DCE8F4" stopOpacity="0.72" />
-      </linearGradient>
-    </defs>
-    {/* Stacked back sheet */}
-    <rect x="9" y="7" width="24" height="30" rx="7" fill="url(#ct-back)" className="icon-layer-fan" />
-    {/* Front frosted card */}
-    <rect
-      x="15"
-      y="11"
-      width="24"
-      height="30"
-      rx="7.5"
-      fill="url(#ct-front)"
-      stroke="#FFFFFF"
-      strokeWidth="1.2"
-      className="icon-layer-float"
-    />
-    {/* Precision checkmark + lines */}
-    <path
-      d="M21 23.2L24.2 26.4L31.5 19"
-      stroke="#3B72B8"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="icon-check-pop"
-    />
-    <path d="M21 32.5H32.5" stroke="#8FB2D6" strokeWidth="1.8" strokeLinecap="round" />
-    <circle cx="33" cy="14" r="2" fill="#5D9AF2" fillOpacity="0.32" />
-  </svg>
+/** 课后微测: Standard Clipboard + Animated Checkmark Draw */
+export const IconPulseQuiz: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <rect
+        x="5"
+        y="4.5"
+        width="14"
+        height="16"
+        rx="2.5"
+        fill="#5B94F0"
+        fillOpacity="0.13"
+        stroke="#2C4A72"
+        strokeWidth="1.65"
+      />
+      <path
+        d="M9 4.5V4C9 3.17 9.67 2.5 10.5 2.5H13.5C14.33 2.5 15 3.17 15 4V4.5"
+        stroke="#2C4A72"
+        strokeWidth="1.65"
+        strokeLinecap="round"
+      />
+      <path
+        d="M9 12.2L11.1 14.3L15.4 9.8"
+        stroke="#3E7CE0"
+        strokeWidth="1.85"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="anim-draw-check"
+      />
+      <path
+        d="M9.5 17H14.5"
+        stroke="#7FA5D4"
+        strokeWidth="1.5"
+        strokeLinecap="round"
+        className="anim-line-shift"
+      />
+    </svg>
+  </IconTile>
 );
 
-export const IconOrbitalMastery: React.FC<{ className?: string }> = ({ className = 'w-11 h-11' }) => (
-  <svg viewBox="0 0 48 48" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <defs>
-      <linearGradient id="om-ring" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#8FD0FF" />
-        <stop offset="100%" stopColor="#4F8CF0" />
-      </linearGradient>
-      <linearGradient id="om-disc" x1="12" y1="10" x2="36" y2="38" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-        <stop offset="100%" stopColor="#DCEBFB" stopOpacity="0.64" />
-      </linearGradient>
-    </defs>
-    <circle cx="24" cy="24" r="18" fill="url(#om-disc)" stroke="#FFFFFF" strokeWidth="1.2" />
-    <circle
-      cx="24"
-      cy="24"
-      r="13.5"
-      stroke="#A8C4DF"
-      strokeOpacity="0.34"
-      strokeWidth="3"
-    />
-    <path
-      d="M24 10.5A13.5 13.5 0 1 1 11.4 28.8"
-      stroke="url(#om-ring)"
-      strokeWidth="3"
-      strokeLinecap="round"
-      className="icon-orbit-spin"
-    />
-    <circle cx="24" cy="24" r="5.5" fill="#5A97F2" fillOpacity="0.12" stroke="#FFFFFF" strokeWidth="1" />
-    <circle cx="24" cy="24" r="2.4" fill="#4B87E8" className="icon-dot-pulse" />
-  </svg>
+/** 作业中心: Standard Folder + Peeking Sheet Lift */
+export const IconCircuitTask: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      {/* Inner document peeking up subtly on hover/tap */}
+      <path
+        d="M7.5 9V6.8C7.5 6.08 8.08 5.5 8.8 5.5H15.2C15.92 5.5 16.5 6.08 16.5 6.8V9"
+        fill="#FFFFFF"
+        fillOpacity="0.85"
+        stroke="#4D88EB"
+        strokeWidth="1.55"
+        className="anim-sheet-peek"
+      />
+      {/* Standard upright folder body */}
+      <path
+        d="M3.5 8.5C3.5 7.4 4.4 6.5 5.5 6.5H9.2L11 8.5H18.5C19.6 8.5 20.5 9.4 20.5 10.5V17.5C20.5 18.6 19.6 19.5 18.5 19.5H5.5C4.4 19.5 3.5 18.6 3.5 17.5V8.5Z"
+        fill="#5B94F0"
+        fillOpacity="0.14"
+        stroke="#2C4A72"
+        strokeWidth="1.65"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 14H15.5" stroke="#4D88EB" strokeWidth="1.6" strokeLinecap="round" />
+    </svg>
+  </IconTile>
 );
 
-export const IconBubbleCluster: React.FC<{ className?: string }> = ({ className = 'w-11 h-11' }) => (
-  <svg viewBox="0 0 48 48" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <defs>
-      <linearGradient id="bc-back" x1="18" y1="7" x2="42" y2="31" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#5E87AE" stopOpacity="0.54" />
-        <stop offset="100%" stopColor="#1E304A" stopOpacity="0.28" />
-      </linearGradient>
-      <linearGradient id="bc-front" x1="6" y1="16" x2="34" y2="41" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.95" />
-        <stop offset="100%" stopColor="#DCE9F6" stopOpacity="0.72" />
-      </linearGradient>
-    </defs>
-    {/* Back peer bubble */}
-    <rect x="18" y="9" width="23" height="19" rx="8" fill="url(#bc-back)" className="icon-layer-tilt" />
-    {/* Front frosted bubble */}
-    <path
-      d="M7 23C7 18.5817 10.5817 15 15 15H27C31.4183 15 35 18.5817 35 23V27C35 31.4183 31.4183 35 27 35H16.5L10.5 39.2C9.6 39.8 8.4 39.1 8.6 38L9.6 33.8C8 32 7 29.6 7 27V23Z"
-      fill="url(#bc-front)"
-      stroke="#FFFFFF"
-      strokeWidth="1.2"
-      className="icon-layer-float"
-    />
-    <circle cx="16.5" cy="25" r="1.7" fill="#4B87E8" className="icon-dot-1" />
-    <circle cx="21" cy="25" r="1.7" fill="#77ACF5" className="icon-dot-2" />
-    <circle cx="25.5" cy="25" r="1.7" fill="#A6CEF9" className="icon-dot-3" />
-  </svg>
+/** 知识掌握: Standard 3-Bar Ascending Analytics Chart (Breaks Circular Monotony!) */
+export const IconOrbitalMastery: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <path d="M4 19.5H20" stroke="#2C4A72" strokeWidth="1.6" strokeLinecap="round" />
+      <rect
+        x="5.5"
+        y="12.5"
+        width="3.2"
+        height="7"
+        rx="1.2"
+        fill="#5B94F0"
+        fillOpacity="0.22"
+        stroke="#2C4A72"
+        strokeWidth="1.55"
+        className="anim-bar-1"
+      />
+      <rect
+        x="10.4"
+        y="8.5"
+        width="3.2"
+        height="11"
+        rx="1.2"
+        fill="#5B94F0"
+        fillOpacity="0.32"
+        stroke="#3E7CE0"
+        strokeWidth="1.55"
+        className="anim-bar-2"
+      />
+      <rect
+        x="15.3"
+        y="5"
+        width="3.2"
+        height="14.5"
+        rx="1.2"
+        fill="#5B94F0"
+        fillOpacity="0.46"
+        stroke="#2C4A72"
+        strokeWidth="1.55"
+        className="anim-bar-3"
+      />
+    </svg>
+  </IconTile>
 );
 
-export const IconPrismSpark: React.FC<{ className?: string }> = ({ className = 'w-11 h-11' }) => (
-  <svg viewBox="0 0 48 48" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <defs>
-      <linearGradient id="ps-halo" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.9" />
-        <stop offset="100%" stopColor="#B8D1E8" stopOpacity="0.48" />
-      </linearGradient>
-      <linearGradient id="ps-star" x1="14" y1="12" x2="34" y2="36" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#86C5FC" />
-        <stop offset="100%" stopColor="#4C86E8" />
-      </linearGradient>
-    </defs>
-    <rect x="8" y="8" width="32" height="32" rx="12" fill="url(#ps-halo)" stroke="#FFFFFF" strokeWidth="1.2" />
-    <path
-      d="M24 12.5L26.8 21.2L35.5 24L26.8 26.8L24 35.5L21.2 26.8L12.5 24L21.2 21.2L24 12.5Z"
-      fill="url(#ps-star)"
-      className="icon-prism-turn"
-    />
-    <circle cx="33.5" cy="14.5" r="1.8" fill="#7DBAF7" className="icon-dot-pulse" />
-  </svg>
+/** 同问广场: Standard Clean Message Square with Animated Text Lines */
+export const IconBubbleCluster: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <path
+        d="M4.5 6.5C4.5 5.4 5.4 4.5 6.5 4.5H17.5C18.6 4.5 19.5 5.4 19.5 6.5V14.5C19.5 15.6 18.6 16.5 17.5 16.5H10.2L6.2 19.5V16.5H6.5C5.4 16.5 4.5 15.6 4.5 14.5V6.5Z"
+        fill="#5B94F0"
+        fillOpacity="0.14"
+        stroke="#2C4A72"
+        strokeWidth="1.65"
+        strokeLinejoin="round"
+      />
+      <path d="M8.5 9.3H15.5" stroke="#3E7CE0" strokeWidth="1.65" strokeLinecap="round" className="anim-line-1" />
+      <path d="M8.5 12.6H13" stroke="#7BA4D8" strokeWidth="1.65" strokeLinecap="round" className="anim-line-2" />
+    </svg>
+  </IconTile>
 );
 
-export const IconMentorCore: React.FC<{ className?: string }> = ({ className = 'w-12 h-12' }) => (
-  <svg viewBox="0 0 52 52" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <defs>
-      <linearGradient id="mc-outer" x1="6" y1="6" x2="46" y2="46" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.92" />
-        <stop offset="100%" stopColor="#C4DDF5" stopOpacity="0.52" />
-      </linearGradient>
-      <linearGradient id="mc-ring" x1="12" y1="10" x2="40" y2="42" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#8CCBFF" stopOpacity="0.85" />
-        <stop offset="100%" stopColor="#4D88EB" stopOpacity="0.92" />
-      </linearGradient>
-    </defs>
-    <circle cx="26" cy="26" r="20" fill="url(#mc-outer)" stroke="#FFFFFF" strokeWidth="1.3" />
-    <ellipse
-      cx="26"
-      cy="26"
-      rx="14"
-      ry="8.5"
-      transform="rotate(-30 26 26)"
-      stroke="url(#mc-ring)"
-      strokeWidth="1.8"
-      className="icon-orbit-spin"
-    />
-    <ellipse
-      cx="26"
-      cy="26"
-      rx="14"
-      ry="8.5"
-      transform="rotate(30 26 26)"
-      stroke="#7EB6F2"
-      strokeOpacity="0.65"
-      strokeWidth="1.5"
-      className="icon-orbit-reverse"
-    />
-    <circle cx="26" cy="26" r="5" fill="#4E8AEF" className="icon-dot-pulse" />
-    <circle cx="24.5" cy="24.5" r="1.5" fill="#FFFFFF" fillOpacity="0.92" />
-  </svg>
+/** 考前急救单: Standard Bookmark Sheet + Crisp Spark Accent */
+export const IconPrismSpark: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <path
+        d="M6.5 4.5C6.5 3.67 7.17 3 8 3H16C16.83 3 17.5 3.67 17.5 4.5V20L12 16.4L6.5 20V4.5Z"
+        fill="#5B94F0"
+        fillOpacity="0.15"
+        stroke="#2C4A72"
+        strokeWidth="1.65"
+        strokeLinejoin="round"
+        className="anim-bookmark-dip"
+      />
+      <path
+        d="M12 7.2L12.75 9.25L14.8 10L12.75 10.75L12 12.8L11.25 10.75L9.2 10L11.25 9.25L12 7.2Z"
+        fill="#3E7CE0"
+        className="anim-star-twinkle"
+      />
+    </svg>
+  </IconTile>
 );
 
-export const IconFormulaWave: React.FC<{ className?: string }> = ({ className = 'w-11 h-11' }) => (
-  <svg viewBox="0 0 48 48" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <defs>
-      <linearGradient id="fw-bg" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.94" />
-        <stop offset="100%" stopColor="#D3E3F2" stopOpacity="0.62" />
-      </linearGradient>
-    </defs>
-    <rect x="7" y="10" width="34" height="28" rx="9" fill="url(#fw-bg)" stroke="#FFFFFF" strokeWidth="1.2" />
-    <line x1="12" y1="24" x2="36" y2="24" stroke="#A7BFD6" strokeWidth="1" strokeDasharray="2 2" />
-    {/* Phase-shifted cosine ghost wave */}
-    <path
-      d="M12 20C15 15 19 33 24 28C29 23 33 16 36 22"
-      stroke="#6C93B8"
-      strokeOpacity="0.6"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      className="icon-layer-tilt"
-    />
-    {/* Primary sine wave */}
-    <path
-      d="M12 24C15.5 14 19.5 14 24 24C28.5 34 32.5 34 36 24"
-      stroke="#4984E6"
-      strokeWidth="2.1"
-      strokeLinecap="round"
-      className="icon-wave-stroke"
-    />
-  </svg>
+/** 智能助教: Standard Crisp Geometric Sparkles (Apple Intelligence / Linear Style) */
+export const IconMentorCore: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <path
+        d="M10.5 4L12.1 8.9L17 10.5L12.1 12.1L10.5 17L8.9 12.1L4 10.5L8.9 8.9L10.5 4Z"
+        fill="#5B94F0"
+        fillOpacity="0.18"
+        stroke="#2C4A72"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        className="anim-star-twinkle"
+      />
+      <path
+        d="M17.8 14L18.5 16L20.5 16.7L18.5 17.4L17.8 19.4L17.1 17.4L15.1 16.7L17.1 16L17.8 14Z"
+        fill="#3E7CE0"
+        className="anim-star-sub"
+      />
+      <circle cx="17.8" cy="6.2" r="1.15" fill="#6AA8F2" className="anim-star-sub" />
+    </svg>
+  </IconTile>
 );
 
-export const IconTargetFocus: React.FC<{ className?: string }> = ({ className = 'w-11 h-11' }) => (
-  <svg viewBox="0 0 48 48" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <defs>
-      <linearGradient id="tf-bg" x1="8" y1="8" x2="40" y2="40" gradientUnits="userSpaceOnUse">
-        <stop offset="0%" stopColor="#FFFFFF" stopOpacity="0.94" />
-        <stop offset="100%" stopColor="#D5E4F3" stopOpacity="0.62" />
-      </linearGradient>
-    </defs>
-    <circle cx="24" cy="24" r="17" fill="url(#tf-bg)" stroke="#FFFFFF" strokeWidth="1.2" />
-    <circle cx="24" cy="24" r="11" stroke="#7BA6EC" strokeOpacity="0.65" strokeWidth="1.8" strokeDasharray="5 3" className="icon-orbit-spin" />
-    <circle cx="24" cy="24" r="5.5" fill="#5A96F2" fillOpacity="0.14" />
-    <circle cx="24" cy="24" r="2.8" fill="#4B86E8" className="icon-dot-pulse" />
-  </svg>
+/** 电路速查: Standard Symmetrical Open Book with Subtle Page Lift */
+export const IconFormulaWave: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <path
+        d="M12 6.5C10.2 5.2 7.6 4.8 4.5 5.2V17.4C7.6 17 10.2 17.5 12 18.8V6.5Z"
+        fill="#5B94F0"
+        fillOpacity="0.14"
+        stroke="#2C4A72"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        className="anim-page-left"
+      />
+      <path
+        d="M12 6.5C13.8 5.2 16.4 4.8 19.5 5.2V17.4C16.4 17 13.8 17.5 12 18.8V6.5Z"
+        fill="#5B94F0"
+        fillOpacity="0.08"
+        stroke="#2C4A72"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        className="anim-page-right"
+      />
+      <path d="M14.6 9.5H17.2" stroke="#3E7CE0" strokeWidth="1.5" strokeLinecap="round" />
+      <path d="M14.6 12.5H17.2" stroke="#7BA4D8" strokeWidth="1.5" strokeLinecap="round" />
+    </svg>
+  </IconTile>
 );
 
-export const IconLabReport: React.FC<{ className?: string }> = ({ className = 'w-10 h-10' }) => (
-  <svg viewBox="0 0 44 44" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <rect x="6" y="7" width="24" height="29" rx="7" fill="#7CAEE8" fillOpacity="0.34" className="icon-layer-tilt" />
-    <rect x="13" y="9" width="24" height="29" rx="7" fill="#FFFFFF" fillOpacity="0.9" stroke="#FFFFFF" strokeWidth="1.1" className="icon-layer-float" />
-    <path d="M18 27C20 19 25 16 32 16" stroke="#4A86E8" strokeWidth="2" strokeLinecap="round" className="icon-wave-stroke" />
-    <circle cx="23.5" cy="19.5" r="2" fill="#7AB7FA" className="icon-dot-pulse" />
-  </svg>
+/** 薄弱巩固: Standard Stacked Layers / Review Deck (Zero Repetitive Circles!) */
+export const IconTargetFocus: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <path
+        d="M12 4.5L20 8.8L12 13.1L4 8.8L12 4.5Z"
+        fill="#5B94F0"
+        fillOpacity="0.18"
+        stroke="#2C4A72"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+        className="anim-layer-up"
+      />
+      <path
+        d="M4 12.8L12 17.1L20 12.8"
+        stroke="#3E7CE0"
+        strokeWidth="1.6"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+      <path
+        d="M4 16.5L12 20.5L20 16.5"
+        stroke="#88AED8"
+        strokeWidth="1.55"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="anim-layer-down"
+      />
+    </svg>
+  </IconTile>
 );
 
-export const IconResonanceCoil: React.FC<{ className?: string }> = ({ className = 'w-10 h-10' }) => (
-  <svg viewBox="0 0 44 44" fill="none" className={`bespoke-icon ${className}`} aria-hidden="true">
-    <rect x="6" y="8" width="32" height="28" rx="9" fill="#FFFFFF" fillOpacity="0.86" stroke="#FFFFFF" strokeWidth="1.1" />
-    <path
-      d="M11 26C11 19 15 19 15 26C15 19 19 19 19 26C19 19 23 19 23 26C23 19 27 19 27 26H33"
-      stroke="#4A86E8"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className="icon-wave-stroke"
-    />
-    <circle cx="32.5" cy="15.5" r="2.2" fill="#82BDF8" className="icon-dot-pulse" />
-  </svg>
+/** 实验报告: Standard File + Internal Activity Line */
+export const IconLabReport: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <path
+        d="M6.5 4H14L18.5 8.5V19C18.5 19.83 17.83 20.5 17 20.5H6.5C5.67 20.5 5 19.83 5 19V5.5C5 4.67 5.67 4 6.5 4Z"
+        fill="#5B94F0"
+        fillOpacity="0.13"
+        stroke="#2C4A72"
+        strokeWidth="1.6"
+        strokeLinejoin="round"
+      />
+      <path d="M13.5 4V8.5H18.5" stroke="#2C4A72" strokeWidth="1.55" strokeLinejoin="round" />
+      <path
+        d="M8.5 15.5C9.5 12 11.8 11.2 15.2 11.2"
+        stroke="#3E7CE0"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        className="anim-draw-check"
+      />
+    </svg>
+  </IconTile>
+);
+
+/** 测绘简报: Standard Oscilloscope / Waveform Frame */
+export const IconResonanceCoil: React.FC<{ size?: 'md' | 'sm' }> = ({ size = 'md' }) => (
+  <IconTile size={size}>
+    <svg viewBox="0 0 24 24" fill="none" className="std-anim-icon w-5 h-5" aria-hidden="true">
+      <rect
+        x="3.5"
+        y="5"
+        width="17"
+        height="14"
+        rx="2.8"
+        fill="#5B94F0"
+        fillOpacity="0.13"
+        stroke="#2C4A72"
+        strokeWidth="1.6"
+      />
+      <path
+        d="M6.5 12.5H8.8L10.5 8.5L13.3 15.5L15.1 11.2L16.2 12.5H17.5"
+        stroke="#3E7CE0"
+        strokeWidth="1.75"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+        className="anim-draw-check"
+      />
+    </svg>
+  </IconTile>
 );

@@ -313,91 +313,154 @@
   animation: clockSpin 43200s linear infinite;
 }
 
-/* Tactile Bento Entrance Card & Kinetic Bespoke Icon Micro-Animations (120fps GPU-only) */
+/* Rigorous Standard Duotone Icon Tile & Apple SF Symbols-Style Sub-Part Animations */
 .bento-card {
-  transition: transform 0.22s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease;
+  transition: transform 0.2s cubic-bezier(0.22, 1, 0.36, 1), background-color 0.16s ease, border-color 0.16s ease;
 }
 
 .bento-card:active {
-  transform: scale(0.968);
+  transform: scale(0.972);
 }
 
-.bespoke-icon .icon-layer-tilt,
-.bespoke-icon .icon-layer-float,
-.bespoke-icon .icon-layer-fan,
-.bespoke-icon .icon-orbit-spin,
-.bespoke-icon .icon-orbit-reverse,
-.bespoke-icon .icon-prism-turn,
-.bespoke-icon .icon-dot-pulse,
-.bespoke-icon .icon-check-pop {
+.icon-tile {
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.88) 0%,
+    rgba(232, 243, 254, 0.62) 100%
+  );
+  border: 1px solid rgba(255, 255, 255, 0.92);
+  box-shadow:
+    0 6px 14px -8px rgba(48, 92, 152, 0.22),
+    inset 0 1px 0 rgba(255, 255, 255, 1);
+  transition: transform 0.26s cubic-bezier(0.22, 1, 0.36, 1), background 0.2s ease;
+}
+
+.bento-card:hover .icon-tile,
+.bento-card:active .icon-tile {
+  transform: translateY(-1px);
+  background: linear-gradient(
+    145deg,
+    rgba(255, 255, 255, 0.96) 0%,
+    rgba(222, 238, 255, 0.78) 100%
+  );
+}
+
+.std-anim-icon .anim-draw-check,
+.std-anim-icon .anim-line-shift,
+.std-anim-icon .anim-sheet-peek,
+.std-anim-icon .anim-bar-1,
+.std-anim-icon .anim-bar-2,
+.std-anim-icon .anim-bar-3,
+.std-anim-icon .anim-line-1,
+.std-anim-icon .anim-line-2,
+.std-anim-icon .anim-bookmark-dip,
+.std-anim-icon .anim-star-twinkle,
+.std-anim-icon .anim-star-sub,
+.std-anim-icon .anim-page-left,
+.std-anim-icon .anim-page-right,
+.std-anim-icon .anim-layer-up,
+.std-anim-icon .anim-layer-down {
   transform-box: fill-box;
   transform-origin: center;
-  transition: transform 0.38s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.28s ease;
+  transition: transform 0.32s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.24s ease;
 }
 
-.bespoke-icon .icon-layer-tilt {
-  transform: rotate(-6deg);
-}
-
-.bespoke-icon .icon-layer-fan {
-  transform: rotate(-7deg) translateX(-1px);
-}
-
-.bento-card:hover .icon-layer-tilt,
-.bento-card:active .icon-layer-tilt {
-  transform: rotate(3deg) translate(-1px, -1.5px);
-}
-
-.bento-card:hover .icon-layer-float,
-.bento-card:active .icon-layer-float {
-  transform: translateY(-2px) scale(1.03);
-}
-
-.bento-card:hover .icon-layer-fan,
-.bento-card:active .icon-layer-fan {
-  transform: rotate(-14deg) translate(-2.5px, -1px);
-}
-
-.bento-card:hover .icon-orbit-spin,
-.bento-card:active .icon-orbit-spin {
-  transform: rotate(36deg);
-}
-
-.bento-card:hover .icon-orbit-reverse,
-.bento-card:active .icon-orbit-reverse {
-  transform: rotate(-28deg);
-}
-
-.bento-card:hover .icon-prism-turn,
-.bento-card:active .icon-prism-turn {
-  transform: rotate(45deg) scale(1.08);
-}
-
-.bento-card:hover .icon-dot-pulse,
-.bento-card:active .icon-dot-pulse {
-  transform: scale(1.32);
-}
-
-.bento-card:hover .icon-check-pop,
-.bento-card:active .icon-check-pop {
-  transform: scale(1.12);
-}
-
-@keyframes waveFlow {
+/* Checkmark / curve subtle stroke draw-in */
+@keyframes strokeDraw {
   0% {
-    stroke-dashoffset: 0;
-  }
-  50% {
-    stroke-dashoffset: -10;
+    stroke-dashoffset: 22;
+    opacity: 0.45;
   }
   100% {
     stroke-dashoffset: 0;
+    opacity: 1;
   }
 }
 
-.bento-card:hover .icon-wave-stroke {
-  stroke-dasharray: 42 8;
-  animation: waveFlow 1.1s ease-in-out infinite;
+.bento-card:hover .anim-draw-check,
+.bento-card:active .anim-draw-check {
+  stroke-dasharray: 24;
+  animation: strokeDraw 0.42s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+.bento-card:hover .anim-line-shift {
+  transform: translateX(1px);
+}
+
+/* Folder sheet gentle upward peek */
+.bento-card:hover .anim-sheet-peek,
+.bento-card:active .anim-sheet-peek {
+  transform: translateY(-2.2px);
+}
+
+/* Analytics 3-bar staggered precision lift */
+.std-anim-icon .anim-bar-1,
+.std-anim-icon .anim-bar-2,
+.std-anim-icon .anim-bar-3 {
+  transform-origin: bottom center;
+}
+
+.bento-card:hover .anim-bar-1 {
+  transform: scaleY(1.14);
+}
+.bento-card:hover .anim-bar-2 {
+  transform: scaleY(0.88);
+  transition-delay: 45ms;
+}
+.bento-card:hover .anim-bar-3 {
+  transform: scaleY(1.07);
+  transition-delay: 90ms;
+}
+
+/* Message text line subtle cadence */
+.std-anim-icon .anim-line-1,
+.std-anim-icon .anim-line-2 {
+  transform-origin: left center;
+}
+
+.bento-card:hover .anim-line-1 {
+  transform: scaleX(1.08);
+}
+.bento-card:hover .anim-line-2 {
+  transform: scaleX(1.22);
+  transition-delay: 60ms;
+}
+
+/* Bookmark gentle press + crisp star twinkle */
+.bento-card:hover .anim-bookmark-dip {
+  transform: translateY(-1px);
+}
+
+.bento-card:hover .anim-star-twinkle,
+.bento-card:active .anim-star-twinkle {
+  transform: scale(1.16) rotate(12deg);
+}
+
+.bento-card:hover .anim-star-sub {
+  transform: scale(1.26);
+  transition-delay: 75ms;
+}
+
+/* Open book pages gentle lift */
+.std-anim-icon .anim-page-left {
+  transform-origin: right center;
+}
+.std-anim-icon .anim-page-right {
+  transform-origin: left center;
+}
+.bento-card:hover .anim-page-left {
+  transform: skewY(-4deg);
+}
+.bento-card:hover .anim-page-right {
+  transform: skewY(4deg);
+}
+
+/* Stacked layers vertical breathe */
+.bento-card:hover .anim-layer-up {
+  transform: translateY(-1.8px);
+}
+.bento-card:hover .anim-layer-down {
+  transform: translateY(1.4px);
 }
 
 /* Smooth Apple-style Level-2 Page Push Transition */

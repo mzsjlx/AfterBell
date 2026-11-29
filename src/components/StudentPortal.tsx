@@ -64,10 +64,42 @@ type SubPage =
   | { type: 'course_info' };
 
 const BOTTOM_TABS: { key: StudentTab; label: string; icon: (active: boolean) => React.ReactNode }[] = [
-  { key: 'home', label: '首页', icon: (a) => <Home className={`w-[19px] h-[19px] ${a ? 'stroke-[2.1]' : 'stroke-[1.6]'}`} /> },
-  { key: 'messages', label: '消息', icon: (a) => <MessageCircle className={`w-[19px] h-[19px] ${a ? 'stroke-[2.1]' : 'stroke-[1.6]'}`} /> },
-  { key: 'study', label: '研学', icon: (a) => <Compass className={`w-[19px] h-[19px] ${a ? 'stroke-[2.1]' : 'stroke-[1.6]'}`} /> },
-  { key: 'profile', label: '我的', icon: (a) => <User className={`w-[19px] h-[19px] ${a ? 'stroke-[2.1]' : 'stroke-[1.6]'}`} /> },
+  {
+    key: 'home',
+    label: '首页',
+    icon: (a) => (
+      <Home
+        className={`w-[19px] h-[19px] transition-colors ${a ? 'stroke-[1.95] text-[#2F6ED4] fill-[#5B94F0]/18' : 'stroke-[1.6]'}`}
+      />
+    ),
+  },
+  {
+    key: 'messages',
+    label: '消息',
+    icon: (a) => (
+      <MessageCircle
+        className={`w-[19px] h-[19px] transition-colors ${a ? 'stroke-[1.95] text-[#2F6ED4] fill-[#5B94F0]/18' : 'stroke-[1.6]'}`}
+      />
+    ),
+  },
+  {
+    key: 'study',
+    label: '研学',
+    icon: (a) => (
+      <Compass
+        className={`w-[19px] h-[19px] transition-transform duration-300 ${a ? 'stroke-[1.95] text-[#2F6ED4] fill-[#5B94F0]/18 rotate-[18deg]' : 'stroke-[1.6]'}`}
+      />
+    ),
+  },
+  {
+    key: 'profile',
+    label: '我的',
+    icon: (a) => (
+      <User
+        className={`w-[19px] h-[19px] transition-colors ${a ? 'stroke-[1.95] text-[#2F6ED4] fill-[#5B94F0]/18' : 'stroke-[1.6]'}`}
+      />
+    ),
+  },
 ];
 
 interface StudentSimulatorProps {
@@ -426,15 +458,15 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                     <GlassRadialGauge value={overallMastery} size={68} tone="primary" />
                   </button>
 
-                  {/* 2x2 Bespoke Animated Emblem Entrance Cards */}
+                  {/* 2x2 Rigorous Standard Animated Duotone Entrance Cards */}
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'quizzes' })}
-                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[138px] text-left cursor-pointer"
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[132px] text-left cursor-pointer"
                     >
                       <div className="flex items-start justify-between">
-                        <IconPulseQuiz className="w-11 h-11" />
+                        <IconPulseQuiz />
                         {pendingQuests.length > 0 && (
                           <span className="px-2 py-0.5 rounded-full bg-[#5B94EE]/15 text-[#356BC4] border border-white/80 text-[10.5px] font-medium tabular">
                             {pendingQuests.length}
@@ -442,8 +474,8 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                         )}
                       </div>
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#141928]">课后微测</div>
-                        <div className="text-[11px] text-[#6B7689] mt-0.5">
+                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">课后微测</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">
                           {pendingQuests.length > 0 ? `${pendingQuests.length} 项待完成` : '全部已完成'}
                         </div>
                       </div>
@@ -452,46 +484,46 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'assignments_hub' })}
-                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[138px] text-left cursor-pointer"
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[132px] text-left cursor-pointer"
                     >
                       <div className="flex items-start justify-between">
-                        <IconCircuitTask className="w-11 h-11" />
-                        <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white text-[#2A3447] text-[10px] font-medium tabular">
+                        <IconCircuitTask />
+                        <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white text-[#475B76] text-[10.5px] font-medium tabular">
                           {assignments.length}
                         </span>
                       </div>
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#141928]">作业中心</div>
-                        <div className="text-[11px] text-[#6B7689] mt-0.5">分模块提交与验真</div>
+                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">作业中心</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">分模块提交与验真</div>
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'mastery' })}
-                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[132px] text-left cursor-pointer"
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
                     >
-                      <IconOrbitalMastery className="w-11 h-11" />
+                      <IconOrbitalMastery />
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#141928]">知识掌握</div>
-                        <div className="text-[11px] text-[#6B7689] mt-0.5">六维环形评估</div>
+                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">知识掌握</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">六维环形评估</div>
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'qa' })}
-                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[132px] text-left cursor-pointer"
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
                     >
                       <div className="flex items-start justify-between">
-                        <IconBubbleCluster className="w-11 h-11" />
-                        <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white text-[#2A3447] text-[10px] font-medium tabular">
+                        <IconBubbleCluster />
+                        <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white text-[#475B76] text-[10.5px] font-medium tabular">
                           {questions.length}
                         </span>
                       </div>
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#141928]">同问广场</div>
-                        <div className="text-[11px] text-[#6B7689] mt-0.5">匿名提问与同问</div>
+                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">同问广场</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">匿名提问与同问</div>
                       </div>
                     </button>
                   </div>
@@ -500,18 +532,18 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                   <button
                     type="button"
                     onClick={openLifesaverPage}
-                    className="bento-card w-full glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
+                    className="bento-card w-full glacial-card rounded-[20px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3.5 min-w-0">
-                      <IconPrismSpark className="w-11 h-11 shrink-0" />
+                      <IconPrismSpark />
                       <div className="min-w-0">
-                        <div className="text-[14.5px] font-semibold text-[#141928]">考前急救单</div>
-                        <div className="text-[11.5px] text-[#6B7689] mt-0.5 truncate">
+                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">考前急救单</div>
+                        <div className="text-[11.5px] text-[#6B7D95] mt-0.5 truncate">
                           按个人薄弱点定制 15 分钟复习清单
                         </div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#7A869A] shrink-0" />
+                    <ChevronRight className="w-4 h-4 text-[#7A8DA6] shrink-0" />
                   </button>
                 </div>
               )}
@@ -619,16 +651,16 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                   <button
                     type="button"
                     onClick={() => pushPage({ type: 'tutor' })}
-                    className="bento-card w-full glacial-card rounded-[24px] p-5 flex items-center justify-between gap-4 text-left cursor-pointer"
+                    className="bento-card w-full glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3.5 text-left cursor-pointer"
                   >
-                    <div className="space-y-1.5 min-w-0">
-                      <div className="text-[11px] font-medium text-[#5A7595]">分步启发引导</div>
-                      <div className="text-[17px] font-semibold text-[#141928]">智能助教</div>
-                      <div className="text-[12px] text-[#6B7689] leading-snug">
+                    <div className="space-y-1 min-w-0">
+                      <div className="text-[11px] font-medium text-[#4D82CA]">分步启发引导</div>
+                      <div className="text-[16px] font-semibold text-[#1E2D45]">智能助教</div>
+                      <div className="text-[12px] text-[#6B7D95] leading-snug">
                         随时提问电路难题，只做思路点拨不直接吐答案
                       </div>
                     </div>
-                    <IconMentorCore className="w-14 h-14 shrink-0" />
+                    <IconMentorCore />
                   </button>
 
                   {/* Two Secondary Tool Entrance Cards */}
@@ -636,31 +668,31 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'formulas' })}
-                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[142px] text-left cursor-pointer"
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[134px] text-left cursor-pointer"
                     >
-                      <IconFormulaWave className="w-11 h-11" />
+                      <IconFormulaWave />
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#141928]">电路速查</div>
-                        <div className="text-[11px] text-[#6B7689] mt-0.5">六大核心结论与避坑</div>
+                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">电路速查</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">六大核心结论与避坑</div>
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'weak_focus' })}
-                      className="bento-card glacial-card rounded-[22px] p-4 flex flex-col justify-between min-h-[142px] text-left cursor-pointer"
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[134px] text-left cursor-pointer"
                     >
                       <div className="flex items-start justify-between">
-                        <IconTargetFocus className="w-11 h-11" />
+                        <IconTargetFocus />
                         {weakKps.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#B84A4A]/14 text-[#8E3535] text-[10px] font-medium tabular">
+                          <span className="px-2 py-0.5 rounded-full bg-[#E87E91]/15 text-[#C95C71] border border-white/80 text-[10.5px] font-medium tabular">
                             {weakKps.length}
                           </span>
                         )}
                       </div>
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#141928]">薄弱巩固</div>
-                        <div className="text-[11px] text-[#6B7689] mt-0.5">
+                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">薄弱巩固</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">
                           {weakKps.length > 0 ? `${weakKps.length} 项待补强` : '状态稳健'}
                         </div>
                       </div>
@@ -674,13 +706,13 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                     className="bento-card w-full glacial-card-subtle rounded-[18px] p-3.5 flex items-center justify-between text-left cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <IconPrismSpark className="w-9 h-9" />
+                      <IconPrismSpark size="sm" />
                       <div>
-                        <div className="text-[13.5px] font-semibold text-[#141928]">一键生成考前急救单</div>
-                        <div className="text-[11px] text-[#6B7689]">汇总近期薄弱环节</div>
+                        <div className="text-[13.5px] font-semibold text-[#1E2D45]">一键生成考前急救单</div>
+                        <div className="text-[11px] text-[#6B7D95]">汇总近期薄弱环节</div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#7A869A]" />
+                    <ChevronRight className="w-4 h-4 text-[#7A8DA6]" />
                   </button>
                 </div>
               )}
@@ -877,11 +909,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                           className="bento-card w-full glacial-card rounded-[20px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
                         >
                           <div className="flex items-center gap-3.5 min-w-0">
-                            {idx === 0 ? (
-                              <IconLabReport className="w-10 h-10 shrink-0" />
-                            ) : (
-                              <IconResonanceCoil className="w-10 h-10 shrink-0" />
-                            )}
+                            {idx === 0 ? <IconLabReport /> : <IconResonanceCoil />}
                             <div className="min-w-0">
                               <div className="flex items-center gap-1.5">
                                 <span className="text-[11px] text-[#5B7491] font-medium">
@@ -908,7 +936,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                       className="bento-card w-full glacial-card-subtle rounded-[18px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-3">
-                        <IconCircuitTask className="w-9 h-9 shrink-0" />
+                        <IconCircuitTask size="sm" />
                         <div>
                           <div className="text-[13.5px] font-semibold text-[#141928]">历史提交与初评记录</div>
                           <div className="text-[11px] text-[#6B7689]">共 {mySubmissions.length} 份记录</div>
@@ -1599,7 +1627,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                         <span className={active ? 'animate-tab-pop' : ''}>{tab.icon(active)}</span>
                         <span className="text-[10px] mt-0.5">{tab.label}</span>
                         {tab.key === 'messages' && totalUnread > 0 && (
-                          <span className="absolute top-1 right-4 min-w-[14px] h-[14px] px-1 rounded-full bg-[#141928] text-white text-[9px] flex items-center justify-center tabular">
+                          <span className="absolute top-1 right-4 min-w-[14px] h-[14px] px-1 rounded-full bg-[#5694F2] text-white text-[9px] flex items-center justify-center tabular shadow-2xs">
                             {totalUnread}
                           </span>
                         )}
