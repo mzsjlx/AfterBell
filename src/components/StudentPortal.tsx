@@ -4,17 +4,21 @@ import {
   ArrowRight,
   Bell,
   BookOpen,
+  CalendarCheck2,
   Check,
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
   Compass,
   Copy,
+  Cpu,
+  ExternalLink,
   FileText,
   Home,
   Info,
   Loader2,
   MessageCircle,
+  PlayCircle,
   Search,
   Send,
   Settings,
@@ -58,6 +62,9 @@ type SubPage =
   | { type: 'tutor' }
   | { type: 'formulas' }
   | { type: 'weak_focus' }
+  | { type: 'sim_lab' }
+  | { type: 'course_materials' }
+  | { type: 'lab_booking' }
   | { type: 'chat'; friendId: string }
   | { type: 'add_friend' }
   | { type: 'preferences' }
@@ -309,6 +316,12 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
         return '电路速查';
       case 'weak_focus':
         return '薄弱巩固';
+      case 'sim_lab':
+        return '外部仿真实验';
+      case 'course_materials':
+        return '课程资料与视频';
+      case 'lab_booking':
+        return '项目预习与预约';
       case 'chat':
         return friends.find((f) => f.id === page.friendId)?.name || '好友对话';
       case 'add_friend':
@@ -432,22 +445,56 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
               {/* LEVEL 1 VIEWS (CLEAN BENTO ENTRANCE CARDS / MESSAGES / PROFILE)   */}
               {/* ================================================================= */}
 
-              {/* TAB 1 · 首页 (Pure Numbers Overview + Bento Entrance Cards — ZERO Circular Percentages!) */}
+              {/* TAB 1 · 首页 (Current/Next Lesson Core Card + Pure-Number Bento Cards) */}
               {!currentSubPage && activeTab === 'home' && (
                 <div className="space-y-3 pt-1">
-                  {/* Top Pure-Number Summary Strip */}
-                  <div className="glacial-card rounded-[20px] p-3.5 grid grid-cols-3 divide-x divide-white/75 text-center tabular">
+                  {/* Meeting 1 Core Card: 当前课 & 下节课 + 4 Direct Links */}
+                  <div className="glacial-card rounded-[20px] p-4 space-y-3">
+                    <div className="grid grid-cols-2 gap-2.5">
+                      <div className="glacial-card-subtle rounded-[14px] p-2.5 space-y-0.5">
+                        <div className="text-[10.5px] font-medium text-[#2F6ED4]">当前课 · 第四章</div>
+                        <div className="text-[13.5px] font-semibold text-[#1E2D45] truncate">戴维南与诺顿等效</div>
+                        <div className="text-[10.5px] text-[#6B7D95] truncate">含受控源端口等效</div>
+                      </div>
+                      <div className="glacial-card-subtle rounded-[14px] p-2.5 space-y-0.5">
+                        <div className="text-[10.5px] font-medium text-[#74869D]">下节课 · 周三 14:00</div>
+                        <div className="text-[13.5px] font-semibold text-[#1E2D45] truncate">一阶暂态三要素法</div>
+                        <div className="text-[10.5px] text-[#6B7D95] truncate">换路定则与波形仿真</div>
+                      </div>
+                    </div>
+
+                    <div className="grid grid-cols-4 gap-1.5 text-center">
+                      {[
+                        { label: '本节资料', onClick: () => pushPage({ type: 'course_materials' }) },
+                        { label: '课后作业', onClick: () => pushPage({ type: 'assignments_hub' }) },
+                        { label: '自测习题', onClick: () => pushPage({ type: 'quizzes' }) },
+                        { label: '下节预习', onClick: () => pushPage({ type: 'sim_lab' }) },
+                      ].map((act) => (
+                        <button
+                          key={act.label}
+                          type="button"
+                          onClick={act.onClick}
+                          className="py-1.5 rounded-[10px] bg-white/70 border border-white text-[11.5px] font-medium text-[#2C3649] hover:bg-white cursor-pointer"
+                        >
+                          {act.label}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Pure-Number Summary Strip */}
+                  <div className="glacial-card-subtle rounded-[18px] p-3 grid grid-cols-3 divide-x divide-white/75 text-center tabular">
                     <button type="button" onClick={() => pushPage({ type: 'quizzes' })} className="cursor-pointer px-1">
-                      <div className="text-[20px] font-semibold text-[#1E2D45] leading-none">{pendingQuests.length}</div>
-                      <div className="text-[11px] text-[#6B7D95] mt-1">待做微测</div>
+                      <div className="text-[19px] font-semibold text-[#1E2D45] leading-none">{pendingQuests.length}</div>
+                      <div className="text-[10.5px] text-[#6B7D95] mt-1">待做微测</div>
                     </button>
                     <button type="button" onClick={() => pushPage({ type: 'assignments_hub' })} className="cursor-pointer px-1">
-                      <div className="text-[20px] font-semibold text-[#1E2D45] leading-none">{assignments.length}</div>
-                      <div className="text-[11px] text-[#6B7D95] mt-1">课后作业</div>
+                      <div className="text-[19px] font-semibold text-[#1E2D45] leading-none">{assignments.length}</div>
+                      <div className="text-[10.5px] text-[#6B7D95] mt-1">课后作业</div>
                     </button>
                     <button type="button" onClick={() => pushPage({ type: 'mastery' })} className="cursor-pointer px-1">
-                      <div className="text-[20px] font-semibold text-[#1E2D45] leading-none">{weakKps.length}</div>
-                      <div className="text-[11px] text-[#6B7D95] mt-1">待固错点</div>
+                      <div className="text-[19px] font-semibold text-[#1E2D45] leading-none">{weakKps.length}</div>
+                      <div className="text-[10.5px] text-[#6B7D95] mt-1">待固错点</div>
                     </button>
                   </div>
 
@@ -646,57 +693,80 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                 </div>
               )}
 
-              {/* TAB 3 · 研学 (Curated Self-Study Bento Entrance Cards) */}
+              {/* TAB 3 · 研学 (Theory-to-Practice Hub: External Simulation, Lab Videos, Booking, AI Tutor) */}
               {!currentSubPage && activeTab === 'study' && (
                 <div className="space-y-3 pt-1">
-                  {/* Featured Tall AI Mentor Entrance Card */}
+                  {/* Featured Practice Card -> External Circuit Simulation Platforms */}
                   <button
                     type="button"
-                    onClick={() => pushPage({ type: 'tutor' })}
+                    onClick={() => pushPage({ type: 'sim_lab' })}
                     className="bento-card w-full glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3.5 text-left cursor-pointer"
                   >
                     <div className="space-y-1 min-w-0">
-                      <div className="text-[11px] font-medium text-[#4D82CA]">分步启发引导</div>
-                      <div className="text-[16px] font-semibold text-[#1E2D45]">智能助教</div>
+                      <div className="text-[11px] font-medium text-[#4D82CA]">理实结合 · 在线仿真</div>
+                      <div className="text-[16px] font-semibold text-[#1E2D45]">电路仿真实验台</div>
                       <div className="text-[12px] text-[#6B7D95] leading-snug">
-                        随时提问电路难题，只做思路点拨不直接吐答案
+                        一键跳转 Multisim / Falstad 验证暂态波形与谐振曲线
                       </div>
                     </div>
-                    <IconMentorCore />
+                    <div className="w-11 h-11 rounded-[14px] icon-tile flex items-center justify-center shrink-0">
+                      <Cpu className="w-5 h-5 text-[#2F6ED4]" />
+                    </div>
                   </button>
 
-                  {/* Two Secondary Tool Entrance Cards */}
+                  {/* 2x2 Practice & Self-Study Entrance Cards */}
                   <div className="grid grid-cols-2 gap-3">
                     <button
                       type="button"
-                      onClick={() => pushPage({ type: 'formulas' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[134px] text-left cursor-pointer"
+                      onClick={() => pushPage({ type: 'course_materials' })}
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
                     >
-                      <IconFormulaWave />
+                      <div className="w-10 h-10 rounded-[13px] icon-tile flex items-center justify-center">
+                        <PlayCircle className="w-5 h-5 text-[#2F6ED4]" />
+                      </div>
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">电路速查</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">六大核心结论与避坑</div>
+                        <div className="text-[14px] font-semibold text-[#1E2D45]">实验视频与资料</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">
+                          {state.resources.filter((r) => r.publishedToPlaza).length} 份公开课件与演示
+                        </div>
                       </div>
                     </button>
 
                     <button
                       type="button"
-                      onClick={() => pushPage({ type: 'weak_focus' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[134px] text-left cursor-pointer"
+                      onClick={() => pushPage({ type: 'lab_booking' })}
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
                     >
-                      <div className="flex items-start justify-between">
-                        <IconTargetFocus />
-                        {weakKps.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#E87E91]/15 text-[#C95C71] border border-white/80 text-[10.5px] font-medium tabular">
-                            {weakKps.length}
-                          </span>
-                        )}
+                      <div className="w-10 h-10 rounded-[13px] icon-tile flex items-center justify-center">
+                        <CalendarCheck2 className="w-5 h-5 text-[#2F6ED4]" />
                       </div>
                       <div>
-                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">薄弱巩固</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">
-                          {weakKps.length > 0 ? `${weakKps.length} 项待补强` : '状态稳健'}
-                        </div>
+                        <div className="text-[14px] font-semibold text-[#1E2D45]">项目预习与预约</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">线下实验室工位预约</div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'tutor' })}
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
+                    >
+                      <IconMentorCore />
+                      <div>
+                        <div className="text-[14px] font-semibold text-[#1E2D45]">智能助教</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">分步启发不吐成品答案</div>
+                      </div>
+                    </button>
+
+                    <button
+                      type="button"
+                      onClick={() => pushPage({ type: 'formulas' })}
+                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
+                    >
+                      <IconFormulaWave />
+                      <div>
+                        <div className="text-[14px] font-semibold text-[#1E2D45]">电路速查</div>
+                        <div className="text-[11px] text-[#6B7D95] mt-0.5">六大核心结论与避坑</div>
                       </div>
                     </button>
                   </div>
@@ -711,7 +781,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                       <IconPrismSpark size="sm" />
                       <div>
                         <div className="text-[13.5px] font-semibold text-[#1E2D45]">一键生成考前急救单</div>
-                        <div className="text-[11px] text-[#6B7D95]">汇总近期薄弱环节</div>
+                        <div className="text-[11px] text-[#6B7D95]">汇总个人近期错题与薄弱点</div>
                       </div>
                     </div>
                     <ChevronRight className="w-4 h-4 text-[#7A8DA6]" />
@@ -1608,6 +1678,111 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                       ))}
                     </div>
                   </div>
+                </div>
+              )}
+
+              {/* L2: 外部仿真实验平台 */}
+              {currentSubPage?.type === 'sim_lab' && (
+                <div className="animate-page-push space-y-3 pt-3">
+                  <div className="glacial-card rounded-[18px] p-4 space-y-2">
+                    <div className="text-[14px] font-semibold text-[#1E2D45]">外部在线电路仿真入口</div>
+                    <p className="text-[12px] text-[#6B7D95] leading-relaxed">
+                      对照课堂公式亲手搭接元件参数，观察换路瞬态波形与谐振峰，打通理论推导与实验现象。
+                    </p>
+                  </div>
+                  {[
+                    {
+                      name: 'Falstad 在线电路交互仿真',
+                      desc: '零安装打开即用，实时动态显示电流流动方向与 RC 充电曲线',
+                      url: 'https://www.falstad.com/circuit/circuitjs.html',
+                      tag: '推荐：一阶暂态',
+                    },
+                    {
+                      name: 'NI Multisim Live 云仿真',
+                      desc: '贴合高校电工电子实验台仪器界面，支持双通道示波器与交流扫频',
+                      url: 'https://www.multisim.com/',
+                      tag: '推荐：串联谐振',
+                    },
+                  ].map((sim) => (
+                    <a
+                      key={sim.name}
+                      href={sim.url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="bento-card block glacial-card rounded-[16px] p-3.5 space-y-1.5"
+                    >
+                      <div className="flex items-center justify-between gap-2">
+                        <span className="text-[13.5px] font-semibold text-[#1E2D45]">{sim.name}</span>
+                        <ExternalLink className="w-3.5 h-3.5 text-[#2F6ED4] shrink-0" />
+                      </div>
+                      <p className="text-[12px] text-[#6B7D95] leading-snug">{sim.desc}</p>
+                      <span className="inline-block px-2 py-0.5 rounded-[6px] bg-[#5694F2]/15 text-[#2F6ED4] text-[10.5px] font-medium">
+                        {sim.tag}
+                      </span>
+                    </a>
+                  ))}
+                </div>
+              )}
+
+              {/* L2: 公开课程资料与实验视频（联动教师端已公开至广场的资源！） */}
+              {currentSubPage?.type === 'course_materials' && (
+                <div className="animate-page-push space-y-2.5 pt-3">
+                  {state.resources
+                    .filter((r) => r.publishedToPlaza)
+                    .map((res) => (
+                      <div key={res.id} className="glacial-card rounded-[16px] p-3.5 space-y-1.5">
+                        <div className="flex items-center justify-between gap-2 text-[11px]">
+                          <span className="text-[#2F6ED4] font-medium">
+                            {res.category === 'video'
+                              ? '演示视频'
+                              : res.category === 'case'
+                              ? '实践案例'
+                              : res.fileType}
+                          </span>
+                          <span className="text-[#8A98AC]">{res.sizeLabel}</span>
+                        </div>
+                        <div className="text-[13.5px] font-semibold text-[#1E2D45]">{res.name}</div>
+                        <p className="text-[12px] text-[#6B7D95] leading-snug">{res.summary}</p>
+                        <div className="pt-1 flex items-center justify-between text-[11px] text-[#7A8DA6]">
+                          <span>{res.uploaderName}</span>
+                          <button
+                            type="button"
+                            onClick={() => showToast(`已打开「${res.name}」预览`)}
+                            className="px-2.5 py-1 rounded-[8px] glacial-card-subtle text-[#141928] font-medium cursor-pointer"
+                          >
+                            查看资料
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                </div>
+              )}
+
+              {/* L2: 项目预习与线下实验预约 */}
+              {currentSubPage?.type === 'lab_booking' && (
+                <div className="animate-page-push space-y-3 pt-3">
+                  <div className="glacial-card rounded-[18px] p-4 space-y-1.5">
+                    <div className="text-[14px] font-semibold text-[#1E2D45]">电路实验室工位预约</div>
+                    <p className="text-[12px] text-[#6B7D95]">完成课前预习后，任选开放时段预约示波器实验台。</p>
+                  </div>
+                  {[
+                    { id: 'slot-1', title: '实验三：一阶 RC 阶跃响应测量', time: '周三 18:30 – 20:30', room: '电工楼 304', left: 6 },
+                    { id: 'slot-2', title: '实验四：RLC 串联谐振与品质因数', time: '周五 14:00 – 16:00', room: '电工楼 306', left: 9 },
+                  ].map((slot) => (
+                    <div key={slot.id} className="glacial-card rounded-[16px] p-3.5 space-y-2">
+                      <div className="text-[13.5px] font-semibold text-[#1E2D45]">{slot.title}</div>
+                      <div className="text-[12px] text-[#6B7D95]">
+                        {slot.time} · {slot.room} · 余 {slot.left} 工位
+                      </div>
+                      <button
+                        type="button"
+                        onClick={() => showToast(`已预约：${slot.title}（${slot.time}）`)}
+                        className="w-full py-2 rounded-[10px] bg-[#141928] text-white text-[12px] font-medium cursor-pointer"
+                      >
+                        确认预约工位
+                      </button>
+                    </div>
+                  ))}
                 </div>
               )}
 

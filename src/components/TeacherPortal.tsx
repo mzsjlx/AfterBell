@@ -26,13 +26,14 @@ import {
   AppState,
   MicroQuest,
   OpsConfig,
+  ResourceCategory,
   ResourceFile,
   StudentProfile,
   SubmissionStatus,
 } from '../types';
 import { GroupHeader, MinimalSwitch, StatusDot } from './MinimalWidgets';
 import { OpsPortal, ProfileSection } from './OpsPortal';
-import { TeacherAIMessage, TeacherAIWorkbench } from './TeacherAIWorkbench';
+import { AgentSession, TeacherAIWorkbench } from './TeacherAIWorkbench';
 import { NavItemDef } from './WorkspaceShell';
 
 export type TeacherTab = 'overview' | 'ai' | 'messages' | 'database' | 'plaza' | 'review' | 'profile';
@@ -62,11 +63,21 @@ const KP_SHORT_LABELS: Record<string, string> = {
   'kp-resonance': '谐振与三相',
 };
 
+const CATEGORY_LABELS: Record<ResourceCategory, string> = {
+  ppt: 'PPT 课件',
+  pdf: 'PDF 讲义',
+  case: '实践案例',
+  video: '演示视频',
+};
+
 interface TeacherPortalProps {
   state: AppState;
   activeTab: TeacherTab;
-  teacherAIChat: TeacherAIMessage[];
-  onUpdateTeacherAIChat: React.Dispatch<React.SetStateAction<TeacherAIMessage[]>>;
+  agentSessions: AgentSession[];
+  activeAgentSessionId: string;
+  onSelectAgentSession: (sessionId: string) => void;
+  onUpdateAgentSessions: React.Dispatch<React.SetStateAction<AgentSession[]>>;
+  onNudgeMissingStudents: (studentIds: string[], message: string) => number;
   onNavigateTab: (tab: TeacherTab) => void;
   onBatchApproveNormal: () => number;
   onUpdateSubmissionStatus: (subId: string, status: SubmissionStatus, comment?: string) => void;
@@ -92,8 +103,11 @@ interface TeacherPortalProps {
 export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   state,
   activeTab,
-  teacherAIChat,
-  onUpdateTeacherAIChat,
+  agentSessions,
+  activeAgentSessionId,
+  onSelectAgentSession,
+  onUpdateAgentSessions,
+  onNudgeMissingStudents,
   onNavigateTab,
   onBatchApproveNormal,
   onUpdateSubmissionStatus,
@@ -115,7 +129,35 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   onToggleLikePost,
   showToast,
 }) => {
-  const { students, knowledgePoints, submissions, questions, assignments, aiConfig, resources, plazaPosts, teacherInbox, opsConfig } = state;
+  const {
+    students,
+    knowledgePoints,
+    submissions,
+    questions,
+    assignments,
+    aiConfig,
+    resources,
+    plazaPosts,
+    teacherInbox,
+    opsConfig,
+    teacherRole,
+    activeMajor,
+  } = state;
+
+  // Differentiated Teaching Scope (Meeting 2: Course Lead = All Majors; Instructor = Selected Major)
+  const scopedStudents = useMemo(() => {
+    if (teacherRole === 'instructor' && activeMajor !== '全部专业') {
+      return students.filter((s) => s.major === activeMajor);
+    }
+    return students;
+  }, [students, teacherRole, activeMajor]);
+
+  const scopedResources = useMemo(() => {
+    if (teacherRole === 'instructor' && activeMajor !== '全部专业') {
+      return resources.filter((r) => r.majorScope === '全专业' || r.majorScope === activeMajor);
+    }
+    return resources;
+  }, [resources, teacherRole, activeMajor]);
 
   // Overview (错题人数统计 + 学生列表)
   const [selectedKpFilter, setSelectedKpFilter] = useState<string | null>(null);
@@ -134,13 +176,14 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   // Database (课程资料库上传与管理)
   const fileInputRef = useRef<HTMLInputElement>(null);
   const [uploadKpId, setUploadKpId] = useState<string>(knowledgePoints[1]?.id || knowledgePoints[0].id);
+  const [uploadCategory, setUploadCategory] = useState<ResourceCategory>('ppt');
   const [uploadSummary, setUploadSummary] = useState('');
   const [uploadSharePlaza, setUploadSharePlaza] = useState(false);
   const [uploadMountAI, setUploadMountAI] = useState(true);
   const [generatingForFileId, setGeneratingForFileId] = useState<string | null>(null);
 
-  // Plaza (教研广场)
-  const [plazaFilter, setPlazaFilter] = useState<'all' | 'files' | 'posts'>('all');
+  // Plaza (教研广场: 按 PPT / PDF / 实践案例 / 演示视频 / 教学分享 分类)
+  const [plazaFilter, setPlazaFilter] = useState<'all' | ResourceCategory | 'posts'>('all');
   const [postTitle, setPostTitle] = useState('');
   const [postContent, setPostContent] = useState('');
   const [postKpId, setPostKpId] = useState<string>(knowledgePoints[3]?.id || knowledgePoints[0].id);
@@ -158,16 +201,16 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   const kpErrorCounts = useMemo(
     () =>
       knowledgePoints.map((kp) => {
-        const wrongStudents = students.filter((st) => st.wrongKpIds.includes(kp.id));
+        const wrongStudents = scopedStudents.filter((st) => st.wrongKpIds.includes(kp.id));
         return { kp, count: wrongStudents.length, students: wrongStudents };
       }),
-    [knowledgePoints, students]
+    [knowledgePoints, scopedStudents]
   );
 
   const filteredStudents = useMemo(() => {
-    if (!selectedKpFilter) return students;
-    return students.filter((st) => st.wrongKpIds.includes(selectedKpFilter));
-  }, [students, selectedKpFilter]);
+    if (!selectedKpFilter) return scopedStudents;
+    return scopedStudents.filter((st) => st.wrongKpIds.includes(selectedKpFilter));
+  }, [scopedStudents, selectedKpFilter]);
 
   const selectedStudent: StudentProfile | null = useMemo(
     () => students.find((s) => s.id === selectedStudentId) || null,
@@ -195,6 +238,8 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
           ? 'DOC'
           : ext === 'MD' || ext === 'TXT'
           ? 'MD'
+          : ext === 'MP4' || ext === 'MOV'
+          ? 'MP4'
           : '其他';
       const kb = Math.max(1, Math.round(file.size / 1024));
       const sizeLabel = kb >= 1024 ? `${(kb / 1024).toFixed(1)} MB` : `${kb} KB`;
@@ -204,6 +249,8 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
         id: `res-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
         name: file.name,
         fileType,
+        category: uploadCategory,
+        majorScope: teacherRole === 'instructor' ? activeMajor : '全专业',
         sizeLabel,
         kpId: uploadKpId,
         uploaderName: opsConfig.teacherName,
@@ -222,11 +269,20 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   const handleQuickDemoFile = () => {
     const kp = knowledgePoints.find((k) => k.id === uploadKpId) || knowledgePoints[0];
     const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const extByCategory: Record<ResourceCategory, { ext: string; type: ResourceFile['fileType'] }> = {
+      ppt: { ext: 'pptx', type: 'PPT' },
+      pdf: { ext: 'pdf', type: 'PDF' },
+      case: { ext: 'md', type: 'MD' },
+      video: { ext: 'mp4', type: 'MP4' },
+    };
+    const meta = extByCategory[uploadCategory];
     onUploadResource({
       id: `res-${Date.now()}`,
-      name: `${kp.title}_课后高频错题解析讲义.pdf`,
-      fileType: 'PDF',
-      sizeLabel: '1.8 MB',
+      name: `${kp.title}_课后高频错题解析.${meta.ext}`,
+      fileType: meta.type,
+      category: uploadCategory,
+      majorScope: teacherRole === 'instructor' ? activeMajor : '全专业',
+      sizeLabel: uploadCategory === 'video' ? '14.2 MB' : '1.8 MB',
       kpId: kp.id,
       uploaderName: opsConfig.teacherName,
       uploadedAt: `今天 ${now}`,
@@ -258,16 +314,20 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
     setDraftingQId(null);
   };
 
-  // AI WORKBENCH (左侧「AI 助教」)
+  // AI WORKBENCH (左侧「AI 助教」 -> Antigravity 风格智能体中枢)
   if (activeTab === 'ai') {
     return (
       <TeacherAIWorkbench
         state={state}
-        chatMessages={teacherAIChat}
-        onUpdateChatMessages={onUpdateTeacherAIChat}
+        sessions={agentSessions}
+        activeSessionId={activeAgentSessionId}
+        onSelectSession={onSelectAgentSession}
+        onUpdateSessions={onUpdateAgentSessions}
         onPublishMicroQuests={onPublishMicroQuests}
         onUploadResource={onUploadResource}
         onToggleResourceAI={onToggleResourceAI}
+        onNudgeMissingStudents={onNudgeMissingStudents}
+        onBatchApproveNormal={onBatchApproveNormal}
         onOpenModelSettings={() => {
           setProfileInitialSection('ai');
           onNavigateTab('profile');
@@ -301,10 +361,10 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
           {/* 4 Pure-Number Summary Tiles */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             {[
-              { label: '在读学生', value: students.length, unit: '人', sub: `重点关注 ${students.filter((s) => s.riskLevel === 'high_risk').length} 人` },
+              { label: teacherRole === 'instructor' ? `${activeMajor}学生` : '在读学生', value: scopedStudents.length, unit: '人', sub: `重点关注 ${scopedStudents.filter((s) => s.riskLevel === 'high_risk').length} 人` },
               { label: '待审作业', value: flaggedPending.length + normalPending.length, unit: '份', sub: `常规 ${normalPending.length} 份` },
               { label: '未读消息', value: unreadInboxTotal, unit: '条', sub: `待答同问 ${questions.filter((q) => !q.officialReply).length} 条` },
-              { label: '资料库文件', value: resources.length, unit: '份', sub: `已公开至广场 ${publicResources.length} 份` },
+              { label: teacherRole === 'instructor' ? '专业资料库' : '资料库文件', value: scopedResources.length, unit: '份', sub: `已公开至广场 ${publicResources.length} 份` },
             ].map((item) => (
               <div key={item.label} className="glacial-card-subtle rounded-[16px] px-4 py-3.5">
                 <div className="text-[11.5px] text-[#74869D]">{item.label}</div>
@@ -690,6 +750,19 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
           {/* Upload Area Card */}
           <div className="glacial-card rounded-[18px] p-4 sm:p-5 space-y-3.5">
             <div className="grid grid-cols-1 sm:grid-cols-12 gap-3">
+              <div className="sm:col-span-3">
+                <label className="block text-[11px] text-[#74869D] mb-1">资源分类</label>
+                <select
+                  value={uploadCategory}
+                  onChange={(e) => setUploadCategory(e.target.value as ResourceCategory)}
+                  className="w-full rounded-[10px] bg-white/65 border border-white/85 px-3 py-2 text-[12.5px] text-[#1E2D45] outline-none"
+                >
+                  <option value="ppt">PPT 课件</option>
+                  <option value="pdf">PDF 讲义</option>
+                  <option value="case">实践案例</option>
+                  <option value="video">演示视频</option>
+                </select>
+              </div>
               <div className="sm:col-span-4">
                 <label className="block text-[11px] text-[#74869D] mb-1">关联知识点</label>
                 <select
@@ -704,7 +777,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                   ))}
                 </select>
               </div>
-              <div className="sm:col-span-8">
+              <div className="sm:col-span-5">
                 <label className="block text-[11px] text-[#74869D] mb-1">文件说明（选填）</label>
                 <input
                   type="text"
@@ -764,9 +837,9 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             </div>
           </div>
 
-          {/* Stored Database Files List */}
+          {/* Stored Database Files List (Auto-matched to Teacher Major Scope!) */}
           <div className="space-y-2">
-            {resources.map((file) => {
+            {scopedResources.map((file) => {
               const kp = knowledgePoints.find((k) => k.id === file.kpId);
               const isGen = generatingForFileId === file.id;
               return (
@@ -866,11 +939,14 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                 汇总所有教师自愿公开上传的课件资料与教学心得；未勾选公开的资料库文件不会出现在此。
               </p>
             </div>
-            <div className="inline-flex p-0.5 rounded-[10px] glass-track">
+            <div className="flex flex-wrap p-0.5 rounded-[10px] glass-track gap-0.5">
               {(
                 [
                   { key: 'all', label: `全部（${publicResources.length + plazaPosts.length}）` },
-                  { key: 'files', label: `公开资料（${publicResources.length}）` },
+                  { key: 'ppt', label: `PPT（${publicResources.filter((r) => r.category === 'ppt').length}）` },
+                  { key: 'pdf', label: `PDF（${publicResources.filter((r) => r.category === 'pdf').length}）` },
+                  { key: 'case', label: `实践案例（${publicResources.filter((r) => r.category === 'case').length}）` },
+                  { key: 'video', label: `演示视频（${publicResources.filter((r) => r.category === 'video').length}）` },
                   { key: 'posts', label: `教学分享（${plazaPosts.length}）` },
                 ] as const
               ).map((f) => (
@@ -878,7 +954,7 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
                   key={f.key}
                   type="button"
                   onClick={() => setPlazaFilter(f.key)}
-                  className={`px-3 py-1 rounded-[7px] text-[12px] cursor-pointer ${
+                  className={`px-2.5 py-1 rounded-[7px] text-[11.5px] cursor-pointer ${
                     plazaFilter === f.key ? 'bg-white text-[#141928] font-medium shadow-2xs' : 'text-[#627084]'
                   }`}
                 >
@@ -942,20 +1018,22 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
             </div>
           </div>
 
-          {/* Unified Plaza Feed: Public Database Files + Teaching Posts */}
+          {/* Unified Plaza Feed: Public Database Files (4 Categories) + Teaching Posts */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-3">
-            {(plazaFilter === 'all' || plazaFilter === 'files') &&
-              publicResources.map((res) => {
-                const kp = knowledgePoints.find((k) => k.id === res.kpId);
-                return (
-                  <div key={res.id} className="glacial-card rounded-[18px] p-4 flex flex-col justify-between gap-3">
-                    <div className="space-y-2">
-                      <div className="flex items-center justify-between gap-2 text-[11.5px]">
-                        <span className="inline-flex items-center gap-1.5 text-[#2F6ED4] font-medium">
-                          <FileText className="w-3.5 h-3.5" /> 公开课件 · {res.fileType}
-                        </span>
-                        <span className="text-[#8A98AC]">{res.uploadedAt}</span>
-                      </div>
+            {plazaFilter !== 'posts' &&
+              publicResources
+                .filter((res) => plazaFilter === 'all' || res.category === plazaFilter)
+                .map((res) => {
+                  const kp = knowledgePoints.find((k) => k.id === res.kpId);
+                  return (
+                    <div key={res.id} className="glacial-card rounded-[18px] p-4 flex flex-col justify-between gap-3">
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-2 text-[11.5px]">
+                          <span className="inline-flex items-center gap-1.5 text-[#2F6ED4] font-medium">
+                            <FileText className="w-3.5 h-3.5" /> {CATEGORY_LABELS[res.category] || res.fileType} · {res.majorScope}
+                          </span>
+                          <span className="text-[#8A98AC]">{res.uploadedAt}</span>
+                        </div>
                       <div className="text-[14px] font-semibold text-[#1E2D45] leading-snug">{res.name}</div>
                       <p className="text-[12.5px] text-[#5B6D86] leading-relaxed">{res.summary}</p>
                     </div>

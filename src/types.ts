@@ -201,11 +201,17 @@ export interface FriendRequest {
   status: 'pending' | 'accepted' | 'ignored';
 }
 
+export type UITheme = 'dark' | 'light';
+export type TeacherRoleScope = 'course_lead' | 'instructor';
+export type ResourceCategory = 'ppt' | 'pdf' | 'case' | 'video';
+
 /** File stored in Teacher's Course Database */
 export interface ResourceFile {
   id: string;
   name: string;
-  fileType: 'PDF' | 'PPT' | 'DOC' | 'MD' | '其他';
+  fileType: 'PDF' | 'PPT' | 'DOC' | 'MD' | 'MP4' | '其他';
+  category: ResourceCategory;
+  majorScope: string;
   sizeLabel: string;
   kpId: string;
   uploaderName: string;
@@ -249,6 +255,8 @@ export interface TeacherInboxThread {
 
 export interface AppState {
   currentStudentId: string;
+  teacherRole: TeacherRoleScope;
+  activeMajor: string;
   knowledgePoints: KnowledgePoint[];
   microQuests: MicroQuest[];
   assignments: Assignment[];

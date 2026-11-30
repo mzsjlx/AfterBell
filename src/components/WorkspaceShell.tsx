@@ -1,15 +1,19 @@
 import React, { useState } from 'react';
 import {
   ChevronRight,
+  GraduationCap,
   Layers,
   Menu,
+  Moon,
   PanelLeftClose,
   PanelLeftOpen,
   RotateCcw,
+  ShieldCheck,
   Smartphone,
+  Sun,
   X,
 } from 'lucide-react';
-import { AnalogClockWidget, MinimalCalendarWidget } from './MinimalWidgets';
+import { TeacherRoleScope, UITheme } from '../types';
 
 export interface NavItemDef {
   key: string;
@@ -25,9 +29,15 @@ interface WorkspaceShellProps {
   navItems: NavItemDef[];
   activeTab: string;
   onChangeTab: (key: string) => void;
-  markedDays?: number[];
+  uiTheme: UITheme;
+  onToggleTheme: () => void;
+  teacherRole: TeacherRoleScope;
+  activeMajor: string;
+  availableMajors: string[];
+  onChangeRoleScope: (role: TeacherRoleScope, major?: string) => void;
   onOpenStudentSimulator: () => void;
   onResetDemo: () => void;
+  flushMain?: boolean;
   children: React.ReactNode;
 }
 
@@ -37,9 +47,15 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
   navItems,
   activeTab,
   onChangeTab,
-  markedDays,
+  uiTheme,
+  onToggleTheme,
+  teacherRole,
+  activeMajor,
+  availableMajors,
+  onChangeRoleScope,
   onOpenStudentSimulator,
   onResetDemo,
+  flushMain = false,
   children,
 }) => {
   const [collapsed, setCollapsed] = useState(false);
@@ -90,12 +106,82 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
             )}
 
             {isCompact && item.count !== undefined && item.count > 0 && !active && (
-              <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#5694F2]" />
+              <span className="absolute top-2 right-2 w-1.5 h-1.5 rounded-full bg-[#8B93F6]" />
             )}
           </button>
         );
       })}
     </nav>
+  );
+
+  // Differentiated Teaching Role & Major Selector (Meeting 2 Consensus — Replaces Clock & Calendar!)
+  const renderRoleScopeCard = () => (
+    <div className="mt-4 pt-3.5 border-t border-white/70 space-y-2.5">
+      <div className="px-1 flex items-center justify-between">
+        <span className="text-[11px] font-medium text-[#7A869A] tracking-wide">教学视角</span>
+        <span className="text-[11px] text-[#5B687D]">
+          {teacherRole === 'course_lead' ? '全专业权限' : activeMajor}
+        </span>
+      </div>
+
+      <div className="grid grid-cols-2 p-1 rounded-[11px] glass-track gap-1">
+        <button
+          type="button"
+          onClick={() => onChangeRoleScope('course_lead', '全部专业')}
+          className={`py-1.5 rounded-[8px] text-[11.5px] inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+            teacherRole === 'course_lead'
+              ? 'glacial-card text-[#141928] font-medium'
+              : 'text-[#637085] hover:text-[#141928]'
+          }`}
+        >
+          <ShieldCheck className="w-3 h-3" />
+          <span>课程负责人</span>
+        </button>
+        <button
+          type="button"
+          onClick={() =>
+            onChangeRoleScope('instructor', activeMajor === '全部专业' ? availableMajors[0] || '电气工程' : activeMajor)
+          }
+          className={`py-1.5 rounded-[8px] text-[11.5px] inline-flex items-center justify-center gap-1 transition-colors cursor-pointer ${
+            teacherRole === 'instructor'
+              ? 'glacial-card text-[#141928] font-medium'
+              : 'text-[#637085] hover:text-[#141928]'
+          }`}
+        >
+          <GraduationCap className="w-3 h-3" />
+          <span>任课老师</span>
+        </button>
+      </div>
+
+      {teacherRole === 'instructor' ? (
+        <div className="glacial-card-subtle rounded-[13px] p-2.5 space-y-2">
+          <div className="text-[11px] text-[#7A869A]">选择任教专业（自动匹配专属资料库）</div>
+          <div className="flex flex-wrap gap-1.5">
+            {availableMajors.map((major) => {
+              const selected = activeMajor === major;
+              return (
+                <button
+                  key={major}
+                  type="button"
+                  onClick={() => onChangeRoleScope('instructor', major)}
+                  className={`px-2 py-1 rounded-[7px] text-[11px] transition-colors cursor-pointer ${
+                    selected
+                      ? 'bg-[#141928] text-white font-medium'
+                      : 'bg-white/60 text-[#4D596E] hover:bg-white'
+                  }`}
+                >
+                  {major}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+      ) : (
+        <div className="glacial-card-subtle rounded-[12px] px-3 py-2 text-[11.5px] text-[#637085] leading-relaxed">
+          当前可查看全专业学情数据与全量资料库。
+        </div>
+      )}
+    </div>
   );
 
   const renderBottomProfileButton = (isCompact: boolean, onPicked?: () => void) => (
@@ -122,7 +208,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           {!isCompact && (
             <div className="text-left min-w-0">
               <div className="text-[13px] font-semibold text-[#141928] truncate">我的</div>
-              <div className="text-[11px] text-[#6E7C91] truncate">{teacherName} · 课程与设置</div>
+              <div className="text-[11px] text-[#6E7C91] truncate">
+                {teacherName} · {teacherRole === 'course_lead' ? '课程负责人' : activeMajor}
+              </div>
             </div>
           )}
         </div>
@@ -133,15 +221,15 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
 
   return (
     <div className="relative w-full h-screen flex overflow-hidden">
-      {/* Static GPU-cheap glacier atmospheric background */}
+      {/* Static GPU-cheap volumetric atmospheric field */}
       <div className="fixed inset-0 pointer-events-none ambient-field -z-10" aria-hidden="true" />
 
       {/* Full-screen Frosted Glass Shell */}
       <div className="w-full h-full app-shell-full flex overflow-hidden">
-        {/* UNIFIED COLLAPSIBLE SIDEBAR (Desktop) */}
+        {/* UNIFIED COLLAPSIBLE SIDEBAR (Desktop — Zero Clock / Zero Stripe Clutter) */}
         <aside
           className={`hidden lg:flex flex-col justify-between shrink-0 unified-sidebar transition-[width] duration-200 ease-out overflow-hidden no-print ${
-            collapsed ? 'w-[68px] px-2.5 py-3.5' : 'w-[280px] px-3.5 py-4'
+            collapsed ? 'w-[68px] px-2.5 py-3.5' : 'w-[252px] px-3.5 py-4'
           }`}
         >
           <div className="flex flex-col min-h-0 flex-1 overflow-y-auto overflow-x-hidden pr-0.5">
@@ -166,7 +254,9 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                     <div className="text-[14.5px] font-semibold tracking-tight text-[#141928] truncate">
                       {courseTitle}
                     </div>
-                    <div className="text-[11px] text-[#6E7C91] truncate">教师工作台</div>
+                    <div className="text-[11px] text-[#6E7C91] truncate">
+                      {teacherRole === 'course_lead' ? '课程负责人工作台' : `任课教师 · ${activeMajor}`}
+                    </div>
                   </div>
                 )}
               </button>
@@ -186,16 +276,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               </button>
             </div>
 
-            {/* Streamlined 5 Essential Nav Items */}
+            {/* 6 Essential Nav Items */}
             {renderNavList(collapsed)}
 
-            {/* Tactile Clock & Calendar (Visible when sidebar is expanded) */}
-            {!collapsed && (
-              <div className="mt-4 space-y-2.5 pt-3 border-t border-white/70">
-                <AnalogClockWidget />
-                <MinimalCalendarWidget markedDays={markedDays} />
-              </div>
-            )}
+            {/* Differentiated Teaching Role & Major Selector (Visible when expanded) */}
+            {!collapsed && renderRoleScopeCard()}
           </div>
 
           {/* Fixed Bottom-Left 「我的」 Entry */}
@@ -219,13 +304,39 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
               <span className="text-[14px] font-semibold text-[#141928] truncate">
                 {isProfileActive ? '我的' : navItems.find((n) => n.key === activeTab)?.label || courseTitle}
               </span>
+              {teacherRole === 'instructor' && (
+                <span className="hidden sm:inline-flex items-center px-2 py-0.5 rounded-[7px] glacial-card-subtle text-[11px] text-[#5B687D]">
+                  专业视角：{activeMajor}
+                </span>
+              )}
             </div>
 
             <div className="flex items-center gap-2 shrink-0">
+              {/* 1-Click Theme Switcher for Team UI Voting: 深色玻璃 vs 极简钛灰 */}
+              <button
+                type="button"
+                onClick={onToggleTheme}
+                title="切换视觉主题方案（深色玻璃 / 极简钛灰）"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-[10px] glacial-card-subtle text-[12px] font-medium text-[#334157] hover:text-[#141928] cursor-pointer"
+              >
+                {uiTheme === 'dark' ? (
+                  <>
+                    <Moon className="w-3.5 h-3.5 text-[#B4BCFF]" />
+                    <span className="hidden sm:inline">曜石深玻璃</span>
+                  </>
+                ) : (
+                  <>
+                    <Sun className="w-3.5 h-3.5 text-[#4D596E]" />
+                    <span className="hidden sm:inline">极简钛灰</span>
+                  </>
+                )}
+              </button>
+
               <button
                 type="button"
                 onClick={onResetDemo}
                 title="重置演示数据"
+                aria-label="重置演示数据"
                 className="w-8 h-8 rounded-[9px] glacial-card-subtle flex items-center justify-center text-[#5F6D82] hover:text-[#141928] cursor-pointer"
               >
                 <RotateCcw className="w-3.5 h-3.5 stroke-[1.6]" />
@@ -243,7 +354,13 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
           </header>
 
           {/* Main Full-Bleed Recessed Glass Workspace */}
-          <main className="flex-1 mx-3 sm:mx-5 mb-0 lg:mb-5 mist-pane rounded-t-[20px] lg:rounded-[20px] p-4 sm:p-6 overflow-y-auto overscroll-contain pb-mobile-dock lg:pb-6 min-w-0">
+          <main
+            className={`flex-1 mx-3 sm:mx-5 mb-0 lg:mb-5 mist-pane rounded-t-[20px] lg:rounded-[20px] min-w-0 ${
+              flushMain
+                ? 'overflow-hidden p-0'
+                : 'p-4 sm:p-6 overflow-y-auto overscroll-contain pb-mobile-dock lg:pb-6'
+            }`}
+          >
             {children}
           </main>
         </div>
@@ -252,11 +369,11 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
       {/* MOBILE SLIDE-OUT DRAWER */}
       {mobileDrawerOpen && (
         <div
-          className="lg:hidden fixed inset-0 z-50 bg-[#141928]/25 backdrop-blur-xs flex"
+          className="lg:hidden fixed inset-0 z-50 bg-[#0B0D13]/45 backdrop-blur-xs flex"
           onClick={() => setMobileDrawerOpen(false)}
         >
           <div
-            className="w-[276px] max-w-[82vw] h-full unified-sidebar bg-[#EEF4F9]/95 p-4 flex flex-col justify-between overflow-y-auto"
+            className="w-[276px] max-w-[82vw] h-full unified-sidebar p-4 flex flex-col justify-between overflow-y-auto"
             onClick={(e) => e.stopPropagation()}
           >
             <div>
@@ -272,6 +389,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 </div>
                 <button
                   type="button"
+                  aria-label="关闭菜单"
                   onClick={() => setMobileDrawerOpen(false)}
                   className="p-1.5 rounded-[8px] text-[#5F6D82] hover:bg-white/60 cursor-pointer"
                 >
@@ -279,6 +397,7 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 </button>
               </div>
               {renderNavList(false, () => setMobileDrawerOpen(false))}
+              {renderRoleScopeCard()}
             </div>
             {renderBottomProfileButton(false, () => setMobileDrawerOpen(false))}
           </div>
@@ -300,14 +419,14 @@ export const WorkspaceShell: React.FC<WorkspaceShellProps> = ({
                 onClick={() => onChangeTab(item.key)}
                 className={`relative flex flex-col items-center justify-center py-1.5 rounded-[13px] transition-colors cursor-pointer ${
                   active
-                    ? 'bg-white/78 text-[#2F6ED4] font-medium shadow-[0_4px_12px_-4px_rgba(24,48,78,0.14)] border border-white'
+                    ? 'glacial-card text-[#2F6ED4] font-medium'
                     : 'text-[#637288] border border-transparent'
                 }`}
               >
                 <span>{item.icon}</span>
                 <span className="text-[10px] mt-0.5 leading-tight">{item.short}</span>
                 {item.count !== undefined && item.count > 0 && !active && (
-                  <span className="absolute top-1.5 right-3.5 w-1.5 h-1.5 rounded-full bg-[#5694F2]" />
+                  <span className="absolute top-1.5 right-3.5 w-1.5 h-1.5 rounded-full bg-[#8B93F6]" />
                 )}
               </button>
             );

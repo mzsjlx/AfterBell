@@ -1,7 +1,7 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { INITIAL_STATE } from './data/initialData';
 import { StudentPortal, StudentTab } from './components/StudentPortal';
-import { TeacherAIMessage } from './components/TeacherAIWorkbench';
+import { AgentSession, INITIAL_AGENT_SESSIONS } from './components/TeacherAIWorkbench';
 import { TeacherPortal, TeacherTab, getTeacherNavItems } from './components/TeacherPortal';
 import { WorkspaceShell } from './components/WorkspaceShell';
 import {
@@ -12,18 +12,21 @@ import {
   ResourceFile,
   Submission,
   SubmissionStatus,
+  TeacherRoleScope,
   TutorPersona,
+  UITheme,
   ViewMode,
 } from './types';
 
-const STORAGE_KEY = 'afterbell_circuits_v6';
+const STORAGE_KEY = 'afterbell_circuits_v7';
+const THEME_KEY = 'afterbell_ui_theme_v1';
 
 function loadState(): AppState {
   try {
     const raw = localStorage.getItem(STORAGE_KEY);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (parsed && parsed.students && parsed.resources && parsed.plazaPosts && parsed.teacherInbox) {
+      if (parsed && parsed.students && parsed.resources && parsed.plazaPosts && parsed.teacherInbox && parsed.teacherRole) {
         return parsed;
       }
     }
@@ -33,13 +36,34 @@ function loadState(): AppState {
   return INITIAL_STATE;
 }
 
+function loadTheme(): UITheme {
+  try {
+    const saved = localStorage.getItem(THEME_KEY);
+    if (saved === 'light' || saved === 'dark') return saved;
+  } catch {
+    // ignore
+  }
+  return 'dark'; // Meeting 2 consensus default: 深色玻璃拟态 (1-click toggleable to 极简钛灰)
+}
+
 export default function App() {
   const [state, setState] = useState<AppState>(loadState);
+  const [uiTheme, setUiTheme] = useState<UITheme>(loadTheme);
   const [viewMode, setViewMode] = useState<ViewMode>('teacher');
-  const [teacherTab, setTeacherTab] = useState<TeacherTab>('overview');
+  const [teacherTab, setTeacherTab] = useState<TeacherTab>('ai');
   const [studentTab, setStudentTab] = useState<StudentTab>('home');
-  const [teacherAIChat, setTeacherAIChat] = useState<TeacherAIMessage[]>([]);
+  const [agentSessions, setAgentSessions] = useState<AgentSession[]>(INITIAL_AGENT_SESSIONS);
+  const [activeAgentSessionId, setActiveAgentSessionId] = useState<string>('sess-new');
   const [toast, setToast] = useState<string | null>(null);
+
+  useEffect(() => {
+    document.documentElement.setAttribute('data-theme', uiTheme);
+    try {
+      localStorage.setItem(THEME_KEY, uiTheme);
+    } catch {
+      // ignore
+    }
+  }, [uiTheme]);
 
   useEffect(() => {
     try {
@@ -48,6 +72,11 @@ export default function App() {
       // ignore
     }
   }, [state]);
+
+  const availableMajors = useMemo(
+    () => Array.from(new Set(state.students.map((s) => s.major))),
+    [state.students]
+  );
 
   const showToast = (msg: string) => {
     setToast(msg);
@@ -58,8 +87,26 @@ export default function App() {
   const handleResetDemo = () => {
     localStorage.removeItem(STORAGE_KEY);
     setState(INITIAL_STATE);
-    setTeacherAIChat([]);
+    setAgentSessions(INITIAL_AGENT_SESSIONS);
+    setActiveAgentSessionId('sess-new');
     showToast('已重置演示数据');
+  };
+
+  const handleToggleTheme = () => {
+    setUiTheme((prev) => {
+      const next = prev === 'dark' ? 'light' : 'dark';
+      showToast(next === 'dark' ? '已切换至：曜石深玻璃（会议主推）' : '已切换至：极简钛灰玻璃');
+      return next;
+    });
+  };
+
+  const handleChangeRoleScope = (role: TeacherRoleScope, major?: string) => {
+    setState((prev) => ({
+      ...prev,
+      teacherRole: role,
+      activeMajor: role === 'course_lead' ? '全部专业' : major || availableMajors[0] || '电气工程',
+    }));
+    showToast(role === 'course_lead' ? '已切换为课程负责人（全专业视图）' : `已切换为任课老师（${major || availableMajors[0]}）`);
   };
 
   const handleSelectStudent = (studentId: string) => {
@@ -479,6 +526,46 @@ export default function App() {
     return atRisk.length;
   };
 
+  const handleNudgeMissingStudents = (studentIds: string[], message: string) => {
+    if (studentIds.length === 0) return 0;
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const idSet = new Set(studentIds);
+    setState((prev) => {
+      const existingStudentIds = new Set(prev.teacherInbox.map((t) => t.studentId));
+      const updatedInbox = prev.teacherInbox.map((t) =>
+        idSet.has(t.studentId)
+          ? { ...t, messages: [...t.messages, { id: `tm-nudge-${Date.now()}-${t.studentId}`, sender: 'teacher' as const, text: message, time: now }] }
+          : t
+      );
+      const newThreads = prev.students
+        .filter((st) => idSet.has(st.id) && !existingStudentIds.has(st.id))
+        .map((st) => ({
+          id: `ti-${Date.now()}-${st.id}`,
+          studentId: st.id,
+          studentName: st.name,
+          major: st.major,
+          unread: 0,
+          messages: [{ id: `tm-nudge-${Date.now()}-${st.id}`, sender: 'teacher' as const, text: message, time: now }],
+        }));
+
+      const nextFriends = idSet.has(prev.currentStudentId)
+        ? prev.friends.map((f) =>
+            f.role === 'teacher'
+              ? { ...f, unread: f.unread + 1, messages: [...f.messages, { id: `pm-nudge-${Date.now()}`, sender: 'peer' as const, text: message, time: now }] }
+              : f
+          )
+        : prev.friends;
+
+      return {
+        ...prev,
+        teacherInbox: [...newThreads, ...updatedInbox],
+        friends: nextFriends,
+        students: prev.students.map((s) => (idSet.has(s.id) ? { ...s, nudgeCount: s.nudgeCount + 1 } : s)),
+      };
+    });
+    return studentIds.length;
+  };
+
   return (
     <>
       {viewMode === 'teacher' ? (
@@ -488,15 +575,24 @@ export default function App() {
           navItems={getTeacherNavItems(state)}
           activeTab={teacherTab}
           onChangeTab={(k) => setTeacherTab(k as TeacherTab)}
-          markedDays={[17, 21, 25, 29]}
+          uiTheme={uiTheme}
+          onToggleTheme={handleToggleTheme}
+          teacherRole={state.teacherRole}
+          activeMajor={state.activeMajor}
+          availableMajors={availableMajors}
+          onChangeRoleScope={handleChangeRoleScope}
           onOpenStudentSimulator={() => setViewMode('student_preview')}
           onResetDemo={handleResetDemo}
+          flushMain={teacherTab === 'ai'}
         >
           <TeacherPortal
             state={state}
             activeTab={teacherTab}
-            teacherAIChat={teacherAIChat}
-            onUpdateTeacherAIChat={setTeacherAIChat}
+            agentSessions={agentSessions}
+            activeAgentSessionId={activeAgentSessionId}
+            onSelectAgentSession={setActiveAgentSessionId}
+            onUpdateAgentSessions={setAgentSessions}
+            onNudgeMissingStudents={handleNudgeMissingStudents}
             onNavigateTab={setTeacherTab}
             onBatchApproveNormal={handleBatchApproveNormal}
             onUpdateSubmissionStatus={handleUpdateSubmissionStatus}
