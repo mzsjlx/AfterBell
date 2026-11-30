@@ -1,0 +1,396 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>铃后（AfterBell）UI 版本预览与源码下载（V2 ~ V5）</title>
+  <style>
+    :root {
+      --bg: #f4f7f6;
+      --surface: #ffffff;
+      --surface-soft: #eef4f1;
+      --text: #1f302b;
+      --muted: #61746d;
+      --border: rgba(34, 62, 52, 0.09);
+      --accent: #5c957f;
+      --accent-soft: rgba(92, 149, 127, 0.13);
+      --blue-soft: #eef1fa;
+      --blue-text: #344a75;
+      --shadow: 0 10px 28px -16px rgba(34, 66, 54, 0.16);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "PingFang SC", "HarmonyOS Sans SC", "Microsoft YaHei", sans-serif;
+      background: linear-gradient(160deg, #dff1e9 0%, #f3f7f6 34%, #f7f9f8 100%);
+      background-attachment: fixed;
+      color: var(--text);
+      min-height: 100dvh;
+    }
+    .topbar {
+      position: sticky;
+      top: 0;
+      z-index: 30;
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(18px);
+      border-bottom: 1px solid var(--border);
+      padding: 12px 24px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      flex-wrap: wrap;
+    }
+    .brand { display: flex; align-items: center; gap: 10px; }
+    .logo {
+      width: 36px; height: 36px; border-radius: 11px;
+      background: var(--accent); color: #fff;
+      font-weight: 700; font-size: 15px;
+      display: grid; place-items: center;
+      box-shadow: 0 8px 18px -10px rgba(92, 149, 127, 0.7);
+    }
+    .brand h1 { font-size: 16px; font-weight: 700; }
+    .brand p { font-size: 12px; color: var(--muted); margin-top: 1px; }
+    .mode-switch {
+      display: inline-flex;
+      background: var(--surface-soft);
+      padding: 4px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      gap: 4px;
+    }
+    .mode-btn {
+      border: 0; background: transparent; color: var(--muted);
+      padding: 7px 16px; border-radius: 999px;
+      font-size: 13px; font-weight: 600; cursor: pointer;
+      transition: all 0.16s ease;
+    }
+    .mode-btn.active {
+      background: #fff; color: var(--accent);
+      box-shadow: 0 2px 8px rgba(34, 62, 52, 0.10);
+    }
+    .container { max-width: 1220px; margin: 0 auto; padding: 24px; }
+    .hint-bar {
+      background: rgba(255, 255, 255, 0.86);
+      border: 1px solid #fff;
+      border-radius: 16px;
+      padding: 14px 18px;
+      margin-bottom: 20px;
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+      box-shadow: var(--shadow);
+      font-size: 13px; color: var(--muted);
+    }
+    .hint-bar strong { color: var(--text); }
+    .grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(460px, 1fr));
+      gap: 18px;
+    }
+    @media (max-width: 560px) {
+      .grid { grid-template-columns: 1fr; }
+      .container { padding: 16px; }
+    }
+    .card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: 20px;
+      padding: 22px;
+      box-shadow: var(--shadow);
+      display: flex; flex-direction: column; justify-content: space-between;
+      gap: 16px;
+      transition: transform 0.16s ease, box-shadow 0.16s ease, border-color 0.16s ease;
+    }
+    .card:hover {
+      transform: translateY(-2px);
+      border-color: rgba(92, 149, 127, 0.35);
+      box-shadow: 0 16px 34px -16px rgba(34, 66, 54, 0.20);
+    }
+    .card.featured {
+      background: linear-gradient(145deg, #ffffff 0%, #ebf6f0 100%);
+      border-color: rgba(92, 149, 127, 0.34);
+    }
+    .card-top { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+    .ver-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      font-size: 12px; font-weight: 700;
+      padding: 4px 11px; border-radius: 999px;
+      background: var(--accent-soft); color: var(--accent);
+    }
+    .ver-pill.latest { background: var(--accent); color: #fff; }
+    .swatches { display: flex; gap: 5px; }
+    .swatch {
+      width: 14px; height: 14px; border-radius: 999px;
+      border: 1px solid rgba(0, 0, 0, 0.08);
+    }
+    .card h2 { font-size: 18px; font-weight: 700; margin-top: 10px; }
+    .card p { font-size: 13px; color: var(--muted); line-height: 1.65; margin-top: 6px; }
+    .url-code {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      font-size: 12px;
+      background: var(--surface-soft);
+      color: var(--text);
+      padding: 7px 11px;
+      border-radius: 10px;
+      word-break: break-all;
+    }
+    .actions { display: flex; gap: 8px; flex-wrap: wrap; }
+    .btn {
+      flex: 1 1 110px;
+      height: 38px;
+      border-radius: 999px;
+      font-size: 13px; font-weight: 600;
+      text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 5px;
+      cursor: pointer;
+      border: 1px solid transparent;
+      transition: opacity 0.15s ease, background 0.15s ease;
+    }
+    .btn-primary { background: var(--accent); color: #fff; }
+    .btn-primary:hover { opacity: 0.9; }
+    .btn-secondary { background: var(--surface-soft); color: var(--text); border-color: var(--border); }
+    .btn-secondary:hover { background: #e1ece7; }
+    .btn-download { background: var(--blue-soft); color: var(--blue-text); border-color: rgba(52, 74, 117, 0.12); }
+    .btn-download:hover { background: #e2e8f7; }
+
+    /* Split Comparison Mode */
+    .compare-wrap { display: none; flex-direction: column; height: calc(100dvh - 64px); }
+    .compare-wrap.active { display: flex; }
+    .compare-bar {
+      padding: 10px 20px;
+      background: rgba(255, 255, 255, 0.88);
+      border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      gap: 12px; flex-wrap: wrap;
+    }
+    .compare-controls { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; font-size: 13px; }
+    .compare-controls select {
+      height: 34px; padding: 0 12px; border-radius: 999px;
+      border: 1px solid var(--border); background: #fff;
+      color: var(--text); font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .compare-stage {
+      flex: 1; display: grid; grid-template-columns: 1fr 1fr;
+      gap: 12px; padding: 12px; min-height: 0;
+    }
+    .compare-stage.mobile-frames {
+      display: flex; justify-content: center; align-items: stretch;
+      gap: 28px; overflow-x: auto;
+    }
+    .pane {
+      background: #fff; border: 1px solid var(--border);
+      border-radius: 18px; overflow: hidden;
+      display: flex; flex-direction: column;
+      box-shadow: var(--shadow); min-height: 0;
+    }
+    .compare-stage.mobile-frames .pane {
+      width: 404px; flex: 0 0 404px;
+      border-radius: 36px; border: 5px solid #fff;
+    }
+    .pane-head {
+      height: 40px; padding: 0 14px;
+      background: var(--surface-soft); border-bottom: 1px solid var(--border);
+      display: flex; align-items: center; justify-content: space-between;
+      font-size: 12.5px; font-weight: 600; flex-shrink: 0;
+    }
+    .pane-head a { color: var(--accent); text-decoration: none; font-size: 12px; }
+    .pane iframe { flex: 1; width: 100%; border: 0; background: #fff; }
+    @media (max-width: 900px) {
+      .compare-stage { grid-template-columns: 1fr; overflow-y: auto; }
+      .pane { min-height: 560px; }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="logo">铃</div>
+      <div>
+        <h1>铃后（AfterBell）UI 版本在线预览与源码下载</h1>
+        <p>V2 ~ V5 四版本独立公网访问 · 手机电脑直开 · 支持同屏对比与单版源码下载</p>
+      </div>
+    </div>
+    <div class="mode-switch">
+      <button type="button" class="mode-btn active" id="btnOverview">版本总览（V2~V5）</button>
+      <button type="button" class="mode-btn" id="btnCompare">同屏左右对比</button>
+    </div>
+  </header>
+
+  <main class="container" id="overviewView">
+    <div class="hint-bar">
+      <div>
+        <strong>团队协作提示：</strong>每一版均可直接点击「在线预览」在手机/电脑查看，也可点击「下载源码 (.zip)」直接下载对应版本完整前端源代码（解压后 <code>npm install &amp;&amp; npm run dev</code> 即可运行）。
+      </div>
+      <div id="originLabel"></div>
+    </div>
+
+    <section class="grid" id="cardsGrid"></section>
+  </main>
+
+  <section class="compare-wrap" id="compareView">
+    <div class="compare-bar">
+      <div class="compare-controls">
+        <span>左侧：</span>
+        <select id="leftSelect"></select>
+        <span style="color: var(--muted)">VS</span>
+        <span>右侧：</span>
+        <select id="rightSelect"></select>
+      </div>
+      <div class="mode-switch">
+        <button type="button" class="mode-btn active" id="btnDesktopSplit">电脑宽屏 50/50</button>
+        <button type="button" class="mode-btn" id="btnMobileSplit">双手机宽度并排</button>
+      </div>
+    </div>
+
+    <div class="compare-stage" id="compareStage">
+      <div class="pane">
+        <div class="pane-head">
+          <span id="leftTitle">V4</span>
+          <a id="leftOpen" href="./v4/" target="_blank" rel="noreferrer">全屏打开 ↗</a>
+        </div>
+        <iframe id="leftFrame" src="./v4/" title="左侧对比版本"></iframe>
+      </div>
+      <div class="pane">
+        <div class="pane-head">
+          <span id="rightTitle">V5</span>
+          <a id="rightOpen" href="./v5/" target="_blank" rel="noreferrer">全屏打开 ↗</a>
+        </div>
+        <iframe id="rightFrame" src="./v5/" title="右侧对比版本"></iframe>
+      </div>
+    </div>
+  </section>
+
+  <script>
+    const VERSIONS = [
+      {
+        id: 'v5',
+        tag: 'V5 · 最新推荐',
+        latest: true,
+        title: '清新青瓷薄荷白瓷粉彩（手机与网页高度统一）',
+        desc: '顶部淡薄荷柔雾问候 + 倾斜电路简图半透明主卡 + 4 枚哑光柔彩线性图标 + 左高右双粉彩非对称 Bento；精简 4 套同源清新配色，手机端与网页端完全统一。',
+        zip: './downloads/AfterBell-v5-source.zip',
+        swatches: ['#D7EFE5', '#F7F9F8', '#5C957F', '#EEF1FA']
+      },
+      {
+        id: 'v4',
+        tag: 'V4 · 纯白图标化',
+        title: '素瓷纯白大留白 + 4×2 柔彩圆角小图标 + 四态合一',
+        desc: '默认清透纯白大留白，首创教师端/学生端 × 网页端/手机端单页四态合一、首页 4×2 柔彩高频小图标与 6 套同屏配色切换。',
+        zip: './downloads/AfterBell-v4-source.zip',
+        swatches: ['#FFFFFF', '#F7F8FA', '#C86D4B', '#4F66A8']
+      },
+      {
+        id: 'v3',
+        tag: 'V3 · 精密仪表台',
+        title: '多主题精密仪表台与多班检索重构',
+        desc: '针对 V2 痛点补齐平行班班级维度、全站快速搜索与 ⌘K 全局命令检索，支持多主题切换与学生端独立视图。',
+        zip: './downloads/AfterBell-v3-source.zip',
+        swatches: ['#14161A', '#22262E', '#D49A6A', '#6B8AB8']
+      },
+      {
+        id: 'v2',
+        tag: 'V2 · 三色调优版',
+        title: '暖石 / 暮雾 / 原版三色调优升级',
+        desc: '在初版液态毛玻璃基础上新增三套温润配色切换及模拟学生手机端预览。',
+        zip: './downloads/AfterBell-v2-source.zip',
+        swatches: ['#E7EBF0', '#F7F8FA', '#3B66A3', '#B87A56']
+      }
+    ];
+
+    const baseHref = window.location.href.replace(/[#?].*$/, '').replace(/index\.html$/, '');
+    const normalizedBase = baseHref.endsWith('/') ? baseHref : baseHref + '/';
+    document.getElementById('originLabel').innerHTML = '当前地址：<strong>' + normalizedBase + '</strong>';
+
+    const grid = document.getElementById('cardsGrid');
+    const leftSelect = document.getElementById('leftSelect');
+    const rightSelect = document.getElementById('rightSelect');
+
+    VERSIONS.forEach((v) => {
+      const fullUrl = normalizedBase + v.id + '/';
+      const card = document.createElement('article');
+      card.className = 'card' + (v.latest ? ' featured' : '');
+      card.innerHTML = `
+        <div>
+          <div class="card-top">
+            <span class="ver-pill ${v.latest ? 'latest' : ''}">${v.tag}</span>
+            <div class="swatches">
+              ${v.swatches.map((hex) => `<span class="swatch" style="background:${hex}"></span>`).join('')}
+            </div>
+          </div>
+          <h2>${v.title}</h2>
+          <p>${v.desc}</p>
+        </div>
+        <div style="display:flex;flex-direction:column;gap:10px">
+          <div class="url-code">${fullUrl}</div>
+          <div class="actions">
+            <a class="btn btn-primary" href="./${v.id}/" target="_blank" rel="noreferrer">在线预览</a>
+            <button type="button" class="btn btn-secondary" data-compare="${v.id}">同屏对比</button>
+            <a class="btn btn-download" href="${v.zip}" download>下载源码 (.zip)</a>
+          </div>
+        </div>
+      `;
+      grid.appendChild(card);
+
+      leftSelect.add(new Option(v.tag + ' · ' + v.title, v.id));
+      rightSelect.add(new Option(v.tag + ' · ' + v.title, v.id));
+    });
+
+    leftSelect.value = 'v4';
+    rightSelect.value = 'v5';
+
+    const overviewView = document.getElementById('overviewView');
+    const compareView = document.getElementById('compareView');
+    const btnOverview = document.getElementById('btnOverview');
+    const btnCompare = document.getElementById('btnCompare');
+
+    function setMode(mode) {
+      const isCompare = mode === 'compare';
+      overviewView.style.display = isCompare ? 'none' : 'block';
+      compareView.classList.toggle('active', isCompare);
+      btnOverview.classList.toggle('active', !isCompare);
+      btnCompare.classList.toggle('active', isCompare);
+    }
+
+    function syncFrames() {
+      const l = leftSelect.value;
+      const r = rightSelect.value;
+      const lv = VERSIONS.find((x) => x.id === l);
+      const rv = VERSIONS.find((x) => x.id === r);
+      document.getElementById('leftTitle').textContent = lv ? lv.tag : l.toUpperCase();
+      document.getElementById('rightTitle').textContent = rv ? rv.tag : r.toUpperCase();
+      document.getElementById('leftOpen').href = './' + l + '/';
+      document.getElementById('rightOpen').href = './' + r + '/';
+      document.getElementById('leftFrame').src = './' + l + '/';
+      document.getElementById('rightFrame').src = './' + r + '/';
+    }
+
+    btnOverview.addEventListener('click', () => setMode('overview'));
+    btnCompare.addEventListener('click', () => { setMode('compare'); syncFrames(); });
+    leftSelect.addEventListener('change', syncFrames);
+    rightSelect.addEventListener('change', syncFrames);
+
+    grid.addEventListener('click', (e) => {
+      const btn = e.target.closest('button[data-compare]');
+      if (!btn) return;
+      const targetId = btn.getAttribute('data-compare');
+      leftSelect.value = targetId === 'v5' ? 'v4' : targetId;
+      rightSelect.value = 'v5';
+      setMode('compare');
+      syncFrames();
+    });
+
+    const compareStage = document.getElementById('compareStage');
+    const btnDesktopSplit = document.getElementById('btnDesktopSplit');
+    const btnMobileSplit = document.getElementById('btnMobileSplit');
+    btnDesktopSplit.addEventListener('click', () => {
+      compareStage.classList.remove('mobile-frames');
+      btnDesktopSplit.classList.add('active');
+      btnMobileSplit.classList.remove('active');
+    });
+    btnMobileSplit.addEventListener('click', () => {
+      compareStage.classList.add('mobile-frames');
+      btnMobileSplit.classList.add('active');
+      btnDesktopSplit.classList.remove('active');
+    });
+  </script>
+</body>
+</html>
