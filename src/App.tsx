@@ -14,12 +14,10 @@ import {
   SubmissionStatus,
   TeacherRoleScope,
   TutorPersona,
-  UITheme,
   ViewMode,
 } from './types';
 
 const STORAGE_KEY = 'afterbell_circuits_v7';
-const THEME_KEY = 'afterbell_ui_theme_v1';
 
 function loadState(): AppState {
   try {
@@ -36,19 +34,8 @@ function loadState(): AppState {
   return INITIAL_STATE;
 }
 
-function loadTheme(): UITheme {
-  try {
-    const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'light' || saved === 'dark' || saved === 'cloud') return saved;
-  } catch {
-    // ignore
-  }
-  return 'dark'; // Default: 曜石深玻璃 (1-click switchable to 极简钛灰 & 云境顶栏)
-}
-
 export default function App() {
   const [state, setState] = useState<AppState>(loadState);
-  const [uiTheme, setUiTheme] = useState<UITheme>(loadTheme);
   const [viewMode, setViewMode] = useState<ViewMode>('teacher');
   const [teacherTab, setTeacherTab] = useState<TeacherTab>('ai');
   const [studentTab, setStudentTab] = useState<StudentTab>('home');
@@ -57,13 +44,13 @@ export default function App() {
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    document.documentElement.setAttribute('data-theme', uiTheme);
+    document.documentElement.removeAttribute('data-theme');
     try {
-      localStorage.setItem(THEME_KEY, uiTheme);
+      localStorage.removeItem('afterbell_ui_theme_v1');
     } catch {
       // ignore
     }
-  }, [uiTheme]);
+  }, []);
 
   useEffect(() => {
     try {
@@ -90,16 +77,6 @@ export default function App() {
     setAgentSessions(INITIAL_AGENT_SESSIONS);
     setActiveAgentSessionId('sess-new');
     showToast('已重置演示数据');
-  };
-
-  const handleSelectTheme = (next: UITheme) => {
-    setUiTheme(next);
-    const labelMap: Record<UITheme, string> = {
-      dark: '曜石深玻璃（深色侧栏）',
-      light: '极简钛灰（浅灰侧栏）',
-      cloud: '云境顶栏（顶部胶囊 + Bento 看板）',
-    };
-    showToast(`已切换至：${labelMap[next]}`);
   };
 
   const handleChangeRoleScope = (role: TeacherRoleScope, major?: string) => {
@@ -577,8 +554,6 @@ export default function App() {
           navItems={getTeacherNavItems(state)}
           activeTab={teacherTab}
           onChangeTab={(k) => setTeacherTab(k as TeacherTab)}
-          uiTheme={uiTheme}
-          onSelectTheme={handleSelectTheme}
           teacherRole={state.teacherRole}
           activeMajor={state.activeMajor}
           availableMajors={availableMajors}
@@ -589,9 +564,6 @@ export default function App() {
         >
           <TeacherPortal
             state={state}
-            uiTheme={uiTheme}
-            availableMajors={availableMajors}
-            onChangeRoleScope={handleChangeRoleScope}
             activeTab={teacherTab}
             agentSessions={agentSessions}
             activeAgentSessionId={activeAgentSessionId}

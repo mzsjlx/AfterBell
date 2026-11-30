@@ -30,10 +30,7 @@ import {
   ResourceFile,
   StudentProfile,
   SubmissionStatus,
-  TeacherRoleScope,
-  UITheme,
 } from '../types';
-import { CloudOverviewDashboard } from './CloudOverviewDashboard';
 import { GroupHeader, MinimalSwitch, StatusDot } from './MinimalWidgets';
 import { OpsPortal, ProfileSection } from './OpsPortal';
 import { AgentSession, TeacherAIWorkbench } from './TeacherAIWorkbench';
@@ -75,9 +72,6 @@ const CATEGORY_LABELS: Record<ResourceCategory, string> = {
 
 interface TeacherPortalProps {
   state: AppState;
-  uiTheme: UITheme;
-  availableMajors: string[];
-  onChangeRoleScope: (role: TeacherRoleScope, major?: string) => void;
   activeTab: TeacherTab;
   agentSessions: AgentSession[];
   activeAgentSessionId: string;
@@ -108,9 +102,6 @@ interface TeacherPortalProps {
 
 export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   state,
-  uiTheme,
-  availableMajors,
-  onChangeRoleScope,
   activeTab,
   agentSessions,
   activeAgentSessionId,
@@ -363,24 +354,9 @@ export const TeacherPortal: React.FC<TeacherPortalProps> = ({
   return (
     <div className="space-y-5">
       {/* ========================================================= */}
-      {/* TAB 1: 学情错题 (Cloud Bento Overview OR Glass Overview)  */}
+      {/* TAB 1: 学情错题 (Pure Numbers — Zero Circular Percentages) */}
       {/* ========================================================= */}
-      {activeTab === 'overview' && uiTheme === 'cloud' && (
-        <CloudOverviewDashboard
-          state={state}
-          scopedStudents={scopedStudents}
-          scopedResourcesCount={scopedResources.length}
-          publicResourcesCount={publicResources.length}
-          availableMajors={availableMajors}
-          selectedKpFilter={selectedKpFilter}
-          onSelectKpFilter={setSelectedKpFilter}
-          onSelectStudent={setSelectedStudentId}
-          onChangeRoleScope={onChangeRoleScope}
-          onNavigateTab={onNavigateTab}
-        />
-      )}
-
-      {activeTab === 'overview' && uiTheme !== 'cloud' && (
+      {activeTab === 'overview' && (
         <>
           {/* 4 Pure-Number Summary Tiles */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">

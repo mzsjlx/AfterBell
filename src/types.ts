@@ -201,7 +201,6 @@ export interface FriendRequest {
   status: 'pending' | 'accepted' | 'ignored';
 }
 
-export type UITheme = 'dark' | 'light' | 'cloud';
 export type TeacherRoleScope = 'course_lead' | 'instructor';
 export type ResourceCategory = 'ppt' | 'pdf' | 'case' | 'video';
 
