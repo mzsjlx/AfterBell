@@ -461,6 +461,102 @@ input[type='range'].swiss-range::-webkit-slider-thumb {
   padding-bottom: calc(5rem + env(safe-area-inset-bottom, 0px));
 }
 
+/* ===================================================================== */
+/* SCOPED STUDENT MOBILE SIMULATOR (.student-app ONLY — Teacher untouched) */
+/* 70% Minimal Modern AI Typography + 30% Crisp Shipped-App Brand Vitality */
+/* ===================================================================== */
+.student-app {
+  background:
+    radial-gradient(90% 24% at 50% 0%, rgba(70, 81, 204, 0.13) 0%, rgba(242, 106, 62, 0.04) 55%, transparent 100%),
+    #F5F6FA;
+  color: #181A24;
+}
+
+.student-app .glacial-card {
+  background: #FFFFFF;
+  border: 1px solid #EAECEF;
+  box-shadow: 0 2px 10px -4px rgba(17, 24, 39, 0.05);
+}
+
+.student-app .glacial-card-subtle {
+  background: #FFFFFF;
+  border: 1px solid #ECEEF3;
+  box-shadow: 0 1px 4px -2px rgba(17, 24, 39, 0.04);
+}
+
+.student-app .glacial-card-subtle:hover {
+  background: #FAFBFD;
+  border-color: #DFE3EE;
+}
+
+.student-app .recessed-input {
+  background: #F0F2F7;
+  border: 1px solid #E6E9F2;
+  box-shadow: none;
+}
+
+.student-app .recessed-input:focus-within {
+  background: #FFFFFF;
+  border-color: #4651CC;
+}
+
+.student-app .glass-well {
+  background: #F4F5FA;
+  border: 1px solid #ECEEF5;
+  box-shadow: none;
+}
+
+.student-app .id-chip {
+  background: #F3F4FA;
+  border: 1px solid #E6E8F2;
+  box-shadow: none;
+  color: #2A3042;
+}
+
+/* Signature 「铃后」 Brand Hero Card (Indigo Focus Anchor) */
+.student-hero-card {
+  position: relative;
+  overflow: hidden;
+  background: linear-gradient(135deg, #3A43C2 0%, #4A54D6 56%, #5B63E3 100%);
+  color: #FFFFFF;
+  box-shadow: 0 10px 24px -12px rgba(58, 67, 194, 0.52);
+}
+
+.student-hero-card::after {
+  content: "";
+  position: absolute;
+  top: -34px;
+  right: -28px;
+  width: 132px;
+  height: 132px;
+  border-radius: 999px;
+  background: radial-gradient(circle, rgba(255, 255, 255, 0.22) 0%, rgba(242, 106, 62, 0.14) 55%, transparent 74%);
+  pointer-events: none;
+}
+
+/* Differentiated Soft Tinted Featured Card (Primary Action Card) */
+.student-tint-indigo {
+  background: linear-gradient(180deg, #F6F7FF 0%, #FFFFFF 100%);
+  border: 1px solid #E2E5FB;
+  box-shadow: 0 2px 10px -4px rgba(63, 72, 204, 0.08);
+}
+
+/* Crisp Native Flat Bottom Tab Bar */
+.student-tabbar {
+  background: #FFFFFF;
+  border-top: 1px solid #ECEEF3;
+}
+
+/* Clean Shipped-App Phone Bezel (Lighter, Realistic Hardware Frame) */
+.student-phone-bezel {
+  background: linear-gradient(155deg, #F9FAFC 0%, #E7E9F0 100%);
+  border: 1.5px solid rgba(255, 255, 255, 0.96);
+  box-shadow:
+    0 28px 64px -20px rgba(20, 24, 38, 0.22),
+    0 6px 18px -8px rgba(20, 24, 38, 0.10),
+    inset 0 1px 1px #FFFFFF;
+}
+
 @media print {
   .no-print {
     display: none !important;

@@ -9,11 +9,13 @@ import {
   CheckCircle2,
   ChevronLeft,
   ChevronRight,
+  ClipboardList,
   Compass,
   Copy,
   Cpu,
   ExternalLink,
   FileText,
+  Flame,
   Home,
   Info,
   Loader2,
@@ -22,10 +24,12 @@ import {
   Search,
   Send,
   Settings,
+  Sparkles,
   ThumbsUp,
   User,
   UserPlus,
   Wifi,
+  Zap,
 } from 'lucide-react';
 import {
   evaluateVerificationAnswer,
@@ -70,13 +74,22 @@ type SubPage =
   | { type: 'preferences' }
   | { type: 'course_info' };
 
+const KP_SHORT_MAP: Record<string, string> = {
+  'kp-kcl': '基尔霍夫',
+  'kp-thevenin': '戴维南',
+  'kp-node': '节点网孔',
+  'kp-transient': '一阶暂态',
+  'kp-phasor': '正弦相量',
+  'kp-resonance': '谐振三相',
+};
+
 const BOTTOM_TABS: { key: StudentTab; label: string; icon: (active: boolean) => React.ReactNode }[] = [
   {
     key: 'home',
     label: '首页',
     icon: (a) => (
       <Home
-        className={`w-[19px] h-[19px] transition-colors ${a ? 'stroke-[1.95] text-[#2F6ED4] fill-[#5B94F0]/18' : 'stroke-[1.6]'}`}
+        className={`w-[20px] h-[20px] transition-colors ${a ? 'stroke-[2.1] text-[#3F48CC] fill-[#3F48CC]/14' : 'stroke-[1.7] text-[#8690A4]'}`}
       />
     ),
   },
@@ -85,7 +98,7 @@ const BOTTOM_TABS: { key: StudentTab; label: string; icon: (active: boolean) => 
     label: '消息',
     icon: (a) => (
       <MessageCircle
-        className={`w-[19px] h-[19px] transition-colors ${a ? 'stroke-[1.95] text-[#2F6ED4] fill-[#5B94F0]/18' : 'stroke-[1.6]'}`}
+        className={`w-[20px] h-[20px] transition-colors ${a ? 'stroke-[2.1] text-[#3F48CC] fill-[#3F48CC]/14' : 'stroke-[1.7] text-[#8690A4]'}`}
       />
     ),
   },
@@ -94,7 +107,7 @@ const BOTTOM_TABS: { key: StudentTab; label: string; icon: (active: boolean) => 
     label: '研学',
     icon: (a) => (
       <Compass
-        className={`w-[19px] h-[19px] transition-transform duration-300 ${a ? 'stroke-[1.95] text-[#2F6ED4] fill-[#5B94F0]/18 rotate-[18deg]' : 'stroke-[1.6]'}`}
+        className={`w-[20px] h-[20px] transition-transform duration-300 ${a ? 'stroke-[2.1] text-[#3F48CC] fill-[#3F48CC]/14 rotate-[18deg]' : 'stroke-[1.7] text-[#8690A4]'}`}
       />
     ),
   },
@@ -103,7 +116,7 @@ const BOTTOM_TABS: { key: StudentTab; label: string; icon: (active: boolean) => 
     label: '我的',
     icon: (a) => (
       <User
-        className={`w-[19px] h-[19px] transition-colors ${a ? 'stroke-[1.95] text-[#2F6ED4] fill-[#5B94F0]/18' : 'stroke-[1.6]'}`}
+        className={`w-[20px] h-[20px] transition-colors ${a ? 'stroke-[2.1] text-[#3F48CC] fill-[#3F48CC]/14' : 'stroke-[1.7] text-[#8690A4]'}`}
       />
     ),
   },
@@ -207,6 +220,15 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
   const mySubmissions = useMemo(() => submissions.filter((s) => s.studentId === student.id), [submissions, student.id]);
   const weakKps = useMemo(() => knowledgePoints.filter((kp) => student.wrongKpIds.includes(kp.id)), [knowledgePoints, student.wrongKpIds]);
   const publicResources = useMemo(() => state.resources.filter((r) => r.publishedToPlaza), [state.resources]);
+  const hotQuestion = useMemo(
+    () => [...questions].sort((a, b) => b.upvotes - a.upvotes)[0],
+    [questions]
+  );
+  const nextQuest = pendingQuests[0];
+  const latestVideo = useMemo(
+    () => publicResources.find((r) => r.category === 'video') || publicResources[0],
+    [publicResources]
+  );
   const pendingRequests = useMemo(() => friendRequests.filter((r) => r.status === 'pending'), [friendRequests]);
   const totalUnread = useMemo(
     () => friends.reduce((sum, f) => sum + f.unread, 0) + pendingRequests.length,
@@ -369,34 +391,34 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
         </div>
       </div>
 
-      {/* Frosted Phone Simulator Frame on Desktop / Native Fullscreen on Phones */}
+      {/* Shipped-App Phone Simulator Frame on Desktop / Native Fullscreen on Phones */}
       <div className="flex-1 w-full flex items-center justify-center sm:px-4 sm:pb-5 min-h-0">
-        <div className="w-full h-full sm:w-[396px] sm:h-[min(820px,100%)] sm:rounded-[46px] sm:p-[10px] sm:phone-bezel flex flex-col overflow-hidden">
-          <div className="relative w-full h-full sm:rounded-[37px] phone-screen flex flex-col overflow-hidden sm:border sm:border-white/75">
+        <div className="w-full h-full sm:w-[396px] sm:h-[min(820px,100%)] sm:rounded-[46px] sm:p-[10px] sm:student-phone-bezel flex flex-col overflow-hidden">
+          <div className="relative w-full h-full sm:rounded-[37px] student-app flex flex-col overflow-hidden sm:border sm:border-[#E5E8F0]">
             {/* Desktop Simulated Status Bar */}
-            <div className="hidden sm:flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-semibold text-[#141928] shrink-0 select-none">
+            <div className="hidden sm:flex items-center justify-between px-6 pt-3 pb-1 text-[11px] font-semibold text-[#181A24] shrink-0 select-none">
               <span className="tabular">{nowStr}</span>
-              <div className="w-20 h-[18px] rounded-full bg-[#141928]/90" />
+              <div className="w-20 h-[18px] rounded-full bg-[#181A24]" />
               <div className="flex items-center gap-1.5">
                 <Wifi className="w-3.5 h-3.5 stroke-[2]" />
-                <div className="w-5 h-2.5 rounded-[3px] border border-[#141928]/75 p-[1.5px] flex items-center">
-                  <div className="w-full h-full rounded-[1px] bg-[#141928]" />
+                <div className="w-5 h-2.5 rounded-[3px] border border-[#181A24]/75 p-[1.5px] flex items-center">
+                  <div className="w-full h-full rounded-[1px] bg-[#181A24]" />
                 </div>
               </div>
             </div>
 
-            {/* DYNAMIC HEADER: Level-2 Back Bar OR Level-1 Tab Header */}
+            {/* DYNAMIC HEADER: Level-2 Back Bar OR Level-1 Brand Header */}
             {currentSubPage ? (
-              <header className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 border-b border-white/60">
+              <header className="px-3.5 py-2.5 flex items-center justify-between gap-2 shrink-0 bg-white/90 border-b border-[#ECEEF3]">
                 <button
                   type="button"
                   onClick={popPage}
-                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded-[9px] text-[13px] font-medium text-[#141928] hover:bg-white/60 transition-colors cursor-pointer shrink-0"
+                  className="inline-flex items-center gap-0.5 px-2 py-1 rounded-[9px] text-[13px] font-medium text-[#181A24] hover:bg-[#F3F4F8] transition-colors cursor-pointer shrink-0"
                 >
                   <ChevronLeft className="w-4 h-4 stroke-[2]" />
                   <span>返回</span>
                 </button>
-                <span className="text-[14px] font-semibold text-[#141928] truncate">
+                <span className="text-[14.5px] font-semibold text-[#181A24] truncate">
                   {getSubPageTitle(currentSubPage)}
                 </span>
                 <div className="w-12 shrink-0" />
@@ -404,37 +426,67 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
             ) : (
               <header className="px-4 pt-2.5 pb-2 flex items-center justify-between gap-2 shrink-0">
                 {activeTab === 'home' && (
-                  <div>
-                    <div className="text-[11px] text-[#637288]">{opsConfig.courseTitle}</div>
-                    <div className="text-[18px] font-semibold tracking-tight text-[#141928]">
-                      你好，{student.name}
+                  <>
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      {/* 「铃后」 Independent Brand Emblem */}
+                      <div className="relative w-8 h-8 rounded-[10px] bg-gradient-to-br from-[#3F48CC] to-[#5B63E3] text-white flex items-center justify-center shrink-0 shadow-[0_4px_10px_-3px_rgba(63,72,204,0.45)]">
+                        <Bell className="w-4 h-4 stroke-[2]" />
+                        <span className="absolute -top-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#F26A3E] border-2 border-[#F5F6FA]" />
+                      </div>
+                      <div className="min-w-0">
+                        <div className="flex items-center gap-1.5">
+                          <span className="text-[11px] font-semibold text-[#3F48CC] tracking-wide">铃后</span>
+                          <span className="text-[11px] text-[#98A0B2]">·</span>
+                          <span className="text-[11px] text-[#646D82] truncate">{opsConfig.courseTitle}</span>
+                        </div>
+                        <div className="text-[17px] font-bold tracking-tight text-[#181A24] leading-tight truncate">
+                          你好，{student.name}
+                        </div>
+                      </div>
                     </div>
-                  </div>
+
+                    <button
+                      type="button"
+                      onClick={() => switchTab('messages')}
+                      aria-label="查看消息"
+                      className="relative w-9 h-9 rounded-full bg-white border border-[#EAECEF] flex items-center justify-center text-[#2E3548] shadow-[0_1px_4px_rgba(17,24,39,0.05)] cursor-pointer shrink-0"
+                    >
+                      <Bell className="w-4 h-4 stroke-[1.8]" />
+                      {totalUnread > 0 && (
+                        <span className="absolute top-1.5 right-1.5 w-2 h-2 rounded-full bg-[#F26A3E] ring-2 ring-white" />
+                      )}
+                    </button>
+                  </>
                 )}
                 {activeTab === 'messages' && (
                   <>
-                    <div className="text-[18px] font-semibold tracking-tight text-[#141928]">消息</div>
+                    <div className="text-[18px] font-bold tracking-tight text-[#181A24]">消息</div>
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'add_friend' })}
-                      className="bento-card relative inline-flex items-center gap-1 px-2.5 py-1.5 rounded-[10px] glacial-card-subtle text-[12px] font-medium text-[#141928] cursor-pointer"
+                      className="bento-card relative inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-white border border-[#EAECEF] text-[12px] font-medium text-[#181A24] cursor-pointer"
                     >
-                      <UserPlus className="w-3.5 h-3.5" />
+                      <UserPlus className="w-3.5 h-3.5 text-[#3F48CC]" />
                       <span>加好友</span>
                       {pendingRequests.length > 0 && (
-                        <span className="w-1.5 h-1.5 rounded-full bg-[#B84A4A]" />
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#F26A3E]" />
                       )}
                     </button>
                   </>
                 )}
                 {activeTab === 'study' && (
-                  <div>
-                    <div className="text-[11px] text-[#637288]">自主研学</div>
-                    <div className="text-[18px] font-semibold tracking-tight text-[#141928]">研学工具</div>
+                  <div className="flex items-center justify-between w-full">
+                    <div>
+                      <div className="text-[11px] font-medium text-[#3F48CC]">铃后 · 理实结合</div>
+                      <div className="text-[18px] font-bold tracking-tight text-[#181A24] leading-tight">研学空间</div>
+                    </div>
+                    <span className="px-2.5 py-1 rounded-full bg-[#EEF0FF] text-[#3F48CC] text-[11px] font-medium">
+                      {opsConfig.courseTitle}
+                    </span>
                   </div>
                 )}
                 {activeTab === 'profile' && (
-                  <div className="text-[18px] font-semibold tracking-tight text-[#141928]">我的</div>
+                  <div className="text-[18px] font-bold tracking-tight text-[#181A24]">我的</div>
                 )}
               </header>
             )}
@@ -442,157 +494,239 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
             {/* SCROLLABLE MOBILE BODY */}
             <div className="flex-1 overflow-y-auto overscroll-contain px-3.5 pb-4 min-h-0">
               {/* ================================================================= */}
-              {/* LEVEL 1 VIEWS (CLEAN BENTO ENTRANCE CARDS / MESSAGES / PROFILE)   */}
+              {/* TAB 1 · 首页 (70% Minimal Modern AI + 30% Brand Vitality & Density) */}
               {/* ================================================================= */}
-
-              {/* TAB 1 · 首页 (Current/Next Lesson Core Card + Pure-Number Bento Cards) */}
               {!currentSubPage && activeTab === 'home' && (
                 <div className="space-y-3 pt-1">
-                  {/* Meeting 1 Core Card: 当前课 & 下节课 + 4 Direct Links */}
-                  <div className="glacial-card rounded-[20px] p-4 space-y-3">
-                    <div className="grid grid-cols-2 gap-2.5">
-                      <div className="glacial-card-subtle rounded-[14px] p-2.5 space-y-0.5">
-                        <div className="text-[10.5px] font-medium text-[#2F6ED4]">当前课 · 第四章</div>
-                        <div className="text-[13.5px] font-semibold text-[#1E2D45] truncate">戴维南与诺顿等效</div>
-                        <div className="text-[10.5px] text-[#6B7D95] truncate">含受控源端口等效</div>
+                  {/* 1. BRAND HERO ANCHOR: Current Lesson + Embedded Pure-Number Pulse */}
+                  <div className="student-hero-card rounded-[20px] p-4 space-y-3.5">
+                    <div className="relative z-10 flex items-center justify-between gap-2">
+                      <span className="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-white/18 text-[11px] font-medium text-white">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#FFB088]" />
+                        正在学习 · 第四章
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => pushPage({ type: 'sim_lab' })}
+                        className="inline-flex items-center gap-0.5 text-[11px] text-white/85 hover:text-white cursor-pointer"
+                      >
+                        <span>下节：一阶暂态</span>
+                        <ChevronRight className="w-3.5 h-3.5" />
+                      </button>
+                    </div>
+
+                    <div className="relative z-10">
+                      <div className="text-[18px] font-bold tracking-tight text-white leading-snug">
+                        戴维南与诺顿等效
                       </div>
-                      <div className="glacial-card-subtle rounded-[14px] p-2.5 space-y-0.5">
-                        <div className="text-[10.5px] font-medium text-[#74869D]">下节课 · 周三 14:00</div>
-                        <div className="text-[13.5px] font-semibold text-[#1E2D45] truncate">一阶暂态三要素法</div>
-                        <div className="text-[10.5px] text-[#6B7D95] truncate">换路定则与波形仿真</div>
+                      <div className="text-[12px] text-white/78 mt-0.5">
+                        含受控源单口网络 · 外加测试电源法推导
                       </div>
                     </div>
 
-                    <div className="grid grid-cols-4 gap-1.5 text-center">
-                      {[
-                        { label: '本节资料', onClick: () => pushPage({ type: 'course_materials' }) },
-                        { label: '课后作业', onClick: () => pushPage({ type: 'assignments_hub' }) },
-                        { label: '自测习题', onClick: () => pushPage({ type: 'quizzes' }) },
-                        { label: '下节预习', onClick: () => pushPage({ type: 'sim_lab' }) },
-                      ].map((act) => (
-                        <button
-                          key={act.label}
-                          type="button"
-                          onClick={act.onClick}
-                          className="py-1.5 rounded-[10px] bg-white/70 border border-white text-[11.5px] font-medium text-[#2C3649] hover:bg-white cursor-pointer"
-                        >
-                          {act.label}
-                        </button>
-                      ))}
+                    {/* Integrated Pure-Number Pulse Row (Saves an entire redundant card!) */}
+                    <div className="relative z-10 grid grid-cols-3 gap-2 pt-0.5 tabular">
+                      <button
+                        type="button"
+                        onClick={() => pushPage({ type: 'quizzes' })}
+                        className="rounded-[12px] bg-white/14 hover:bg-white/20 py-2 px-2 text-center transition-colors cursor-pointer"
+                      >
+                        <div className="text-[17px] font-bold text-white leading-none">{pendingQuests.length}</div>
+                        <div className="text-[10.5px] text-white/80 mt-1">待做微测</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => pushPage({ type: 'assignments_hub' })}
+                        className="rounded-[12px] bg-white/14 hover:bg-white/20 py-2 px-2 text-center transition-colors cursor-pointer"
+                      >
+                        <div className="text-[17px] font-bold text-white leading-none">{assignments.length}</div>
+                        <div className="text-[10.5px] text-white/80 mt-1">课后作业</div>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => pushPage({ type: 'mastery' })}
+                        className="rounded-[12px] bg-white/14 hover:bg-white/20 py-2 px-2 text-center transition-colors cursor-pointer"
+                      >
+                        <div className="text-[17px] font-bold text-white leading-none">{weakKps.length}</div>
+                        <div className="text-[10.5px] text-white/80 mt-1">待固错点</div>
+                      </button>
                     </div>
                   </div>
 
-                  {/* Pure-Number Summary Strip */}
-                  <div className="glacial-card-subtle rounded-[18px] p-3 grid grid-cols-3 divide-x divide-white/75 text-center tabular">
-                    <button type="button" onClick={() => pushPage({ type: 'quizzes' })} className="cursor-pointer px-1">
-                      <div className="text-[19px] font-semibold text-[#1E2D45] leading-none">{pendingQuests.length}</div>
-                      <div className="text-[10.5px] text-[#6B7D95] mt-1">待做微测</div>
-                    </button>
-                    <button type="button" onClick={() => pushPage({ type: 'assignments_hub' })} className="cursor-pointer px-1">
-                      <div className="text-[19px] font-semibold text-[#1E2D45] leading-none">{assignments.length}</div>
-                      <div className="text-[10.5px] text-[#6B7D95] mt-1">课后作业</div>
-                    </button>
-                    <button type="button" onClick={() => pushPage({ type: 'mastery' })} className="cursor-pointer px-1">
-                      <div className="text-[19px] font-semibold text-[#1E2D45] leading-none">{weakKps.length}</div>
-                      <div className="text-[10.5px] text-[#6B7D95] mt-1">待固错点</div>
-                    </button>
+                  {/* 2. COMPACT 4-ICON FUNCTIONAL QUICK BAR (Crisp Colorful Icons, Zero Bloat) */}
+                  <div className="bg-white border border-[#EAECEF] rounded-[16px] px-2 py-2.5 grid grid-cols-4 gap-1 shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)]">
+                    {[
+                      {
+                        label: '本节资料',
+                        icon: <BookOpen className="w-[17px] h-[17px]" />,
+                        bg: 'bg-[#EEF0FF] text-[#3F48CC]',
+                        onClick: () => pushPage({ type: 'course_materials' }),
+                      },
+                      {
+                        label: '电路仿真',
+                        icon: <Cpu className="w-[17px] h-[17px]" />,
+                        bg: 'bg-[#FFF1EC] text-[#E85D2A]',
+                        onClick: () => pushPage({ type: 'sim_lab' }),
+                      },
+                      {
+                        label: '智能助教',
+                        icon: <Sparkles className="w-[17px] h-[17px]" />,
+                        bg: 'bg-[#F3EEFF] text-[#734AE8]',
+                        onClick: () => pushPage({ type: 'tutor' }),
+                      },
+                      {
+                        label: '考前急救',
+                        icon: <Zap className="w-[17px] h-[17px]" />,
+                        bg: 'bg-[#FEF6E6] text-[#C87814]',
+                        onClick: openLifesaverPage,
+                      },
+                    ].map((item) => (
+                      <button
+                        key={item.label}
+                        type="button"
+                        onClick={item.onClick}
+                        className="bento-card flex flex-col items-center justify-center gap-1.5 py-1 rounded-[12px] hover:bg-[#F7F8FC] cursor-pointer"
+                      >
+                        <span className={`w-9 h-9 rounded-[11px] flex items-center justify-center ${item.bg}`}>
+                          {item.icon}
+                        </span>
+                        <span className="text-[11px] font-medium text-[#2C3346]">{item.label}</span>
+                      </button>
+                    ))}
                   </div>
 
-                  {/* 2x2 Rigorous Standard Animated Duotone Entrance Cards */}
-                  <div className="grid grid-cols-2 gap-3">
+                  {/* 3. ASYMMETRIC DIFFERENTIATED BENTO GRID (Primary Tall Left + 2 Compact Right) */}
+                  <div className="grid grid-cols-12 gap-2.5">
+                    {/* Left Featured Primary Card: 课后微测 (Shows Real Next Quest Preview!) */}
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'quizzes' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[132px] text-left cursor-pointer"
+                      className="bento-card col-span-6 student-tint-indigo rounded-[18px] p-3.5 flex flex-col justify-between min-h-[164px] text-left cursor-pointer"
                     >
-                      <div className="flex items-start justify-between">
-                        <IconPulseQuiz />
-                        {pendingQuests.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#5B94EE]/15 text-[#356BC4] border border-white/80 text-[10.5px] font-medium tabular">
-                            {pendingQuests.length}
+                      <div className="space-y-2">
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="w-8 h-8 rounded-[10px] bg-[#3F48CC] text-white flex items-center justify-center shadow-[0_4px_10px_-3px_rgba(63,72,204,0.45)]">
+                            <ClipboardList className="w-4 h-4" />
                           </span>
-                        )}
-                      </div>
-                      <div>
-                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">课后微测</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">
-                          {pendingQuests.length > 0 ? `${pendingQuests.length} 项待完成` : '全部已完成'}
+                          {pendingQuests.length > 0 && (
+                            <span className="px-2 py-0.5 rounded-full bg-[#FFF1EC] text-[#E85D2A] text-[10.5px] font-semibold tabular">
+                              {pendingQuests.length} 题待做
+                            </span>
+                          )}
+                        </div>
+
+                        <div>
+                          <div className="text-[15px] font-bold text-[#181A24]">课后微测</div>
+                          <p className="text-[11.5px] text-[#565E73] leading-snug mt-1 line-clamp-2">
+                            {nextQuest ? `下一题：${nextQuest.title}` : '本周微测已全部完成'}
+                          </p>
                         </div>
                       </div>
-                    </button>
 
-                    <button
-                      type="button"
-                      onClick={() => pushPage({ type: 'assignments_hub' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[132px] text-left cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between">
-                        <IconCircuitTask />
-                        <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white text-[#475B76] text-[10.5px] font-medium tabular">
-                          {assignments.length}
+                      <div className="pt-2.5 flex items-center justify-between">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#3F48CC] text-white text-[11px] font-medium">
+                          <span>{nextQuest ? '立即自测' : '回顾错题'}</span>
+                          <ArrowRight className="w-3 h-3" />
                         </span>
                       </div>
-                      <div>
-                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">作业中心</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">分模块提交与验真</div>
-                      </div>
                     </button>
 
-                    <button
-                      type="button"
-                      onClick={() => pushPage({ type: 'mastery' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between">
-                        <IconOrbitalMastery />
-                        {weakKps.length > 0 && (
-                          <span className="px-2 py-0.5 rounded-full bg-[#E87E91]/14 text-[#B94A5E] border border-white/80 text-[10.5px] font-medium tabular">
-                            {weakKps.length}
+                    {/* Right Stacked 2 Compact Differentiated Cards */}
+                    <div className="col-span-6 flex flex-col gap-2.5">
+                      {/* Top Compact Card: 作业中心 */}
+                      <button
+                        type="button"
+                        onClick={() => pushPage({ type: 'assignments_hub' })}
+                        className="bento-card flex-1 bg-white border border-[#EAECEF] rounded-[16px] p-3 flex flex-col justify-between text-left shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)] cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-6 h-6 rounded-[7px] bg-[#EEF0FF] text-[#3F48CC] flex items-center justify-center">
+                              <FileText className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-[13.5px] font-bold text-[#181A24]">作业中心</span>
                           </span>
-                        )}
-                      </div>
-                      <div>
-                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">错题本</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">
-                          {weakKps.length > 0 ? `${weakKps.length} 个模块待巩固` : '暂无错题记录'}
+                          <ChevronRight className="w-3.5 h-3.5 text-[#98A0B2]" />
                         </div>
-                      </div>
-                    </button>
+                        <div className="mt-1.5">
+                          <div className="text-[11px] text-[#646D82] truncate">
+                            {assignments[0]?.title.slice(0, 10)}…
+                          </div>
+                          <div className="text-[10.5px] font-medium text-[#3F48CC] mt-0.5 tabular">
+                            {assignments.length} 项任务 · {assignments[0]?.deadline || '周日截止'}
+                          </div>
+                        </div>
+                      </button>
 
-                    <button
-                      type="button"
-                      onClick={() => pushPage({ type: 'qa' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
-                    >
-                      <div className="flex items-start justify-between">
-                        <IconBubbleCluster />
-                        <span className="px-2 py-0.5 rounded-full bg-white/75 border border-white text-[#475B76] text-[10.5px] font-medium tabular">
-                          {questions.length}
-                        </span>
-                      </div>
-                      <div>
-                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">同问广场</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">匿名提问与同问</div>
-                      </div>
-                    </button>
+                      {/* Bottom Compact Card: 错题本 (Displays Actual Weak KP Chips!) */}
+                      <button
+                        type="button"
+                        onClick={() => pushPage({ type: 'mastery' })}
+                        className="bento-card flex-1 bg-white border border-[#EAECEF] rounded-[16px] p-3 flex flex-col justify-between text-left shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)] cursor-pointer"
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="inline-flex items-center gap-1.5">
+                            <span className="w-6 h-6 rounded-[7px] bg-[#FFF1EC] text-[#E85D2A] flex items-center justify-center">
+                              <Flame className="w-3.5 h-3.5" />
+                            </span>
+                            <span className="text-[13.5px] font-bold text-[#181A24]">错题本</span>
+                          </span>
+                          {weakKps.length > 0 && (
+                            <span className="text-[11px] font-semibold text-[#E85D2A] tabular">{weakKps.length} 处</span>
+                          )}
+                        </div>
+                        <div className="mt-1.5 flex flex-wrap gap-1">
+                          {weakKps.length === 0 ? (
+                            <span className="text-[11px] text-[#7A8399]">暂无错题记录</span>
+                          ) : (
+                            weakKps.slice(0, 2).map((kp) => (
+                              <span
+                                key={kp.id}
+                                className="px-1.5 py-0.5 rounded-[6px] bg-[#FFF4F0] text-[#D25225] text-[10px] font-medium"
+                              >
+                                {KP_SHORT_MAP[kp.id] || kp.title.slice(0, 4)}
+                              </span>
+                            ))
+                          )}
+                        </div>
+                      </button>
+                    </div>
                   </div>
 
-                  {/* Wide Bottom Featured Entrance Card -> Exam Lifesaver */}
+                  {/* 4. REAL-APP COMMUNITY TICKER: 同问广场 (Live Hottest Question!) */}
                   <button
                     type="button"
-                    onClick={openLifesaverPage}
-                    className="bento-card w-full glacial-card rounded-[20px] p-4 flex items-center justify-between gap-3 text-left cursor-pointer"
+                    onClick={() => pushPage({ type: 'qa' })}
+                    className="bento-card w-full bg-white border border-[#EAECEF] rounded-[15px] px-3.5 py-3 flex items-center justify-between gap-2.5 text-left shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)] cursor-pointer"
                   >
-                    <div className="flex items-center gap-3.5 min-w-0">
-                      <IconPrismSpark />
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="px-2 py-0.5 rounded-[6px] bg-[#FFF1EC] text-[#E85D2A] text-[10.5px] font-bold shrink-0">
+                        同问广场
+                      </span>
+                      <span className="text-[12.5px] font-medium text-[#22283A] truncate">
+                        {hotQuestion ? hotQuestion.clusterTitle : '匿名提问与查看高频共性答疑'}
+                      </span>
+                    </div>
+                    <span className="inline-flex items-center gap-0.5 text-[11px] text-[#8690A4] shrink-0 tabular">
+                      <span>{hotQuestion ? `${hotQuestion.upvotes}人` : `${questions.length}条`}</span>
+                      <ChevronRight className="w-3.5 h-3.5" />
+                    </span>
+                  </button>
+
+                  {/* 5. NEXT LESSON COMPACT PREVIEW BAR */}
+                  <button
+                    type="button"
+                    onClick={() => pushPage({ type: 'lab_booking' })}
+                    className="bento-card w-full bg-white border border-[#EAECEF] rounded-[15px] px-3.5 py-2.5 flex items-center justify-between gap-2 text-left shadow-[0_1px_5px_-2px_rgba(17,24,39,0.03)] cursor-pointer"
+                  >
+                    <div className="flex items-center gap-2.5 min-w-0">
+                      <span className="w-2 h-2 rounded-full bg-[#3F48CC] shrink-0" />
                       <div className="min-w-0">
-                        <div className="text-[14.5px] font-semibold text-[#1E2D45]">考前急救单</div>
-                        <div className="text-[11.5px] text-[#6B7D95] mt-0.5 truncate">
-                          按个人薄弱点定制 15 分钟复习清单
-                        </div>
+                        <span className="text-[12px] font-semibold text-[#181A24]">下节预习 · 一阶暂态三要素法</span>
+                        <span className="text-[11px] text-[#7A8399] ml-1.5">周三 14:00</span>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#7A8DA6] shrink-0" />
+                    <span className="text-[11px] font-medium text-[#3F48CC] shrink-0">实验预约 ›</span>
                   </button>
                 </div>
               )}
@@ -620,17 +754,17 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                       className="bento-card w-full glacial-card rounded-[16px] px-3.5 py-3 flex items-center justify-between gap-3 text-left cursor-pointer"
                     >
                       <div className="flex items-center gap-3 min-w-0">
-                        <div className="w-10 h-10 rounded-[13px] bg-[#141928] text-white flex items-center justify-center shrink-0">
+                        <div className="w-10 h-10 rounded-[12px] bg-[#EEF0FF] text-[#3F48CC] flex items-center justify-center shrink-0">
                           <UserPlus className="w-4 h-4" />
                         </div>
                         <div className="min-w-0">
-                          <div className="text-[13.5px] font-semibold text-[#141928]">新的好友申请</div>
-                          <div className="text-[11.5px] text-[#6B7689] truncate">
+                          <div className="text-[13.5px] font-semibold text-[#181A24]">新的好友申请</div>
+                          <div className="text-[11.5px] text-[#646D82] truncate">
                             {pendingRequests.map((r) => r.name).join('、')} 请求加你为学习好友
                           </div>
                         </div>
                       </div>
-                      <span className="px-2 py-0.5 rounded-full bg-[#B84A4A] text-white text-[10.5px] font-medium tabular shrink-0">
+                      <span className="px-2 py-0.5 rounded-full bg-[#F26A3E] text-white text-[10.5px] font-semibold tabular shrink-0">
                         {pendingRequests.length}
                       </span>
                     </button>
@@ -648,39 +782,39 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                             onMarkFriendRead(f.id);
                             pushPage({ type: 'chat', friendId: f.id });
                           }}
-                          className="bento-card w-full glacial-card-subtle rounded-[16px] px-3.5 py-3 flex items-center gap-3 text-left cursor-pointer"
+                          className="bento-card w-full glacial-card-subtle rounded-[15px] px-3.5 py-3 flex items-center gap-3 text-left cursor-pointer"
                         >
                           <div className="relative shrink-0">
                             <div
-                              className={`w-10 h-10 rounded-[13px] flex items-center justify-center text-[14px] font-semibold ${
+                              className={`w-10 h-10 rounded-[12px] flex items-center justify-center text-[14px] font-semibold ${
                                 f.role === 'teacher'
-                                  ? 'bg-[#141928] text-white'
-                                  : 'id-chip text-[#141928]'
+                                  ? 'bg-[#3F48CC] text-white'
+                                  : 'bg-[#F2F3F9] text-[#2A3042]'
                               }`}
                             >
                               {f.name.slice(0, 1)}
                             </div>
                             {f.online && (
-                              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#2E7D5B] border-2 border-[#EEF4F9]" />
+                              <span className="absolute -bottom-0.5 -right-0.5 w-2.5 h-2.5 rounded-full bg-[#3F48CC] border-2 border-white" />
                             )}
                           </div>
 
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between gap-2">
                               <div className="flex items-center gap-1.5 min-w-0">
-                                <span className="text-[13.5px] font-semibold text-[#141928] truncate">{f.name}</span>
+                                <span className="text-[13.5px] font-semibold text-[#181A24] truncate">{f.name}</span>
                                 {f.role === 'teacher' && (
-                                  <span className="px-1.5 py-0.5 rounded-[5px] bg-[#141928]/8 text-[10px] text-[#39455A] shrink-0">
+                                  <span className="px-1.5 py-0.5 rounded-[5px] bg-[#EEF0FF] text-[10px] font-medium text-[#3F48CC] shrink-0">
                                     教师
                                   </span>
                                 )}
                               </div>
-                              <span className="text-[10.5px] text-[#8B97AA] tabular shrink-0">{lastMsg?.time || ''}</span>
+                              <span className="text-[10.5px] text-[#98A0B2] tabular shrink-0">{lastMsg?.time || ''}</span>
                             </div>
                             <div className="flex items-center justify-between gap-2 mt-0.5">
-                              <span className="text-[12px] text-[#6B7689] truncate">{lastMsg?.text || f.subtitle}</span>
+                              <span className="text-[12px] text-[#646D82] truncate">{lastMsg?.text || f.subtitle}</span>
                               {f.unread > 0 && (
-                                <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-[#141928] text-white text-[10px] font-medium flex items-center justify-center tabular shrink-0">
+                                <span className="min-w-[17px] h-[17px] px-1 rounded-full bg-[#F26A3E] text-white text-[10px] font-semibold flex items-center justify-center tabular shrink-0">
                                   {f.unread}
                                 </span>
                               )}
@@ -693,41 +827,53 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                 </div>
               )}
 
-              {/* TAB 3 · 研学 (Theory-to-Practice Hub: External Simulation, Lab Videos, Booking, AI Tutor) */}
+              {/* TAB 3 · 研学 (70% Minimal Modern AI + 30% Practice Brand Vitality) */}
               {!currentSubPage && activeTab === 'study' && (
                 <div className="space-y-3 pt-1">
-                  {/* Featured Practice Card -> External Circuit Simulation Platforms */}
+                  {/* Brand Hero Practice Card -> External Circuit Simulation Platforms */}
                   <button
                     type="button"
                     onClick={() => pushPage({ type: 'sim_lab' })}
-                    className="bento-card w-full glacial-card rounded-[22px] p-4 flex items-center justify-between gap-3.5 text-left cursor-pointer"
+                    className="bento-card w-full student-hero-card rounded-[20px] p-4 text-left cursor-pointer space-y-2.5"
                   >
-                    <div className="space-y-1 min-w-0">
-                      <div className="text-[11px] font-medium text-[#4D82CA]">理实结合 · 在线仿真</div>
-                      <div className="text-[16px] font-semibold text-[#1E2D45]">电路仿真实验台</div>
-                      <div className="text-[12px] text-[#6B7D95] leading-snug">
-                        一键跳转 Multisim / Falstad 验证暂态波形与谐振曲线
+                    <div className="relative z-10 flex items-center justify-between">
+                      <span className="px-2.5 py-0.5 rounded-full bg-white/18 text-[10.5px] font-medium text-white">
+                        理实结合 · 在线仿真
+                      </span>
+                      <span className="w-8 h-8 rounded-[10px] bg-white/16 text-white flex items-center justify-center">
+                        <Cpu className="w-4 h-4" />
+                      </span>
+                    </div>
+                    <div className="relative z-10">
+                      <div className="text-[17px] font-bold text-white">电路仿真实验台</div>
+                      <div className="text-[12px] text-white/80 mt-0.5">
+                        直连 Multisim / Falstad 验证暂态波形与串联谐振
                       </div>
                     </div>
-                    <div className="w-11 h-11 rounded-[14px] icon-tile flex items-center justify-center shrink-0">
-                      <Cpu className="w-5 h-5 text-[#2F6ED4]" />
+                    <div className="relative z-10 flex items-center gap-2 pt-0.5">
+                      <span className="px-2 py-0.5 rounded-[6px] bg-white/16 text-[10.5px] text-white">Falstad</span>
+                      <span className="px-2 py-0.5 rounded-[6px] bg-white/16 text-[10.5px] text-white">Multisim Live</span>
+                      <span className="ml-auto text-[11.5px] font-medium text-white">立即体验 →</span>
                     </div>
                   </button>
 
-                  {/* 2x2 Practice & Self-Study Entrance Cards */}
-                  <div className="grid grid-cols-2 gap-3">
+                  {/* Differentiated Practice & Tool Modules with Real Info Density */}
+                  <div className="grid grid-cols-2 gap-2.5">
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'course_materials' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
+                      className="bento-card bg-white border border-[#EAECEF] rounded-[16px] p-3.5 flex flex-col justify-between min-h-[124px] text-left shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)] cursor-pointer"
                     >
-                      <div className="w-10 h-10 rounded-[13px] icon-tile flex items-center justify-center">
-                        <PlayCircle className="w-5 h-5 text-[#2F6ED4]" />
+                      <div className="flex items-center justify-between">
+                        <span className="w-8 h-8 rounded-[10px] bg-[#FFF1EC] text-[#E85D2A] flex items-center justify-center">
+                          <PlayCircle className="w-4 h-4" />
+                        </span>
+                        <span className="text-[10.5px] font-semibold text-[#E85D2A] tabular">{publicResources.length} 份</span>
                       </div>
-                      <div>
-                        <div className="text-[14px] font-semibold text-[#1E2D45]">实验视频与资料</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">
-                          {state.resources.filter((r) => r.publishedToPlaza).length} 份公开课件与演示
+                      <div className="mt-2">
+                        <div className="text-[13.5px] font-bold text-[#181A24]">实验视频与资料</div>
+                        <div className="text-[11px] text-[#646D82] mt-0.5 line-clamp-1">
+                          {latestVideo ? latestVideo.name : '同步教师公开课件'}
                         </div>
                       </div>
                     </button>
@@ -735,38 +881,45 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'lab_booking' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
+                      className="bento-card bg-white border border-[#EAECEF] rounded-[16px] p-3.5 flex flex-col justify-between min-h-[124px] text-left shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)] cursor-pointer"
                     >
-                      <div className="w-10 h-10 rounded-[13px] icon-tile flex items-center justify-center">
-                        <CalendarCheck2 className="w-5 h-5 text-[#2F6ED4]" />
+                      <div className="flex items-center justify-between">
+                        <span className="w-8 h-8 rounded-[10px] bg-[#FEF6E6] text-[#C87814] flex items-center justify-center">
+                          <CalendarCheck2 className="w-4 h-4" />
+                        </span>
+                        <span className="text-[10.5px] font-medium text-[#C87814]">可预约</span>
                       </div>
-                      <div>
-                        <div className="text-[14px] font-semibold text-[#1E2D45]">项目预习与预约</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">线下实验室工位预约</div>
+                      <div className="mt-2">
+                        <div className="text-[13.5px] font-bold text-[#181A24]">项目预习与预约</div>
+                        <div className="text-[11px] text-[#646D82] mt-0.5 truncate">周三 18:30 · 电工楼 304</div>
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'tutor' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
+                      className="bento-card bg-white border border-[#EAECEF] rounded-[16px] p-3.5 flex flex-col justify-between min-h-[118px] text-left shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)] cursor-pointer"
                     >
-                      <IconMentorCore />
-                      <div>
-                        <div className="text-[14px] font-semibold text-[#1E2D45]">智能助教</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">分步启发不吐成品答案</div>
+                      <span className="w-8 h-8 rounded-[10px] bg-[#F3EEFF] text-[#734AE8] flex items-center justify-center">
+                        <Sparkles className="w-4 h-4" />
+                      </span>
+                      <div className="mt-2">
+                        <div className="text-[13.5px] font-bold text-[#181A24]">智能助教</div>
+                        <div className="text-[11px] text-[#646D82] mt-0.5">分步点拨不直接吐答案</div>
                       </div>
                     </button>
 
                     <button
                       type="button"
                       onClick={() => pushPage({ type: 'formulas' })}
-                      className="bento-card glacial-card rounded-[20px] p-4 flex flex-col justify-between min-h-[128px] text-left cursor-pointer"
+                      className="bento-card bg-white border border-[#EAECEF] rounded-[16px] p-3.5 flex flex-col justify-between min-h-[118px] text-left shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)] cursor-pointer"
                     >
-                      <IconFormulaWave />
-                      <div>
-                        <div className="text-[14px] font-semibold text-[#1E2D45]">电路速查</div>
-                        <div className="text-[11px] text-[#6B7D95] mt-0.5">六大核心结论与避坑</div>
+                      <span className="w-8 h-8 rounded-[10px] bg-[#EEF0FF] text-[#3F48CC] flex items-center justify-center">
+                        <BookOpen className="w-4 h-4" />
+                      </span>
+                      <div className="mt-2">
+                        <div className="text-[13.5px] font-bold text-[#181A24]">电路速查</div>
+                        <div className="text-[11px] text-[#646D82] mt-0.5">六大核心结论与避坑</div>
                       </div>
                     </button>
                   </div>
@@ -775,67 +928,74 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                   <button
                     type="button"
                     onClick={openLifesaverPage}
-                    className="bento-card w-full glacial-card-subtle rounded-[18px] p-3.5 flex items-center justify-between text-left cursor-pointer"
+                    className="bento-card w-full bg-white border border-[#EAECEF] rounded-[16px] px-3.5 py-3 flex items-center justify-between text-left shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)] cursor-pointer"
                   >
                     <div className="flex items-center gap-3">
-                      <IconPrismSpark size="sm" />
+                      <span className="w-8 h-8 rounded-[10px] bg-[#FEF6E6] text-[#C87814] flex items-center justify-center shrink-0">
+                        <Zap className="w-4 h-4" />
+                      </span>
                       <div>
-                        <div className="text-[13.5px] font-semibold text-[#1E2D45]">一键生成考前急救单</div>
-                        <div className="text-[11px] text-[#6B7D95]">汇总个人近期错题与薄弱点</div>
+                        <div className="text-[13.5px] font-bold text-[#181A24]">一键生成考前急救单</div>
+                        <div className="text-[11px] text-[#646D82]">汇总个人近期错题与 15 分钟复习清单</div>
                       </div>
                     </div>
-                    <ChevronRight className="w-4 h-4 text-[#7A8DA6]" />
+                    <ChevronRight className="w-4 h-4 text-[#98A0B2]" />
                   </button>
                 </div>
               )}
 
-              {/* TAB 4 · 我的 (Classic Clean Profile — ZERO Circular Percentages!) */}
+              {/* TAB 4 · 我的 (Clean Shipped-App Profile — Brand Indigo Avatar + Crisp Lists) */}
               {!currentSubPage && activeTab === 'profile' && (
-                <div className="space-y-3.5 pt-1">
-                  {/* Profile Identity Glass Card */}
-                  <div className="glacial-card rounded-[20px] p-4 flex items-center gap-3.5">
-                    <div className="w-13 h-13 rounded-[16px] bg-[#141928] text-white flex items-center justify-center text-[19px] font-semibold shrink-0 shadow-xs">
+                <div className="space-y-3 pt-1">
+                  {/* Profile Identity Card */}
+                  <div className="bg-white border border-[#EAECEF] rounded-[18px] p-4 flex items-center gap-3.5 shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)]">
+                    <div className="w-13 h-13 rounded-[15px] bg-gradient-to-br from-[#3F48CC] to-[#5B63E3] text-white flex items-center justify-center text-[19px] font-bold shrink-0">
                       {student.name.slice(0, 1)}
                     </div>
-                    <div className="min-w-0">
-                      <div className="text-[16px] font-semibold text-[#1E2D45] truncate">{student.name}</div>
-                      <div className="text-[12px] text-[#637288] mt-0.5 truncate">{student.major}</div>
-                      <div className="text-[11px] text-[#8A96A8] tabular">{student.studentNo}</div>
+                    <div className="min-w-0 flex-1">
+                      <div className="flex items-center gap-2">
+                        <span className="text-[16px] font-bold text-[#181A24] truncate">{student.name}</span>
+                        <span className="px-2 py-0.5 rounded-full bg-[#EEF0FF] text-[#3F48CC] text-[10px] font-semibold">
+                          铃后学员
+                        </span>
+                      </div>
+                      <div className="text-[12px] text-[#646D82] mt-0.5 truncate">{student.major}</div>
+                      <div className="text-[11px] text-[#98A0B2] tabular">{student.studentNo}</div>
                     </div>
                   </div>
 
                   {/* 3-Column Pure-Number Stat Strip */}
-                  <div className="grid grid-cols-3 gap-2">
+                  <div className="bg-white border border-[#EAECEF] rounded-[16px] py-3 grid grid-cols-3 divide-x divide-[#F0F2F7] text-center shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)]">
                     {[
                       { label: '已完成微测', val: `${doneQuests.length}/${microQuests.length}` },
                       { label: '待固错点', val: `${weakKps.length}` },
                       { label: '学习好友', val: `${friends.length}` },
                     ].map((item) => (
-                      <div key={item.label} className="glacial-card-subtle rounded-[15px] py-2.5 text-center">
-                        <div className="text-[15px] font-semibold text-[#1E2D45] tabular">{item.val}</div>
-                        <div className="text-[10.5px] text-[#7A869A] mt-0.5">{item.label}</div>
+                      <div key={item.label} className="px-1">
+                        <div className="text-[16px] font-bold text-[#181A24] tabular">{item.val}</div>
+                        <div className="text-[10.5px] text-[#7A8399] mt-0.5">{item.label}</div>
                       </div>
                     ))}
                   </div>
 
-                  {/* Classic Grouped Settings / My Content Lists */}
-                  <div className="glacial-card rounded-[18px] divide-y divide-white/75 overflow-hidden">
+                  {/* Clean Grouped Lists */}
+                  <div className="bg-white border border-[#EAECEF] rounded-[16px] divide-y divide-[#F0F2F7] overflow-hidden shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)]">
                     {[
-                      { icon: <BookOpen className="w-4 h-4 text-[#3B5B7D]" />, label: '我的错题本', meta: `${weakKps.length} 处`, onClick: () => pushPage({ type: 'mastery' }) },
-                      { icon: <FileText className="w-4 h-4 text-[#3B5B7D]" />, label: '我的作业记录', meta: `${mySubmissions.length} 份`, onClick: () => pushPage({ type: 'submission_history' }) },
-                      { icon: <MessageCircle className="w-4 h-4 text-[#3B5B7D]" />, label: '我的同问与答疑', meta: `${questions.length} 条`, onClick: () => pushPage({ type: 'qa' }) },
+                      { icon: <Flame className="w-4 h-4 text-[#E85D2A]" />, bg: 'bg-[#FFF1EC]', label: '我的错题本', meta: `${weakKps.length} 处`, onClick: () => pushPage({ type: 'mastery' }) },
+                      { icon: <FileText className="w-4 h-4 text-[#3F48CC]" />, bg: 'bg-[#EEF0FF]', label: '我的作业记录', meta: `${mySubmissions.length} 份`, onClick: () => pushPage({ type: 'submission_history' }) },
+                      { icon: <MessageCircle className="w-4 h-4 text-[#734AE8]" />, bg: 'bg-[#F3EEFF]', label: '我的同问与答疑', meta: `${questions.length} 条`, onClick: () => pushPage({ type: 'qa' }) },
                     ].map((row) => (
                       <button
                         key={row.label}
                         type="button"
                         onClick={row.onClick}
-                        className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/45 transition-colors cursor-pointer"
+                        className="w-full px-3.5 py-3 flex items-center justify-between hover:bg-[#FAFBFD] transition-colors cursor-pointer"
                       >
-                        <span className="flex items-center gap-3 text-[13.5px] font-medium text-[#141928]">
-                          <span className="w-7 h-7 rounded-[9px] glass-well flex items-center justify-center">{row.icon}</span>
+                        <span className="flex items-center gap-3 text-[13.5px] font-medium text-[#181A24]">
+                          <span className={`w-7 h-7 rounded-[8px] ${row.bg} flex items-center justify-center`}>{row.icon}</span>
                           <span>{row.label}</span>
                         </span>
-                        <span className="flex items-center gap-1.5 text-[12px] text-[#7A869A] tabular">
+                        <span className="flex items-center gap-1.5 text-[12px] text-[#8690A4] tabular">
                           <span>{row.meta}</span>
                           <ChevronRight className="w-3.5 h-3.5" />
                         </span>
@@ -843,22 +1003,22 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                     ))}
                   </div>
 
-                  <div className="glacial-card rounded-[18px] divide-y divide-white/75 overflow-hidden">
+                  <div className="bg-white border border-[#EAECEF] rounded-[16px] divide-y divide-[#F0F2F7] overflow-hidden shadow-[0_1px_6px_-2px_rgba(17,24,39,0.04)]">
                     {[
-                      { icon: <Settings className="w-4 h-4 text-[#3B5B7D]" />, label: '提醒与学习偏好', meta: '', onClick: () => pushPage({ type: 'preferences' }) },
-                      { icon: <Info className="w-4 h-4 text-[#3B5B7D]" />, label: '课程与班级信息', meta: opsConfig.courseTitle, onClick: () => pushPage({ type: 'course_info' }) },
+                      { icon: <Settings className="w-4 h-4 text-[#646D82]" />, bg: 'bg-[#F2F4F8]', label: '提醒与学习偏好', meta: '', onClick: () => pushPage({ type: 'preferences' }) },
+                      { icon: <Info className="w-4 h-4 text-[#C87814]" />, bg: 'bg-[#FEF6E6]', label: '课程与班级信息', meta: opsConfig.courseTitle, onClick: () => pushPage({ type: 'course_info' }) },
                     ].map((row) => (
                       <button
                         key={row.label}
                         type="button"
                         onClick={row.onClick}
-                        className="w-full px-4 py-3.5 flex items-center justify-between hover:bg-white/45 transition-colors cursor-pointer"
+                        className="w-full px-3.5 py-3 flex items-center justify-between hover:bg-[#FAFBFD] transition-colors cursor-pointer"
                       >
-                        <span className="flex items-center gap-3 text-[13.5px] font-medium text-[#141928]">
-                          <span className="w-7 h-7 rounded-[9px] glass-well flex items-center justify-center">{row.icon}</span>
+                        <span className="flex items-center gap-3 text-[13.5px] font-medium text-[#181A24]">
+                          <span className={`w-7 h-7 rounded-[8px] ${row.bg} flex items-center justify-center`}>{row.icon}</span>
                           <span>{row.label}</span>
                         </span>
-                        <span className="flex items-center gap-1.5 text-[12px] text-[#7A869A]">
+                        <span className="flex items-center gap-1.5 text-[12px] text-[#8690A4]">
                           <span>{row.meta}</span>
                           <ChevronRight className="w-3.5 h-3.5" />
                         </span>
@@ -1806,9 +1966,9 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
               )}
             </div>
 
-            {/* PINNED 4-TAB BOTTOM GLASS DOCK (Hidden when drilled into deep Level-2/3 sub-pages) */}
+            {/* PINNED NATIVE FLAT 4-TAB BOTTOM BAR (Hidden in Level-2/3 sub-pages) */}
             {!currentSubPage && (
-              <nav aria-label="学生端底部导航" className="mobile-glass-dock px-3 pt-1.5 pb-2.5 shrink-0">
+              <nav aria-label="学生端底部导航" className="student-tabbar px-2 pt-1.5 pb-2 shrink-0">
                 <div className="grid grid-cols-4 gap-1">
                   {BOTTOM_TABS.map((tab) => {
                     const active = activeTab === tab.key;
@@ -1817,16 +1977,14 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                         key={tab.key}
                         type="button"
                         onClick={() => switchTab(tab.key)}
-                        className={`relative flex flex-col items-center justify-center py-1.5 rounded-[13px] transition-colors cursor-pointer ${
-                          active
-                            ? 'bg-white/82 text-[#141928] font-medium shadow-[0_4px_12px_-4px_rgba(24,48,78,0.16)] border border-white'
-                            : 'text-[#637288] border border-transparent'
+                        className={`relative flex flex-col items-center justify-center py-1 rounded-[10px] transition-colors cursor-pointer ${
+                          active ? 'text-[#3F48CC] font-semibold' : 'text-[#8690A4]'
                         }`}
                       >
                         <span className={active ? 'animate-tab-pop' : ''}>{tab.icon(active)}</span>
-                        <span className="text-[10px] mt-0.5">{tab.label}</span>
+                        <span className="text-[10.5px] mt-0.5 leading-tight">{tab.label}</span>
                         {tab.key === 'messages' && totalUnread > 0 && (
-                          <span className="absolute top-1 right-4 min-w-[14px] h-[14px] px-1 rounded-full bg-[#5694F2] text-white text-[9px] flex items-center justify-center tabular shadow-2xs">
+                          <span className="absolute top-0.5 right-5 min-w-[15px] h-[15px] px-1 rounded-full bg-[#F26A3E] text-white text-[9.5px] font-bold flex items-center justify-center tabular">
                             {totalUnread}
                           </span>
                         )}
@@ -1834,7 +1992,7 @@ export const StudentPortal: React.FC<StudentSimulatorProps> = ({
                     );
                   })}
                 </div>
-                <div className="hidden sm:block w-28 h-1 rounded-full bg-[#141928]/20 mx-auto mt-2" />
+                <div className="hidden sm:block w-28 h-1 rounded-full bg-[#181A24]/18 mx-auto mt-1.5" />
               </nav>
             )}
           </div>
