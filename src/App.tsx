@@ -39,11 +39,11 @@ function loadState(): AppState {
 function loadTheme(): UITheme {
   try {
     const saved = localStorage.getItem(THEME_KEY);
-    if (saved === 'light' || saved === 'dark') return saved;
+    if (saved === 'light' || saved === 'dark' || saved === 'cloud') return saved;
   } catch {
     // ignore
   }
-  return 'dark'; // Meeting 2 consensus default: 深色玻璃拟态 (1-click toggleable to 极简钛灰)
+  return 'dark'; // Default: 曜石深玻璃 (1-click switchable to 极简钛灰 & 云境顶栏)
 }
 
 export default function App() {
@@ -92,12 +92,14 @@ export default function App() {
     showToast('已重置演示数据');
   };
 
-  const handleToggleTheme = () => {
-    setUiTheme((prev) => {
-      const next = prev === 'dark' ? 'light' : 'dark';
-      showToast(next === 'dark' ? '已切换至：曜石深玻璃（会议主推）' : '已切换至：极简钛灰玻璃');
-      return next;
-    });
+  const handleSelectTheme = (next: UITheme) => {
+    setUiTheme(next);
+    const labelMap: Record<UITheme, string> = {
+      dark: '曜石深玻璃（深色侧栏）',
+      light: '极简钛灰（浅灰侧栏）',
+      cloud: '云境顶栏（顶部胶囊 + Bento 看板）',
+    };
+    showToast(`已切换至：${labelMap[next]}`);
   };
 
   const handleChangeRoleScope = (role: TeacherRoleScope, major?: string) => {
@@ -576,7 +578,7 @@ export default function App() {
           activeTab={teacherTab}
           onChangeTab={(k) => setTeacherTab(k as TeacherTab)}
           uiTheme={uiTheme}
-          onToggleTheme={handleToggleTheme}
+          onSelectTheme={handleSelectTheme}
           teacherRole={state.teacherRole}
           activeMajor={state.activeMajor}
           availableMajors={availableMajors}
@@ -587,6 +589,9 @@ export default function App() {
         >
           <TeacherPortal
             state={state}
+            uiTheme={uiTheme}
+            availableMajors={availableMajors}
+            onChangeRoleScope={handleChangeRoleScope}
             activeTab={teacherTab}
             agentSessions={agentSessions}
             activeAgentSessionId={activeAgentSessionId}
