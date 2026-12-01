@@ -1,628 +1,832 @@
 import React, { useEffect, useMemo, useState } from 'react';
+import { Check, Copy, Globe, Monitor, Smartphone, X } from 'lucide-react';
 import { INITIAL_STATE } from './data/initialData';
-import { StudentPortal, StudentTab } from './components/StudentPortal';
-import { AgentSession, INITIAL_AGENT_SESSIONS } from './components/TeacherAIWorkbench';
-import { TeacherPortal, TeacherTab, getTeacherNavItems } from './components/TeacherPortal';
-import { WorkspaceShell } from './components/WorkspaceShell';
 import {
-  AIConfig,
   AppState,
   MicroQuest,
-  OpsConfig,
+  PlazaDiscussionTopic,
+  QuestionCategory,
   ResourceFile,
-  Submission,
-  SubmissionStatus,
-  TeacherRoleScope,
-  TutorPersona,
-  ViewMode,
+  TeacherNavKey,
+  TeacherRoleMode,
 } from './types';
+import { generateTeacherReport, preGradeSubmission } from './services/aiService';
+import { ThemeProvider } from './context/ThemeContext';
+import { ProductLandingPage } from './components/landing/ProductLandingPage';
+import { TeacherShell } from './components/teacher/TeacherShell';
+import { TeacherMobileApp } from './components/teacher/TeacherMobileApp';
+import { WorkbenchView } from './components/teacher/WorkbenchView';
+import { ClassesView } from './components/teacher/ClassesView';
+import { AnalyticsView } from './components/teacher/AnalyticsView';
+import { AIAssistantView } from './components/teacher/AIAssistantView';
+import { ResourcesView } from './components/teacher/ResourcesView';
+import { PlazaView } from './components/teacher/PlazaView';
+import { GradingView } from './components/teacher/GradingView';
+import { CommandPalette } from './components/shared/CommandPalette';
+import { MessageCenterDrawer } from './components/shared/MessageCenterDrawer';
+import { InlineThemeSwitcher, LatticeLoader, SpecularButton } from './components/ui/Primitives';
+import { AfterBellLockup } from './components/ui/AfterBellBrand';
+import { AtmosphericBackdrop } from './components/ui/AtmosphericBackdrop';
+import { StudentApp } from './components/student/StudentApp';
+import { StudentDesktopPortal } from './components/student/StudentDesktopPortal';
+import { OpsPortal } from './components/ops/OpsPortal';
 
-const STORAGE_KEY = 'afterbell_circuits_v7';
+const STATE_KEY = 'afterbell_v4_app_state';
+
+type UserRole = 'teacher' | 'student';
+type DeviceMode = 'web' | 'mobile';
+
+function detectInitialEntry(): { landing: boolean; role: UserRole } {
+  if (typeof window === 'undefined') return { landing: true, role: 'teacher' };
+  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  if (hash.startsWith('student')) return { landing: false, role: 'student' };
+  if (hash.startsWith('teacher')) return { landing: false, role: 'teacher' };
+  return { landing: true, role: 'teacher' };
+}
+
+function detectInitialDevice(): DeviceMode {
+  if (typeof window === 'undefined') return 'web';
+  return window.innerWidth < 768 ? 'mobile' : 'web';
+}
 
 function loadState(): AppState {
   try {
-    const raw = localStorage.getItem(STORAGE_KEY);
+    const raw = localStorage.getItem(STATE_KEY);
     if (raw) {
-      const parsed = JSON.parse(raw);
-      if (parsed && parsed.students && parsed.resources && parsed.plazaPosts && parsed.teacherInbox && parsed.teacherRole) {
-        return parsed;
+      const parsed = JSON.parse(raw) as Partial<AppState>;
+      if (parsed.classes && parsed.dailyRun && parsed.labExperiments && parsed.systemNotices) {
+        const mergedPosts =
+          Array.isArray(parsed.plazaPosts) && parsed.plazaPosts.some((p) => p.topic)
+            ? parsed.plazaPosts
+            : INITIAL_STATE.plazaPosts;
+        return { ...INITIAL_STATE, ...parsed, plazaPosts: mergedPosts } as AppState;
       }
     }
   } catch {
-    // ignore storage errors
+    // ignore
   }
   return INITIAL_STATE;
 }
 
-export default function App() {
-  const [state, setState] = useState<AppState>(loadState);
-  const [viewMode, setViewMode] = useState<ViewMode>('teacher');
-  const [teacherTab, setTeacherTab] = useState<TeacherTab>('ai');
-  const [studentTab, setStudentTab] = useState<StudentTab>('home');
-  const [agentSessions, setAgentSessions] = useState<AgentSession[]>(INITIAL_AGENT_SESSIONS);
-  const [activeAgentSessionId, setActiveAgentSessionId] = useState<string>('sess-new');
-  const [toast, setToast] = useState<string | null>(null);
+const AppContent: React.FC = () => {
+  const initialEntry = useMemo(() => detectInitialEntry(), []);
+  const [showLanding, setShowLanding] = useState<boolean>(initialEntry.landing);
+  const [role, setRole] = useState<UserRole>(initialEntry.role);
+  const [device, setDevice] = useState<DeviceMode>(() => detectInitialDevice());
+  const [opsOpen, setOpsOpen] = useState<boolean>(false);
+  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
+    typeof window !== 'undefined' ? window.innerWidth < 768 : false
+  );
+  const [state, setState] = useState<AppState>(() => loadState());
+
+  // Teacher Web State
+  const [teacherNav, setTeacherNav] = useState<TeacherNavKey>('workbench');
+  const [selectedClassId, setSelectedClassId] = useState<string>('all');
+  const [roleMode, setRoleMode] = useState<TeacherRoleMode>('course_lead');
+  const [selectedMajor, setSelectedMajor] = useState<string>(INITIAL_STATE.classes[0].major);
+
+  const [jumpQuery, setJumpQuery] = useState<string>('');
+  const [jumpKpId, setJumpKpId] = useState<string>('all');
+  const [jumpEntityId, setJumpEntityId] = useState<string | undefined>(undefined);
+  const [jumpPrompt, setJumpPrompt] = useState<string | undefined>(undefined);
+
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [messagesOpen, setMessagesOpen] = useState(false);
+  const [reportModal, setReportModal] = useState<{ open: boolean; loading: boolean; content: string; copied: boolean }>({
+    open: false,
+    loading: false,
+    content: '',
+    copied: false,
+  });
 
   useEffect(() => {
-    document.documentElement.removeAttribute('data-theme');
-    try {
-      localStorage.removeItem('afterbell_ui_theme_v1');
-    } catch {
-      // ignore
-    }
+    const onResize = () => {
+      const mobile = window.innerWidth < 768;
+      setIsMobileViewport(mobile);
+      if (mobile) setDevice('mobile');
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
   }, []);
 
   useEffect(() => {
     try {
-      localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+      localStorage.setItem(STATE_KEY, JSON.stringify(state));
     } catch {
       // ignore
     }
   }, [state]);
 
-  const availableMajors = useMemo(
-    () => Array.from(new Set(state.students.map((s) => s.major))),
-    [state.students]
+  useEffect(() => {
+    if (showLanding || role !== 'teacher' || device !== 'web' || opsOpen) return;
+    const onKey = (e: KeyboardEvent) => {
+      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
+        e.preventDefault();
+        setSearchOpen((v) => !v);
+      }
+    };
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [showLanding, role, device, opsOpen]);
+
+  const unreadTeacherMessages = useMemo(
+    () => state.teacherInbox.filter((t) => t.unreplied).length + state.systemNotices.filter((n) => n.unread).length,
+    [state.teacherInbox, state.systemNotices]
   );
 
-  const showToast = (msg: string) => {
-    setToast(msg);
-    window.clearTimeout((window as unknown as { __toastTimer?: number }).__toastTimer);
-    (window as unknown as { __toastTimer?: number }).__toastTimer = window.setTimeout(() => setToast(null), 2600);
-  };
+  const pendingGradingCount = useMemo(
+    () =>
+      state.submissions.filter(
+        (s) => s.status === 'pending_review' && (selectedClassId === 'all' || s.classId === selectedClassId)
+      ).length,
+    [state.submissions, selectedClassId]
+  );
 
-  const handleResetDemo = () => {
-    localStorage.removeItem(STORAGE_KEY);
-    setState(INITIAL_STATE);
-    setAgentSessions(INITIAL_AGENT_SESSIONS);
-    setActiveAgentSessionId('sess-new');
-    showToast('已重置演示数据');
-  };
-
-  const handleChangeRoleScope = (role: TeacherRoleScope, major?: string) => {
+  /* ---------- Mutations ---------- */
+  const handleApproveDraft = (draftId: string) =>
     setState((prev) => ({
       ...prev,
-      teacherRole: role,
-      activeMajor: role === 'course_lead' ? '全部专业' : major || availableMajors[0] || '电气工程',
-    }));
-    showToast(role === 'course_lead' ? '已切换为课程负责人（全专业视图）' : `已切换为任课老师（${major || availableMajors[0]}）`);
-  };
-
-  const handleSelectStudent = (studentId: string) => {
-    setState((prev) => ({ ...prev, currentStudentId: studentId }));
-  };
-
-  // Student Learning Actions (Live syncs wrongKpIds -> Teacher error counts!)
-  const handleCompleteQuest = (questId: string, selectedIndex: number, isCorrect: boolean) => {
-    setState((prev) => {
-      const target = prev.microQuests.find((q) => q.id === questId);
-      if (!target || target.completed) return prev;
-      return {
-        ...prev,
-        microQuests: prev.microQuests.map((q) =>
-          q.id === questId ? { ...q, completed: true, selectedIndex } : q
+      dailyRun: {
+        ...prev.dailyRun,
+        toolDrafts: prev.dailyRun.toolDrafts.map((d) =>
+          d.id === draftId ? { ...d, status: d.status === 'approved' ? 'pending' : 'approved' } : d
         ),
-        students: prev.students.map((st) => {
-          if (st.id !== prev.currentStudentId) return st;
-          const nextWrong = isCorrect
-            ? st.wrongKpIds.filter((id) => id !== target.kpId)
-            : Array.from(new Set([...st.wrongKpIds, target.kpId]));
-          return {
-            ...st,
-            wrongKpIds: nextWrong,
-            recentActivity: `完成「${target.title}」`,
-          };
-        }),
-      };
-    });
-  };
+      },
+    }));
 
-  const handleAddChatMessages = (userText: string, aiText: string, kpId?: string) => {
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const handleDiscardDraft = (draftId: string) =>
     setState((prev) => ({
       ...prev,
-      chatHistory: [
-        ...prev.chatHistory,
-        { id: `u-${Date.now()}`, role: 'user', content: userText, timestamp: now },
-        { id: `a-${Date.now() + 1}`, role: 'assistant', content: aiText, timestamp: now, suggestedKpId: kpId },
-      ],
+      dailyRun: {
+        ...prev.dailyRun,
+        toolDrafts: prev.dailyRun.toolDrafts.map((d) => (d.id === draftId ? { ...d, status: 'discarded' } : d)),
+      },
     }));
-  };
 
-  const handleChangePersona = (persona: TutorPersona) => {
-    setState((prev) => ({ ...prev, aiConfig: { ...prev.aiConfig, persona } }));
-  };
-
-  const handleCreateSubmission = (sub: Submission) => {
-    setState((prev) => ({
-      ...prev,
-      submissions: [sub, ...prev.submissions],
-      students: prev.students.map((st) =>
-        st.id === sub.studentId ? { ...st, submittedCount: st.submittedCount + 1 } : st
-      ),
-    }));
-  };
-
-  const handleVerifySubmission = (subId: string, passed: boolean) => {
-    setState((prev) => ({
-      ...prev,
-      submissions: prev.submissions.map((s) => (s.id === subId ? { ...s, verificationPassed: passed } : s)),
-    }));
-  };
-
-  const handleUpvoteQuestion = (qId: string) => {
-    setState((prev) => ({
-      ...prev,
-      questions: prev.questions.map((q) => {
-        if (q.id !== qId) return q;
-        const already = Boolean(q.upvotedByMe);
-        return { ...q, upvotedByMe: !already, upvotes: already ? Math.max(0, q.upvotes - 1) : q.upvotes + 1 };
-      }),
-    }));
-  };
-
-  const handleAskQuestion = (kpId: string, content: string, isAnonymous: boolean) => {
-    setState((prev) => {
-      const stu = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
-      const kp = prev.knowledgePoints.find((k) => k.id === kpId);
-      const newQ = {
-        id: `q-${Date.now()}`,
-        code: '',
-        kpId,
-        clusterTitle: content.slice(0, 18) + (content.length > 18 ? '…' : ''),
-        authorName: isAnonymous ? '匿名' : stu.name,
-        isAnonymous,
-        content,
-        upvotes: 1,
-        upvotedByMe: true,
-        status: 'open' as const,
-        aiDraftReply: kp ? `核心要点：${kp.keyTakeaway}。注意避坑：${kp.commonPitfall}` : '已记录，待教师统一回复。',
-        studentConfirmed: 'pending' as const,
-        createdAt: '刚刚',
-      };
-      return {
+  const handleRerunDailyJob = () => {
+    setState((prev) => ({ ...prev, dailyRun: { ...prev.dailyRun, status: 'running' } }));
+    window.setTimeout(() => {
+      setState((prev) => ({
         ...prev,
-        questions: [newQ, ...prev.questions],
-        students: prev.students.map((s) =>
-          s.id === prev.currentStudentId ? { ...s, qaCount: s.qaCount + 1 } : s
-        ),
-      };
-    });
-  };
-
-  const handleConfirmQuestionStatus = (qId: string, status: 'understood' | 'still_confused') => {
-    setState((prev) => ({
-      ...prev,
-      questions: prev.questions.map((q) => (q.id === qId ? { ...q, studentConfirmed: status } : q)),
-    }));
-  };
-
-  // Student Peer / Teacher Messaging (Live two-way sync with Teacher Message Center!)
-  const handleMarkFriendRead = (friendId: string) => {
-    setState((prev) => ({
-      ...prev,
-      friends: prev.friends.map((f) => (f.id === friendId ? { ...f, unread: 0 } : f)),
-    }));
-  };
-
-  const handleSendPeerMessage = (friendId: string, text: string) => {
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    const target = state.friends.find((f) => f.id === friendId);
-    const activeStudent = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
-
-    setState((prev) => {
-      const nextFriends = prev.friends.map((f) =>
-        f.id === friendId
-          ? { ...f, unread: 0, messages: [...f.messages, { id: `pm-${Date.now()}`, sender: 'me' as const, text, time: now }] }
-          : f
-      );
-
-      // If student messages the Teacher, push directly into Teacher's Message Center!
-      if (target?.role === 'teacher') {
-        const exists = prev.teacherInbox.some((t) => t.studentId === activeStudent.id);
-        const nextInbox = exists
-          ? prev.teacherInbox.map((t) =>
-              t.studentId === activeStudent.id
-                ? {
-                    ...t,
-                    unread: t.unread + 1,
-                    messages: [...t.messages, { id: `tm-${Date.now()}`, sender: 'student' as const, text, time: now }],
-                  }
-                : t
-            )
-          : [
-              {
-                id: `ti-${Date.now()}`,
-                studentId: activeStudent.id,
-                studentName: activeStudent.name,
-                major: activeStudent.major,
-                unread: 1,
-                messages: [{ id: `tm-${Date.now()}`, sender: 'student' as const, text, time: now }],
-              },
-              ...prev.teacherInbox,
-            ];
-        return { ...prev, friends: nextFriends, teacherInbox: nextInbox };
-      }
-
-      return { ...prev, friends: nextFriends };
-    });
-
-    if (target && target.role === 'classmate') {
-      window.setTimeout(() => {
-        const replyTime = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-        setState((prev) => ({
-          ...prev,
-          friends: prev.friends.map((f) =>
-            f.id === friendId
-              ? {
-                  ...f,
-                  messages: [
-                    ...f.messages,
-                    { id: `pm-r-${Date.now()}`, sender: 'peer', text: '收到！我刚也在看电路原理这一节，一会儿发你我的推导草稿。', time: replyTime },
-                  ],
-                }
-              : f
-          ),
-        }));
-      }, 700);
-    }
-  };
-
-  const handleRespondFriendRequest = (reqId: string, accept: boolean) => {
-    const req = state.friendRequests.find((r) => r.id === reqId);
-    if (!req) return;
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    setState((prev) => ({
-      ...prev,
-      friendRequests: prev.friendRequests.map((r) =>
-        r.id === reqId ? { ...r, status: accept ? 'accepted' : 'ignored' } : r
-      ),
-      friends: accept
-        ? [
-            {
-              id: `fr-${Date.now()}`,
-              name: req.name,
-              subtitle: `${req.major} · 同班好友`,
-              role: 'classmate',
-              online: true,
-              unread: 1,
-              messages: [{ id: `pm-hi-${Date.now()}`, sender: 'peer', text: '已通过好友验证，以后一起交流电路原理习题！', time: now }],
-            },
-            ...prev.friends,
-          ]
-        : prev.friends,
-    }));
-    showToast(accept ? `已添加 ${req.name} 为好友` : '已忽略申请');
-  };
-
-  const handleAddClassmateFriend = (name: string, major: string) => {
-    if (state.friends.some((f) => f.name === name)) {
-      showToast(`${name} 已在好友列表中`);
-      return;
-    }
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    setState((prev) => ({
-      ...prev,
-      friends: [
-        {
-          id: `fr-${Date.now()}`,
-          name,
-          subtitle: `${major} · 同班好友`,
-          role: 'classmate',
-          online: true,
-          unread: 0,
-          messages: [{ id: `pm-new-${Date.now()}`, sender: 'me', text: '你好，同修电路原理，加个学习好友。', time: now }],
-        },
-        ...prev.friends,
-      ],
-    }));
-    showToast(`已与 ${name} 互加好友`);
-  };
-
-  // Teacher Actions
-  const handleBatchApproveNormal = () => {
-    const count = state.submissions.filter((s) => s.status === 'pending_review' && s.aiFlag === 'normal').length;
-    setState((prev) => ({
-      ...prev,
-      submissions: prev.submissions.map((s) =>
-        s.status === 'pending_review' && s.aiFlag === 'normal'
-          ? { ...s, status: 'approved' as SubmissionStatus, teacherComment: '常规项批量通过' }
-          : s
-      ),
-    }));
-    return count;
-  };
-
-  const handleUpdateSubmissionStatus = (subId: string, status: SubmissionStatus, comment?: string) => {
-    setState((prev) => ({
-      ...prev,
-      submissions: prev.submissions.map((s) =>
-        s.id === subId ? { ...s, status, teacherComment: comment || s.teacherComment } : s
-      ),
-    }));
-  };
-
-  const handlePublishClusterReply = (qId: string, reply: string) => {
-    setState((prev) => ({
-      ...prev,
-      questions: prev.questions.map((q) =>
-        q.id === qId ? { ...q, officialReply: reply, status: 'teacher_answered', studentConfirmed: 'pending' } : q
-      ),
-    }));
+        dailyRun: { ...prev.dailyRun, status: 'completed', runTime: new Date().toTimeString().slice(0, 5) },
+      }));
+    }, 900);
   };
 
   const handleAddStudentNote = (studentId: string, text: string) => {
     const today = new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }).replace('/', '-');
     setState((prev) => ({
       ...prev,
-      students: prev.students.map((st) =>
-        st.id === studentId
-          ? { ...st, privateNotes: [{ id: `n-${Date.now()}`, date: today, text }, ...st.privateNotes] }
-          : st
+      students: prev.students.map((s) =>
+        s.id === studentId ? { ...s, privateNotes: [{ id: `n-${Date.now()}`, date: today, text }, ...s.privateNotes] } : s
       ),
     }));
   };
 
-  const handleTriggerGentleNudge = (studentId: string) => {
-    setState((prev) => {
-      const target = prev.students.find((s) => s.id === studentId);
-      if (!target) return prev;
-      const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-      return {
-        ...prev,
-        students: prev.students.map((s) => (s.id === studentId ? { ...s, nudgeCount: s.nudgeCount + 1 } : s)),
-        nudgeLogs: [
-          { id: `log-${Date.now()}`, timestamp: now, studentName: target.name, stage: 'gentle_ai', message: '教师触发首步拆解提醒。' },
-          ...prev.nudgeLogs,
-        ],
-      };
-    });
-  };
+  const handleTriggerNudge = (studentId: string) =>
+    setState((prev) => ({
+      ...prev,
+      students: prev.students.map((s) =>
+        s.id === studentId
+          ? {
+              ...s,
+              nudgeCount: s.nudgeCount + 1,
+              evidenceLogs: [
+                { id: `ev-${Date.now()}`, date: '刚刚', sourceType: '催办', title: '教师触发定向跟进提醒', excerpt: '已推送步骤拆解提醒。' },
+                ...s.evidenceLogs,
+              ],
+            }
+          : s
+      ),
+    }));
 
-  const handlePublishMicroQuests = (quests: MicroQuest[]) => {
+  const handlePublishQuests = (quests: MicroQuest[]) =>
     setState((prev) => ({ ...prev, microQuests: [...quests, ...prev.microQuests] }));
+
+  const handleSaveToResources = (title: string, content: string, kpId?: string) => {
+    const kp = state.knowledgePoints.find((k) => k.id === kpId) || state.knowledgePoints[0];
+    const newRes: ResourceFile = {
+      id: `res-${Date.now()}`,
+      name: title.replace(/\.md$/i, ''),
+      fileType: 'PDF',
+      sizeLabel: '180 KB',
+      kpId: kp.id,
+      chapter: kp.chapter,
+      source: '本校',
+      uploaderName: state.opsConfig.teacherName,
+      uploadedAt: '刚刚',
+      summary: content.replace(/[#*\n]+/g, ' ').slice(0, 38),
+      publishedToPlaza: false,
+      mountedToAI: true,
+      likes: 0,
+    };
+    setState((prev) => ({ ...prev, resources: [newRes, ...prev.resources] }));
   };
 
-  // Teacher Inbox Actions (Syncs back to Student Phone!)
-  const handleMarkInboxRead = (threadId: string) => {
-    setState((prev) => ({
-      ...prev,
-      teacherInbox: prev.teacherInbox.map((t) => (t.id === threadId ? { ...t, unread: 0 } : t)),
-    }));
-  };
+  const handleToggleMountAI = (id: string, mounted: boolean) =>
+    setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, mountedToAI: mounted } : r)) }));
 
-  const handleReplyStudentInbox = (threadId: string, text: string) => {
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    setState((prev) => {
-      const thread = prev.teacherInbox.find((t) => t.id === threadId);
-      const nextInbox = prev.teacherInbox.map((t) =>
-        t.id === threadId
-          ? { ...t, unread: 0, messages: [...t.messages, { id: `tm-${Date.now()}`, sender: 'teacher' as const, text, time: now }] }
-          : t
-      );
-      // Sync to Student's teacher chat if same student
-      const nextFriends =
-        thread && thread.studentId === prev.currentStudentId
-          ? prev.friends.map((f) =>
-              f.role === 'teacher'
-                ? { ...f, unread: f.unread + 1, messages: [...f.messages, { id: `pm-${Date.now()}`, sender: 'peer' as const, text, time: now }] }
-                : f
-            )
-          : prev.friends;
-      return { ...prev, teacherInbox: nextInbox, friends: nextFriends };
-    });
-  };
+  const handleTogglePublishPlaza = (id: string, published: boolean) =>
+    setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, publishedToPlaza: published } : r)) }));
 
-  // Database & Plaza Actions
-  const handleUploadResource = (file: ResourceFile) => {
-    setState((prev) => ({ ...prev, resources: [file, ...prev.resources] }));
-  };
+  const handleUploadResource = (file: Omit<ResourceFile, 'id' | 'likes'>) =>
+    setState((prev) => ({ ...prev, resources: [{ ...file, id: `res-${Date.now()}`, likes: 0 }, ...prev.resources] }));
 
-  const handleToggleResourcePlaza = (resId: string) => {
-    const target = state.resources.find((r) => r.id === resId);
-    setState((prev) => ({
-      ...prev,
-      resources: prev.resources.map((r) =>
-        r.id === resId ? { ...r, publishedToPlaza: !r.publishedToPlaza } : r
-      ),
-    }));
-    if (target) {
-      showToast(target.publishedToPlaza ? '已从广场撤回（仍保留在私有资料库）' : '已同步公开至教研广场');
-    }
-  };
+  const handleToggleBookmark = (id: string) =>
+    setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, bookmarked: !r.bookmarked } : r)) }));
 
-  const handleToggleResourceAI = (resId: string) => {
-    setState((prev) => ({
-      ...prev,
-      resources: prev.resources.map((r) => (r.id === resId ? { ...r, mountedToAI: !r.mountedToAI } : r)),
-    }));
-    showToast('已更新助教知识库挂载状态');
-  };
-
-  const handleDeleteResource = (resId: string) => {
-    setState((prev) => ({ ...prev, resources: prev.resources.filter((r) => r.id !== resId) }));
-    showToast('已从资料库移除文件');
-  };
-
-  const handleAddPlazaPost = (title: string, content: string, kpId?: string) => {
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const handleCreatePlazaPost = (payload: { topic: PlazaDiscussionTopic; chapter: string; title: string; content: string }) =>
     setState((prev) => ({
       ...prev,
       plazaPosts: [
         {
           id: `pp-${Date.now()}`,
-          authorName: prev.opsConfig.teacherName,
-          authorRole: `${prev.opsConfig.courseTitle} · 主讲教师`,
-          title,
-          content,
-          kpId,
-          createdAt: `今天 ${now}`,
-          likes: 0,
+          authorName: `${prev.opsConfig.teacherName} 教授`,
+          authorRole: '本校 · 课程负责人',
+          title: payload.title,
+          content: payload.content,
+          chapter: payload.chapter,
+          topic: payload.topic,
+          createdAt: '刚刚',
+          likes: 1,
+          likedByMe: true,
+          replies: [],
         },
         ...prev.plazaPosts,
       ],
     }));
-  };
 
-  const handleToggleLikeResource = (resId: string) => {
-    setState((prev) => ({
-      ...prev,
-      resources: prev.resources.map((r) =>
-        r.id === resId ? { ...r, likedByMe: !r.likedByMe, likes: r.likedByMe ? Math.max(0, r.likes - 1) : r.likes + 1 } : r
-      ),
-    }));
-  };
-
-  const handleToggleLikePost = (postId: string) => {
+  const handleToggleLikePlazaPost = (postId: string) =>
     setState((prev) => ({
       ...prev,
       plazaPosts: prev.plazaPosts.map((p) =>
-        p.id === postId ? { ...p, likedByMe: !p.likedByMe, likes: p.likedByMe ? Math.max(0, p.likes - 1) : p.likes + 1 } : p
+        p.id === postId
+          ? { ...p, likedByMe: !p.likedByMe, likes: p.likedByMe ? Math.max(0, p.likes - 1) : p.likes + 1 }
+          : p
+      ),
+    }));
+
+  const handleToggleBookmarkPlazaPost = (postId: string) =>
+    setState((prev) => ({
+      ...prev,
+      plazaPosts: prev.plazaPosts.map((p) => (p.id === postId ? { ...p, bookmarked: !p.bookmarked } : p)),
+    }));
+
+  const handleReplyPlazaPost = (postId: string, text: string) => {
+    const now = new Date().toTimeString().slice(0, 5);
+    setState((prev) => ({
+      ...prev,
+      plazaPosts: prev.plazaPosts.map((p) =>
+        p.id === postId
+          ? {
+              ...p,
+              replies: [
+                ...(p.replies || []),
+                {
+                  id: `pr-${Date.now()}`,
+                  authorName: `${prev.opsConfig.teacherName} 教授`,
+                  authorRole: '本校 · 课程负责人',
+                  text,
+                  time: `今天 ${now}`,
+                },
+              ],
+            }
+          : p
       ),
     }));
   };
 
-  const handleUpdateOpsConfig = (next: OpsConfig) => setState((prev) => ({ ...prev, opsConfig: next }));
-  const handleUpdateAIConfig = (next: AIConfig) => setState((prev) => ({ ...prev, aiConfig: next }));
-
-  const handleRunAutoSweep = () => {
-    const atRisk = state.students.filter((s) => s.riskLevel !== 'safe');
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+  const handleReviewSubmission = (id: string, status: 'approved' | 'needs_revision', comment: string) =>
     setState((prev) => ({
       ...prev,
-      students: prev.students.map((s) => (s.riskLevel !== 'safe' ? { ...s, nudgeCount: s.nudgeCount + 1 } : s)),
-      nudgeLogs: [
-        ...atRisk.map((st, idx) => ({
-          id: `log-${Date.now()}-${idx}`,
-          timestamp: now,
-          studentName: st.name,
-          stage: (st.riskLevel === 'high_risk' ? 'teacher_alert' : 'gentle_ai') as 'teacher_alert' | 'gentle_ai',
-          message: `存在 ${st.wrongKpIds.length} 处错题模块，已发送巩固提醒。`,
-        })),
-        ...prev.nudgeLogs,
-      ],
+      submissions: prev.submissions.map((s) => (s.id === id ? { ...s, status, teacherComment: comment } : s)),
     }));
-    return atRisk.length;
-  };
 
-  const handleNudgeMissingStudents = (studentIds: string[], message: string) => {
-    if (studentIds.length === 0) return 0;
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    const idSet = new Set(studentIds);
-    setState((prev) => {
-      const existingStudentIds = new Set(prev.teacherInbox.map((t) => t.studentId));
-      const updatedInbox = prev.teacherInbox.map((t) =>
-        idSet.has(t.studentId)
-          ? { ...t, messages: [...t.messages, { id: `tm-nudge-${Date.now()}-${t.studentId}`, sender: 'teacher' as const, text: message, time: now }] }
+  const handleBatchApproveNormal = (classId: string) =>
+    setState((prev) => ({
+      ...prev,
+      submissions: prev.submissions.map((s) =>
+        s.status === 'pending_review' && s.aiFlag === 'normal' && (classId === 'all' || s.classId === classId)
+          ? { ...s, status: 'approved', teacherComment: s.teacherComment || '批量通过：推导与实测闭环。' }
+          : s
+      ),
+    }));
+
+  const handleReplyTeacherThread = (threadId: string, text: string) => {
+    const now = new Date().toTimeString().slice(0, 5);
+    setState((prev) => ({
+      ...prev,
+      teacherInbox: prev.teacherInbox.map((t) =>
+        t.id === threadId
+          ? { ...t, unread: 0, unreplied: false, messages: [...t.messages, { id: `tm-${Date.now()}`, sender: 'teacher', text, time: now }] }
           : t
-      );
-      const newThreads = prev.students
-        .filter((st) => idSet.has(st.id) && !existingStudentIds.has(st.id))
-        .map((st) => ({
-          id: `ti-${Date.now()}-${st.id}`,
-          studentId: st.id,
-          studentName: st.name,
-          major: st.major,
-          unread: 0,
-          messages: [{ id: `tm-nudge-${Date.now()}-${st.id}`, sender: 'teacher' as const, text: message, time: now }],
-        }));
-
-      const nextFriends = idSet.has(prev.currentStudentId)
-        ? prev.friends.map((f) =>
-            f.role === 'teacher'
-              ? { ...f, unread: f.unread + 1, messages: [...f.messages, { id: `pm-nudge-${Date.now()}`, sender: 'peer' as const, text: message, time: now }] }
-              : f
-          )
-        : prev.friends;
-
-      return {
-        ...prev,
-        teacherInbox: [...newThreads, ...updatedInbox],
-        friends: nextFriends,
-        students: prev.students.map((s) => (idSet.has(s.id) ? { ...s, nudgeCount: s.nudgeCount + 1 } : s)),
-      };
-    });
-    return studentIds.length;
+      ),
+    }));
   };
 
-  return (
-    <>
-      {viewMode === 'teacher' ? (
-        <WorkspaceShell
-          courseTitle={state.opsConfig.courseTitle}
-          teacherName={state.opsConfig.teacherName}
-          navItems={getTeacherNavItems(state)}
-          activeTab={teacherTab}
-          onChangeTab={(k) => setTeacherTab(k as TeacherTab)}
-          teacherRole={state.teacherRole}
-          activeMajor={state.activeMajor}
-          availableMajors={availableMajors}
-          onChangeRoleScope={handleChangeRoleScope}
-          onOpenStudentSimulator={() => setViewMode('student_preview')}
-          onResetDemo={handleResetDemo}
-          flushMain={teacherTab === 'ai'}
-        >
-          <TeacherPortal
-            state={state}
-            activeTab={teacherTab}
-            agentSessions={agentSessions}
-            activeAgentSessionId={activeAgentSessionId}
-            onSelectAgentSession={setActiveAgentSessionId}
-            onUpdateAgentSessions={setAgentSessions}
-            onNudgeMissingStudents={handleNudgeMissingStudents}
-            onNavigateTab={setTeacherTab}
-            onBatchApproveNormal={handleBatchApproveNormal}
-            onUpdateSubmissionStatus={handleUpdateSubmissionStatus}
-            onPublishClusterReply={handlePublishClusterReply}
-            onAddStudentNote={handleAddStudentNote}
-            onTriggerGentleNudge={handleTriggerGentleNudge}
-            onPublishMicroQuests={handlePublishMicroQuests}
-            onUpdateOpsConfig={handleUpdateOpsConfig}
-            onUpdateAIConfig={handleUpdateAIConfig}
-            onRunAutoSweep={handleRunAutoSweep}
-            onMarkInboxRead={handleMarkInboxRead}
-            onReplyStudentInbox={handleReplyStudentInbox}
-            onUploadResource={handleUploadResource}
-            onToggleResourcePlaza={handleToggleResourcePlaza}
-            onToggleResourceAI={handleToggleResourceAI}
-            onDeleteResource={handleDeleteResource}
-            onAddPlazaPost={handleAddPlazaPost}
-            onToggleLikeResource={handleToggleLikeResource}
-            onToggleLikePost={handleToggleLikePost}
-            showToast={showToast}
-          />
-        </WorkspaceShell>
-      ) : (
-        <StudentPortal
-          state={state}
-          activeTab={studentTab}
-          onChangeTab={setStudentTab}
-          onSelectStudent={handleSelectStudent}
-          onExitSimulator={() => setViewMode('teacher')}
-          onCompleteQuest={handleCompleteQuest}
-          onAddChatMessages={handleAddChatMessages}
-          onChangePersona={handleChangePersona}
-          onCreateSubmission={handleCreateSubmission}
-          onVerifySubmission={handleVerifySubmission}
-          onUpvoteQuestion={handleUpvoteQuestion}
-          onAskQuestion={handleAskQuestion}
-          onConfirmQuestionStatus={handleConfirmQuestionStatus}
-          onMarkFriendRead={handleMarkFriendRead}
-          onSendPeerMessage={handleSendPeerMessage}
-          onRespondFriendRequest={handleRespondFriendRequest}
-          onAddClassmateFriend={handleAddClassmateFriend}
-          showToast={showToast}
-        />
-      )}
+  const handleMarkNoticeRead = (noticeId: string) =>
+    setState((prev) => ({ ...prev, systemNotices: prev.systemNotices.map((n) => (n.id === noticeId ? { ...n, unread: false } : n)) }));
 
-      {/* Whisper-quiet Obsidian Toast */}
-      {toast && (
-        <div className="fixed top-4 left-1/2 -translate-x-1/2 z-50 no-print pointer-events-none px-4">
-          <div className="bg-[#141928] text-white px-4 py-2 rounded-[11px] shadow-lg text-[12.5px] font-medium">
-            {toast}
-          </div>
+  const handleExportReport = async () => {
+    setReportModal({ open: true, loading: true, content: '', copied: false });
+    const md = await generateTeacherReport('mastery', state);
+    setReportModal({ open: true, loading: false, content: md, copied: false });
+  };
+
+  const studentSharedProps = {
+    state,
+    onToggleUpvoteQuestion: (id: string) =>
+      setState((prev) => ({
+        ...prev,
+        questions: prev.questions.map((q) =>
+          q.id === id ? { ...q, upvotedByMe: !q.upvotedByMe, upvotes: q.upvotedByMe ? q.upvotes - 1 : q.upvotes + 1 } : q
+        ),
+      })),
+    onPostQuestion: ({ kpId, questionType, title, content, isAnonymous }: {
+      kpId: string;
+      questionType: QuestionCategory;
+      title: string;
+      content: string;
+      isAnonymous: boolean;
+    }) => {
+      const curStudent = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
+      const kp = state.knowledgePoints.find((k) => k.id === kpId);
+      setState((prev) => ({
+        ...prev,
+        questions: [
+          {
+            id: `q-${Date.now()}`,
+            code: `QA-${prev.questions.length + 1}`,
+            classId: curStudent.classId,
+            kpId,
+            questionType,
+            clusterTitle: title,
+            authorName: isAnonymous ? '匿名' : curStudent.name,
+            isAnonymous,
+            content,
+            upvotes: 1,
+            upvotedByMe: true,
+            status: 'open',
+            aiDraftReply: `针对「${kp?.title || '本节'}」核心抓手：${kp?.keyTakeaway || '先标参考方向再列方程'}。`,
+            studentConfirmed: 'pending',
+            createdAt: '刚刚',
+          },
+          ...prev.questions,
+        ],
+      }));
+    },
+    onConfirmQuestion: (id: string, result: 'understood' | 'still_confused') =>
+      setState((prev) => ({ ...prev, questions: prev.questions.map((q) => (q.id === id ? { ...q, studentConfirmed: result } : q)) })),
+    onCompleteQuest: (questId: string, selectedIndex: number) =>
+      setState((prev) => ({
+        ...prev,
+        microQuests: prev.microQuests.map((mq) => (mq.id === questId ? { ...mq, completed: true, selectedIndex } : mq)),
+      })),
+    onBookLabSlot: (slotId: string) =>
+      setState((prev) => ({
+        ...prev,
+        labSlots: prev.labSlots.map((slot) =>
+          slot.id === slotId
+            ? { ...slot, booked: !slot.booked, seatsLeft: slot.booked ? slot.seatsLeft + 1 : Math.max(0, slot.seatsLeft - 1) }
+            : slot
+        ),
+      })),
+    onSubmitHomework: (assignmentId: string, content: string, aiRes: Awaited<ReturnType<typeof preGradeSubmission>>) => {
+      const curStudent = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
+      setState((prev) => ({
+        ...prev,
+        submissions: [
+          {
+            id: `sub-stu-${Date.now()}`,
+            assignmentId,
+            classId: curStudent.classId,
+            studentId: curStudent.id,
+            studentName: curStudent.name,
+            studentNo: curStudent.studentNo,
+            content,
+            submittedAt: '刚刚',
+            aiScore: aiRes.aiScore,
+            aiSummary: aiRes.aiSummary,
+            aiStrengths: aiRes.aiStrengths,
+            aiGaps: aiRes.aiGaps,
+            aiFlag: aiRes.aiFlag,
+            aiFlagReason: aiRes.aiFlagReason,
+            status: 'pending_review',
+            verificationQuestion: aiRes.verificationQuestion,
+            verificationPassed: false,
+            dimensions: [
+              { label: '换路三要素推导', score: Math.round(aiRes.aiScore * 0.4), maxScore: 40, note: aiRes.aiSummary },
+              { label: '实测波形验算', score: Math.round(aiRes.aiScore * 0.35), maxScore: 35, note: aiRes.aiStrengths[0] || '已作答' },
+              { label: '误差分析深度', score: Math.round(aiRes.aiScore * 0.25), maxScore: 25, note: aiRes.aiGaps[0] || '可细化' },
+            ],
+          },
+          ...prev.submissions,
+        ],
+      }));
+    },
+    onPassVerification: (subId: string) =>
+      setState((prev) => ({ ...prev, submissions: prev.submissions.map((s) => (s.id === subId ? { ...s, verificationPassed: true } : s)) })),
+    onReplyMessage: (threadId: string, text: string) => {
+      const now = new Date().toTimeString().slice(0, 5);
+      setState((prev) => ({
+        ...prev,
+        friends: prev.friends.map((f) =>
+          f.id === threadId ? { ...f, unread: 0, messages: [...f.messages, { id: `pm-${Date.now()}`, sender: 'me', text, time: now }] } : f
+        ),
+      }));
+    },
+    onMarkNoticeRead: handleMarkNoticeRead,
+  };
+
+  /* ---------- DEFAULT ENTRY: BRAND PRODUCT SHOWCASE LANDING PAGE (IMAGE 3 + MELODIFY GLASS + PROMINENT LOGIN) ---------- */
+  if (showLanding) {
+    return (
+      <ProductLandingPage
+        onLogin={(nextRole, nextDevice) => {
+          setRole(nextRole);
+          setDevice(isMobileViewport ? 'mobile' : nextDevice);
+          setShowLanding(false);
+          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
+        }}
+      />
+    );
+  }
+
+  /* ---------- Ops Overlay ---------- */
+  if (opsOpen) {
+    return (
+      <div className="relative min-h-dvh">
+        <AtmosphericBackdrop blurPx={18} veilOpacity={0.38} />
+        <div className="relative z-10">
+          <OpsPortal
+            state={state}
+            onBackToTeacher={() => setOpsOpen(false)}
+            onUpdateOpsConfig={(fn) => setState((prev) => ({ ...prev, opsConfig: fn(prev.opsConfig) }))}
+            onUpdateAIConfig={(fn) => setState((prev) => ({ ...prev, aiConfig: fn(prev.aiConfig) }))}
+            onResolveBug={(bugId) =>
+              setState((prev) => ({ ...prev, bugReports: prev.bugReports.map((b) => (b.id === bugId ? { ...b, severity: '已解决' } : b)) }))
+            }
+          />
         </div>
-      )}
-    </>
+      </div>
+    );
+  }
+
+  /* ---------- MOBILE MODE (IMAGE 2 REDESIGN OVER MELODIFY ATMOSPHERIC BACKDROP) ---------- */
+  if (device === 'mobile' || isMobileViewport) {
+    const mobileContent =
+      role === 'teacher' ? (
+        <TeacherMobileApp
+          state={state}
+          framed={!isMobileViewport}
+          onSwitchRole={() => setRole('student')}
+          onBackToLanding={() => setShowLanding(true)}
+          onApproveDraft={handleApproveDraft}
+          onReviewSubmission={handleReviewSubmission}
+          onBatchApproveNormal={handleBatchApproveNormal}
+          onToggleMountAI={handleToggleMountAI}
+          onTriggerNudge={handleTriggerNudge}
+          onReplyThread={handleReplyTeacherThread}
+          onMarkNoticeRead={handleMarkNoticeRead}
+          onCreatePlazaPost={handleCreatePlazaPost}
+          onToggleLikePlazaPost={handleToggleLikePlazaPost}
+          onReplyPlazaPost={handleReplyPlazaPost}
+        />
+      ) : (
+        <StudentApp
+          {...studentSharedProps}
+          framed={!isMobileViewport}
+          onSwitchRole={() => setRole('teacher')}
+          onBackToLanding={() => setShowLanding(true)}
+        />
+      );
+
+    if (isMobileViewport) {
+      return (
+        <div className="min-h-dvh w-full relative flex justify-center">
+          <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />
+          <div className="relative z-10 w-full flex justify-center">{mobileContent}</div>
+        </div>
+      );
+    }
+
+    // Desktop Stage Showing Image 2 Soft-Neumorphic Mobile App over Melodify Frosted Horizon
+    return (
+      <div className="h-dvh w-full text-[var(--text-primary)] flex flex-col p-4 gap-3.5 overflow-hidden relative">
+        <AtmosphericBackdrop blurPx={16} veilOpacity={0.32} />
+
+        <header className="relative z-30 max-w-[1440px] w-full mx-auto h-[62px] shrink-0 liquid-shell rounded-full px-5 flex items-center justify-between gap-3">
+          <div className="flex items-center gap-3 min-w-0">
+            <button
+              type="button"
+              onClick={() => setShowLanding(true)}
+              className="text-left cursor-pointer hover:opacity-85 transition-opacity"
+              title="返回铃后产品宣传官网"
+            >
+              <AfterBellLockup
+                size="sm"
+                subtitle={`${state.opsConfig.courseTitle} · ${role === 'teacher' ? '教师手机端' : '学生手机端'}`}
+              />
+            </button>
+          </div>
+
+          <div className="flex items-center gap-2.5">
+            <button
+              type="button"
+              onClick={() => setShowLanding(true)}
+              className="h-9 px-3.5 rounded-full specular-btn-secondary text-[12px] font-medium inline-flex items-center gap-1.5 cursor-pointer"
+            >
+              <Globe size={13} className="text-[var(--accent)]" />
+              <span>产品官网</span>
+            </button>
+
+            <InlineThemeSwitcher />
+
+            <div className="h-9 p-1 rounded-full segmented-track flex items-center text-[12px]">
+              <button
+                type="button"
+                onClick={() => setRole('teacher')}
+                className={`h-7 px-3 rounded-full cursor-pointer transition-all ${
+                  role === 'teacher'
+                    ? 'segmented-thumb text-[var(--brand-ink)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                教师端
+              </button>
+              <button
+                type="button"
+                onClick={() => setRole('student')}
+                className={`h-7 px-3 rounded-full cursor-pointer transition-all ${
+                  role === 'student'
+                    ? 'segmented-thumb text-[var(--brand-ink)] font-semibold'
+                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
+                }`}
+              >
+                学生端
+              </button>
+            </div>
+
+            <div className="h-9 p-1 rounded-full segmented-track flex items-center text-[12px]">
+              <button
+                type="button"
+                onClick={() => setDevice('web')}
+                className="h-7 px-3 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 cursor-pointer transition-colors"
+              >
+                <Monitor size={13} />
+                <span>网页端</span>
+              </button>
+              <span className="h-7 px-3 rounded-full specular-btn-primary font-semibold inline-flex items-center gap-1.5">
+                <Smartphone size={13} />
+                <span>手机端</span>
+              </span>
+            </div>
+          </div>
+        </header>
+
+        <div className="flex-1 min-h-0 flex items-center justify-center px-4 relative z-10">
+          {mobileContent}
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- STUDENT DESKTOP WEB (IMAGE 1 REDESIGN OVER MELODIFY GLASS BACKDROP) ---------- */
+  if (role === 'student') {
+    return (
+      <div className="relative h-dvh w-full overflow-hidden">
+        <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />
+        <div className="relative z-10 h-full w-full">
+          <StudentDesktopPortal
+            {...studentSharedProps}
+            onSwitchRole={() => setRole('teacher')}
+            onSwitchViewport={() => setDevice('mobile')}
+            onBackToLanding={() => setShowLanding(true)}
+          />
+        </div>
+      </div>
+    );
+  }
+
+  /* ---------- TEACHER DESKTOP WEB (IMAGE 1 REDESIGN OVER MELODIFY GLASS BACKDROP) ---------- */
+  return (
+    <div className="relative h-dvh w-full overflow-hidden">
+      <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />
+      <div className="relative z-10 h-full w-full">
+        <TeacherShell
+          activeNav={teacherNav}
+          onSelectNav={(nav) => {
+            setJumpQuery('');
+            setJumpKpId('all');
+            setJumpEntityId(undefined);
+            setJumpPrompt(undefined);
+            setTeacherNav(nav);
+          }}
+          classes={state.classes}
+          selectedClassId={selectedClassId}
+          onSelectClassId={setSelectedClassId}
+          roleMode={roleMode}
+          onChangeRoleMode={(next) => {
+            setRoleMode(next);
+            if (next === 'course_lead') setSelectedClassId('all');
+          }}
+          selectedMajor={selectedMajor}
+          onChangeMajor={setSelectedMajor}
+          unreadMessageCount={unreadTeacherMessages}
+          pendingGradingCount={pendingGradingCount}
+          onOpenSearch={() => setSearchOpen(true)}
+          onOpenMessages={() => setMessagesOpen(true)}
+          onSwitchToStudentWeb={() => setRole('student')}
+          onSwitchToTeacherPhone={() => setDevice('mobile')}
+          onBackToLanding={() => setShowLanding(true)}
+          onOpenOps={() => setOpsOpen(true)}
+          onExportReport={handleExportReport}
+          teacherName={state.opsConfig.teacherName}
+          courseTitle={state.opsConfig.courseTitle}
+        >
+          {teacherNav === 'workbench' && (
+            <WorkbenchView
+              state={state}
+              selectedClassId={selectedClassId}
+              onSelectClassId={setSelectedClassId}
+              onNavigate={(nav, extra) => {
+                setJumpKpId(extra?.kpId || 'all');
+                setJumpEntityId(extra?.studentId);
+                setJumpPrompt(extra?.prompt);
+                setTeacherNav(nav);
+              }}
+              onApproveDraft={handleApproveDraft}
+              onDiscardDraft={handleDiscardDraft}
+              onRerunDailyJob={handleRerunDailyJob}
+            />
+          )}
+
+          {teacherNav === 'ai_assistant' && (
+            <AIAssistantView
+              key={`ai-${jumpPrompt || ''}`}
+              state={state}
+              selectedClassId={selectedClassId}
+              initialPrompt={jumpPrompt}
+              onPublishQuests={handlePublishQuests}
+              onSaveToResources={handleSaveToResources}
+              onApproveDraft={handleApproveDraft}
+              onDiscardDraft={handleDiscardDraft}
+              onTriggerNudge={handleTriggerNudge}
+              onNavigate={setTeacherNav}
+            />
+          )}
+
+          {teacherNav === 'classes' && (
+            <ClassesView
+              state={state}
+              selectedClassId={selectedClassId}
+              onSelectGlobalClass={setSelectedClassId}
+              onNavigate={(nav, extra) => {
+                setJumpEntityId(extra?.studentId);
+                setTeacherNav(nav);
+              }}
+            />
+          )}
+
+          {teacherNav === 'analytics' && (
+            <AnalyticsView
+              key={`ana-${jumpQuery}-${jumpKpId}-${jumpEntityId || ''}`}
+              state={state}
+              selectedClassId={selectedClassId}
+              initialQuery={jumpQuery}
+              initialKpId={jumpKpId}
+              initialStudentId={jumpEntityId}
+              onAddNote={handleAddStudentNote}
+              onTriggerNudge={handleTriggerNudge}
+            />
+          )}
+
+          {teacherNav === 'resources' && (
+            <ResourcesView
+              key={`res-${jumpQuery}`}
+              state={state}
+              initialQuery={jumpQuery}
+              onToggleMountAI={handleToggleMountAI}
+              onTogglePublishPlaza={handleTogglePublishPlaza}
+              onToggleBookmark={handleToggleBookmark}
+              onUploadResource={handleUploadResource}
+            />
+          )}
+
+          {teacherNav === 'plaza' && (
+            <PlazaView
+              key={`plaza-${jumpQuery}`}
+              state={state}
+              initialQuery={jumpQuery}
+              onCreatePost={handleCreatePlazaPost}
+              onToggleLikePost={handleToggleLikePlazaPost}
+              onToggleBookmarkPost={handleToggleBookmarkPlazaPost}
+              onReplyPost={handleReplyPlazaPost}
+              onSendToAI={(prompt) => {
+                setJumpPrompt(prompt);
+                setTeacherNav('ai_assistant');
+              }}
+            />
+          )}
+
+          {teacherNav === 'grading' && (
+            <GradingView
+              key={`grade-${jumpQuery}-${jumpEntityId || ''}`}
+              state={state}
+              selectedClassId={selectedClassId}
+              initialQuery={jumpQuery}
+              initialSubmissionId={jumpEntityId}
+              onReviewSubmission={handleReviewSubmission}
+              onBatchApproveNormal={handleBatchApproveNormal}
+            />
+          )}
+        </TeacherShell>
+
+        <CommandPalette
+          open={searchOpen}
+          onClose={() => setSearchOpen(false)}
+          state={state}
+          onJump={(nav, q, entityId) => {
+            setJumpQuery(q || '');
+            setJumpEntityId(entityId);
+            setTeacherNav(nav);
+          }}
+        />
+
+        <MessageCenterDrawer
+          open={messagesOpen}
+          onClose={() => setMessagesOpen(false)}
+          threads={state.teacherInbox}
+          notices={state.systemNotices}
+          onReplyThread={handleReplyTeacherThread}
+          onMarkNoticeRead={handleMarkNoticeRead}
+          onNavigate={setTeacherNav}
+          mode="teacher"
+        />
+
+        {reportModal.open && (
+          <div
+            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
+            onClick={() => setReportModal((r) => ({ ...r, open: false }))}
+          >
+            <div
+              className="surface-elevated view-enter w-full max-w-[640px] max-h-[82vh] flex flex-col p-6"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
+                <h3 className="text-[16px] font-semibold">教务学情报告</h3>
+                <button
+                  type="button"
+                  onClick={() => setReportModal((r) => ({ ...r, open: false }))}
+                  className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--neutral-soft)] cursor-pointer"
+                >
+                  <X size={15} />
+                </button>
+              </div>
+              <div className="flex-1 overflow-y-auto py-4">
+                {reportModal.loading ? (
+                  <div className="py-12 flex justify-center">
+                    <LatticeLoader label="正在生成报告…" />
+                  </div>
+                ) : (
+                  <pre className="whitespace-pre-wrap text-[13px] leading-[1.7] font-sans">{reportModal.content}</pre>
+                )}
+              </div>
+              <div className="pt-3 border-t border-[var(--border)] flex justify-end">
+                <SpecularButton
+                  variant="primary"
+                  size="sm"
+                  disabled={reportModal.loading}
+                  onClick={() => {
+                    navigator.clipboard?.writeText(reportModal.content);
+                    setReportModal((r) => ({ ...r, copied: true }));
+                  }}
+                >
+                  {reportModal.copied ? (
+                    <>
+                      <Check size={13} />
+                      <span>已复制</span>
+                    </>
+                  ) : (
+                    <>
+                      <Copy size={13} />
+                      <span>复制全文</span>
+                    </>
+                  )}
+                </SpecularButton>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
+export default function App() {
+  return (
+    <ThemeProvider>
+      <AppContent />
+    </ThemeProvider>
   );
 }

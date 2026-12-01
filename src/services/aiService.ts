@@ -1,4 +1,4 @@
-import { AIConfig, AppState, KnowledgePoint, MicroQuest, QuestionItem, ResourceFile, StudentProfile, Submission } from '../types';
+import { AIConfig, AppState, KnowledgePoint, MicroQuest, QuestionItem, StudentProfile, Submission } from '../types';
 
 async function callCustomLLM(config: AIConfig, systemPrompt: string, userPrompt: string): Promise<string | null> {
   if (config.mode !== 'custom' || !config.apiKey.trim() || !config.baseUrl.trim()) {
@@ -483,6 +483,28 @@ export async function generateTeacherCopilotReply(
   await delay(550);
   const q = prompt.trim();
 
+  if (q.includes('未完成') || q.includes('未交') || q.includes('缺交')) {
+    const totalAsg = state.assignments.length;
+    const missing = students.filter((s) => s.submittedCount < totalAsg);
+    const doneAll = students.filter((s) => s.submittedCount >= totalAsg);
+    return {
+      isLive: false,
+      suggestedTitle: '未完成作业学生自动统计名单.md',
+      suggestedKpId: state.assignments[0]?.kpId || top1?.kp.id,
+      reply: `已自动核对全班 **${students.length} 名学生** 的作业提交记录（本阶段共发布 ${totalAsg} 项作业）：
+
+1. **尚未全部提交名单（共 ${missing.length} 人）**
+   - 涉及同学：${missing.map((s) => `${s.name}（已交 ${s.submittedCount}/${totalAsg} 份，${s.major}）`).join('、') || '全员已交齐'}
+   - 优先跟进：${missing.filter((s) => s.riskLevel === 'high_risk').map((s) => s.name).join('、') || '暂无高危'}（近期错题模块较多，建议先发送步骤拆解提醒）。
+
+2. **已按期交齐（共 ${doneAll.length} 人）**
+   - ${doneAll.map((s) => s.name).join('、') || '暂无'}
+
+3. **建议联动动作**
+   - 可点击本条下方「存入资料库」留存催缴台账，或在「我的 → 自动巡检」触发一键定向提醒。`,
+    };
+  }
+
   if (q.includes('分层') || q.includes('名单') || q.includes('跟进') || q.includes('学生')) {
     const high = students.filter((s) => s.wrongKpIds.length >= 3);
     const mid = students.filter((s) => s.wrongKpIds.length >= 1 && s.wrongKpIds.length <= 2);
@@ -612,209 +634,5 @@ export async function generateTeacherDiagnosisBrief(
     title: titleMap[kind],
     content: res.reply,
     kpId: res.suggestedKpId,
-  };
-}
-
-export interface AgentMissingHomeworkItem {
-  studentId: string;
-  studentName: string;
-  major: string;
-  submittedCount: number;
-  totalAssignments: number;
-  missingTitles: string[];
-}
-
-export interface AgentGradeTierItem {
-  submissionId: string;
-  studentName: string;
-  assignmentTitle: string;
-  tier: '示范档' | '达标档' | '待补充复核档';
-  reason: string;
-  verified: boolean;
-}
-
-export interface TeacherAgentExecutionResult {
-  reply: string;
-  steps: string[];
-  suggestedTitle: string;
-  suggestedKpId?: string;
-  artifact?:
-    | { type: 'missing_homework'; items: AgentMissingHomeworkItem[]; nudgeDraft: string }
-    | { type: 'micro_quests'; quests: MicroQuest[]; sourceLabel: string }
-    | { type: 'grade_tiers'; items: AgentGradeTierItem[] };
-}
-
-export async function runTeacherAgentTask(
-  prompt: string,
-  state: AppState,
-  attachedResources: ResourceFile[] = []
-): Promise<TeacherAgentExecutionResult> {
-  const { students, knowledgePoints, submissions, assignments, resources, aiConfig, teacherRole, activeMajor } = state;
-
-  const scopedStudents =
-    teacherRole === 'instructor' && activeMajor !== '全部专业'
-      ? students.filter((s) => s.major === activeMajor)
-      : students;
-  const effectiveStudents = scopedStudents.length > 0 ? scopedStudents : students;
-  const scopeLabel = teacherRole === 'instructor' ? `${activeMajor}专业` : '全专业';
-
-  const q = prompt.trim();
-
-  // Skill 1: 自动统计未完成作业学生名单 (/未交作业名单)
-  if (q.includes('未交') || q.includes('未完成') || q.includes('催交') || q.includes('缺交')) {
-    await delay(520);
-    const items: AgentMissingHomeworkItem[] = effectiveStudents
-      .filter((st) => st.submittedCount < assignments.length)
-      .map((st) => {
-        const doneIds = new Set(submissions.filter((sub) => sub.studentId === st.id).map((sub) => sub.assignmentId));
-        const missing = assignments.filter((a) => !doneIds.has(a.id)).map((a) => a.title);
-        const fallbackMissing =
-          missing.length > 0 ? missing : [assignments[assignments.length - 1]?.title || '课后电路实验报告'];
-        return {
-          studentId: st.id,
-          studentName: st.name,
-          major: st.major,
-          submittedCount: st.submittedCount,
-          totalAssignments: assignments.length,
-          missingTitles: fallbackMissing,
-        };
-      });
-
-    const nudgeDraft = `同学你好，系统监测到《${state.opsConfig.courseTitle}》课后作业尚有未提交项，请结合课程资料库讲义及时补交并完成验真，若有推导卡点可直接私信我或问 AI 助教。`;
-
-    return {
-      steps: [
-        `读取${scopeLabel}在读学生名单（${effectiveStudents.length} 人）与 ${assignments.length} 项课后作业`,
-        `核对作业提交台账与验真状态`,
-        `定位 ${items.length} 名存在未完成作业的学生并生成温和提醒草稿`,
-      ],
-      suggestedTitle: `${scopeLabel}_未完成作业学生名单.md`,
-      suggestedKpId: assignments[0]?.kpId,
-      reply:
-        items.length > 0
-          ? `已完成**${scopeLabel}**课后作业核查：共有 **${items.length} 名同学**尚未完成全部作业（总计 ${assignments.length} 项）。你可以直接在下方卡片核对名单，并点击「一键私信提醒」同步发送至消息中心与学生手机端。`
-          : `核查完成：**${scopeLabel}**全部 ${effectiveStudents.length} 名同学均已按时提交所有课后作业。`,
-      artifact: {
-        type: 'missing_homework',
-        items,
-        nudgeDraft,
-      },
-    };
-  }
-
-  // Skill 2: 基于课件/PPT一键生成微测习题 (/课件出微测)
-  if (q.includes('出题') || q.includes('微测') || q.includes('习题') || q.includes('PPT') || q.includes('ppt') || q.includes('课件出')) {
-    const pickedRes =
-      attachedResources[0] ||
-      resources.find((r) => q.includes(r.name.slice(0, 6)) || (q.toLowerCase().includes('ppt') && r.category === 'ppt')) ||
-      resources.find((r) => r.mountedToAI) ||
-      resources[0];
-
-    const kp =
-      knowledgePoints.find(
-        (k) =>
-          q.includes(k.title.slice(0, 2)) ||
-          (q.includes('戴维南') && k.id === 'kp-thevenin') ||
-          (q.includes('暂态') && k.id === 'kp-transient') ||
-          (q.includes('谐振') && k.id === 'kp-resonance') ||
-          (q.includes('节点') && k.id === 'kp-node') ||
-          (q.includes('相量') && k.id === 'kp-phasor')
-      ) ||
-      knowledgePoints.find((k) => k.id === pickedRes?.kpId) ||
-      knowledgePoints[1];
-
-    const notes = pickedRes ? `${pickedRes.name}：${pickedRes.summary}` : `${kp.title}：${kp.keyTakeaway}`;
-    const quests = await generateMicroQuestsFromNotes(notes, kp, aiConfig);
-
-    return {
-      steps: [
-        `解析引用资料：${pickedRes ? `《${pickedRes.name}》` : `知识点「${kp.title}」`}`,
-        `提取核心推导要点与高频易错边界`,
-        `生成 ${quests.length} 道课后自测微题并待教师确认推送`,
-      ],
-      suggestedTitle: `${kp.title}_课后微测题组.md`,
-      suggestedKpId: kp.id,
-      reply: `已基于 **${pickedRes ? `《${pickedRes.name}》` : `「${kp.title}」`}** 生成 **${quests.length} 道课后微测草稿**。请直接在下方卡片核对题干与参考答案，确认无误后可一键推送至学生手机端。`,
-      artifact: {
-        type: 'micro_quests',
-        quests,
-        sourceLabel: pickedRes ? pickedRes.name : kp.title,
-      },
-    };
-  }
-
-  // Skill 3: 实验报告 AI 按档位自动初评 (/实验报告分档)
-  if (q.includes('档位') || q.includes('批改') || q.includes('实验报告') || q.includes('初评')) {
-    await delay(560);
-    const scopedStudentIds = new Set(effectiveStudents.map((s) => s.id));
-    const scopedSubs = submissions.filter((s) => scopedStudentIds.has(s.studentId));
-    const targetSubs = scopedSubs.length > 0 ? scopedSubs : submissions;
-
-    const items: AgentGradeTierItem[] = targetSubs.map((sub) => {
-      const asg = assignments.find((a) => a.id === sub.assignmentId);
-      let tier: '示范档' | '达标档' | '待补充复核档' = '达标档';
-      let reason = '推导步骤完整，已结合课程电路模型说明结论。';
-
-      if (sub.aiFlag === 'ai_copy_risk') {
-        tier = '待补充复核档';
-        reason = '检测到模板化表述且缺少本组实测参数，建议核验理解过程。';
-      } else if (sub.aiFlag === 'superficial') {
-        tier = '待补充复核档';
-        reason = '仅列出结论未展开换路等效方程与误差分析，建议退回补充。';
-      } else if (sub.verificationPassed && sub.aiScore >= 88) {
-        tier = '示范档';
-        reason = '实验波形数据、理论推导与误差归因闭环完整，已通过理解验真。';
-      }
-
-      return {
-        submissionId: sub.id,
-        studentName: sub.studentName,
-        assignmentTitle: asg?.title || '电路原理实验报告',
-        tier,
-        reason,
-        verified: sub.verificationPassed,
-      };
-    });
-
-    const topCount = items.filter((i) => i.tier === '示范档').length;
-    const passCount = items.filter((i) => i.tier === '达标档').length;
-    const reviewCount = items.filter((i) => i.tier === '待补充复核档').length;
-
-    return {
-      steps: [
-        `拉取${scopeLabel}实验报告与课后提交记录（${items.length} 份）`,
-        `核对换路方程、实测数据完整性与 10 秒验真状态`,
-        `按「示范档 / 达标档 / 待补充复核档」完成无分数分档初评`,
-      ],
-      suggestedTitle: `${scopeLabel}_实验报告分档初评结果.md`,
-      suggestedKpId: assignments[0]?.kpId,
-      reply: `已完成 **${items.length} 份**实验报告的分档初评（不给出主观打分，按客观证据分档）：**示范档 ${topCount} 份**、**达标档 ${passCount} 份**、**待补充复核档 ${reviewCount} 份**。你可以直接应用常规通过建议，把精力聚焦在待复核稿件。`,
-      artifact: {
-        type: 'grade_tiers',
-        items,
-      },
-    };
-  }
-
-  // Default: Grounded Teaching Copilot Reply (with live Agent steps)
-  const mountedCount = resources.filter((r) => r.mountedToAI).length;
-  const copilot = await generateTeacherCopilotReply(
-    attachedResources.length > 0
-      ? `${prompt}\n（重点参考资料：${attachedResources.map((r) => r.name).join('、')}）`
-      : prompt,
-    state
-  );
-
-  return {
-    steps: [
-      `接入${scopeLabel}实时错题数据（${effectiveStudents.length} 名学生）`,
-      attachedResources.length > 0
-        ? `定向检索指定资料：${attachedResources.map((r) => r.name).join('、')}`
-        : `检索资料库已挂载课件（${mountedCount} 份）与同问墙聚簇`,
-      `整理结构化教研建议与可执行提纲`,
-    ],
-    suggestedTitle: copilot.suggestedTitle,
-    suggestedKpId: copilot.suggestedKpId,
-    reply: copilot.reply,
   };
 }

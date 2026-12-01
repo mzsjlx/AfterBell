@@ -1,13 +1,40 @@
-export type ViewMode = 'teacher' | 'student_preview';
-
 export type RealmKey = 'foundation' | 'practice' | 'synthesis';
+
+export type TeacherRoleMode = 'course_lead' | 'instructor';
+
+export type TeacherNavKey =
+  | 'workbench'
+  | 'classes'
+  | 'analytics'
+  | 'ai_assistant'
+  | 'resources'
+  | 'plaza'
+  | 'grading';
+
+export type StudentTabKey = 'home' | 'research' | 'qa' | 'profile';
+
+export type QuestionCategory = '概念辨析' | '计算求解' | '实验现象' | '考试真题';
+
+export interface ClassGroup {
+  id: string;
+  name: string;
+  major: string;
+  studentCount: number;
+  weekProgress: number;
+  nextLesson: string;
+  room: string;
+  avgScore: number;
+  homeworkRate: number;
+}
 
 export interface KnowledgePoint {
   id: string;
   code: string;
   title: string;
+  shortLabel: string;
   englishSubtitle: string;
   realm: RealmKey;
+  chapter: string;
   summary: string;
   keyTakeaway: string;
   commonPitfall: string;
@@ -28,6 +55,7 @@ export interface MicroQuest {
   completed?: boolean;
   selectedIndex?: number;
   isTeacherPublished?: boolean;
+  targetClassId?: string;
 }
 
 export interface Assignment {
@@ -41,12 +69,20 @@ export interface Assignment {
   rubric: string[];
 }
 
+export interface RubricDimension {
+  label: string;
+  score: number;
+  maxScore: number;
+  note: string;
+}
+
 export type SubmissionFlag = 'normal' | 'superficial' | 'ai_copy_risk';
 export type SubmissionStatus = 'pending_review' | 'approved' | 'needs_revision';
 
 export interface Submission {
   id: string;
   assignmentId: string;
+  classId: string;
   studentId: string;
   studentName: string;
   studentNo: string;
@@ -62,12 +98,15 @@ export interface Submission {
   teacherComment?: string;
   verificationQuestion: string;
   verificationPassed: boolean;
+  dimensions: RubricDimension[];
 }
 
 export interface QuestionItem {
   id: string;
   code: string;
+  classId: string;
   kpId: string;
+  questionType: QuestionCategory;
   clusterTitle: string;
   authorName: string;
   isAnonymous: boolean;
@@ -87,8 +126,18 @@ export interface PrivateNote {
   text: string;
 }
 
+export interface EvidenceRecord {
+  id: string;
+  date: string;
+  sourceType: '作业' | '微测' | '预警' | '催办';
+  title: string;
+  excerpt: string;
+  kpId?: string;
+}
+
 export interface StudentProfile {
   id: string;
+  classId: string;
   name: string;
   studentNo: string;
   major: string;
@@ -98,9 +147,7 @@ export interface StudentProfile {
   taskCompletionRate: number;
   qaCount: number;
   riskLevel: 'safe' | 'watch' | 'high_risk';
-  /** Knowledge point IDs where this student has recorded mistakes */
   wrongKpIds: string[];
-  /** Number of submitted assignments */
   submittedCount: number;
   mastery: Record<string, number>;
   tags: string[];
@@ -108,6 +155,7 @@ export interface StudentProfile {
   recentActivity: string;
   aiDiagnosis: string;
   nudgeCount: number;
+  evidenceLogs: EvidenceRecord[];
 }
 
 export interface PerkItem {
@@ -201,29 +249,36 @@ export interface FriendRequest {
   status: 'pending' | 'accepted' | 'ignored';
 }
 
-export type TeacherRoleScope = 'course_lead' | 'instructor';
-export type ResourceCategory = 'ppt' | 'pdf' | 'case' | 'video';
+export type ResourceFileType = 'PDF' | 'PPT' | '实践案例' | '演示视频' | 'DOC' | 'MD' | '其他';
 
-/** File stored in Teacher's Course Database */
 export interface ResourceFile {
   id: string;
   name: string;
-  fileType: 'PDF' | 'PPT' | 'DOC' | 'MD' | 'MP4' | '其他';
-  category: ResourceCategory;
-  majorScope: string;
+  fileType: ResourceFileType;
   sizeLabel: string;
   kpId: string;
+  chapter: string;
+  source: '本校' | '公开';
   uploaderName: string;
   uploadedAt: string;
   summary: string;
-  /** True only when teacher opts to publish it to the public Plaza */
   publishedToPlaza: boolean;
   mountedToAI: boolean;
   likes: number;
   likedByMe?: boolean;
+  bookmarked?: boolean;
 }
 
-/** Community Post inside Plaza (from other teachers/peers or teacher notes) */
+export type PlazaDiscussionTopic = '教学痛点' | '教法共创' | '命题与评价' | 'AI 助教实践';
+
+export interface PlazaReply {
+  id: string;
+  authorName: string;
+  authorRole: string;
+  text: string;
+  time: string;
+}
+
 export interface PlazaPost {
   id: string;
   authorName: string;
@@ -231,19 +286,27 @@ export interface PlazaPost {
   title: string;
   content: string;
   kpId?: string;
+  chapter?: string;
+  topic?: PlazaDiscussionTopic;
+  category?: '实践案例' | '演示视频' | '教学心得';
   attachmentName?: string;
   createdAt: string;
   likes: number;
   likedByMe?: boolean;
+  bookmarked?: boolean;
+  pinned?: boolean;
+  aiConsensus?: string;
+  replies?: PlazaReply[];
 }
 
-/** Direct Message Thread in Teacher's Message Center */
 export interface TeacherInboxThread {
   id: string;
   studentId: string;
   studentName: string;
   major: string;
+  peerRole: 'student' | 'teacher';
   unread: number;
+  unreplied: boolean;
   messages: {
     id: string;
     sender: 'student' | 'teacher';
@@ -252,10 +315,76 @@ export interface TeacherInboxThread {
   }[];
 }
 
+export interface SystemNotice {
+  id: string;
+  channel: 'notice' | 'homework';
+  title: string;
+  summary: string;
+  time: string;
+  unread: boolean;
+  targetNav?: TeacherNavKey;
+}
+
+export interface AgentRunStep {
+  id: string;
+  time: string;
+  label: string;
+  status: 'done' | 'running' | 'waiting';
+}
+
+export interface AgentToolDraft {
+  id: string;
+  toolName: 'draft_nudge' | 'draft_cluster_reply' | 'draft_review_digest' | 'draft_daily_brief';
+  title: string;
+  classId: string;
+  summary: string;
+  evidence: string;
+  content: string;
+  status: 'pending' | 'approved' | 'discarded';
+  createdAt: string;
+}
+
+export interface DailyAgentRun {
+  dateLabel: string;
+  runTime: string;
+  status: 'completed' | 'running' | 'paused';
+  steps: AgentRunStep[];
+  toolDrafts: AgentToolDraft[];
+}
+
+export interface LabExperiment {
+  id: string;
+  title: string;
+  kpId: string;
+  kind: '仿真实验' | '实践案例' | '实验视频' | '项目预习';
+  summary: string;
+  duration: string;
+  externalUrl?: string;
+  externalLabel?: string;
+}
+
+export interface LabSlot {
+  id: string;
+  dayLabel: string;
+  dateNum: string;
+  timeRange: string;
+  labRoom: string;
+  seatsLeft: number;
+  booked: boolean;
+}
+
+export interface OpsBugReport {
+  id: string;
+  reporter: string;
+  platform: '教师 Web' | '学生 App';
+  title: string;
+  severity: '重点关注' | '待解答' | '已解决';
+  createdAt: string;
+}
+
 export interface AppState {
   currentStudentId: string;
-  teacherRole: TeacherRoleScope;
-  activeMajor: string;
+  classes: ClassGroup[];
   knowledgePoints: KnowledgePoint[];
   microQuests: MicroQuest[];
   assignments: Assignment[];
@@ -272,4 +401,9 @@ export interface AppState {
   resources: ResourceFile[];
   plazaPosts: PlazaPost[];
   teacherInbox: TeacherInboxThread[];
+  systemNotices: SystemNotice[];
+  dailyRun: DailyAgentRun;
+  labExperiments: LabExperiment[];
+  labSlots: LabSlot[];
+  bugReports: OpsBugReport[];
 }
