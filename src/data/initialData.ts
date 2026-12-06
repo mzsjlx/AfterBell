@@ -860,6 +860,14 @@ export const INITIAL_STATE: AppState = {
   ],
   resources: [
     {
+      id: 'res-thevenin-design', ownerId: 'peer-李思瑶', uploaderName: '李思瑶',
+      name: '戴维南定理实验教学设计', fileType: 'PDF', sizeLabel: '3.4 MB',
+      category: '教学方案', tags: ['戴维南定理', '实验教学'], kpId: 'kp-thevenin', chapter: '第 4 章',
+      uploadedAt: '11-26', source: '公开', bookmarked: true, mountedToAI: false,
+      publishedToPlaza: true, grants: [], likes: 0,
+      summary: '先预测端口电压，再测量开路电压和等效电阻。将原电路与等效电路接入同一负载，比较两次测量结果。',
+    },
+    {
       id: 'res-1',
       name: '含受控源戴维南等效典型例题精讲',
       fileType: 'PDF',
@@ -892,6 +900,12 @@ export const INITIAL_STATE: AppState = {
     },
     {
       id: 'res-3',
+      grants: [
+        { kind: 'teacher', target: 'teacher-local', issuer: 'peer-陈志华' },
+        { kind: 'class', target: 'cls-ee2401', issuer: 'peer-陈志华' },
+        { kind: 'class', target: 'cls-auto2402', issuer: 'peer-陈志华' },
+        { kind: 'class', target: 'cls-mc2401', issuer: 'peer-陈志华' },
+      ],
       name: '双通道示波器捕捉 RC 换路电流跃变',
       fileType: '实践案例',
       sizeLabel: '3.2 MB',

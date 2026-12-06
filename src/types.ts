@@ -9,7 +9,8 @@ export type TeacherNavKey =
   | 'ai_assistant'
   | 'resources'
   | 'plaza'
-  | 'grading';
+  | 'grading'
+  | 'messages';
 
 export type StudentTabKey = 'home' | 'research' | 'qa' | 'profile';
 
@@ -251,7 +252,27 @@ export interface FriendRequest {
 
 export type ResourceFileType = 'PDF' | 'PPT' | '实践案例' | '演示视频' | 'DOC' | 'MD' | '其他';
 
+export const MATERIAL_CATEGORIES = ['课件资料', '教学文档', '实验材料', '试题题库', '教学方案', '其他资料'] as const;
+export type MaterialCategory = (typeof MATERIAL_CATEGORIES)[number];
+export interface MaterialGrant {
+  kind: 'class' | 'teacher';
+  target: string;
+  issuer: string;
+}
+
 export interface ResourceFile {
+  ownerId?: string;
+  createdWithAI?: boolean;
+  removedFromLibrary?: boolean;
+  modifiedAt?: number;
+  sizeBytes?: number;
+  savedToLibrary?: boolean;
+  category?: MaterialCategory;
+  folder?: string;
+  tags?: string[];
+  grants?: MaterialGrant[];
+  attachmentName?: string;
+  textContent?: string;
   id: string;
   name: string;
   fileType: ResourceFileType;
@@ -300,6 +321,7 @@ export interface PlazaPost {
 }
 
 export interface TeacherInboxThread {
+  classGroupId?: string;
   id: string;
   studentId: string;
   studentName: string;
@@ -310,6 +332,8 @@ export interface TeacherInboxThread {
   messages: {
     id: string;
     sender: 'student' | 'teacher';
+    resourceId?: string;
+    assignmentId?: string;
     text: string;
     time: string;
   }[];
@@ -383,6 +407,14 @@ export interface OpsBugReport {
 }
 
 export interface AppState {
+  teacherMobile?: {
+    attendance?: { id: string; classId: string; startedAt: string; closed: boolean; present: string[] }[];
+    grades?: Record<string, number>;
+    exams?: { id: string; classId: string; title: string; startsAt: string }[];
+    noticeBadge?: boolean;
+    termStart?: string;
+    feedback?: { id: string; text: string; date: string }[];
+  };
   currentStudentId: string;
   classes: ClassGroup[];
   knowledgePoints: KnowledgePoint[];
@@ -399,6 +431,7 @@ export interface AppState {
   friends: FriendContact[];
   friendRequests: FriendRequest[];
   resources: ResourceFile[];
+  materialFolders?: string[];
   plazaPosts: PlazaPost[];
   teacherInbox: TeacherInboxThread[];
   systemNotices: SystemNotice[];

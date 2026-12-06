@@ -435,7 +435,8 @@ ${students
 
 export async function generateTeacherCopilotReply(
   prompt: string,
-  state: AppState
+  state: AppState,
+  materialId?: string
 ): Promise<{ reply: string; suggestedTitle: string; suggestedKpId?: string; isLive: boolean }> {
   const { students, knowledgePoints, submissions, questions, resources, aiConfig, opsConfig } = state;
 
@@ -447,6 +448,7 @@ export async function generateTeacherCopilotReply(
     .sort((a, b) => b.wrongStudents.length - a.wrongStudents.length);
 
   const mountedRes = resources.filter((r) => r.mountedToAI);
+  const material = mountedRes.find(r => r.id === materialId);
   const pendingSubs = submissions.filter((s) => s.status === 'pending_review');
   const flaggedSubs = pendingSubs.filter((s) => s.aiFlag !== 'normal');
   const unverifiedSubs = submissions.filter((s) => !s.verificationPassed);
@@ -456,6 +458,7 @@ export async function generateTeacherCopilotReply(
   const top2 = kpStats[1];
 
   const contextBrief = [
+    ...(material ? [`指定参考资料《${material.name}》\n${(material.textContent || material.summary).slice(0, 12000)}`] : []),
     `课程：${opsConfig.courseTitle}（主讲：${opsConfig.teacherName}），在读 ${students.length} 人。`,
     `各知识点做错人数：${kpStats.map((x) => `${x.kp.title} ${x.wrongStudents.length}人`).join('、')}。`,
     `已挂载AI资料库文件（${mountedRes.length}份）：${mountedRes.map((r) => r.name).join('；') || '暂无'}。`,
@@ -482,6 +485,20 @@ export async function generateTeacherCopilotReply(
 
   await delay(550);
   const q = prompt.trim();
+
+  const task = q.match(/(?:生成|提炼)(教案|课件大纲|课件提纲|习题|实验指导书)$/)?.[1];
+  if (material && task) {
+    const excerpt = material.textContent || material.summary || material.name;
+    const steps = task === '习题'
+      ? ['基础题：从材料中选择一个关键结论，写出结论成立的条件。', '应用题：改变示例中的一个条件，预测结果并说明理由。', '评价要点：条件陈述完整，推理与原件对应，结果可验证。']
+      : task === '实验指导书'
+      ? ['实验目标：从材料中选取一个可观测的结论，写出验证方法。', '准备与步骤：按原材料核对器材、连接和量程；记录初始条件，重复测量并整理数据。', '实验记录：分别填写预测值、测量值、单位与误差来源。', '讨论：哪些现象支持预测？列出一项改进。']
+      : task.startsWith('课件')
+      ? ['导入：提出本节课要解决的问题。', '原件导读：呈现下列材料要点，让学生先独立解释。', '例题：用一个实例检验关键步骤。', '课堂练习：比较两种解法并说明差异。']
+      : ['教学目标：学生能用自己的语言解释材料中的核心原理。', '课前：阅读材料并标记疑问。', '课中：围绕材料要点安排一次预测、验证与讨论。', '课后：提交步骤说明与一个待验证的问题。'];
+    return { reply: `《${material.name}》${task}草案\n\n材料要点：${excerpt.slice(0, 900)}\n\n${steps.join('\n')}`,
+      suggestedTitle: material.name + '·' + task + '.md', suggestedKpId: material.kpId, isLive: false };
+  }
 
   if (q.includes('未完成') || q.includes('未交') || q.includes('缺交')) {
     const totalAsg = state.assignments.length;

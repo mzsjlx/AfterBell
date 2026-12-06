@@ -1,4 +1,6 @@
 import React, { useMemo, useState } from 'react';
+import { ClassMaterials } from '../shared/ClassMaterials';
+import { sharedWith } from '../../services/materialLibrary';
 import { ArrowLeft, ArrowRight, Calendar, GraduationCap, Users } from 'lucide-react';
 import { AppState, TeacherNavKey } from '../../types';
 import { SquircleIcon, SquircleTone } from '../ui/IconTiles';
@@ -124,6 +126,7 @@ export const ClassesView: React.FC<ClassesViewProps> = ({
           </SpotlightCard>
         </div>
 
+        <ClassMaterials items={state.resources.filter(r => sharedWith(r, 'class', detailClass.id))}/>
         <div className="grid grid-cols-12 gap-5">
           <div className="col-span-6 surface-card p-5">
             <h2 className="text-[15.5px] font-semibold mb-2">本班知识点掌握度</h2>

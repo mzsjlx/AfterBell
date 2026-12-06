@@ -1,6 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Globe, Monitor, Smartphone, X } from 'lucide-react';
 import { INITIAL_STATE } from './data/initialData';
+import { changeGrant, inMyLibrary, LOCAL_TEACHER, migrateMaterials, sharedWith } from './services/materialLibrary';
 import {
   AppState,
   MicroQuest,
@@ -16,12 +17,12 @@ import { ProductLandingPage } from './components/landing/ProductLandingPage';
 import { TeacherShell } from './components/teacher/TeacherShell';
 import { TeacherMobileApp } from './components/teacher/TeacherMobileApp';
 import { WorkbenchView } from './components/teacher/WorkbenchView';
-import { ClassesView } from './components/teacher/ClassesView';
-import { AnalyticsView } from './components/teacher/AnalyticsView';
+import { ClassHubTabKey, ClassManagementHub } from './components/teacher/ClassManagementHub';
 import { AIAssistantView } from './components/teacher/AIAssistantView';
 import { ResourcesView } from './components/teacher/ResourcesView';
 import { PlazaView } from './components/teacher/PlazaView';
 import { GradingView } from './components/teacher/GradingView';
+import { MessageCenterView } from './components/teacher/MessageCenterView';
 import { CommandPalette } from './components/shared/CommandPalette';
 import { MessageCenterDrawer } from './components/shared/MessageCenterDrawer';
 import { InlineThemeSwitcher, LatticeLoader, SpecularButton } from './components/ui/Primitives';
@@ -46,6 +47,8 @@ function detectInitialEntry(): { landing: boolean; role: UserRole } {
 
 function detectInitialDevice(): DeviceMode {
   if (typeof window === 'undefined') return 'web';
+  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+  if (hash.includes('mobile')) return 'mobile';
   return window.innerWidth < 768 ? 'mobile' : 'web';
 }
 
@@ -59,13 +62,13 @@ function loadState(): AppState {
           Array.isArray(parsed.plazaPosts) && parsed.plazaPosts.some((p) => p.topic)
             ? parsed.plazaPosts
             : INITIAL_STATE.plazaPosts;
-        return { ...INITIAL_STATE, ...parsed, plazaPosts: mergedPosts } as AppState;
+        return migrateMaterials({ ...INITIAL_STATE, ...parsed, plazaPosts: mergedPosts } as AppState);
       }
     }
   } catch {
     // ignore
   }
-  return INITIAL_STATE;
+  return migrateMaterials(INITIAL_STATE);
 }
 
 const AppContent: React.FC = () => {
@@ -79,8 +82,37 @@ const AppContent: React.FC = () => {
   );
   const [state, setState] = useState<AppState>(() => loadState());
 
-  // Teacher Web State
-  const [teacherNav, setTeacherNav] = useState<TeacherNavKey>('workbench');
+  // Teacher Web State (Workbench = 1st classroom mockup; Classes = 6-tab Class Management Hub)
+  const [classHubTab, setClassHubTab] = useState<ClassHubTabKey>(() => {
+    const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+    if (h.includes('grades')) return 'grades';
+    if (h.includes('materials')) return 'materials';
+    if (h.includes('assignments')) return 'assignments';
+    if (h.includes('students')) return 'students';
+    if (h.includes('attendance')) return 'attendance';
+    return 'analytics';
+  });
+  const [teacherNav, setTeacherNav] = useState<TeacherNavKey>(() => {
+    const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+    if (h.startsWith('teacher/resources')) return 'resources';
+    if (
+      h.startsWith('teacher/classes') ||
+      h.startsWith('teacher/analytics') ||
+      h.startsWith('teacher/grades') ||
+      h.startsWith('teacher/materials') ||
+      h.startsWith('teacher/assignments') ||
+      h.startsWith('teacher/students') ||
+      h.startsWith('teacher/attendance') ||
+      h.startsWith('teacher/class')
+    ) {
+      return 'classes';
+    }
+    if (h.startsWith('teacher/ai')) return 'ai_assistant';
+    if (h.startsWith('teacher/grading')) return 'grading';
+    if (h.startsWith('teacher/plaza')) return 'plaza';
+    if (h.startsWith('teacher/messages')) return 'messages';
+    return 'workbench';
+  });
   const [selectedClassId, setSelectedClassId] = useState<string>('all');
   const [roleMode, setRoleMode] = useState<TeacherRoleMode>('course_lead');
   const [selectedMajor, setSelectedMajor] = useState<string>(INITIAL_STATE.classes[0].major);
@@ -89,6 +121,7 @@ const AppContent: React.FC = () => {
   const [jumpKpId, setJumpKpId] = useState<string>('all');
   const [jumpEntityId, setJumpEntityId] = useState<string | undefined>(undefined);
   const [jumpPrompt, setJumpPrompt] = useState<string | undefined>(undefined);
+  const [materialPromptId, setMaterialPromptId] = useState<string>();
 
   const [searchOpen, setSearchOpen] = useState(false);
   const [messagesOpen, setMessagesOpen] = useState(false);
@@ -206,10 +239,16 @@ const AppContent: React.FC = () => {
   const handleSaveToResources = (title: string, content: string, kpId?: string) => {
     const kp = state.knowledgePoints.find((k) => k.id === kpId) || state.knowledgePoints[0];
     const newRes: ResourceFile = {
-      id: `res-${Date.now()}`,
+      id: crypto.randomUUID(),
+      ownerId: LOCAL_TEACHER,
+      grants: [],
+      textContent: content,
+      modifiedAt: Date.now(),
+      sizeBytes: new Blob([content]).size,
+      createdWithAI: true,
       name: title.replace(/\.md$/i, ''),
-      fileType: 'PDF',
-      sizeLabel: '180 KB',
+      fileType: 'MD',
+      sizeLabel: Math.max(1, Math.ceil(new Blob([content]).size / 1024)) + ' KB',
       kpId: kp.id,
       chapter: kp.chapter,
       source: '本校',
@@ -229,8 +268,8 @@ const AppContent: React.FC = () => {
   const handleTogglePublishPlaza = (id: string, published: boolean) =>
     setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, publishedToPlaza: published } : r)) }));
 
-  const handleUploadResource = (file: Omit<ResourceFile, 'id' | 'likes'>) =>
-    setState((prev) => ({ ...prev, resources: [{ ...file, id: `res-${Date.now()}`, likes: 0 }, ...prev.resources] }));
+  const handleUploadResource = (file: ResourceFile) =>
+    setState((prev) => ({ ...prev, resources: [file, ...prev.resources] }));
 
   const handleToggleBookmark = (id: string) =>
     setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, bookmarked: !r.bookmarked } : r)) }));
@@ -333,8 +372,10 @@ const AppContent: React.FC = () => {
     setReportModal({ open: true, loading: false, content: md, copied: false });
   };
 
+  const personalState = useMemo(() => ({ ...state, resources: state.resources.filter(inMyLibrary) }), [state]);
   const studentSharedProps = {
-    state,
+    state: { ...state, resources: state.resources.filter(r => sharedWith(r, 'class',
+      (state.students.find(s => s.id === state.currentStudentId) ?? state.students[0])?.classId ?? '')) },
     onToggleUpvoteQuestion: (id: string) =>
       setState((prev) => ({
         ...prev,
@@ -477,7 +518,7 @@ const AppContent: React.FC = () => {
     const mobileContent =
       role === 'teacher' ? (
         <TeacherMobileApp
-          state={state}
+          state={personalState}
           framed={!isMobileViewport}
           onSwitchRole={() => setRole('student')}
           onBackToLanding={() => setShowLanding(true)}
@@ -608,10 +649,9 @@ const AppContent: React.FC = () => {
     );
   }
 
-  /* ---------- TEACHER DESKTOP WEB (IMAGE 1 REDESIGN OVER MELODIFY GLASS BACKDROP) ---------- */
+  /* ---------- TEACHER DESKTOP WEB (EDITORIAL WARM-ALABASTER WORKSPACE) ---------- */
   return (
     <div className="relative h-dvh w-full overflow-hidden">
-      <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />
       <div className="relative z-10 h-full w-full">
         <TeacherShell
           activeNav={teacherNav}
@@ -620,6 +660,7 @@ const AppContent: React.FC = () => {
             setJumpKpId('all');
             setJumpEntityId(undefined);
             setJumpPrompt(undefined);
+            setMaterialPromptId(undefined);
             setTeacherNav(nav);
           }}
           classes={state.classes}
@@ -653,6 +694,16 @@ const AppContent: React.FC = () => {
                 setJumpKpId(extra?.kpId || 'all');
                 setJumpEntityId(extra?.studentId);
                 setJumpPrompt(extra?.prompt);
+                if (nav === 'analytics') {
+                  setClassHubTab('analytics');
+                  setTeacherNav('classes');
+                  return;
+                }
+                if (nav === 'grading') {
+                  setClassHubTab('assignments');
+                  setTeacherNav('classes');
+                  return;
+                }
                 setTeacherNav(nav);
               }}
               onApproveDraft={handleApproveDraft}
@@ -664,7 +715,8 @@ const AppContent: React.FC = () => {
           {teacherNav === 'ai_assistant' && (
             <AIAssistantView
               key={`ai-${jumpPrompt || ''}`}
-              state={state}
+              state={personalState}
+              materialId={materialPromptId}
               selectedClassId={selectedClassId}
               initialPrompt={jumpPrompt}
               onPublishQuests={handlePublishQuests}
@@ -676,27 +728,22 @@ const AppContent: React.FC = () => {
             />
           )}
 
-          {teacherNav === 'classes' && (
-            <ClassesView
+          {(teacherNav === 'classes' || teacherNav === 'analytics') && (
+            <ClassManagementHub
               state={state}
+              activeTab={classHubTab}
+              onChangeTab={setClassHubTab}
               selectedClassId={selectedClassId}
-              onSelectGlobalClass={setSelectedClassId}
+              onSelectClassId={setSelectedClassId}
               onNavigate={(nav, extra) => {
+                setJumpKpId(extra?.kpId || 'all');
                 setJumpEntityId(extra?.studentId);
+                setJumpPrompt(extra?.prompt);
                 setTeacherNav(nav);
               }}
-            />
-          )}
-
-          {teacherNav === 'analytics' && (
-            <AnalyticsView
-              key={`ana-${jumpQuery}-${jumpKpId}-${jumpEntityId || ''}`}
-              state={state}
-              selectedClassId={selectedClassId}
-              initialQuery={jumpQuery}
-              initialKpId={jumpKpId}
-              initialStudentId={jumpEntityId}
-              onAddNote={handleAddStudentNote}
+              onApproveDraft={handleApproveDraft}
+              onDiscardDraft={handleDiscardDraft}
+              onRerunDailyJob={handleRerunDailyJob}
               onTriggerNudge={handleTriggerNudge}
             />
           )}
@@ -710,6 +757,21 @@ const AppContent: React.FC = () => {
               onTogglePublishPlaza={handleTogglePublishPlaza}
               onToggleBookmark={handleToggleBookmark}
               onUploadResource={handleUploadResource}
+              shareClasses={state.classes.filter(c => roleMode === 'course_lead' || c.major === selectedMajor)}
+              onUpdate={(ids, fields) => setState(prev => ({ ...prev, resources: prev.resources.map(r =>
+                ids.includes(r.id) && (inMyLibrary(r) || (r.removedFromLibrary && fields.removedFromLibrary === false))
+                  ? { ...r, ...fields, modifiedAt: fields.removedFromLibrary === undefined ? Date.now() : r.modifiedAt }
+                  : r) }))}
+              onCreateFolder={name => setState(prev => ({ ...prev, materialFolders: [...new Set([...(prev.materialFolders ?? []), name])] }))}
+              onGrant={(id, kind, target, enabled) => setState(prev => ({ ...prev, resources: prev.resources.map(r =>
+                r.id === id ? changeGrant(r, kind, target, enabled) : r) }))}
+              onUseAI={(id, task) => {
+                setMaterialPromptId(id);
+                const source = personalState.resources.find(r => r.id === id && r.mountedToAI);
+                if (!source) return;
+                setJumpPrompt(`依据《${source.name}》${task}`);
+                setTeacherNav('ai_assistant');
+              }}
             />
           )}
 
@@ -718,11 +780,20 @@ const AppContent: React.FC = () => {
               key={`plaza-${jumpQuery}`}
               state={state}
               initialQuery={jumpQuery}
+              initialTab={(() => {
+                const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
+                if (h.includes('plaza/resources')) return 'resources';
+                if (h.includes('plaza/essays') || h.includes('plaza/experience')) return 'essays';
+                if (h.includes('plaza/topics')) return 'topics';
+                return 'feed';
+              })()}
               onCreatePost={handleCreatePlazaPost}
+              onBookmarkMaterial={handleToggleBookmark}
               onToggleLikePost={handleToggleLikePlazaPost}
               onToggleBookmarkPost={handleToggleBookmarkPlazaPost}
               onReplyPost={handleReplyPlazaPost}
               onSendToAI={(prompt) => {
+                setMaterialPromptId(undefined);
                 setJumpPrompt(prompt);
                 setTeacherNav('ai_assistant');
               }}
@@ -740,12 +811,23 @@ const AppContent: React.FC = () => {
               onBatchApproveNormal={handleBatchApproveNormal}
             />
           )}
+
+          {teacherNav === 'messages' && (
+            <MessageCenterView
+              teacherName={state.opsConfig.teacherName}
+              onOpenAssignment={() => {
+                setClassHubTab('assignments');
+                setTeacherNav('classes');
+              }}
+              onNavigate={setTeacherNav}
+            />
+          )}
         </TeacherShell>
 
         <CommandPalette
           open={searchOpen}
           onClose={() => setSearchOpen(false)}
-          state={state}
+          state={personalState}
           onJump={(nav, q, entityId) => {
             setJumpQuery(q || '');
             setJumpEntityId(entityId);

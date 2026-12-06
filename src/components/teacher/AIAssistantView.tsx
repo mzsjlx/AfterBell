@@ -21,6 +21,7 @@ interface AIAssistantViewProps {
   state: AppState;
   selectedClassId: string;
   initialPrompt?: string;
+  materialId?: string;
   onPublishQuests: (quests: MicroQuest[]) => void;
   onSaveToResources: (title: string, content: string, kpId?: string) => void;
   onApproveDraft: (draftId: string) => void;
@@ -45,6 +46,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   state,
   selectedClassId,
   initialPrompt,
+  materialId,
   onPublishQuests,
   onSaveToResources,
   onApproveDraft,
@@ -93,7 +95,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
     const now = new Date().toTimeString().slice(0, 5);
     setTurns((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: prompt, time: now }]);
     setChatLoading(true);
-    const res = await generateTeacherCopilotReply(prompt, state);
+    const res = await generateTeacherCopilotReply(prompt, state, materialId);
     setChatLoading(false);
     setTurns((prev) => [
       ...prev,

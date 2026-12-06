@@ -44,6 +44,7 @@ import {
   StatusPill,
 } from '../ui/Primitives';
 import { MessageCenterDrawer } from '../shared/MessageCenterDrawer';
+import { ClassMaterials } from '../shared/ClassMaterials';
 
 interface StudentDesktopPortalProps {
   state: AppState;
@@ -788,6 +789,7 @@ export const StudentDesktopPortal: React.FC<StudentDesktopPortalProps> = ({
           {nav === 'research' && (
             <div className="space-y-5">
               <h1 className="text-[22px] font-semibold">研学与在线仿真实验</h1>
+              <ClassMaterials items={state.resources}/>
               <div className="grid grid-cols-3 gap-4">
                 {state.labExperiments.map((ex) => (
                   <div key={ex.id} className="surface-card surface-card-interactive p-5 flex flex-col justify-between gap-4">
