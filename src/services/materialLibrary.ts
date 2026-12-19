@@ -18,6 +18,15 @@ function legacyTimestamp(label: string) {
   return Date.parse(date) || 0;
 }
 
+const SEED_LESSON_MAP: Record<string, string> = {
+  'res-1': '第 4 讲 · 含受控源线性单口网络等效',
+  'res-2': '第 5 讲 · 一阶暂态换路定则与三要素推导',
+  'res-3': '第 5 讲 · 一阶暂态换路定则与三要素推导',
+  'res-4': '第 6 章 正弦稳态',
+  'res-5': '第 3 讲 · 节点电压与超节点消元',
+  'res-9': '内部命题草稿',
+};
+
 export function migrateMaterials(state: AppState): AppState {
   return { ...state, resources: state.resources.map(r => {
     const owned = r.uploaderName === state.opsConfig.teacherName || r.uploaderName === '周明远';
@@ -30,7 +39,8 @@ export function migrateMaterials(state: AppState): AppState {
     const { category, ...rest } = r;
     const tags = [...new Set([...(r.tags ?? []), ...(category ? [category] : [])])];
     const sample = r.id === teachingSample ? { sizeBytes: 187462, sizeLabel: '183 KB', attachmentName: '戴维南定理实验教学设计.pdf' } : {};
-    return { ...rest, ownerId, grants, savedToLibrary, tags, modifiedAt: r.modifiedAt ?? legacyTimestamp(r.uploadedAt), ...sample };
+    const lessonTitle = r.lessonTitle ?? SEED_LESSON_MAP[r.id];
+    return { ...rest, ownerId, grants, savedToLibrary, tags, lessonTitle, modifiedAt: r.modifiedAt ?? legacyTimestamp(r.uploadedAt), ...sample };
   }) };
 }
 

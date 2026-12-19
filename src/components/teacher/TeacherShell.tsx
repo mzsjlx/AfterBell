@@ -1,3 +1,4 @@
+import { BunnyIcon } from '../assistant/Bunny';
 import React, { useEffect, useRef, useState } from 'react';
 import {
   Bell,
@@ -20,7 +21,6 @@ import {
 import { ClassGroup, TeacherNavKey, TeacherRoleMode } from '../../types';
 import {
   PlazaLayersIcon,
-  SparkleStarIcon,
   TEACHER_ASSET_BASE,
   TeacherBrandSymbol,
 } from './TeacherEditorialAssets';
@@ -163,7 +163,7 @@ export const TeacherShell: React.FC<TeacherShellProps> = ({
       key: 'ai_assistant',
       label: 'AI 助教',
       active: activeNav === 'ai_assistant',
-      icon: SparkleStarIcon,
+      icon: BunnyIcon,
       onClick: () => onSelectNav('ai_assistant'),
     },
     {

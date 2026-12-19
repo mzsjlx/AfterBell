@@ -205,7 +205,7 @@ export const AfterBellLockup: React.FC<{
           <span
             className={`${
               size === 'sm' ? 'text-[15px]' : 'text-[17px]'
-            } font-bold tracking-[0.04em] text-[var(--brand-ink)] leading-none`}
+            } font-bold tracking-[0.04em] text-[var(--brand-ink)] leading-none whitespace-nowrap shrink-0`}
           >
             铃后
           </span>

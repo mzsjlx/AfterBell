@@ -1,0 +1,58 @@
+.bell-bunny {
+  position: relative;
+  width: var(--pet);
+  aspect-ratio: 1;
+  flex: none;
+  border-radius: 50%;
+  -webkit-tap-highlight-color: transparent;
+  touch-action: manipulation;
+}
+.bell-bunny::before {
+  content: '';
+  position: absolute;
+  inset: 88% 10% -3%;
+  background: radial-gradient(ellipse,#8a645539, #a7877614 47%, transparent 70%);
+  animation: bunny-shadow 4s ease-in-out infinite;
+}
+.bunny-pose, .bunny-mini {
+  display: block;
+  width: 100%;
+  height: 100%;
+  background: url('./bunny.webp') 0 0 / 200% 200% no-repeat;
+}
+.bunny-pose {
+  position: relative;
+  transform-origin: 50% 94%;
+  animation: bunny-idle 4s ease-in-out infinite, bunny-blink 4.25s steps(1,end) infinite;
+}
+.bell-bunny:is([data-state="thinking"],[data-state="listening"]) .bunny-pose {
+  background-position: 0 100%;
+  animation: bunny-listen 2.6s ease-in-out infinite;
+}
+.bell-bunny[data-state="thinking"] .bunny-pose { animation-duration: 1.25s; }
+.bell-bunny[data-state="wave"] .bunny-pose {
+  background-position: 97% 100%;
+  animation: bunny-greet 1.35s both;
+}
+.bell-bunny[data-state="answering"] .bunny-pose {
+  animation: bunny-nod .66s ease, bunny-idle 4s .66s ease-in-out infinite, bunny-blink 4.25s steps(1,end) infinite;
+}
+@keyframes bunny-idle { 50% { transform: translateY(-2.8%); } }
+@keyframes bunny-shadow { 50% { opacity: .62; } }
+@keyframes bunny-blink {
+  0%, 45%, 87%, 100% { background-position: 0 0; }
+  42%, 84% { background-position: 96% 0; }
+}
+@keyframes bunny-listen { 50% { transform: translateY(-2%) rotate(4deg); } }
+@keyframes bunny-greet {
+  0%,100% { transform: none; }
+  19% { transform: translateY(-8%) rotate(-5deg); }
+  34% { transform: rotate(4deg); }
+  52% { transform: translateY(-3%) rotate(-2deg); }
+  75% { transform: rotate(2deg); }
+}
+@keyframes bunny-nod { 36% { transform: translateY(4%) rotate(4deg); } 70% { transform: translateY(-3%); } }
+@media (prefers-reduced-motion: reduce) {
+  .bell-bunny .bunny-pose, .bell-bunny::before { animation: none !important; }
+  .bell-bunny[data-state="wave"] .bunny-pose { animation: bunny-greet 1ms !important; }
+}

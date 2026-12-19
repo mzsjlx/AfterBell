@@ -1,55 +1,37 @@
-import React, { useMemo, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  Bell,
-  Bookmark,
   Check,
-  CheckCheck,
-  CheckSquare,
   ChevronRight,
-  ClipboardCheck,
-  Cpu,
-  Download,
-  FileCheck2,
-  FileText,
-  Film,
-  Flame,
-  FlaskConical,
-  FolderOpen,
-  Home,
-  Lightbulb,
-  MessageCircleQuestion,
-  MessageSquare,
-  MessagesSquare,
-  Pin,
-  Plus,
-  Presentation,
+  Copy,
+  Globe,
+  Headphones,
+  Info,
+  Menu,
+  Palette,
+  PlusCircle,
   Search,
   Send,
-  Sparkles,
-  ThumbsUp,
+  Settings,
   Users,
   X,
 } from 'lucide-react';
-import { AppState, PlazaDiscussionTopic, PlazaPost, ResourceFile, StudentProfile, Submission } from '../../types';
+import {
+  AppState,
+  LiveClassActions,
+  MicroQuest,
+  PlazaDiscussionTopic,
+  ResourceFile,
+  Submission,
+  TaskPackage,
+} from '../../types';
 import { generateTeacherCopilotReply } from '../../services/aiService';
-import { AfterBellLogo } from '../ui/AfterBellBrand';
-import {
-  getResourceSquircleProps,
-  Image3SparkleIcon,
-  SquircleIcon,
-  SquircleTone,
-} from '../ui/IconTiles';
-import {
-  DimensionBar,
-  EmptyState,
-  InlineThemeSwitcher,
-  LatticeLoader,
-  RecessedSearchInput,
-  SpecularButton,
-  StatusMark,
-  StatusPill,
-} from '../ui/Primitives';
+import type { ChatTurn } from '../../services/aiService';
+import { AssistantChat } from '../assistant/AssistantChat';
+import { MobileDock } from '../shared/MobileDock';
+import { MobileAssistantHeader, PhoneStatusBar, ProfileSky, useMobileLayout } from '../shared/MobileLayout';
+import { ProfileSpaceIcon, STUDENT_ASSET_BASE } from '../student/StudentDuskAssets';
+import { TeacherHomeFlow, TeacherHomeView } from '../mobile/TeacherHomeFlow';
 import { MessageCenterDrawer } from '../shared/MessageCenterDrawer';
 
 interface TeacherMobileAppProps {
@@ -61,7 +43,19 @@ interface TeacherMobileAppProps {
   onReviewSubmission: (id: string, status: 'approved' | 'needs_revision', comment: string) => void;
   onBatchApproveNormal: (classId: string) => void;
   onToggleMountAI: (id: string, mounted: boolean) => void;
-  onTriggerNudge: (studentId: string) => void;
+  onPublishQuests: (quests: MicroQuest[]) => void;
+  onPublishTaskPackage: (pkg: TaskPackage | TaskPackage[]) => void;
+  onReviewTaskSubmission: (
+    packageId: string,
+    submissionId: string,
+    status: 'teacher_confirmed' | 'needs_revision',
+    teacherScore?: number,
+    teacherComment?: string
+  ) => void;
+  onBatchConfirmAIReview: (packageId: string) => void;
+  onUploadResource: (file: ResourceFile) => void;
+  onGrantClassResource?: (resourceId: string, classId: string, enabled: boolean) => void;
+  onTriggerNudge: (studentId: string, contextTitle?: string) => void;
   onReplyThread: (threadId: string, text: string) => void;
   onMarkNoticeRead: (noticeId: string) => void;
   onCreatePlazaPost: (payload: {
@@ -72,1357 +66,1121 @@ interface TeacherMobileAppProps {
   }) => void;
   onToggleLikePlazaPost: (postId: string) => void;
   onReplyPlazaPost: (postId: string, text: string) => void;
+  liveActions: LiveClassActions;
 }
 
-type TeacherMobileTab = 'agent' | 'classes' | 'plaza' | 'grading';
-type MobileFolderKey = 'PPT' | 'PDF' | '实践案例' | '演示视频' | 'ai_mounted' | 'bookmarked';
+type TeacherMobileTab = 'home' | 'messages' | 'profile';
+type ClassChat = { messages: (ChatTurn & { id: string })[]; input: string; busy: boolean };
+const emptyChat: ClassChat = { messages: [], input: '', busy: false };
 
-const MOBILE_TOPIC_STYLE: Record<
-  PlazaDiscussionTopic,
-  {
-    icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
-    bg: string;
-    color: string;
-  }
-> = {
-  教学痛点: { icon: Flame, bg: 'rgba(216, 108, 108, 0.14)', color: '#B84A4A' },
-  教法共创: { icon: Lightbulb, bg: 'rgba(57, 142, 119, 0.14)', color: '#2F7D67' },
-  命题与评价: { icon: FileCheck2, bg: 'rgba(217, 138, 60, 0.16)', color: '#A86424' },
-  'AI 助教实践': { icon: Sparkles, bg: 'rgba(108, 92, 231, 0.14)', color: '#6C5CE7' },
-};
+interface TeacherRichConversation {
+  id: string;
+  linkedThreadId?: string;
+  name: string;
+  roleLabel: string;
+  category: 'student' | 'group' | 'colleague';
+  avatarKind: 'photo' | 'group_purple' | 'group_amber' | 'initial';
+  avatarSrc?: string;
+  initialChar?: string;
+  preview: string;
+  time: string;
+  unread: boolean;
+  messages: { id: string; sender: 'me' | 'peer'; text: string; time: string }[];
+}
 
-const ALL_TOPICS: PlazaDiscussionTopic[] = ['教学痛点', '教法共创', '命题与评价', 'AI 助教实践'];
+function avatarForThread(studentId: string): string | undefined {
+  if (studentId === 'stu-01') return `${STUDENT_ASSET_BASE}/avatar-lin.png`;
+  if (studentId === 'stu-02') return `${STUDENT_ASSET_BASE}/avatar-shen.png`;
+  if (studentId === 'stu-07') return `${STUDENT_ASSET_BASE}/avatar-xu.png`;
+  return undefined;
+}
 
 export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
   state,
   framed = false,
   onSwitchRole,
   onBackToLanding,
-  onApproveDraft,
-  onReviewSubmission,
-  onBatchApproveNormal,
   onToggleMountAI,
+  onPublishQuests,
+  onPublishTaskPackage,
+  onReviewTaskSubmission,
+  onBatchConfirmAIReview,
+  onUploadResource,
+  onGrantClassResource,
   onTriggerNudge,
   onReplyThread,
   onMarkNoticeRead,
-  onCreatePlazaPost,
-  onToggleLikePlazaPost,
-  onReplyPlazaPost,
+  liveActions,
 }) => {
-  const [tab, setTab] = useState<TeacherMobileTab>('agent');
-  const [selectedClassId, setSelectedClassId] = useState<string>('all');
+  const [tab, setTab] = useState<TeacherMobileTab>('home');
+
+  // 独立双导航栈：首页栈（homeStack） 与 我的页面内嵌子栈（profileStack）
+  // 保证从「我的」点进任何二级/三级界面，点返回时层层原路回到「我的」，绝不串回「首页」！
+  const [homeStack, setHomeStack] = useState<TeacherHomeView[]>([{ level: 'home' }]);
+  const [profileStack, setProfileStack] = useState<TeacherHomeView[]>([]);
+
+  const [selectedClassId] = useState<string>('all');
   const [messagesOpen, setMessagesOpen] = useState(false);
+  const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
+  const [broadcastOpen, setBroadcastOpen] = useState(false);
+  const [broadcastClassId, setBroadcastClassId] = useState<string>('cls-ee2401');
+  const [broadcastText, setBroadcastText] = useState('');
 
-  // Agent quick sheet
-  const [agentSheetOpen, setAgentSheetOpen] = useState(false);
-  const [promptInput, setPromptInput] = useState('');
-  const [copilotLoading, setCopilotLoading] = useState(false);
-  const [copilotReply, setCopilotReply] = useState<string>('');
-  const [draftSheetOpen, setDraftSheetOpen] = useState(false);
+  // Profile toast & copy state
+  const [idCopied, setIdCopied] = useState(false);
+  const [profileToast, setProfileToast] = useState<string | null>(null);
+  const [autoAiPregrade, setAutoAiPregrade] = useState(true);
+  const [syncRegularScore, setSyncRegularScore] = useState(true);
 
-  // Dedicated 2-level Course Resources Sheet (separated from Teacher Discussion Plaza!)
-  const [resourcesSheetOpen, setResourcesSheetOpen] = useState(false);
-  const [resourceSearch, setResourceSearch] = useState('');
-  const [resourceFolder, setResourceFolder] = useState<MobileFolderKey | null>(null);
-  const [downloadedId, setDownloadedId] = useState<string | null>(null);
-
-  // Teacher Discussion Plaza states
-  const [plazaSearch, setPlazaSearch] = useState('');
-  const [plazaTopic, setPlazaTopic] = useState<'all' | PlazaDiscussionTopic>('all');
-  const [detailPostId, setDetailPostId] = useState<string | null>(null);
-  const [replyText, setReplyText] = useState('');
-  const [composePostOpen, setComposePostOpen] = useState(false);
-  const [newTopic, setNewTopic] = useState<PlazaDiscussionTopic>('教法共创');
-  const [newChapter, setNewChapter] = useState(state.knowledgePoints[0]?.chapter || '第 6 章');
-  const [newTitle, setNewTitle] = useState('');
-  const [newContent, setNewContent] = useState('');
-
-  // Search & detail states
-  const [homeSearch, setHomeSearch] = useState('');
-  const [studentSearch, setStudentSearch] = useState('');
-  const [detailStudent, setDetailStudent] = useState<StudentProfile | null>(null);
-  const [gradeSearch, setGradeSearch] = useState('');
-  const [detailSub, setDetailSub] = useState<Submission | null>(null);
-  const [batchOk, setBatchOk] = useState(false);
-
-  const mobileFolders: {
-    key: MobileFolderKey;
-    title: string;
-    icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
-    tone: SquircleTone;
-    match: (r: ResourceFile) => boolean;
-  }[] = [
-    { key: 'PPT', title: '课程课件', icon: Presentation, tone: 'amber', match: (r) => r.fileType === 'PPT' },
-    {
-      key: 'PDF',
-      title: '讲义真题',
-      icon: FileText,
-      tone: 'blue',
-      match: (r) => r.fileType !== 'PPT' && r.fileType !== '实践案例' && r.fileType !== '演示视频',
-    },
-    { key: '实践案例', title: '实验案例', icon: FlaskConical, tone: 'mint', match: (r) => r.fileType === '实践案例' },
-    { key: '演示视频', title: '演示视频', icon: Film, tone: 'lavender', match: (r) => r.fileType === '演示视频' },
-    { key: 'ai_mounted', title: 'AI 知识库', icon: Cpu, tone: 'copper', match: (r) => r.mountedToAI },
-    { key: 'bookmarked', title: '我的收藏', icon: Bookmark, tone: 'vermilion', match: (r) => !!r.bookmarked },
-  ];
-
-  const activeMobileFolder = mobileFolders.find((f) => f.key === resourceFolder) || null;
-  const chapterOptions = useMemo(() => {
-    const uniq = Array.from(new Set(state.knowledgePoints.map((k) => k.chapter)));
-    return uniq.length ? uniq : ['第 1 章', '第 4 章', '第 6 章', '第 8 章', '第 9 章'];
-  }, [state.knowledgePoints]);
-
-  const scopedStudents = useMemo(() => {
-    const q = studentSearch.trim().toLowerCase();
-    return state.students.filter((s) => {
-      if (selectedClassId !== 'all' && s.classId !== selectedClassId) return false;
-      if (q && !`${s.name} ${s.studentNo} ${s.major} ${s.aiDiagnosis}`.toLowerCase().includes(q)) return false;
-      return true;
+  const [agentSheetOpen, setAgentSheetOpen] = useState(() =>
+    /^#\/?teacher\/mobile\/ai$/.test(window.location.hash)
+  );
+  const { phone, shellCls } = useMobileLayout(framed, agentSheetOpen);
+  const [chats, setChats] = useState<Record<string, ClassChat>>({});
+  const { messages, input: promptInput, busy: copilotLoading } = chats[selectedClassId] ?? emptyChat;
+  const updateChat = (change: (current: ClassChat) => Partial<ClassChat>) => {
+    setChats((prev) => {
+      const current = prev[selectedClassId] ?? emptyChat;
+      return { ...prev, [selectedClassId]: { ...current, ...change(current) } };
     });
-  }, [state.students, selectedClassId, studentSearch]);
+  };
+  const setPromptInput = (input: string) => updateChat(() => ({ input }));
 
-  const scopedSubs = useMemo(() => {
-    const q = gradeSearch.trim().toLowerCase();
-    return state.submissions.filter((s) => {
-      if (selectedClassId !== 'all' && s.classId !== selectedClassId) return false;
-      if (q && !`${s.studentName} ${s.aiSummary} ${s.content}`.toLowerCase().includes(q)) return false;
-      return true;
+  // Messages Page state
+  const [msgSearchOpen, setMsgSearchOpen] = useState(false);
+  const [msgSearch, setMsgSearch] = useState('');
+  const [msgFilterOpen, setMsgFilterOpen] = useState(false);
+  const [msgFilter, setMsgFilter] = useState<'all' | 'unread' | 'student' | 'group' | 'colleague'>('all');
+  const [activeConvId, setActiveConvId] = useState<string | null>(null);
+  const [convDraft, setConvDraft] = useState('');
+
+  // Home stack helpers
+  const currentHomeView = homeStack[homeStack.length - 1] || { level: 'home' };
+  const pushHomeView = (next: TeacherHomeView) => setHomeStack((s) => [...s, next]);
+  const popHomeView = (steps = 1) =>
+    setHomeStack((s) => (s.length > steps ? s.slice(0, s.length - steps) : [{ level: 'home' }]));
+  const replaceHomeView = (next: TeacherHomeView) =>
+    setHomeStack((s) => [...s.slice(0, Math.max(0, s.length - 1)), next]);
+
+  // Profile sub-stack helpers (returns cleanly to Profile root when popped empty!)
+  const currentProfileSubView =
+    profileStack.length > 0 ? profileStack[profileStack.length - 1] : null;
+  const pushProfileView = (next: TeacherHomeView) => setProfileStack((s) => [...s, next]);
+  const popProfileView = (steps = 1) =>
+    setProfileStack((s) => (s.length > steps ? s.slice(0, s.length - steps) : []));
+  const replaceProfileView = (next: TeacherHomeView) =>
+    setProfileStack((s) =>
+      s.length > 0 ? [...s.slice(0, s.length - 1), next] : [next]
+    );
+
+  const buildConversations = (appState: AppState): TeacherRichConversation[] => {
+    const inboxItems: TeacherRichConversation[] = appState.teacherInbox.map((t) => {
+      const last = t.messages[t.messages.length - 1];
+      const photo = avatarForThread(t.studentId);
+      const isTeacherPeer = t.peerRole === 'teacher';
+      return {
+        id: `tconv-${t.id}`,
+        linkedThreadId: t.id,
+        name: t.studentName,
+        roleLabel: `${t.major}${isTeacherPeer ? '' : ' · 课程学生'}`,
+        category: isTeacherPeer ? 'colleague' : 'student',
+        avatarKind: photo ? 'photo' : 'initial',
+        avatarSrc: photo,
+        initialChar: t.studentName.replace(/教授|老师|讲师|\s+/g, '').slice(-1),
+        preview: last ? last.text : '点击开始对话',
+        time: last ? last.time : '刚刚',
+        unread: (t.unread || 0) > 0,
+        messages: t.messages.map((m) => ({
+          id: m.id,
+          sender: (m.sender === 'teacher' ? 'me' : 'peer') as 'me' | 'peer',
+          text: m.text,
+          time: m.time,
+        })),
+      };
     });
-  }, [state.submissions, selectedClassId, gradeSearch]);
 
-  const filteredResources = useMemo(() => {
-    const q = resourceSearch.trim().toLowerCase();
-    return state.resources.filter((r) => {
-      if (activeMobileFolder && !q && !activeMobileFolder.match(r)) return false;
-      if (q && !`${r.name} ${r.summary} ${r.chapter} ${r.uploaderName} ${r.fileType}`.toLowerCase().includes(q)) return false;
-      return true;
+    const classGroups: TeacherRichConversation[] = appState.classes.map((cls, idx) => {
+      const count = appState.students.filter((s) => s.classId === cls.id).length;
+      return {
+        id: `tgroup-${cls.id}`,
+        name: `${cls.name} · 课程群`,
+        roleLabel: `${appState.opsConfig.courseTitle} · ${count} 人 · ${cls.room}`,
+        category: 'group',
+        avatarKind: idx === 1 ? 'group_amber' : 'group_purple',
+        preview:
+          idx === 0
+            ? '【课程通知】本周一阶暂态课后巩固与实验讲义已同步，请按时完成。'
+            : idx === 1
+            ? '宋砚白：周老师，第四章综合例题的推导步骤大家都收到了！'
+            : '周五串联谐振实验分组名单已确认，请提前预习接线注意事项。',
+        time: idx === 0 ? '10:32' : idx === 1 ? '昨天' : '周二',
+        unread: false,
+        messages: [
+          {
+            id: `gm-${cls.id}-1`,
+            sender: 'me',
+            text: `各位同学，${cls.name} 本周《${appState.opsConfig.courseTitle}》课件与课后巩固题已更新，遇到疑问随时在群内或私信反馈。`,
+            time: '09:20',
+          },
+          {
+            id: `gm-${cls.id}-2`,
+            sender: 'peer',
+            text:
+              idx === 0
+                ? '林清晏：收到周老师！正在整理三要素推导笔记。'
+                : '宋砚白：收到老师，大家都在做课后巩固题了！',
+            time: '10:32',
+          },
+        ],
+      };
     });
-  }, [state.resources, activeMobileFolder, resourceSearch]);
 
-  const filteredPosts = useMemo(() => {
-    const q = plazaSearch.trim().toLowerCase();
-    return state.plazaPosts.filter((p) => {
-      if (plazaTopic !== 'all' && p.topic !== plazaTopic) return false;
-      if (q) {
-        const hay = `${p.title} ${p.content} ${p.authorName} ${p.authorRole} ${p.topic || ''} ${p.chapter || ''}`.toLowerCase();
-        if (!hay.includes(q)) return false;
+    return [
+      ...inboxItems.filter((x) => x.category === 'student'),
+      classGroups[0],
+      ...inboxItems.filter((x) => x.category === 'colleague'),
+      ...classGroups.slice(1),
+    ].filter(Boolean);
+  };
+
+  const [groupOverrides, setGroupOverrides] = useState<
+    Record<
+      string,
+      {
+        preview: string;
+        time: string;
+        messages: { id: string; sender: 'me' | 'peer'; text: string; time: string }[];
       }
+    >
+  >({});
+  const [readIds, setReadIds] = useState<Record<string, boolean>>({});
+
+  useEffect(() => {
+    setReadIds((prev) => {
+      const next = { ...prev };
+      state.teacherInbox.forEach((t) => {
+        if ((t.unread || 0) > 0) delete next[`tconv-${t.id}`];
+      });
+      return next;
+    });
+  }, [state.teacherInbox]);
+
+  const teacherConversations = useMemo(() => {
+    const base = buildConversations(state);
+    return base.map((c) => {
+      const ov = groupOverrides[c.id];
+      const merged = ov ? { ...c, preview: ov.preview, time: ov.time, messages: ov.messages } : c;
+      if (readIds[c.id]) return { ...merged, unread: false };
+      return merged;
+    });
+  }, [state, groupOverrides, readIds]);
+
+  const visibleTeacherConversations = useMemo(() => {
+    const q = msgSearch.trim().toLowerCase();
+    return teacherConversations.filter((c) => {
+      if (msgFilter === 'unread' && !c.unread) return false;
+      if (msgFilter === 'student' && c.category !== 'student') return false;
+      if (msgFilter === 'group' && c.category !== 'group') return false;
+      if (msgFilter === 'colleague' && c.category !== 'colleague') return false;
+      if (q && !`${c.name} ${c.preview} ${c.roleLabel}`.toLowerCase().includes(q)) return false;
       return true;
     });
-  }, [state.plazaPosts, plazaTopic, plazaSearch]);
+  }, [teacherConversations, msgSearch, msgFilter]);
 
-  const detailPost: PlazaPost | null = useMemo(
-    () => state.plazaPosts.find((p) => p.id === detailPostId) || null,
-    [state.plazaPosts, detailPostId]
+  const activeTeacherConv = useMemo(
+    () => teacherConversations.find((c) => c.id === activeConvId) || null,
+    [teacherConversations, activeConvId]
   );
 
-  const homeSearchHits = useMemo(() => {
-    const q = homeSearch.trim().toLowerCase();
-    if (!q) return null;
-    return {
-      students: state.students.filter((s) => `${s.name} ${s.major} ${s.aiDiagnosis}`.toLowerCase().includes(q)).slice(0, 2),
-      resources: state.resources.filter((r) => `${r.name} ${r.chapter} ${r.fileType}`.toLowerCase().includes(q)).slice(0, 2),
-      posts: state.plazaPosts.filter((p) => `${p.title} ${p.authorName} ${p.topic || ''}`.toLowerCase().includes(q)).slice(0, 2),
-      submissions: state.submissions.filter((s) => `${s.studentName} ${s.aiSummary}`.toLowerCase().includes(q)).slice(0, 2),
-    };
-  }, [homeSearch, state.students, state.resources, state.plazaPosts, state.submissions]);
+  const triggerToast = (msg: string) => {
+    setProfileToast(msg);
+    window.setTimeout(() => setProfileToast((cur) => (cur === msg ? null : cur)), 2200);
+  };
 
-  const pendingCount = state.submissions.filter((s) => s.status === 'pending_review').length;
-  const pendingDraftCount = state.dailyRun.toolDrafts.filter((d) => d.status === 'pending').length;
-  const unreadCount = state.teacherInbox.filter((t) => t.unreplied).length + state.systemNotices.filter((n) => n.unread).length;
-  const avgMastery = useMemo(() => {
-    if (!state.students.length) return 0;
-    return Math.round(state.students.reduce((acc, s) => acc + s.predictedGrade, 0) / state.students.length);
-  }, [state.students]);
+  const pendingTaskReviewCount = useMemo(
+    () =>
+      (state.taskPackages || []).reduce(
+        (sum, p) => sum + (p.classSubmissions || []).filter((s) => s.reviewStatus === 'needs_teacher').length,
+        0
+      ),
+    [state.taskPackages]
+  );
 
-  const runCopilot = async (customText?: string) => {
-    const q = (customText ?? promptInput).trim();
-    if (!q || copilotLoading) return;
+  const unreadConvCount = useMemo(
+    () => teacherConversations.filter((c) => c.unread).length,
+    [teacherConversations]
+  );
+  const unreadNoticeTotal = unreadConvCount + state.systemNotices.filter((n) => n.unread).length;
+
+  const totalStudentsCount = state.students.length;
+  const lessonRecapsCount = (state.lessonRecaps || []).length;
+
+  const runCopilot = async (text: string) => {
+    const q = text.trim();
+    if (!q) return;
     setAgentSheetOpen(true);
-    setPromptInput('');
-    setCopilotLoading(true);
-    const res = await generateTeacherCopilotReply(q, state);
-    setCopilotReply(res.reply);
-    setCopilotLoading(false);
+    if (copilotLoading) {
+      setPromptInput(q);
+      return;
+    }
+    updateChat(() => ({ input: '', busy: true }));
+    const append = (role: ChatTurn['role'], content: string) => {
+      const turn = { role, content, id: role + Date.now() };
+      updateChat((current) => ({ messages: [...current.messages, turn] }));
+    };
+    append('user', q);
+    const inClass = (item: { classId: string }) => selectedClassId === 'all' || item.classId === selectedClassId;
+    try {
+      const res = await generateTeacherCopilotReply(
+        q,
+        {
+          ...state,
+          students: state.students.filter(inClass),
+          submissions: state.submissions.filter(inClass) as Submission[],
+          questions: state.questions.filter(inClass),
+        },
+        undefined,
+        messages
+      );
+      append('assistant', res.reply);
+    } catch {
+      append('assistant', '暂时无法回复，请稍后重试。');
+    } finally {
+      updateChat(() => ({ busy: false }));
+    }
   };
 
-  const openResourcesSheet = (initialQuery = '') => {
-    setResourceFolder(null);
-    setResourceSearch(initialQuery);
-    setResourcesSheetOpen(true);
+  const classLabel = state.classes.find((c) => c.id === selectedClassId)?.name ?? '全部班级';
+
+  const navigate = (next: TeacherMobileTab) => {
+    setAgentSheetOpen(false);
+    setSettingsSheetOpen(false);
+    setActiveConvId(null);
+    if (next === 'home' && tab === 'home') {
+      setHomeStack([{ level: 'home' }]);
+    }
+    if (next === 'profile' && tab === 'profile') {
+      setProfileStack([]);
+    }
+    setTab(next);
   };
 
-  const approvedDraftCount = state.dailyRun.toolDrafts.filter((d) => d.status === 'approved').length;
+  const handleOpenTeacherConversation = (convId: string) => {
+    setActiveConvId(convId);
+    setReadIds((prev) => ({ ...prev, [convId]: true }));
+  };
 
-  /* Exact Image 2 Horizontal Swipeable "教学延展" Cards */
-  const teacherExtensions = [
-    {
-      tag: '班级学情',
-      tagBg: 'rgba(108, 92, 231, 0.12)',
-      tagColor: '#6C5CE7',
-      title: `掌握率 ${avgMastery}%`,
-      sub: `${state.classes.length} 个平行班 · ${state.students.length} 人`,
-      onClick: () => setTab('classes'),
-    },
-    {
-      tag: '作业初审',
-      tagBg: 'rgba(226, 152, 88, 0.18)',
-      tagColor: '#B87234',
-      title: `待审 ${pendingCount} 份作业`,
-      sub: 'AI 异常置顶 · 批量放行',
-      onClick: () => setTab('grading'),
-    },
-    {
-      tag: '课程资料',
-      tagBg: 'rgba(57, 142, 119, 0.14)',
-      tagColor: '#398E77',
-      title: `${state.resources.length} 份课程资料`,
-      sub: '图标目录 · 下载与 AI 挂载',
-      onClick: () => openResourcesSheet(),
-    },
-    {
-      tag: '教研讨论',
-      tagBg: 'rgba(86, 120, 220, 0.15)',
-      tagColor: '#5678DC',
-      title: `${state.plazaPosts.length} 个同行议题`,
-      sub: '教法共创 · 命题研讨',
-      onClick: () => setTab('plaza'),
-    },
-  ];
+  const handleSendTeacherConvReply = () => {
+    const txt = convDraft.trim();
+    if (!txt || !activeTeacherConv) return;
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    setConvDraft('');
 
-  /* 8 Core Product Entrances on Teacher Mobile Home (4x2 Tactile Icon Matrix!) */
-  const teacherCoreMatrix: {
+    if (activeTeacherConv.linkedThreadId) {
+      onReplyThread(activeTeacherConv.linkedThreadId, txt);
+    } else {
+      setGroupOverrides((prev) => ({
+        ...prev,
+        [activeTeacherConv.id]: {
+          preview: txt,
+          time: now,
+          messages: [
+            ...activeTeacherConv.messages,
+            { id: `gm-${Date.now()}`, sender: 'me', text: txt, time: now },
+          ],
+        },
+      }));
+    }
+  };
+
+  const handleSendBroadcast = (e: React.FormEvent) => {
+    e.preventDefault();
+    const txt = broadcastText.trim();
+    if (!txt) return;
+    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+    const groupConvId = `tgroup-${broadcastClassId}`;
+    const existingGroup = teacherConversations.find((c) => c.id === groupConvId);
+    const cls = state.classes.find((c) => c.id === broadcastClassId);
+
+    setGroupOverrides((prev) => ({
+      ...prev,
+      [groupConvId]: {
+        preview: `【教师通知】${txt}`,
+        time: now,
+        messages: [
+          ...(existingGroup?.messages || []),
+          { id: `bc-${Date.now()}`, sender: 'me', text: `【教师通知】${txt}`, time: now },
+        ],
+      },
+    }));
+
+    const curStu = state.students.find((s) => s.id === state.currentStudentId);
+    if (curStu && curStu.classId === broadcastClassId) {
+      const stuThread = state.teacherInbox.find((t) => t.studentId === curStu.id);
+      if (stuThread) {
+        onReplyThread(stuThread.id, `【${cls?.name || '班级'}通知】${txt}`);
+      }
+    }
+
+    setBroadcastText('');
+    setBroadcastOpen(false);
+    setActiveConvId(groupConvId);
+  };
+
+  // 「我的 -> 教学空间」：严格只包含「首页」与「班级主页」真实存在的核心模块，零编造、零多余项！
+  // 点击后推入 profileStack，按返回键层层退回「我的」，绝不跳到「首页」！
+  const firstClassId = state.classes[0]?.id || 'cls-ee2401';
+  const teacherSpaceItems: {
+    key: 'courses' | 'materials' | 'homework' | 'notes' | 'report' | 'mistakes';
     label: string;
-    icon: React.ComponentType<{ size?: number; strokeWidth?: number }>;
-    tone: SquircleTone;
-    badge?: string;
     onClick: () => void;
   }[] = [
-    { label: 'AI 助教', icon: Image3SparkleIcon, tone: 'lavender', onClick: () => runCopilot('汇总 3 个平行班今日错题与待跟进名单') },
-    { label: '作业初审', icon: CheckSquare, tone: 'mint', badge: pendingCount > 0 ? String(pendingCount) : undefined, onClick: () => setTab('grading') },
-    { label: '班级学情', icon: Users, tone: 'blue', onClick: () => setTab('classes') },
-    { label: '资料目录', icon: FolderOpen, tone: 'amber', onClick: () => openResourcesSheet() },
-    { label: '教研讨论', icon: MessagesSquare, tone: 'indigo', badge: String(state.plazaPosts.length), onClick: () => setTab('plaza') },
-    { label: '智能出题', icon: Sparkles, tone: 'copper', onClick: () => runCopilot('基于第六章一阶暂态课件出2道微测') },
-    { label: '同问群发', icon: MessageCircleQuestion, tone: 'blue', onClick: () => runCopilot('汇总同问高频困惑并起草统一答复') },
-    { label: '待拍板', icon: ClipboardCheck, tone: 'vermilion', badge: pendingDraftCount > 0 ? String(pendingDraftCount) : undefined, onClick: () => setDraftSheetOpen(true) },
+    {
+      key: 'courses',
+      label: '我的课程',
+      onClick: () => pushProfileView({ level: 'courses' }),
+    },
+    {
+      key: 'materials',
+      label: '我的资料',
+      onClick: () => pushProfileView({ level: 'materials' }),
+    },
+    {
+      key: 'homework',
+      label: '作业与批阅',
+      onClick: () => pushProfileView({ level: 'global_review_list' }),
+    },
+    {
+      key: 'notes',
+      label: '课堂复盘',
+      onClick: () => pushProfileView({ level: 'class_recaps' }),
+    },
+    {
+      key: 'report',
+      label: '平时分导出',
+      onClick: () => pushProfileView({ level: 'class_members', classId: firstClassId }),
+    },
+    {
+      key: 'mistakes',
+      label: '表现档案',
+      onClick: () => pushProfileView({ level: 'class_performance', classId: firstClassId }),
+    },
   ];
 
-  const handleSubmitNewPost = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!newTitle.trim() || !newContent.trim()) return;
-    onCreatePlazaPost({
-      topic: newTopic,
-      chapter: newChapter,
-      title: newTitle.trim(),
-      content: newContent.trim(),
-    });
-    setNewTitle('');
-    setNewContent('');
-    setComposePostOpen(false);
-    setPlazaTopic('all');
-    setTab('plaza');
-  };
+  const isRenderingProfileSubpage = tab === 'profile' && currentProfileSubView !== null;
 
-  const handleSubmitMobileReply = (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!detailPost || !replyText.trim()) return;
-    onReplyPlazaPost(detailPost.id, replyText.trim());
-    setReplyText('');
-  };
-
-  const shellCls = framed
-    ? 'w-[388px] h-[min(776px,calc(100dvh-110px))] rounded-[46px] phone-frame overflow-hidden'
-    : 'w-full max-w-[430px] min-h-dvh bg-white/55 backdrop-blur-2xl';
+  const surface = agentSheetOpen
+    ? 'mobile-chat-surface'
+    : tab === 'home' || isRenderingProfileSubpage
+    ? 'muse-mobile-surface'
+    : 'bg-white';
 
   return (
-    <div className={`${shellCls} text-[var(--text-primary)] flex flex-col relative`}>
-      {/* Main Content */}
-      <main className="flex-1 overflow-y-auto no-scrollbar view-enter" key={tab}>
-        {/* ==================== TAB 1: 首页 (完整产品主入口: 全局搜索 + 渐变Hero + 4x2核心功能矩阵 + 延展与待拍板!) ==================== */}
-        {tab === 'agent' && (
-          <div className="min-h-full px-4.5 pt-3.5 pb-6 space-y-4 flex flex-col">
-            {framed && (
-              <div className="flex items-center justify-between px-1.5 text-[12px] font-semibold text-[var(--brand-ink)]/85">
-                <span className="font-mono-num">9:41</span>
-                <div className="w-[82px] h-[20px] rounded-full bg-white/75 border border-white shadow-inner" />
-                <span className="text-[11px] font-mono-num opacity-70">5G</span>
-              </div>
-            )}
+    <div ref={phone} className={`${shellCls} ${surface} teacher-mobile text-[#25222a] flex flex-col relative`}>
+      {agentSheetOpen && (
+        <>
+          <MobileAssistantHeader framed={framed} onBack={() => setAgentSheetOpen(false)} />
+          <AssistantChat
+            mobile
+            audience="teacher"
+            greeting={`${state.opsConfig.teacherName.slice(0, 1)}老师好，我是小铃`}
+            subtitle={`《${state.opsConfig.courseTitle}》· ${classLabel}（共 ${totalStudentsCount} 人），今天想从哪里开始？`}
+            messages={messages}
+            busy={copilotLoading}
+            draft={promptInput}
+            onDraft={setPromptInput}
+            onSend={runCopilot}
+            prompts={['核对未交作业名单', '汇总最近课堂复盘高频卡点', '生成下节课 10 分钟复讲提纲']}
+          />
+        </>
+      )}
 
-            {/* Top Bar */}
-            <div className="flex items-center justify-between gap-2">
-              <div className="flex items-center gap-2.5">
+      {/* ==================== TAB 1: 首页（独立 homeStack） ==================== */}
+      {!agentSheetOpen && tab === 'home' && (
+        <TeacherHomeFlow
+          state={state}
+          framed={framed}
+          unreadNotices={unreadNoticeTotal}
+          view={currentHomeView}
+          onPushView={pushHomeView}
+          onPopView={popHomeView}
+          onReplaceView={replaceHomeView}
+          onOpenProfile={() => navigate('profile')}
+          onOpenNotifications={() => navigate('messages')}
+          onAskAssistant={(prompt) => {
+            if (prompt) runCopilot(prompt);
+            else setAgentSheetOpen(true);
+          }}
+          onPublishQuests={onPublishQuests}
+          onPublishTaskPackage={onPublishTaskPackage}
+          onReviewTaskSubmission={onReviewTaskSubmission}
+          onBatchConfirmAIReview={onBatchConfirmAIReview}
+          onToggleMountAI={onToggleMountAI}
+          onUploadResource={onUploadResource}
+          onGrantClassResource={onGrantClassResource}
+          onTriggerNudge={onTriggerNudge}
+          liveActions={liveActions}
+        />
+      )}
+
+      {/* ==================== TAB 4 子页面栈：从「我的」点进来的多级页面，点返回必回「我的」！ ==================== */}
+      {!agentSheetOpen && isRenderingProfileSubpage && currentProfileSubView && (
+        <TeacherHomeFlow
+          state={state}
+          framed={framed}
+          unreadNotices={unreadNoticeTotal}
+          view={currentProfileSubView}
+          fromProfile
+          onPushView={pushProfileView}
+          onPopView={popProfileView}
+          onReplaceView={replaceProfileView}
+          onOpenProfile={() => setProfileStack([])}
+          onOpenNotifications={() => navigate('messages')}
+          onAskAssistant={(prompt) => {
+            if (prompt) runCopilot(prompt);
+            else setAgentSheetOpen(true);
+          }}
+          onPublishQuests={onPublishQuests}
+          onPublishTaskPackage={onPublishTaskPackage}
+          onReviewTaskSubmission={onReviewTaskSubmission}
+          onBatchConfirmAIReview={onBatchConfirmAIReview}
+          onToggleMountAI={onToggleMountAI}
+          onUploadResource={onUploadResource}
+          onGrantClassResource={onGrantClassResource}
+          onTriggerNudge={onTriggerNudge}
+          liveActions={liveActions}
+        />
+      )}
+
+      {!agentSheetOpen && tab !== 'home' && !isRenderingProfileSubpage && (
+        <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative bg-white" key={tab}>
+          {/* ================================================================= */}
+          {/* TAB 2: 消息 — 与学生端一致的纯白极简 IM 会话列表                     */}
+          {/* ================================================================= */}
+          {tab === 'messages' && (
+            <div className="min-h-full flex flex-col bg-white pb-4">
+              {framed && <PhoneStatusBar tone="dark" />}
+
+              <header className="px-5 pt-3 pb-3.5 flex items-center justify-between">
                 <button
                   type="button"
-                  onClick={onBackToLanding}
-                  title="返回产品官网"
-                  className="cursor-pointer"
+                  aria-label="筛选消息"
+                  onClick={() => setMsgFilterOpen((v) => !v)}
+                  className="w-8 h-8 -ml-1 rounded-full flex items-center justify-center text-[#161520] hover:bg-[#F5F4F8] cursor-pointer transition-colors"
                 >
-                  <AfterBellLogo size={30} />
+                  <Menu size={22} strokeWidth={1.75} />
                 </button>
-                <span className="text-[17px] font-bold tracking-[0.04em] text-[var(--brand-ink)]">铃后</span>
-              </div>
 
-              <div className="flex items-center gap-1.5">
-                {!framed && onSwitchRole && (
+                <h1 className="text-[19.5px] font-semibold text-[#15141F] tracking-[0.03em]">消息</h1>
+
+                <div className="flex items-center gap-3 -mr-0.5">
                   <button
                     type="button"
-                    onClick={onSwitchRole}
-                    className="h-8 px-2.5 rounded-full bg-white/85 text-[var(--accent)] text-[11px] font-semibold shadow-xs cursor-pointer"
+                    aria-label="搜索会话"
+                    onClick={() => setMsgSearchOpen((v) => !v)}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#161520] hover:bg-[#F5F4F8] cursor-pointer transition-colors"
                   >
-                    切学生端
+                    <Search size={21} strokeWidth={1.75} />
                   </button>
-                )}
-                {!framed && <InlineThemeSwitcher compact />}
-                <span className="h-8 px-3 rounded-full bg-white/85 border border-white text-[11.5px] font-semibold text-[var(--accent)] shadow-[0_6px_16px_-8px_rgba(108,92,231,0.28)] inline-flex items-center whitespace-nowrap">
-                  教师端 · {avgMastery}%
-                </span>
-                <button
-                  type="button"
-                  onClick={() => setMessagesOpen(true)}
-                  aria-label="消息通知"
-                  className="relative w-8.5 h-8.5 rounded-full bg-white/85 border border-white shadow-xs flex items-center justify-center text-[var(--brand-ink)] cursor-pointer shrink-0"
-                >
-                  <Bell size={15} strokeWidth={1.7} />
-                  {unreadCount > 0 && (
-                    <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[var(--danger)] ring-2 ring-white" />
-                  )}
-                </button>
-              </div>
-            </div>
-
-            {/* Prominent Frosted Global Search Entry on Mobile Home */}
-            <div className="relative">
-              <div className="surface-recessed h-10 px-3.5 rounded-full flex items-center gap-2 bg-white/75">
-                <Search size={14} className="text-[var(--accent)] shrink-0" />
-                <input
-                  value={homeSearch}
-                  onChange={(e) => setHomeSearch(e.target.value)}
-                  onKeyDown={(e) => {
-                    if (e.key === 'Enter' && homeSearch.trim()) {
-                      runCopilot(homeSearch.trim());
-                      setHomeSearch('');
-                    }
-                  }}
-                  placeholder="搜学生、资料、教研讨论，或问 AI…"
-                  className="w-full bg-transparent text-[12.5px] outline-none placeholder:text-[var(--text-muted)]"
-                />
-                {homeSearch && (
                   <button
                     type="button"
-                    aria-label="清空搜索"
-                    onClick={() => setHomeSearch('')}
-                    className="text-[var(--text-muted)] hover:text-[var(--brand-ink)] cursor-pointer"
+                    aria-label="发布班级通知"
+                    onClick={() => setBroadcastOpen(true)}
+                    className="w-8 h-8 rounded-full flex items-center justify-center text-[#161520] hover:bg-[#F5F4F8] cursor-pointer transition-colors"
                   >
-                    <X size={13} />
-                  </button>
-                )}
-              </div>
-
-              {homeSearchHits && (
-                <div className="mt-2 surface-elevated p-3 space-y-2 view-enter">
-                  {homeSearchHits.students.map((st) => (
-                    <button
-                      key={st.id}
-                      type="button"
-                      onClick={() => {
-                        setDetailStudent(st);
-                        setHomeSearch('');
-                      }}
-                      className="w-full px-3 py-2 rounded-[12px] bg-white/75 hover:bg-white flex items-center justify-between text-left text-[12.5px] cursor-pointer"
-                    >
-                      <span className="font-semibold text-[var(--brand-ink)]">学生 · {st.name}</span>
-                      <span className="text-[11px] text-[var(--text-muted)]">{st.major}</span>
-                    </button>
-                  ))}
-                  {homeSearchHits.resources.map((res) => (
-                    <button
-                      key={res.id}
-                      type="button"
-                      onClick={() => {
-                        openResourcesSheet(res.name);
-                        setHomeSearch('');
-                      }}
-                      className="w-full px-3 py-2 rounded-[12px] bg-white/75 hover:bg-white flex items-center justify-between text-left text-[12.5px] cursor-pointer"
-                    >
-                      <span className="font-semibold text-[var(--brand-ink)] truncate">资料 · {res.name}</span>
-                      <span className="text-[11px] text-[var(--accent)] shrink-0 ml-2">{res.fileType}</span>
-                    </button>
-                  ))}
-                  {homeSearchHits.posts.map((post) => (
-                    <button
-                      key={post.id}
-                      type="button"
-                      onClick={() => {
-                        setTab('plaza');
-                        setDetailPostId(post.id);
-                        setHomeSearch('');
-                      }}
-                      className="w-full px-3 py-2 rounded-[12px] bg-white/75 hover:bg-white flex items-center justify-between text-left text-[12.5px] cursor-pointer"
-                    >
-                      <span className="font-semibold text-[var(--brand-ink)] truncate">讨论 · {post.title}</span>
-                      <span className="text-[11px] text-[var(--accent)] shrink-0 ml-2">{post.topic}</span>
-                    </button>
-                  ))}
-                  {homeSearchHits.submissions.map((sub) => (
-                    <button
-                      key={sub.id}
-                      type="button"
-                      onClick={() => {
-                        setDetailSub(sub);
-                        setHomeSearch('');
-                      }}
-                      className="w-full px-3 py-2 rounded-[12px] bg-white/75 hover:bg-white flex items-center justify-between text-left text-[12.5px] cursor-pointer"
-                    >
-                      <span className="font-semibold text-[var(--brand-ink)]">作业 · {sub.studentName}</span>
-                      <span className="font-mono-num text-[11px] text-[var(--accent)]">{sub.aiScore}分</span>
-                    </button>
-                  ))}
-                  <button
-                    type="button"
-                    onClick={() => {
-                      runCopilot(homeSearch.trim());
-                      setHomeSearch('');
-                    }}
-                    className="w-full px-3 py-2 rounded-[12px] bg-[var(--accent-soft)] text-[var(--accent)] text-[12px] font-semibold flex items-center justify-between cursor-pointer"
-                  >
-                    <span className="truncate">问铃后 AI：「{homeSearch.trim()}」</span>
-                    <ChevronRight size={13} className="shrink-0" />
+                    <PlusCircle size={21.5} strokeWidth={1.7} />
                   </button>
                 </div>
-              )}
-            </div>
+              </header>
 
-            {/* Compact Rich Full-Bleed Hero Card */}
-            <section className="afterbell-hero-banner px-5 py-4 text-white space-y-2.5">
-              <svg
-                aria-hidden="true"
-                viewBox="0 0 260 140"
-                fill="none"
-                className="pointer-events-none absolute right-0 bottom-0 w-[195px] h-[120px] opacity-35"
-              >
-                <path d="M40 140 C85 74, 175 56, 260 82 L260 140 Z" fill="rgba(255,255,255,0.28)" />
-                <path d="M95 140 C138 88, 200 76, 260 104" stroke="rgba(255,255,255,0.65)" strokeWidth="1.4" />
-              </svg>
-
-              <div className="relative z-10 space-y-1">
-                <div className="text-[11px] font-medium text-white/85">
-                  07:00 巡检完成 · 掌握率 {avgMastery}% · 待审 {pendingCount} 份
-                </div>
-                <h1 className="text-[18.5px] font-bold tracking-[-0.01em] leading-snug">
-                  铃声之后，教研仍在继续
-                </h1>
-              </div>
-
-              <div className="relative z-10 flex items-center gap-2 pt-0.5">
-                <button
-                  type="button"
-                  onClick={() => runCopilot('汇总 3 个平行班今日错题与待跟进名单')}
-                  className="h-8.5 px-4.5 rounded-full bg-white text-[var(--brand-ink)] text-[12.5px] font-semibold shadow-md hover:scale-[1.02] transition-transform cursor-pointer"
-                >
-                  问铃后
-                </button>
-                <button
-                  type="button"
-                  onClick={() => setTab('grading')}
-                  className="h-8.5 px-4.5 rounded-full bg-white/24 hover:bg-white/34 backdrop-blur-md border border-white/40 text-white text-[12.5px] font-medium transition-colors cursor-pointer"
-                >
-                  作业初审
-                </button>
-              </div>
-            </section>
-
-            {/* 4x2 Core Product Feature Icon Matrix */}
-            <section className="surface-card p-4 space-y-3">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="melodify-bar" />
-                  <h2 className="text-[14.5px] font-bold text-[var(--brand-ink)]">核心教研功能</h2>
-                </div>
-                <span className="text-[11px] text-[var(--text-muted)]">8 项直达</span>
-              </div>
-
-              <div className="grid grid-cols-4 gap-y-3.5 gap-x-1.5">
-                {teacherCoreMatrix.map((item) => (
-                  <button
-                    key={item.label}
-                    type="button"
-                    onClick={item.onClick}
-                    className="flex flex-col items-center gap-1.5 group cursor-pointer"
-                  >
-                    <div className="group-active:scale-95 group-hover:-translate-y-0.5 transition-transform">
-                      <SquircleIcon icon={item.icon} tone={item.tone} size="md" badge={item.badge} />
-                    </div>
-                    <span className="text-[11px] font-medium text-[var(--brand-ink)] whitespace-nowrap">{item.label}</span>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* Horizontal Swipeable "教学延展" Cards */}
-            <section className="space-y-2.5">
-              <div className="flex items-baseline justify-between px-0.5">
-                <div className="flex items-center gap-2">
-                  <span className="melodify-bar" />
-                  <h2 className="text-[14.5px] font-bold text-[var(--brand-ink)]">教学延展</h2>
-                </div>
-                <span className="text-[11px] text-[var(--text-muted)]">左右轻滑</span>
-              </div>
-
-              <div className="flex gap-2.5 overflow-x-auto no-scrollbar pb-1 -mx-1 px-1 snap-x">
-                {teacherExtensions.map((card) => (
-                  <button
-                    key={card.tag}
-                    type="button"
-                    onClick={card.onClick}
-                    className="snap-start shrink-0 w-[156px] surface-card surface-card-interactive p-3.5 text-left space-y-2 cursor-pointer"
-                  >
-                    <span
-                      className="inline-block text-[10px] font-semibold px-2 py-0.5 rounded-full"
-                      style={{ backgroundColor: card.tagBg, color: card.tagColor }}
-                    >
-                      {card.tag}
-                    </span>
-                    <div>
-                      <div className="text-[13.5px] font-bold text-[var(--brand-ink)] leading-snug truncate">
-                        {card.title}
-                      </div>
-                      <div className="text-[11px] text-[var(--text-muted)] mt-0.5 truncate">{card.sub}</div>
-                    </div>
-                  </button>
-                ))}
-              </div>
-            </section>
-
-            {/* Interactive "今日待拍板" Card */}
-            <section className="surface-card p-4 space-y-2.5">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-2">
-                  <span className="melodify-bar" />
-                  <h2 className="text-[14.5px] font-bold text-[var(--brand-ink)]">今日待拍板</h2>
-                </div>
-                <span className="font-mono-num text-[12px] font-semibold text-[var(--accent)]">
-                  {approvedDraftCount}/{state.dailyRun.toolDrafts.length}
-                </span>
-              </div>
-
-              <div className="space-y-2">
-                {state.dailyRun.toolDrafts.slice(0, 3).map((draft) => {
-                  const done = draft.status === 'approved';
-                  return (
+              {msgFilterOpen && (
+                <div className="px-5 pb-3 flex items-center gap-1.5 overflow-x-auto no-scrollbar view-enter">
+                  {(
+                    [
+                      { key: 'all', label: '全部' },
+                      { key: 'unread', label: '未读' },
+                      { key: 'student', label: '学生私信' },
+                      { key: 'group', label: '班级课程群' },
+                      { key: 'colleague', label: '同行老师' },
+                    ] as const
+                  ).map((f) => (
                     <button
-                      key={draft.id}
+                      key={f.key}
                       type="button"
-                      onClick={() => onApproveDraft(draft.id)}
-                      className={`w-full px-3 py-2 rounded-[13px] border flex items-center gap-2.5 text-left transition-all cursor-pointer ${
-                        done
-                          ? 'bg-white/48 border-white/65'
-                          : 'bg-white/76 border-white/90 hover:bg-white'
+                      onClick={() => setMsgFilter(f.key)}
+                      className={`h-7 px-3 rounded-full text-[11.5px] shrink-0 cursor-pointer transition-colors ${
+                        msgFilter === f.key
+                          ? 'bg-[#6E56DF] text-white font-medium'
+                          : 'bg-[#F5F3FA] text-[#5F5A72]'
                       }`}
                     >
-                      <span
-                        className={`w-4.5 h-4.5 rounded-[6px] flex items-center justify-center shrink-0 transition-colors ${
-                          done ? 'bg-[var(--accent)] text-white' : 'bg-white border border-[var(--border-strong)]'
-                        }`}
-                      >
-                        {done && <Check size={11} strokeWidth={2.6} />}
-                      </span>
-                      <span
-                        className={`text-[12px] truncate ${
-                          done ? 'line-through text-[var(--text-muted)]' : 'text-[var(--brand-ink)] font-medium'
-                        }`}
-                      >
-                        {draft.title}
-                      </span>
+                      {f.label}
                     </button>
-                  );
-                })}
-              </div>
-            </section>
-          </div>
-        )}
-
-        {/* ==================== TAB 2: 班级与学情 ==================== */}
-        {tab === 'classes' && (
-          <div className="flex flex-col min-h-full">
-            <header className="header-wash px-5 pt-5 pb-3.5">
-              <h1 className="text-[20px] font-bold">班级与学情</h1>
-              <p className="text-[12px] text-[var(--text-secondary)]">按平行班筛选学生与错题证据链</p>
-            </header>
-
-            <div className="p-4 space-y-3.5">
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar">
-                <button
-                  type="button"
-                  onClick={() => setSelectedClassId('all')}
-                  className={`h-7 px-3 rounded-full text-[12px] shrink-0 cursor-pointer ${
-                    selectedClassId === 'all'
-                      ? 'bg-[var(--accent)] text-white font-medium'
-                      : 'bg-white border border-[var(--border)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  全部班级
-                </button>
-                {state.classes.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => setSelectedClassId(c.id)}
-                    className={`h-7 px-3 rounded-full text-[12px] shrink-0 cursor-pointer ${
-                      selectedClassId === c.id
-                        ? 'bg-[var(--accent)] text-white font-medium'
-                        : 'bg-white border border-[var(--border)] text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {c.name.replace(' 班', '')}
-                  </button>
-                ))}
-              </div>
-
-              <RecessedSearchInput value={studentSearch} onChange={setStudentSearch} placeholder="搜学生姓名、学号…" className="w-full" />
-
-              <div className="space-y-2.5">
-                {scopedStudents.map((st) => (
-                  <button
-                    key={st.id}
-                    type="button"
-                    onClick={() => setDetailStudent(st)}
-                    className="w-full surface-card p-3.5 flex items-center justify-between text-left cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="flex items-center gap-2">
-                        <span className="text-[14px] font-semibold">{st.name}</span>
-                        <span className="text-[11.5px] text-[var(--text-muted)]">{st.major}</span>
-                      </div>
-                      <div className="text-[12px] text-[var(--text-secondary)] truncate mt-0.5">
-                        错点 {st.wrongKpIds.length} 处 · 过程 {st.predictedGrade} 分
-                      </div>
-                    </div>
-                    <StatusPill
-                      label={st.riskLevel === 'high_risk' ? '重点关注' : st.riskLevel === 'watch' ? '有思路' : '稳健'}
-                      tone={st.riskLevel === 'high_risk' ? 'danger' : st.riskLevel === 'watch' ? 'warn' : 'positive'}
-                    />
-                  </button>
-                ))}
-              </div>
-            </div>
-          </div>
-        )}
-
-        {/* ==================== TAB 3: 教研广场 (教师同行讨论社区 — 彻底区分于课程资料库!) ==================== */}
-        {tab === 'plaza' && (
-          <div className="flex flex-col min-h-full">
-            <header className="header-wash px-5 pt-5 pb-3.5 flex items-center justify-between gap-2">
-              <div>
-                <div className="flex items-center gap-2">
-                  <span className="melodify-bar" />
-                  <h1 className="text-[20px] font-bold text-[var(--brand-ink)]">教研广场</h1>
+                  ))}
                 </div>
-                <p className="text-[12px] text-[var(--text-secondary)] mt-0.5">跨校教师同行讨论 · 教法共创</p>
-              </div>
-              <button
-                type="button"
-                onClick={() => setComposePostOpen(true)}
-                className="h-8.5 px-3 rounded-full specular-btn-primary text-[12px] font-medium inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-              >
-                <Plus size={13} />
-                <span>发帖</span>
-              </button>
-            </header>
+              )}
 
-            <div className="p-4 space-y-3.5">
-              <div className="flex items-center gap-2">
-                <RecessedSearchInput
-                  value={plazaSearch}
-                  onChange={setPlazaSearch}
-                  placeholder="搜议题、章节、发言老师…"
-                  className="flex-1"
-                />
-                <button
-                  type="button"
-                  onClick={() => openResourcesSheet()}
-                  className="h-9.5 px-3 rounded-full bg-white/80 border border-white text-[11.5px] font-medium text-[var(--brand-ink)] inline-flex items-center gap-1 whitespace-nowrap shrink-0 cursor-pointer"
-                >
-                  <FolderOpen size={13} className="text-[var(--accent)]" />
-                  <span>资料库</span>
-                </button>
-              </div>
-
-              {/* Topic Filter Pills */}
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                <button
-                  type="button"
-                  onClick={() => setPlazaTopic('all')}
-                  className={`h-7.5 px-3 rounded-full text-[11.5px] whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                    plazaTopic === 'all'
-                      ? 'bg-[var(--accent)] text-white font-semibold'
-                      : 'bg-white/75 border border-white text-[var(--text-secondary)]'
-                  }`}
-                >
-                  全部 ({state.plazaPosts.length})
-                </button>
-                {ALL_TOPICS.map((tp) => (
-                  <button
-                    key={tp}
-                    type="button"
-                    onClick={() => setPlazaTopic(tp)}
-                    className={`h-7.5 px-3 rounded-full text-[11.5px] whitespace-nowrap shrink-0 cursor-pointer transition-colors ${
-                      plazaTopic === tp
-                        ? 'bg-[var(--accent)] text-white font-semibold'
-                        : 'bg-white/75 border border-white text-[var(--text-secondary)]'
-                    }`}
-                  >
-                    {tp}
-                  </button>
-                ))}
-              </div>
-
-              {/* Discussion Cards */}
-              {filteredPosts.length === 0 ? (
-                <EmptyState title="暂无匹配讨论" description="切换话题或发起一条新讨论。" />
-              ) : (
-                <div className="space-y-3 view-enter">
-                  {filteredPosts.map((post) => {
-                    const topicKey: PlazaDiscussionTopic = post.topic || '教法共创';
-                    const style = MOBILE_TOPIC_STYLE[topicKey];
-                    const TopicIcon = style.icon;
-                    return (
-                      <article
-                        key={post.id}
-                        onClick={() => setDetailPostId(post.id)}
-                        className="surface-card surface-card-interactive p-4 space-y-2.5 cursor-pointer"
+              {msgSearchOpen && (
+                <div className="px-5 pb-3 view-enter">
+                  <div className="h-9 px-3 rounded-full bg-[#F5F3FA] flex items-center gap-2">
+                    <Search size={14} className="text-[#868098]" />
+                    <input
+                      value={msgSearch}
+                      onChange={(e) => setMsgSearch(e.target.value)}
+                      placeholder="搜索学生、班级群或同行老师…"
+                      className="flex-1 bg-transparent text-[12.5px] text-[#1E1A2D] placeholder:text-[#9690A8] outline-none"
+                      autoFocus
+                    />
+                    {msgSearch && (
+                      <button
+                        type="button"
+                        onClick={() => setMsgSearch('')}
+                        className="text-[#868098] cursor-pointer"
                       >
-                        <div className="flex items-center justify-between gap-2">
-                          <div className="flex items-center gap-1.5 flex-wrap">
-                            <span
-                              className="inline-flex items-center gap-1 h-5.5 px-2 rounded-full text-[10.5px] font-semibold"
-                              style={{ backgroundColor: style.bg, color: style.color }}
-                            >
-                              <TopicIcon size={10.5} />
-                              <span>{topicKey}</span>
-                            </span>
-                            {post.chapter && (
-                              <span className="h-5.5 px-2 rounded-full bg-white/80 text-[10.5px] text-[var(--text-secondary)] inline-flex items-center">
-                                {post.chapter}
-                              </span>
-                            )}
+                        <X size={13} />
+                      </button>
+                    )}
+                  </div>
+                </div>
+              )}
+
+              <div className="flex-1 px-5">
+                {visibleTeacherConversations.length === 0 ? (
+                  <div className="py-16 text-center text-[13px] text-[#8E88A0]">暂无匹配的会话记录</div>
+                ) : (
+                  visibleTeacherConversations.map((conv, idx) => (
+                    <button
+                      key={conv.id}
+                      type="button"
+                      onClick={() => handleOpenTeacherConversation(conv.id)}
+                      className="w-full py-[15px] flex items-center gap-3.5 text-left group cursor-pointer active:bg-[#FAFAFC] transition-colors"
+                    >
+                      <div className="relative shrink-0">
+                        {conv.avatarKind === 'photo' && conv.avatarSrc ? (
+                          <img
+                            src={conv.avatarSrc}
+                            alt={conv.name}
+                            className="w-[50px] h-[50px] rounded-full object-cover select-none"
+                            draggable={false}
+                          />
+                        ) : conv.avatarKind === 'group_purple' ? (
+                          <div className="w-[50px] h-[50px] rounded-[19px] bg-[#E3E2FA] flex items-center justify-center text-[#8B83DE]">
+                            <Users size={24} strokeWidth={1.8} fill="#8E86E0" fillOpacity="0.9" />
                           </div>
-                          {post.pinned && (
-                            <span className="inline-flex items-center gap-0.5 text-[10.5px] font-semibold text-[var(--accent)]">
-                              <Pin size={10} />
-                              <span>精选</span>
-                            </span>
-                          )}
-                        </div>
-
-                        <div className="space-y-1">
-                          <h2 className="text-[14px] font-bold text-[var(--brand-ink)] leading-snug line-clamp-2">
-                            {post.title}
-                          </h2>
-                          <p className="text-[12px] text-[var(--text-secondary)] leading-relaxed line-clamp-2">
-                            {post.content}
-                          </p>
-                        </div>
-
-                        {post.aiConsensus && (
-                          <div className="px-2.5 py-1.5 rounded-[11px] bg-[var(--accent-soft)]/70 flex items-center gap-1.5 text-[11px] text-[var(--brand-ink)]/85">
-                            <Sparkles size={11.5} className="text-[var(--accent)] shrink-0" />
-                            <span className="truncate">{post.aiConsensus}</span>
+                        ) : conv.avatarKind === 'group_amber' ? (
+                          <div className="w-[50px] h-[50px] rounded-[19px] bg-[#FDECE0] flex items-center justify-center text-[#DE9256]">
+                            <Users size={24} strokeWidth={1.8} fill="#DE9256" fillOpacity="0.85" />
+                          </div>
+                        ) : (
+                          <div className="w-[50px] h-[50px] rounded-full bg-[#F1EEFA] flex items-center justify-center text-[#6752BA] text-[17px] font-semibold">
+                            {conv.initialChar || conv.name.slice(0, 1)}
                           </div>
                         )}
 
-                        <div className="pt-2 border-t border-[var(--border)] flex items-center justify-between gap-2">
-                          <div className="text-[11px] text-[var(--text-muted)] truncate">
-                            <span className="font-semibold text-[var(--brand-ink)]">{post.authorName}</span>
-                            <span> · {post.createdAt}</span>
-                          </div>
+                        {conv.unread && (
+                          <span className="absolute -top-[1px] -right-[1px] w-[9.5px] h-[9.5px] rounded-full bg-[#EE5A4B] ring-[2px] ring-white" />
+                        )}
+                      </div>
 
-                          <div
-                            className="flex items-center gap-1.5 shrink-0"
-                            onClick={(e) => e.stopPropagation()}
-                          >
-                            <button
-                              type="button"
-                              onClick={() => setDetailPostId(post.id)}
-                              className="h-6.5 px-2 rounded-full bg-white/80 text-[11px] font-mono-num text-[var(--text-secondary)] inline-flex items-center gap-1 cursor-pointer"
-                            >
-                              <MessageSquare size={11} />
-                              <span>{post.replies?.length || 0}</span>
-                            </button>
-                            <button
-                              type="button"
-                              onClick={() => onToggleLikePlazaPost(post.id)}
-                              className={`h-6.5 px-2 rounded-full text-[11px] font-mono-num inline-flex items-center gap-1 cursor-pointer ${
-                                post.likedByMe
-                                  ? 'bg-[var(--accent)] text-white font-semibold'
-                                  : 'bg-white/80 text-[var(--text-secondary)]'
-                              }`}
-                            >
-                              <ThumbsUp size={11} />
-                              <span>{post.likes}</span>
-                            </button>
-                          </div>
+                      <div
+                        className={`flex-1 min-w-0 py-0.5 ${
+                          idx < visibleTeacherConversations.length - 1
+                            ? 'border-b border-[#F2F1F6] pb-[15px] -mb-[15px]'
+                            : ''
+                        }`}
+                      >
+                        <div className="flex items-baseline justify-between gap-2">
+                          <span className="text-[16px] font-semibold text-[#181722] truncate leading-snug">
+                            {conv.name}
+                          </span>
+                          <span className="text-[12px] text-[#8E8B9B] tabular-nums shrink-0">{conv.time}</span>
                         </div>
-                      </article>
-                    );
-                  })}
+                        <p className="text-[13px] text-[#6D6A7C] truncate mt-1 leading-snug">{conv.preview}</p>
+                      </div>
+                    </button>
+                  ))
+                )}
+              </div>
+            </div>
+          )}
+
+          {/* ================================================================= */}
+          {/* TAB 4: 我的 — 严格与首页模块一一对应，内嵌独立导航栈，返回绝不串到首页  */}
+          {/* ================================================================= */}
+          {tab === 'profile' && (
+            <div className="min-h-full flex flex-col pb-4 relative bg-white">
+              {profileToast && (
+                <div className="fixed top-4 inset-x-6 z-50 mx-auto max-w-[320px] rounded-full bg-[#23202a] text-white px-4 py-2 text-[12.5px] text-center shadow-lg">
+                  {profileToast}
                 </div>
               )}
-            </div>
-          </div>
-        )}
 
-        {/* ==================== TAB 4: 作业初审 ==================== */}
-        {tab === 'grading' && (
-          <div className="flex flex-col min-h-full">
-            <header className="header-wash px-5 pt-5 pb-3.5">
-              <h1 className="text-[20px] font-bold">作业初审</h1>
-              <p className="text-[12px] text-[var(--text-secondary)]">AI 异常复核优先 · 常规作业批量放行</p>
-            </header>
+              <div className="relative shrink-0">
+                <ProfileSky />
+                <div className="relative z-10">
+                  {framed && <PhoneStatusBar tone="dark" />}
 
-            <div className="p-4 space-y-3.5">
-              <div className="flex items-center gap-2">
-                <RecessedSearchInput value={gradeSearch} onChange={setGradeSearch} placeholder="搜学生作业…" className="flex-1" />
-                <SpecularButton
-                  variant="primary"
-                  size="sm"
-                  onClick={() => {
-                    onBatchApproveNormal(selectedClassId);
-                    setBatchOk(true);
-                    window.setTimeout(() => setBatchOk(false), 1500);
-                  }}
-                >
-                  {batchOk ? <StatusMark size={14} /> : <CheckCheck size={14} />}
-                  <span>放行</span>
-                </SpecularButton>
-              </div>
-              {scopedSubs.length === 0 ? (
-                <EmptyState title="暂无匹配作业" description="换个关键词试试。" />
-              ) : (
-                <div className="space-y-2.5">
-                  {scopedSubs.map((sub) => (
+                  <div className={`px-5 flex justify-end ${framed ? 'pt-0.5' : 'pt-3'}`}>
                     <button
-                      key={sub.id}
                       type="button"
-                      onClick={() => setDetailSub(sub)}
-                      className="w-full surface-card p-3.5 text-left space-y-1.5 cursor-pointer"
+                      aria-label="教学与评分设置"
+                      onClick={() => setSettingsSheetOpen(true)}
+                      className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center text-[#1F1D2B] hover:bg-white/60 cursor-pointer transition-colors"
                     >
-                      <div className="flex items-center justify-between">
-                        <span className="text-[14px] font-semibold">{sub.studentName}</span>
-                        <span className="font-mono-num text-[14px] font-bold text-[var(--accent)]">{sub.aiScore} 分</span>
+                      <Settings size={20.5} strokeWidth={1.65} />
+                    </button>
+                  </div>
+
+                  <div className="px-5 -mt-0.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3.5 min-w-0">
+                      <img
+                        src={`${STUDENT_ASSET_BASE}/avatar-zhou.png`}
+                        alt={state.opsConfig.teacherName}
+                        className="w-[78px] h-[78px] rounded-full object-cover ring-[2px] ring-white/95 shadow-[0_8px_20px_-8px_rgba(74,62,130,0.24)] shrink-0 select-none"
+                        draggable={false}
+                      />
+                      <div className="min-w-0">
+                        <div className="text-[21px] font-semibold text-[#181722] leading-tight tracking-[0.01em]">
+                          {state.opsConfig.teacherName}
+                        </div>
+                        <div className="mt-1.5 flex items-center gap-1.5 text-[12.5px] text-[#6D6B7D]">
+                          <span className="tabular-nums">工号: T-{state.opsConfig.inviteCode}</span>
+                          <button
+                            type="button"
+                            aria-label="复制工号"
+                            onClick={() => {
+                              const code = `T-${state.opsConfig.inviteCode}`;
+                              navigator.clipboard?.writeText(code);
+                              setIdCopied(true);
+                              triggerToast(`已复制工号 ${code}`);
+                              window.setTimeout(() => setIdCopied(false), 1600);
+                            }}
+                            className="text-[#7D7A8D] hover:text-[#715CE2] cursor-pointer"
+                          >
+                            {idCopied ? (
+                              <Check size={13} className="text-[#3E8E72]" />
+                            ) : (
+                              <Copy size={13} strokeWidth={1.65} />
+                            )}
+                          </button>
+                        </div>
+                        <div className="mt-0.5 text-[12.5px] text-[#6D6B7D]">
+                          电气工程学院 · 《{state.opsConfig.courseTitle}》主讲
+                        </div>
                       </div>
-                      <p className="text-[12px] text-[var(--text-secondary)] truncate">{sub.aiSummary}</p>
-                      <div className="flex items-center justify-between pt-1">
-                        <StatusPill
-                          label={sub.aiFlag !== 'normal' ? '重点关注' : sub.status === 'approved' ? '已解决' : '待复核'}
-                          tone={sub.aiFlag !== 'normal' ? 'danger' : sub.status === 'approved' ? 'positive' : 'accent'}
-                        />
-                        <span className="font-mono-num text-[11px] text-[var(--text-muted)]">{sub.submittedAt}</span>
-                      </div>
+                    </div>
+
+                    <button
+                      type="button"
+                      aria-label="查看课堂复盘档案"
+                      onClick={() => pushProfileView({ level: 'class_recaps' })}
+                      className="p-1 text-[#9996A8] hover:text-[#715CE2] cursor-pointer shrink-0"
+                    >
+                      <ChevronRight size={17} strokeWidth={1.7} />
+                    </button>
+                  </div>
+
+                  {/* 三列核心指标（均对应首页真实功能，点进后按返回直接回「我的」） */}
+                  <div className="px-5 pt-3 pb-2.5 grid grid-cols-3 items-center text-center">
+                    {[
+                      {
+                        val: state.classes.length,
+                        label: '我的课程',
+                        onClick: () => pushProfileView({ level: 'courses' }),
+                      },
+                      {
+                        val: state.resources.length,
+                        label: '我的资料',
+                        onClick: () => pushProfileView({ level: 'materials' }),
+                      },
+                      {
+                        val: lessonRecapsCount,
+                        label: '课堂复盘',
+                        onClick: () => pushProfileView({ level: 'class_recaps' }),
+                      },
+                    ].map((st, idx) => (
+                      <button
+                        key={st.label}
+                        type="button"
+                        onClick={st.onClick}
+                        className="relative py-0.5 cursor-pointer group"
+                      >
+                        {idx > 0 && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-0 top-1/2 -translate-y-1/2 w-px h-[22px] bg-[#ECEAF2]"
+                          />
+                        )}
+                        <div className="tabular-nums text-[18.5px] font-semibold text-[#181722] leading-tight group-hover:text-[#715CE2] transition-colors">
+                          {st.val}
+                        </div>
+                        <div className="text-[11.5px] text-[#727082] mt-1">{st.label}</div>
+                      </button>
+                    ))}
+                  </div>
+                </div>
+              </div>
+
+              {/* 横幅卡：平时分台账与成绩导出（对应班级成员与平时分） */}
+              <div className="px-4">
+                <button
+                  type="button"
+                  onClick={() => pushProfileView({ level: 'class_members', classId: firstClassId })}
+                  className="student-profile-archive-card w-full min-h-[78px] rounded-[21px] px-4.5 py-3 relative overflow-hidden flex items-center justify-between text-left cursor-pointer active:scale-[0.985] transition-transform"
+                >
+                  <img
+                    src={`${STUDENT_ASSET_BASE}/profile-archive-books.png`}
+                    alt=""
+                    aria-hidden="true"
+                    className="student-art-fade-left pointer-events-none select-none absolute right-[28px] top-0 h-full w-[45%] object-cover object-center"
+                    draggable={false}
+                  />
+
+                  <div className="relative z-10">
+                    <div className="student-dusk-serif text-[18px] font-semibold text-[#1B1829] leading-tight">
+                      班级成员与平时分台账
+                    </div>
+                    <div className="text-[11px] text-[#6F6C80] mt-1.5">
+                      共 {totalStudentsCount} 名学生 · 四维平时分 · Excel/PDF 导出
+                    </div>
+                  </div>
+
+                  <span className="relative z-10 w-[24px] h-[24px] rounded-full bg-white/95 shadow-[0_2px_8px_rgba(98,84,158,0.12)] flex items-center justify-center text-[#585074] shrink-0">
+                    <ChevronRight size={14} strokeWidth={2} />
+                  </span>
+                </button>
+              </div>
+
+              {/* 教学空间 (3×2 纯粹 6 项，100% 映射首页已有功能，删掉一切首页没有的孤立项！) */}
+              <section className="px-4.5 pt-3.5">
+                <div className="flex items-center justify-between">
+                  <div className="flex items-center gap-1.5">
+                    <span
+                      aria-hidden="true"
+                      className="w-[3.5px] h-[14px] rounded-full rotate-[14deg] bg-gradient-to-b from-[#AEA3EE] to-[#8C7DDC] inline-block"
+                    />
+                    <h2 className="text-[15.5px] font-semibold text-[#181722]">教学空间</h2>
+                  </div>
+                  {pendingTaskReviewCount > 0 && (
+                    <button
+                      type="button"
+                      onClick={() => pushProfileView({ level: 'global_review_list' })}
+                      className="text-[11.5px] font-semibold text-[#6855b5] cursor-pointer tabular-nums"
+                    >
+                      {pendingTaskReviewCount} 份答卷待过目 →
+                    </button>
+                  )}
+                </div>
+
+                <div className="grid grid-cols-3 gap-y-3 gap-x-2 pt-3 pb-4 border-b border-[#F2F1F6]">
+                  {teacherSpaceItems.map((item) => (
+                    <button
+                      key={item.label}
+                      type="button"
+                      onClick={item.onClick}
+                      className="group flex flex-col items-center gap-1 cursor-pointer"
+                    >
+                      <ProfileSpaceIcon kind={item.key} size={44} />
+                      <span className="text-[12px] font-medium text-[#2A2838] whitespace-nowrap">
+                        {item.label}
+                      </span>
                     </button>
                   ))}
                 </div>
-              )}
+              </section>
+
+              {/* 通用服务 */}
+              <section className="px-4.5 pt-3 pb-2">
+                <div className="flex items-center gap-1.5 mb-0.5">
+                  <span
+                    aria-hidden="true"
+                    className="w-[3.5px] h-[14px] rounded-full rotate-[14deg] bg-gradient-to-b from-[#AEA3EE] to-[#8C7DDC] inline-block"
+                  />
+                  <h2 className="text-[15.5px] font-semibold text-[#181722]">通用服务</h2>
+                </div>
+
+                <div>
+                  {[
+                    ...(onSwitchRole
+                      ? [
+                          {
+                            icon: Users,
+                            label: '切换到学生端体验',
+                            meta: '查看学生端同步课堂与资料',
+                            onClick: onSwitchRole,
+                          },
+                        ]
+                      : []),
+                    {
+                      icon: Palette,
+                      label: '评分权重与 AI 助教设置',
+                      meta: '课堂 20% · 作业 35%',
+                      onClick: () => setSettingsSheetOpen(true),
+                    },
+                    {
+                      icon: Headphones,
+                      label: '帮助与意见反馈',
+                      meta: undefined,
+                      onClick: () => {
+                        setPromptInput('我想咨询平时分导出或课堂资料上传：');
+                        setAgentSheetOpen(true);
+                      },
+                    },
+                    ...(onBackToLanding
+                      ? [
+                          {
+                            icon: Globe,
+                            label: '返回铃后产品官网',
+                            meta: undefined,
+                            onClick: onBackToLanding,
+                          },
+                        ]
+                      : [
+                          {
+                            icon: Info,
+                            label: '关于铃后教师端',
+                            meta: 'v4.3',
+                            onClick: () => triggerToast('铃后 AFTERBELL · 高校智慧教学智能体 v4.3'),
+                          },
+                        ]),
+                  ].map((row, idx, arr) => {
+                    const Icon = row.icon;
+                    return (
+                      <button
+                        key={row.label}
+                        type="button"
+                        onClick={row.onClick}
+                        className="w-full py-[10.5px] flex items-center justify-between text-left cursor-pointer hover:bg-[#FAFAFD] rounded-[10px] px-1 -mx-1 transition-colors relative"
+                      >
+                        <span className="inline-flex items-center gap-3 text-[13.5px] font-normal text-[#1E1D2A]">
+                          <Icon size={19} strokeWidth={1.55} className="text-[#3E3C4C]" />
+                          <span>{row.label}</span>
+                        </span>
+                        <span className="inline-flex items-center gap-1.5 text-[12px] text-[#9691A6]">
+                          {row.meta && <span>{row.meta}</span>}
+                          <ChevronRight size={15.5} strokeWidth={1.6} className="text-[#A4A0B4]" />
+                        </span>
+                        {idx < arr.length - 1 && (
+                          <span
+                            aria-hidden="true"
+                            className="pointer-events-none absolute left-[34px] right-1 bottom-0 h-px bg-[#F3F2F7]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
             </div>
+          )}
+        </main>
+      )}
+
+      <MobileDock
+        role="教师"
+        items={[
+          { icon: 'home', label: '首页', active: !agentSheetOpen && tab === 'home', onClick: () => navigate('home') },
+          {
+            icon: 'messages',
+            label: '消息',
+            active: !agentSheetOpen && tab === 'messages',
+            unread: unreadConvCount > 0,
+            onClick: () => navigate('messages'),
+          },
+          { icon: 'ai', label: '小铃', active: agentSheetOpen, onClick: () => setAgentSheetOpen(true) },
+          {
+            icon: 'profile',
+            label: '我的',
+            active: !agentSheetOpen && tab === 'profile',
+            unread: pendingTaskReviewCount > 0,
+            onClick: () => navigate('profile'),
+          },
+        ]}
+      />
+
+      {/* ==================== TEACHER LIVE CONVERSATION CHAT DETAIL SHEET ==================== */}
+      {activeTeacherConv && (
+        <div className="absolute inset-0 z-40 bg-[#FAF8FC] flex flex-col view-enter">
+          {framed && (
+            <div className="bg-white">
+              <PhoneStatusBar tone="dark" />
+            </div>
+          )}
+          <div className="h-[50px] px-4 bg-white border-b border-[#F1EEF7] flex items-center justify-between shrink-0">
+            <button
+              type="button"
+              onClick={() => setActiveConvId(null)}
+              className="inline-flex items-center gap-1 text-[13px] text-[#555068] cursor-pointer"
+            >
+              <ArrowLeft size={16} />
+              <span>消息</span>
+            </button>
+            <div className="text-center min-w-0">
+              <div className="text-[14.5px] font-semibold text-[#181624] truncate">{activeTeacherConv.name}</div>
+              <div className="text-[10px] text-[#8A849C] truncate">{activeTeacherConv.roleLabel}</div>
+            </div>
+            <span className="w-10" />
           </div>
-        )}
-      </main>
 
-      {/* Frosted Bottom Dock + Center Elevated Soft-Neumorphic AI Sparkle Orb */}
-      <nav className="shrink-0 h-[66px] bg-white/76 backdrop-blur-2xl border-t border-white/85 grid grid-cols-5 items-center pb-[env(safe-area-inset-bottom)] shadow-[0_-10px_28px_-14px_rgba(68,60,142,0.16)] relative">
-        {[
-          { key: 'agent' as const, label: '首页', icon: Home },
-          { key: 'classes' as const, label: '班级', icon: Users },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.key;
-          return (
+          <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
+            {activeTeacherConv.messages.map((m) => (
+              <div key={m.id} className={`flex flex-col ${m.sender === 'me' ? 'items-end' : 'items-start'}`}>
+                <div
+                  className={`max-w-[82%] px-3.5 py-2.5 rounded-[16px] text-[13px] leading-relaxed ${
+                    m.sender === 'me'
+                      ? 'bg-[#6E56DF] text-white rounded-br-[5px]'
+                      : 'bg-white border border-[#EFEBF6] text-[#1E1A2D] rounded-bl-[5px] shadow-2xs'
+                  }`}
+                >
+                  {m.text}
+                </div>
+                <span className="text-[10px] text-[#9A94AC] mt-1 px-1 tabular-nums">{m.time}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="p-3 bg-white border-t border-[#F1EEF7] flex items-center gap-2 shrink-0">
+            <input
+              value={convDraft}
+              onChange={(e) => setConvDraft(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  handleSendTeacherConvReply();
+                }
+              }}
+              placeholder={`回复 ${activeTeacherConv.name}…`}
+              className="flex-1 h-9.5 px-3.5 rounded-full bg-[#F5F3FA] text-[13px] text-[#1E1A2D] placeholder:text-[#9690A8] outline-none"
+            />
             <button
-              key={item.key}
               type="button"
-              onClick={() => setTab(item.key)}
-              className={`flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
-                active ? 'text-[var(--accent)] font-semibold' : 'text-[var(--text-muted)]'
-              }`}
+              disabled={!convDraft.trim()}
+              onClick={handleSendTeacherConvReply}
+              className="h-9.5 px-4 rounded-full bg-[#6E56DF] text-white text-[12.5px] font-medium inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer shrink-0"
             >
-              <Icon size={19} strokeWidth={active ? 2 : 1.65} />
-              <span className="text-[10.5px] leading-none">{item.label}</span>
+              <Send size={13} />
+              <span>发送</span>
             </button>
-          );
-        })}
-
-        {/* Center Raised Floating Soft-Neumorphic AI Star Orb */}
-        <div className="flex justify-center">
-          <button
-            type="button"
-            onClick={() => {
-              setAgentSheetOpen(true);
-              if (!copilotReply) runCopilot('汇总 3 个平行班今日错题与待跟进名单');
-            }}
-            aria-label="唤起铃后 AI 教研助教"
-            className="floating-ai-orb -mt-7 w-[54px] h-[54px] rounded-full flex items-center justify-center cursor-pointer"
-          >
-            <svg width="24" height="24" viewBox="0 0 24 24" fill="none">
-              <defs>
-                <linearGradient id="orb-star-tea" x1="2" y1="2" x2="22" y2="22" gradientUnits="userSpaceOnUse">
-                  <stop offset="0%" stopColor="#6C5CE7" />
-                  <stop offset="52%" stopColor="#5EC4B6" />
-                  <stop offset="100%" stopColor="#FFB86C" />
-                </linearGradient>
-              </defs>
-              <path
-                d="M12 2.5C12.9 7.8 16.2 11.1 21.5 12C16.2 12.9 12.9 16.2 12 21.5C11.1 16.2 7.8 12.9 2.5 12C7.8 11.1 11.1 7.8 12 2.5Z"
-                fill="url(#orb-star-tea)"
-              />
-            </svg>
-          </button>
+          </div>
         </div>
+      )}
 
-        {[
-          { key: 'plaza' as const, label: '广场', icon: MessagesSquare },
-          { key: 'grading' as const, label: '初审', icon: ClipboardCheck },
-        ].map((item) => {
-          const Icon = item.icon;
-          const active = tab === item.key;
-          return (
-            <button
-              key={item.key}
-              type="button"
-              onClick={() => setTab(item.key)}
-              className={`flex flex-col items-center justify-center gap-1 cursor-pointer transition-colors ${
-                active ? 'text-[var(--accent)] font-semibold' : 'text-[var(--text-muted)]'
-              }`}
-            >
-              <Icon size={19} strokeWidth={active ? 2 : 1.65} />
-              <span className="text-[10.5px] leading-none">{item.label}</span>
+      {/* ==================== 发布班级群通知弹窗 ==================== */}
+      {broadcastOpen && (
+        <div className="muse-sheet-backdrop z-50" onClick={() => setBroadcastOpen(false)}>
+          <form
+            onSubmit={handleSendBroadcast}
+            onClick={(e) => e.stopPropagation()}
+            className="muse-sheet-panel space-y-3.5"
+          >
+            <div className="muse-sheet-handle" />
+            <div className="flex items-center justify-between">
+              <span className="text-[16.5px] font-semibold text-[#1d1b24]">发布班级课程通知</span>
+              <button
+                type="button"
+                onClick={() => setBroadcastOpen(false)}
+                className="p-1 text-[#8d8992] cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+            <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+              {state.classes.map((c) => (
+                <button
+                  key={c.id}
+                  type="button"
+                  onClick={() => setBroadcastClassId(c.id)}
+                  className={`h-8 px-3.5 rounded-full text-[12.5px] font-medium shrink-0 cursor-pointer transition-colors ${
+                    broadcastClassId === c.id
+                      ? 'bg-[#6855b5] text-white'
+                      : 'bg-[#f3f2f6] text-[#5e596c]'
+                  }`}
+                >
+                  {c.name}
+                </button>
+              ))}
+            </div>
+            <textarea
+              required
+              rows={3}
+              value={broadcastText}
+              onChange={(e) => setBroadcastText(e.target.value)}
+              placeholder="输入要发送到班级群及学生消息中心的通知内容…"
+              className="w-full rounded-[14px] bg-[#f4f3f7] p-3.5 text-[14px] text-[#1d1b24] outline-none resize-none"
+            />
+            <button type="submit" className="muse-pill-dark w-full h-11 text-[14.5px] font-medium">
+              立即发送通知
             </button>
-          );
-        })}
-      </nav>
+          </form>
+        </div>
+      )}
 
-      {/* ==================== DEDICATED COURSE RESOURCES SHEET (2-LEVEL ICON FOLDERS) ==================== */}
-      {resourcesSheetOpen && (
-        <div className="absolute inset-0 z-40 bg-white/92 backdrop-blur-2xl flex flex-col view-enter">
-          <div className="h-[52px] px-4 bg-white border-b border-[var(--border)] flex items-center justify-between shrink-0">
+      {/* ==================== 评分权重与 AI 助教设置抽屉 ==================== */}
+      {settingsSheetOpen && (
+        <div className="muse-sheet-backdrop z-50" onClick={() => setSettingsSheetOpen(false)}>
+          <div className="muse-sheet-panel space-y-4" onClick={(e) => e.stopPropagation()}>
+            <div className="muse-sheet-handle" />
+            <div className="flex items-center justify-between">
+              <span className="text-[17px] font-semibold text-[#1d1b24]">平时分构成与助教设置</span>
+              <button
+                type="button"
+                onClick={() => setSettingsSheetOpen(false)}
+                className="p-1 text-[#8d8992] cursor-pointer"
+              >
+                <X size={18} />
+              </button>
+            </div>
+
+            <div className="rounded-[16px] bg-[#f7f6fb] p-3.5 space-y-2 text-[13px]">
+              <div className="font-semibold text-[#1d1b24]">当前平时成绩核算权重（总计 100% + 课堂加分）</div>
+              <div className="grid grid-cols-2 gap-2 text-[#555064] tabular-nums">
+                <div>课堂表现与出勤：20%</div>
+                <div>课后作业完成：35%</div>
+                <div>随堂与阶段测试：20%</div>
+                <div>期中综合考核：25%</div>
+              </div>
+              <div className="text-[12px] text-[#6855b5]">
+                课堂抢答与互动加分（+1/+2/+3）自动实时叠加至平时总评。
+              </div>
+            </div>
+
+            <div className="divide-y divide-[#eceae8] text-[14px]">
+              <div className="py-3 flex items-center justify-between">
+                <span>简答与拍照作业 AI 先行初审</span>
+                <button
+                  type="button"
+                  onClick={() => setAutoAiPregrade((v) => !v)}
+                  className={`w-10 h-6 rounded-full p-0.5 transition-colors flex items-center cursor-pointer ${
+                    autoAiPregrade ? 'bg-[#6750b8] justify-end' : 'bg-[#dcd8e2] justify-start'
+                  }`}
+                >
+                  <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                </button>
+              </div>
+              <div className="py-3 flex items-center justify-between">
+                <span>课堂互动加分实时同步至成绩单</span>
+                <button
+                  type="button"
+                  onClick={() => setSyncRegularScore((v) => !v)}
+                  className={`w-10 h-6 rounded-full p-0.5 transition-colors flex items-center cursor-pointer ${
+                    syncRegularScore ? 'bg-[#6750b8] justify-end' : 'bg-[#dcd8e2] justify-start'
+                  }`}
+                >
+                  <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
+                </button>
+              </div>
+            </div>
+
             <button
               type="button"
               onClick={() => {
-                if (activeMobileFolder || resourceSearch.trim()) {
-                  setResourceFolder(null);
-                  setResourceSearch('');
-                } else {
-                  setResourcesSheetOpen(false);
-                }
+                setSettingsSheetOpen(false);
+                triggerToast('教学与评分偏好已保存');
               }}
-              className="inline-flex items-center gap-1 text-[13px] cursor-pointer"
+              className="muse-pill-dark w-full h-11 text-[14.5px] font-medium"
             >
-              <ArrowLeft size={16} />
-              <span>{activeMobileFolder || resourceSearch.trim() ? '目录' : '返回'}</span>
+              完成
             </button>
-            <span className="text-[14.5px] font-bold">
-              {activeMobileFolder && !resourceSearch.trim() ? activeMobileFolder.title : '课程资料库'}
-            </span>
-            <span className="font-mono-num text-[11.5px] text-[var(--text-muted)] w-10 text-right">
-              {activeMobileFolder || resourceSearch.trim() ? filteredResources.length : state.resources.length} 份
-            </span>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
-            <RecessedSearchInput
-              value={resourceSearch}
-              onChange={setResourceSearch}
-              placeholder="跨目录搜课件、讲义、案例、视频…"
-              className="w-full"
-            />
-
-            {!activeMobileFolder && !resourceSearch.trim() ? (
-              <div className="grid grid-cols-2 gap-3.5 view-enter">
-                {mobileFolders.map((folder) => {
-                  const count = state.resources.filter(folder.match).length;
-                  return (
-                    <button
-                      key={folder.key}
-                      type="button"
-                      onClick={() => setResourceFolder(folder.key)}
-                      className="surface-card surface-card-interactive p-5 flex flex-col items-center text-center gap-3 cursor-pointer"
-                    >
-                      <SquircleIcon icon={folder.icon} tone={folder.tone} size="lg" />
-                      <div>
-                        <div className="text-[14px] font-bold text-[var(--brand-ink)]">{folder.title}</div>
-                        <div className="text-[11.5px] font-mono-num text-[var(--text-muted)] mt-0.5">{count} 份</div>
-                      </div>
-                    </button>
-                  );
-                })}
-              </div>
-            ) : filteredResources.length === 0 ? (
-              <EmptyState title="暂无匹配资料" description="换个关键词或返回目录查看。" />
-            ) : (
-              <div className="space-y-2.5 view-enter">
-                {filteredResources.map((res) => {
-                  const sq = getResourceSquircleProps(res.fileType);
-                  return (
-                    <div key={res.id} className="surface-card p-3.5 flex items-center justify-between gap-2.5">
-                      <div className="flex items-center gap-3 min-w-0">
-                        <SquircleIcon icon={sq.icon} tone={sq.tone} size="sm" />
-                        <div className="min-w-0">
-                          <div className="text-[13px] font-semibold text-[var(--brand-ink)] truncate">{res.name}</div>
-                          <div className="text-[11px] text-[var(--text-muted)] font-mono-num whitespace-nowrap mt-0.5">
-                            {res.chapter} · {res.sizeLabel}
-                          </div>
-                        </div>
-                      </div>
-
-                      <div className="flex items-center gap-1.5 shrink-0">
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setDownloadedId(res.id);
-                            window.setTimeout(() => setDownloadedId(null), 1400);
-                          }}
-                          className="h-7.5 px-2.5 rounded-full bg-[var(--accent-soft)] text-[var(--accent)] text-[11px] font-medium inline-flex items-center gap-1 whitespace-nowrap cursor-pointer"
-                        >
-                          {downloadedId === res.id ? <StatusMark size={11} /> : <Download size={11} />}
-                          <span>{downloadedId === res.id ? '已下' : '下载'}</span>
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() => onToggleMountAI(res.id, !res.mountedToAI)}
-                          title="挂载 AI"
-                          className={`w-7.5 h-7.5 rounded-full flex items-center justify-center cursor-pointer ${
-                            res.mountedToAI ? 'bg-[var(--positive-soft)] text-[var(--positive)]' : 'bg-[var(--l4-recessed)] text-[var(--text-muted)]'
-                          }`}
-                        >
-                          <Cpu size={13} />
-                        </button>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* ==================== DISCUSSION DETAIL & REPLY SHEET ==================== */}
-      {detailPost && (
-        <div className="absolute inset-0 z-40 bg-white/92 backdrop-blur-2xl flex flex-col view-enter">
-          <div className="h-[52px] px-4 bg-white border-b border-[var(--border)] flex items-center justify-between shrink-0">
-            <button
-              type="button"
-              onClick={() => setDetailPostId(null)}
-              className="inline-flex items-center gap-1 text-[13px] cursor-pointer"
-            >
-              <ArrowLeft size={16} />
-              <span>返回</span>
-            </button>
-            <span className="text-[14.5px] font-bold">教研讨论</span>
-            <button
-              type="button"
-              onClick={() => onToggleLikePlazaPost(detailPost.id)}
-              className={`h-7 px-2.5 rounded-full text-[11.5px] font-mono-num inline-flex items-center gap-1 cursor-pointer ${
-                detailPost.likedByMe
-                  ? 'bg-[var(--accent)] text-white font-semibold'
-                  : 'bg-[var(--l4-recessed)] text-[var(--text-secondary)]'
-              }`}
-            >
-              <ThumbsUp size={11} />
-              <span>{detailPost.likes}</span>
-            </button>
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div className="space-y-2">
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {detailPost.topic && <StatusPill label={detailPost.topic} tone="accent" />}
-                {detailPost.chapter && <StatusPill label={detailPost.chapter} tone="neutral" />}
-              </div>
-              <h2 className="text-[16.5px] font-bold text-[var(--brand-ink)] leading-snug">{detailPost.title}</h2>
-              <div className="text-[11.5px] text-[var(--text-muted)]">
-                {detailPost.authorName} · {detailPost.authorRole} · {detailPost.createdAt}
-              </div>
-              <p className="text-[13px] text-[var(--text-primary)] leading-[1.7] pt-1 whitespace-pre-line">
-                {detailPost.content}
-              </p>
-            </div>
-
-            {detailPost.aiConsensus && (
-              <div className="p-3.5 rounded-[16px] bg-[var(--accent-soft)]/75 border border-white space-y-1.5">
-                <div className="flex items-center justify-between gap-2">
-                  <span className="inline-flex items-center gap-1 text-[11.5px] font-bold text-[var(--accent)]">
-                    <Sparkles size={12.5} />
-                    <span>AI 提炼教研共识</span>
-                  </span>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      const prompt = `结合教研讨论《${detailPost.title}》（共识：${detailPost.aiConsensus}），生成 10 分钟微课设计与 2 道随堂微测。`;
-                      setDetailPostId(null);
-                      runCopilot(prompt);
-                    }}
-                    className="text-[11px] font-semibold text-[var(--accent)] underline cursor-pointer"
-                  >
-                    生成教案
-                  </button>
-                </div>
-                <p className="text-[12.5px] text-[var(--brand-ink)] leading-relaxed">{detailPost.aiConsensus}</p>
-              </div>
-            )}
-
-            <div className="space-y-2.5">
-              <div className="text-[13px] font-bold text-[var(--brand-ink)]">
-                同行回复（{detailPost.replies?.length || 0}）
-              </div>
-              {!detailPost.replies || detailPost.replies.length === 0 ? (
-                <div className="surface-card p-4 text-center text-[12px] text-[var(--text-muted)]">
-                  暂无同行回复，欢迎抢先分享你的课堂实践。
-                </div>
-              ) : (
-                detailPost.replies.map((rep) => (
-                  <div key={rep.id} className="surface-card p-3.5 space-y-1">
-                    <div className="flex items-center justify-between text-[11.5px]">
-                      <span className="font-semibold text-[var(--brand-ink)]">{rep.authorName}</span>
-                      <span className="font-mono-num text-[10.5px] text-[var(--text-muted)]">{rep.time}</span>
-                    </div>
-                    <div className="text-[10.5px] text-[var(--text-muted)]">{rep.authorRole}</div>
-                    <p className="text-[12.5px] text-[var(--text-primary)] leading-relaxed pt-0.5">{rep.text}</p>
-                  </div>
-                ))
-              )}
-            </div>
-          </div>
-
-          <form
-            onSubmit={handleSubmitMobileReply}
-            className="p-3 bg-white border-t border-[var(--border)] flex items-center gap-2 shrink-0"
-          >
-            <input
-              value={replyText}
-              onChange={(e) => setReplyText(e.target.value)}
-              placeholder="写下你的教研见解…"
-              className="flex-1 h-9.5 px-3.5 rounded-full surface-recessed text-[12.5px] outline-none"
-            />
-            <button
-              type="submit"
-              disabled={!replyText.trim()}
-              className="h-9.5 px-3.5 rounded-full specular-btn-primary text-[12px] font-medium inline-flex items-center gap-1 disabled:opacity-45 cursor-pointer shrink-0"
-            >
-              <Send size={12} />
-              <span>回复</span>
-            </button>
-          </form>
-        </div>
-      )}
-
-      {/* ==================== COMPOSE NEW DISCUSSION SHEET ==================== */}
-      {composePostOpen && (
-        <div className="absolute inset-0 z-40 bg-white/92 backdrop-blur-2xl flex flex-col view-enter">
-          <div className="h-[52px] px-4 bg-white border-b border-[var(--border)] flex items-center justify-between shrink-0">
-            <button
-              type="button"
-              onClick={() => setComposePostOpen(false)}
-              className="inline-flex items-center gap-1 text-[13px] cursor-pointer"
-            >
-              <ArrowLeft size={16} />
-              <span>取消</span>
-            </button>
-            <span className="text-[14.5px] font-bold">发起教研讨论</span>
-            <span className="w-10" />
-          </div>
-          <form onSubmit={handleSubmitNewPost} className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div className="grid grid-cols-2 gap-2">
-              {ALL_TOPICS.map((tp) => (
-                <button
-                  key={tp}
-                  type="button"
-                  onClick={() => setNewTopic(tp)}
-                  className={`h-9 rounded-[11px] border text-[12px] font-medium cursor-pointer ${
-                    newTopic === tp
-                      ? 'bg-[var(--accent-soft)] border-[var(--accent)] text-[var(--accent)] font-semibold'
-                      : 'bg-white border-[var(--border)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {tp}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex gap-1.5 flex-wrap">
-              {chapterOptions.map((ch) => (
-                <button
-                  key={ch}
-                  type="button"
-                  onClick={() => setNewChapter(ch)}
-                  className={`h-7 px-2.5 rounded-full text-[11px] cursor-pointer ${
-                    newChapter === ch
-                      ? 'bg-[var(--accent)] text-white font-medium'
-                      : 'bg-[var(--l4-recessed)] text-[var(--text-secondary)]'
-                  }`}
-                >
-                  {ch}
-                </button>
-              ))}
-            </div>
-
-            <input
-              required
-              value={newTitle}
-              onChange={(e) => setNewTitle(e.target.value)}
-              placeholder="议题标题，如：复阻抗物理直觉怎么讲更透彻？"
-              className="w-full h-10 px-3.5 rounded-[12px] surface-recessed text-[13px] outline-none"
-            />
-            <textarea
-              required
-              rows={5}
-              value={newContent}
-              onChange={(e) => setNewContent(e.target.value)}
-              placeholder="分享课堂痛点、演示技巧或命题构思，邀请跨校同行一起研讨…"
-              className="w-full p-3.5 rounded-[12px] surface-recessed text-[13px] leading-relaxed outline-none resize-none"
-            />
-            <SpecularButton type="submit" variant="primary" size="md" className="w-full">
-              发布到教研广场
-            </SpecularButton>
-          </form>
-        </div>
-      )}
-
-      {/* 07:00 Pending Drafts Sheet */}
-      {draftSheetOpen && (
-        <div className="absolute inset-0 z-40 bg-white/90 backdrop-blur-2xl flex flex-col view-enter">
-          <div className="h-[52px] px-4 bg-white border-b border-[var(--border)] flex items-center justify-between">
-            <button type="button" onClick={() => setDraftSheetOpen(false)} className="inline-flex items-center gap-1 text-[13px] cursor-pointer">
-              <ArrowLeft size={16} />
-              <span>返回</span>
-            </button>
-            <span className="text-[14.5px] font-bold">07:00 待拍板建议</span>
-            <span className="w-10" />
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-2.5">
-            {state.dailyRun.toolDrafts.map((d) => (
-              <div key={d.id} className="surface-card p-4 flex items-center justify-between gap-3">
-                <div className="min-w-0">
-                  <div className="text-[13.5px] font-semibold">{d.title}</div>
-                  <div className="text-[12px] text-[var(--text-secondary)] mt-0.5">{d.summary}</div>
-                  <div className="text-[11px] text-[var(--text-muted)] mt-1">{d.evidence}</div>
-                </div>
-                {d.status === 'approved' ? (
-                  <span className="text-[12px] text-[var(--positive)] inline-flex items-center gap-0.5 shrink-0">
-                    <StatusMark size={13} />
-                    <span>已采</span>
-                  </span>
-                ) : (
-                  <button
-                    type="button"
-                    onClick={() => onApproveDraft(d.id)}
-                    className="h-8 px-3 rounded-full specular-btn-primary text-[12px] font-medium shrink-0 cursor-pointer"
-                  >
-                    采用
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Agent Sheet */}
-      {agentSheetOpen && (
-        <div className="absolute inset-0 z-40 bg-white/90 backdrop-blur-2xl flex flex-col view-enter">
-          <div className="h-[52px] px-4 bg-white border-b border-[var(--border)] flex items-center justify-between">
-            <button type="button" onClick={() => setAgentSheetOpen(false)} className="inline-flex items-center gap-1 text-[13px] cursor-pointer">
-              <ArrowLeft size={16} />
-              <span>返回</span>
-            </button>
-            <span className="text-[14.5px] font-bold">AI 教研助教</span>
-            <span className="w-10" />
-          </div>
-          <div className="flex-1 overflow-y-auto p-4">
-            {copilotLoading ? (
-              <LatticeLoader label="正在结合多班学情生成…" />
-            ) : (
-              <div className="surface-card p-4 text-[13px] leading-relaxed whitespace-pre-line">{copilotReply}</div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Student Evidence Detail Sheet */}
-      {detailStudent && (
-        <div className="absolute inset-0 z-40 bg-white/90 backdrop-blur-2xl flex flex-col view-enter">
-          <div className="h-[52px] px-4 bg-white border-b border-[var(--border)] flex items-center justify-between">
-            <button type="button" onClick={() => setDetailStudent(null)} className="inline-flex items-center gap-1 text-[13px] cursor-pointer">
-              <ArrowLeft size={16} />
-              <span>返回</span>
-            </button>
-            <span className="text-[14.5px] font-bold">{detailStudent.name} · 证据链</span>
-            <span className="w-10" />
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-3.5">
-            <div className="bento-blue p-4 space-y-2">
-              <div className="text-[13px]">{detailStudent.aiDiagnosis}</div>
-              <SpecularButton variant="primary" size="sm" onClick={() => onTriggerNudge(detailStudent.id)}>
-                发送帮扶提醒
-              </SpecularButton>
-            </div>
-            {detailStudent.evidenceLogs.map((ev) => (
-              <div key={ev.id} className="surface-card p-3.5 space-y-1">
-                <div className="flex items-center justify-between">
-                  <StatusPill label={ev.sourceType} tone={ev.sourceType === '预警' ? 'danger' : 'accent'} />
-                  <span className="font-mono-num text-[11px] text-[var(--text-muted)]">{ev.date}</span>
-                </div>
-                <div className="text-[13.5px] font-semibold">{ev.title}</div>
-                <p className="text-[12px] text-[var(--text-secondary)]">{ev.excerpt}</p>
-              </div>
-            ))}
-          </div>
-        </div>
-      )}
-
-      {/* Grading Detail Sheet */}
-      {detailSub && (
-        <div className="absolute inset-0 z-40 bg-white/90 backdrop-blur-2xl flex flex-col view-enter">
-          <div className="h-[52px] px-4 bg-white border-b border-[var(--border)] flex items-center justify-between">
-            <button type="button" onClick={() => setDetailSub(null)} className="inline-flex items-center gap-1 text-[13px] cursor-pointer">
-              <ArrowLeft size={16} />
-              <span>返回</span>
-            </button>
-            <span className="text-[14.5px] font-bold">{detailSub.studentName} · {detailSub.aiScore}分</span>
-            <span className="w-10" />
-          </div>
-          <div className="flex-1 overflow-y-auto p-4 space-y-4">
-            <div className="surface-card p-4 divide-y divide-[var(--border)]">
-              {detailSub.dimensions.map((d) => (
-                <DimensionBar key={d.label} title={d.label} valueLabel={`${d.score}/${d.maxScore}`} percent={Math.round((d.score / d.maxScore) * 100)} note={d.note} />
-              ))}
-            </div>
-            <div className="surface-card p-4 text-[13px] leading-relaxed">{detailSub.content}</div>
-            <div className="flex gap-2">
-              <SpecularButton
-                variant="danger"
-                size="sm"
-                className="flex-1"
-                onClick={() => {
-                  onReviewSubmission(detailSub.id, 'needs_revision', '请补齐实测数据后重交。');
-                  setDetailSub(null);
-                }}
-              >
-                退回修订
-              </SpecularButton>
-              <SpecularButton
-                variant="primary"
-                size="sm"
-                className="flex-1"
-                onClick={() => {
-                  onReviewSubmission(detailSub.id, 'approved', detailSub.aiSummary);
-                  setDetailSub(null);
-                }}
-              >
-                <Check size={14} />
-                <span>确认通过</span>
-              </SpecularButton>
-            </div>
           </div>
         </div>
       )}

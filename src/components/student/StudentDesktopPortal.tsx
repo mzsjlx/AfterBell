@@ -1,3 +1,5 @@
+import { AssistantChat } from '../assistant/AssistantChat';
+import { BunnyIcon } from '../assistant/Bunny';
 import React, { useMemo, useState } from 'react';
 import {
   ArrowRight,
@@ -29,7 +31,6 @@ import { AppState, QuestionCategory, QuestionItem } from '../../types';
 import { evaluateVerificationAnswer, generateLifesaverGuide, generateTutorReply, preGradeSubmission } from '../../services/aiService';
 import { AfterBellLockup } from '../ui/AfterBellBrand';
 import {
-  Image3SparkleIcon,
   SquircleIcon,
 } from '../ui/IconTiles';
 import { FocusRingWidget, WeeklyPillBarChart } from '../ui/LiquidCharts';
@@ -90,7 +91,7 @@ export const StudentDesktopPortal: React.FC<StudentDesktopPortalProps> = ({
   const [messagesOpen, setMessagesOpen] = useState(false);
 
   // Tutor state
-  const [tutorMsgs, setTutorMsgs] = useState(state.chatHistory);
+  const [tutorMsgs, setTutorMsgs] = useState(() => state.chatHistory.filter(m => m.id !== 'msg-welcome'));
   const [tutorInput, setTutorInput] = useState('');
   const [tutorLoading, setTutorLoading] = useState(false);
   const [lifesaverMd, setLifesaverMd] = useState('');
@@ -170,12 +171,16 @@ export const StudentDesktopPortal: React.FC<StudentDesktopPortalProps> = ({
     setTutorInput('');
     setTutorMsgs((p) => [...p, { id: `u-${Date.now()}`, role: 'user', content: q, timestamp: '刚刚' }]);
     setTutorLoading(true);
-    const res = await generateTutorReply(q, student, state.knowledgePoints, state.aiConfig);
-    setTutorLoading(false);
-    setTutorMsgs((p) => [
-      ...p,
-      { id: `a-${Date.now()}`, role: 'assistant', content: res.reply, timestamp: '刚刚', suggestedKpId: res.matchedKpId },
-    ]);
+    try {
+      const res = await generateTutorReply(q, { name: student.name, wrongKpIds: student.wrongKpIds }, state.knowledgePoints, state.aiConfig, tutorMsgs);
+      setTutorMsgs(prev => [...prev, {
+        id: 'a-' + Date.now(), role: 'assistant', content: res.reply, timestamp: '刚刚', suggestedKpId: res.matchedKpId,
+      }]);
+    } catch {
+      setTutorMsgs(prev => [...prev, { id: 'error-' + Date.now(), role: 'assistant', content: '暂时无法回复，请稍后重试。', timestamp: '刚刚' }]);
+    } finally {
+      setTutorLoading(false);
+    }
   };
 
   const handleGenerateLifesaver = async () => {
@@ -217,7 +222,7 @@ export const StudentDesktopPortal: React.FC<StudentDesktopPortalProps> = ({
   // 5 concise clean outline menus matching Image 1 Sidebar
   const navItems: { key: StudentWebNav; label: string; icon: React.ComponentType<{ size?: number; strokeWidth?: number }> }[] = [
     { key: 'home', label: '学习概览', icon: Home },
-    { key: 'tutor', label: '智能助教', icon: Image3SparkleIcon },
+    { key: 'tutor', label: '智能助教', icon: BunnyIcon },
     { key: 'research', label: '研学实验', icon: Compass },
     { key: 'qa', label: '同问广场', icon: MessageCircleQuestion },
     { key: 'tasks', label: '作业微测', icon: ClipboardList },
@@ -716,54 +721,17 @@ export const StudentDesktopPortal: React.FC<StudentDesktopPortalProps> = ({
           {nav === 'tutor' && (
             <div className="grid grid-cols-12 gap-5">
               <div className="col-span-8 surface-card flex flex-col h-[calc(100dvh-130px)] overflow-hidden">
-                <div className="px-5 py-3.5 border-b border-[var(--border)] flex items-center justify-between">
-                  <span className="font-semibold text-[15px]">苏格拉底启发式 AI 助教</span>
-                  <div className="flex gap-2">
-                    {['戴维南受控源怎么算', '换路瞬间电容电流会跃变吗'].map((q) => (
-                      <button
-                        key={q}
-                        type="button"
-                        onClick={() => sendTutor(q)}
-                        className="h-7 px-3 rounded-full bg-[var(--l4-recessed)] text-[12px] text-[var(--text-secondary)] hover:text-[var(--accent)] cursor-pointer"
-                      >
-                        {q}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-                <div className="flex-1 overflow-y-auto p-5 space-y-3.5">
-                  {tutorMsgs.map((m) => (
-                    <div
-                      key={m.id}
-                      className={
-                        m.role === 'user'
-                          ? 'flex justify-end'
-                          : 'rounded-[15px] bg-[var(--l4-recessed)]/65 p-4 text-[13.5px] leading-relaxed whitespace-pre-line'
-                      }
-                    >
-                      {m.role === 'user' ? (
-                        <div className="max-w-[70%] rounded-[14px] px-4 py-2.5 bg-[var(--accent)] text-[var(--accent-contrast)] text-[13.5px]">
-                          {m.content}
-                        </div>
-                      ) : (
-                        m.content
-                      )}
-                    </div>
-                  ))}
-                  {tutorLoading && <LatticeLoader label="AI 助教正在拆解引导步骤…" />}
-                </div>
-                <div className="p-4 border-t border-[var(--border)] flex gap-2">
-                  <input
-                    value={tutorInput}
-                    onChange={(e) => setTutorInput(e.target.value)}
-                    onKeyDown={(e) => e.key === 'Enter' && sendTutor()}
-                    placeholder="输入你已列出的方程或卡壳位置…"
-                    className="surface-recessed flex-1 h-10 px-4 text-[13.5px] outline-none"
-                  />
-                  <SpecularButton variant="primary" onClick={() => sendTutor()} disabled={!tutorInput.trim() || tutorLoading}>
-                    发送
-                  </SpecularButton>
-                </div>
+                <AssistantChat
+                  audience="student"
+                  greeting="你好呀，我是小铃"
+                  subtitle={`今天想一起弄懂《${state.opsConfig.courseTitle}》的哪一题？`}
+                  prompts={['戴维南受控源怎么算', '换路瞬间电容电流会跃变吗']}
+                  messages={tutorMsgs}
+                  busy={tutorLoading}
+                  draft={tutorInput}
+                  onDraft={setTutorInput}
+                  onSend={sendTutor}
+                />
               </div>
 
               <div className="col-span-4 surface-card p-5 space-y-4">

@@ -1,4 +1,5 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import { AssistantChat } from '../assistant/AssistantChat';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
   Check,
   CheckCircle2,
@@ -8,7 +9,6 @@ import {
   MessageSquare,
   PanelLeftClose,
   PanelLeftOpen,
-  Send,
   Sparkles,
   UserX,
   Wrench,
@@ -35,12 +35,19 @@ type RailTab = 'chat' | 'quiz' | 'missing' | 'grade_auto';
 interface CopilotTurn {
   id: string;
   role: 'user' | 'assistant';
-  text: string;
-  time: string;
+  content: string;
   suggestedTitle?: string;
   suggestedKpId?: string;
   saved?: boolean;
 }
+
+interface ClassChat {
+  turns: CopilotTurn[];
+  input: string;
+  busy: boolean;
+}
+
+const emptyChat: ClassChat = { turns: [], input: '', busy: false };
 
 export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   state,
@@ -57,16 +64,20 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   const [railCollapsed, setRailCollapsed] = useState(false);
   const [railTab, setRailTab] = useState<RailTab>('chat');
 
-  const [turns, setTurns] = useState<CopilotTurn[]>([
-    {
-      id: 'ct-0',
-      role: 'assistant',
-      time: '07:02',
-      text: '已接入《电路原理》3 个平行班实时学情与已挂载课件。直接输入需求，或展开下方工具卡片一键执行。',
-    },
-  ]);
-  const [chatInput, setChatInput] = useState('');
-  const [chatLoading, setChatLoading] = useState(false);
+  const [chats, setChats] = useState<Record<string, ClassChat>>({});
+  const { turns, input: chatInput, busy: chatLoading } = chats[selectedClassId] ?? emptyChat;
+  // In-flight replies belong to the class where the question was asked.
+  function updateChat(change: (chat: ClassChat) => Partial<ClassChat>) {
+    setChats(prev => {
+      const current = prev[selectedClassId] ?? emptyChat;
+      return { ...prev, [selectedClassId]: { ...current, ...change(current) } };
+    });
+  }
+  const setChatInput = (input: string) => updateChat(() => ({ input }));
+  const setChatLoading = (busy: boolean) => updateChat(() => ({ busy }));
+  const setTurns = (change: (prev: CopilotTurn[]) => CopilotTurn[]) =>
+    updateChat(chat => ({ turns: change(chat.turns) }));
+  const sentInitial = useRef<string | undefined>(undefined);
   const [expandedToolId, setExpandedToolId] = useState<string | null>(null);
 
   const [quizStep, setQuizStep] = useState<1 | 2 | 3>(1);
@@ -88,32 +99,38 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
     [scopedStudents, state.assignments.length]
   );
 
+  const scopeLabel = state.classes.find(c => c.id === selectedClassId)?.name ?? '全部班级';
+  const inScope = (item: { classId: string }) => selectedClassId === 'all' || item.classId === selectedClassId;
+  const drafts = state.dailyRun.toolDrafts.filter(inScope);
+  const classData = {
+    ...state, students: scopedStudents,
+    questions: state.questions.filter(inScope), submissions: state.submissions.filter(inScope),
+  };
+
   const handleSendChat = async (overridePrompt?: string) => {
     const prompt = (overridePrompt ?? chatInput).trim();
     if (!prompt || chatLoading) return;
     setChatInput('');
-    const now = new Date().toTimeString().slice(0, 5);
-    setTurns((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', text: prompt, time: now }]);
+    setTurns(prev => [...prev, { id: 'u-' + Date.now(), role: 'user', content: prompt }]);
     setChatLoading(true);
-    const res = await generateTeacherCopilotReply(prompt, state, materialId);
-    setChatLoading(false);
-    setTurns((prev) => [
-      ...prev,
-      {
-        id: `a-${Date.now()}`,
-        role: 'assistant',
-        text: res.reply,
-        time: new Date().toTimeString().slice(0, 5),
-        suggestedTitle: res.suggestedTitle,
-        suggestedKpId: res.suggestedKpId,
-      },
-    ]);
+    try {
+      const res = await generateTeacherCopilotReply(prompt, classData, materialId, turns);
+      setTurns(prev => [...prev, {
+        id: 'a-' + Date.now(), role: 'assistant', content: res.reply,
+        suggestedTitle: res.suggestedTitle, suggestedKpId: res.suggestedKpId,
+      }]);
+    } catch {
+      setTurns(prev => [...prev, { id: 'error-' + Date.now(), role: 'assistant', content: '暂时无法回复，请稍后重试。' }]);
+    } finally {
+      setChatLoading(false);
+    }
   };
 
   useEffect(() => {
-    if (initialPrompt) {
+    if (initialPrompt && sentInitial.current !== initialPrompt) {
+      sentInitial.current = initialPrompt;
       setRailTab('chat');
-      handleSendChat(initialPrompt);
+      void handleSendChat(initialPrompt);
     }
   }, [initialPrompt]);
 
@@ -127,9 +144,6 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
     setPushedDone(false);
   };
 
-  const tokenUsageK = Number((6.4 + turns.reduce((a, t) => a + t.text.length, 0) / 420).toFixed(1));
-  const tokenPct = Math.min(100, Number(((tokenUsageK / 128) * 100).toFixed(1)));
-
   const railItems: { key: RailTab; label: string; icon: React.ComponentType<{ size?: number; strokeWidth?: number }> }[] = [
     { key: 'chat', label: '智能对话', icon: MessageSquare },
     { key: 'quiz', label: '出题推送', icon: Sparkles },
@@ -138,7 +152,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
   ];
 
   return (
-    <div className="surface-card overflow-hidden flex min-h-[calc(100dvh-118px)]">
+    <div className="surface-card overflow-hidden flex h-full min-h-[480px]">
       {/* Collapsible Vertical Rail (156px / 58px Icon-Only + Tooltip) */}
       <aside
         className={`shrink-0 border-r border-[var(--border)] bg-[var(--l4-recessed)]/50 flex flex-col transition-[width] duration-150 ${
@@ -190,27 +204,41 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
       </aside>
 
       {/* Main Content */}
-      <div className="flex-1 min-w-0 flex flex-col">
+      <div className="flex-1 min-w-0 flex flex-col overflow-y-auto">
         {railTab === 'chat' && (
-          <div className="flex-1 flex flex-col min-h-0">
-            {/* Quick Chips */}
-            <div className="px-5 py-3 border-b border-[var(--border)] flex items-center gap-2 flex-wrap">
-              {['核对未交作业名单', '梳理高频错点复讲提纲', '生成分层跟进名单', '起草作业讲评脚本'].map((p) => (
-                <button
-                  key={p}
-                  type="button"
-                  onClick={() => handleSendChat(p)}
-                  className="h-7 px-3 rounded-full text-[12px] bg-[var(--l4-recessed)] text-[var(--text-secondary)] hover:text-[var(--accent)] hover:bg-[var(--accent-soft)] cursor-pointer transition-colors"
-                >
-                  {p}
-                </button>
-              ))}
-            </div>
-
-            <div className="flex-1 overflow-y-auto px-6 py-5 space-y-5 max-w-[880px] w-full">
-              {/* Clickable Tool Cards */}
-              <div className="grid grid-cols-2 gap-2.5">
-                {state.dailyRun.toolDrafts.map((td) => {
+          <AssistantChat
+            key={selectedClassId}
+            audience="teacher"
+            greeting={`${state.opsConfig.teacherName.slice(0, 1)}老师好，我是小铃`}
+            subtitle={`《${state.opsConfig.courseTitle}》· ${scopeLabel}，今天想从哪里开始？`}
+            busy={chatLoading}
+            draft={chatInput}
+            onDraft={setChatInput}
+            onSend={handleSendChat}
+            prompts={['核对未交作业名单', '梳理高频错点复讲提纲', '生成分层跟进名单', '起草作业讲评脚本']}
+            messages={turns.map(turn => ({
+              ...turn,
+              action: turn.suggestedTitle && (
+                <div className="flex justify-end mt-3">
+                  <SpecularButton variant="secondary" size="sm" disabled={turn.saved} onClick={() => {
+                    onSaveToResources(turn.suggestedTitle!, turn.content, turn.suggestedKpId);
+                    setTurns(prev => prev.map(item => item.id === turn.id ? { ...item, saved: true } : item));
+                  }}>
+                    {turn.saved ? <StatusMark size={13} /> : <FilePlus2 size={13} />}
+                    {turn.saved ? '已存入资料库' : '存入资料库'}
+                  </SpecularButton>
+                </div>
+              ),
+            }))}
+            toolbar={drafts.length > 0 && (
+              <details className="bell-toolbar" onKeyDown={event => {
+                if (event.key === 'Escape') event.currentTarget.open = false;
+              }} onBlur={event => {
+                if (event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) event.currentTarget.open = false;
+              }}>
+                <summary><Wrench size={15} />教学草稿 · {drafts.length}</summary>
+                <div className="space-y-2">
+                {drafts.map((td) => {
                   const open = expandedToolId === td.id;
                   return (
                     <div key={td.id} className="rounded-[13px] border border-[var(--border)] bg-[var(--l4-recessed)]/65 overflow-hidden">
@@ -244,89 +272,10 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
                     </div>
                   );
                 })}
-              </div>
-
-              {/* Conversation Stream */}
-              <div className="space-y-4">
-                {turns.map((turn) => (
-                  <div
-                    key={turn.id}
-                    className={
-                      turn.role === 'user'
-                        ? 'flex justify-end'
-                        : 'rounded-[15px] bg-[var(--l4-recessed)]/55 border border-[var(--border)] p-4'
-                    }
-                  >
-                    {turn.role === 'user' ? (
-                      <div className="max-w-[72%] rounded-[14px] px-4 py-2.5 bg-[var(--accent)] text-[var(--accent-contrast)] text-[13.5px]">
-                        {turn.text}
-                      </div>
-                    ) : (
-                      <div className="space-y-2.5">
-                        <div className="flex items-center justify-between text-[11.5px] text-[var(--text-muted)]">
-                          <span>铃后智能体</span>
-                          <span className="font-mono-num">{turn.time}</span>
-                        </div>
-                        <div className="text-[13.5px] text-[var(--text-primary)] whitespace-pre-line leading-[1.7] max-w-[66ch]">
-                          {turn.text}
-                        </div>
-                        {turn.suggestedTitle && (
-                          <div className="pt-2 border-t border-[var(--border)] flex justify-end">
-                            <SpecularButton
-                              variant="secondary"
-                              size="sm"
-                              disabled={turn.saved}
-                              onClick={() => {
-                                onSaveToResources(turn.suggestedTitle!, turn.text, turn.suggestedKpId);
-                                setTurns((prev) => prev.map((t) => (t.id === turn.id ? { ...t, saved: true } : t)));
-                              }}
-                            >
-                              {turn.saved ? (
-                                <>
-                                  <StatusMark size={13} />
-                                  <span>已存入资料库</span>
-                                </>
-                              ) : (
-                                <>
-                                  <FilePlus2 size={13} />
-                                  <span>存入资料库</span>
-                                </>
-                              )}
-                            </SpecularButton>
-                          </div>
-                        )}
-                      </div>
-                    )}
-                  </div>
-                ))}
-                {chatLoading && <LatticeLoader label="正在生成教研结果…" />}
-              </div>
-            </div>
-
-            {/* Composer + Token Bar */}
-            <div className="px-6 py-3.5 border-t border-[var(--border)] space-y-2">
-              <div className="flex items-center justify-between text-[11px] text-[var(--text-muted)] font-mono-num">
-                <span>对话容量 {tokenUsageK}k / 128k ({tokenPct}%)</span>
-                <span>{state.aiConfig.model}</span>
-              </div>
-              <div className="h-[3px] rounded-full bg-[var(--l4-recessed)] overflow-hidden">
-                <div className="h-full bg-[var(--accent)] rounded-full" style={{ width: `${tokenPct}%` }} />
-              </div>
-              <div className="flex items-center gap-2 pt-1">
-                <input
-                  value={chatInput}
-                  onChange={(e) => setChatInput(e.target.value)}
-                  onKeyDown={(e) => e.key === 'Enter' && handleSendChat()}
-                  placeholder="继续向智能体提问…"
-                  className="surface-recessed flex-1 h-10 px-4 text-[13.5px] outline-none placeholder:text-[var(--text-muted)]"
-                />
-                <SpecularButton variant="primary" onClick={() => handleSendChat()} disabled={!chatInput.trim() || chatLoading}>
-                  <Send size={14} />
-                  <span>发送</span>
-                </SpecularButton>
-              </div>
-            </div>
-          </div>
+                </div>
+              </details>
+            )}
+          />
         )}
 
         {railTab === 'quiz' && (
@@ -500,7 +449,7 @@ export const AIAssistantView: React.FC<AIAssistantViewProps> = ({
               </SpecularButton>
             </div>
             <div className="divide-y divide-[var(--border)]">
-              {state.submissions.map((sub) => (
+              {classData.submissions.map((sub) => (
                 <div key={sub.id} className="py-3 flex items-center justify-between">
                   <div>
                     <span className="font-medium mr-2">{sub.studentName}</span>

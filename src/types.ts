@@ -57,6 +57,8 @@ export interface MicroQuest {
   selectedIndex?: number;
   isTeacherPublished?: boolean;
   targetClassId?: string;
+  sourceMaterialName?: string;
+  publishedAt?: string;
 }
 
 export interface Assignment {
@@ -130,10 +132,30 @@ export interface PrivateNote {
 export interface EvidenceRecord {
   id: string;
   date: string;
-  sourceType: '作业' | '微测' | '预警' | '催办';
+  sourceType: '作业' | '微测' | '预警' | '催办' | '课堂';
   title: string;
   excerpt: string;
   kpId?: string;
+  bonusDelta?: number;
+}
+
+export interface StudentGradeBreakdown {
+  /** 课堂表现基础分 (0-100，由出勤率、互动抢答、快答参与综合) */
+  classroomScore: number;
+  /** 课堂累计互动加分（如 +2, +5） */
+  classroomBonus: number;
+  /** 出勤次数 / 总课次，例如 "11/12" */
+  attendanceLabel: string;
+  /** 课堂状态简明标签，例如 "积极抢答" / "全勤稳健" / "偶有缺勤" */
+  classroomStatus: string;
+  /** 课后作业均分 (0-100) */
+  homeworkScore: number;
+  /** 随堂与章节测试均分 (0-100) */
+  testScore: number;
+  /** 阶段考试成绩 (0-100) */
+  examScore: number;
+  /** 加权综合平时总评 (课堂20% + 作业35% + 测试20% + 考试25% + 课堂加分折算) */
+  finalRegularScore: number;
 }
 
 export interface StudentProfile {
@@ -157,6 +179,7 @@ export interface StudentProfile {
   aiDiagnosis: string;
   nudgeCount: number;
   evidenceLogs: EvidenceRecord[];
+  gradeBreakdown?: StudentGradeBreakdown;
 }
 
 export interface PerkItem {
@@ -279,6 +302,8 @@ export interface ResourceFile {
   sizeLabel: string;
   kpId: string;
   chapter: string;
+  /** 归属的具体课次标题，例如 "第 6 讲 · 一阶暂态三要素法" */
+  lessonTitle?: string;
   source: '本校' | '公开';
   uploaderName: string;
   uploadedAt: string;
@@ -406,6 +431,201 @@ export interface OpsBugReport {
   createdAt: string;
 }
 
+export type TaskCategory = '作业' | '测试' | '考试';
+export type TaskOrigin = 'lesson_post' | 'material_self';
+export type TaskQuestionKind = 'choice' | 'blank' | 'short';
+export type TaskReviewStatus = 'ai_passed' | 'needs_teacher' | 'teacher_confirmed' | 'needs_revision';
+
+export interface TaskQuestion {
+  id: string;
+  kind: TaskQuestionKind;
+  prompt: string;
+  options?: string[];
+  correctIndex?: number;
+  referenceAnswer?: string;
+  explanation?: string;
+  extensions?: string[];
+}
+
+export interface TaskClassSubmission {
+  id: string;
+  studentId: string;
+  studentName: string;
+  studentNo: string;
+  submittedAt: string;
+  /** 该学生在每道题的具体作答（选择题存选项下标 number，填空/简答存 string），供老师抽查与逐题批阅 */
+  answers?: Record<string, string | number>;
+  shortAnswerText?: string;
+  attachmentImages?: string[];
+  aiScore: number;
+  aiNote: string;
+  aiConfidence: 'high' | 'uncertain';
+  uncertainReason?: string;
+  reviewStatus: TaskReviewStatus;
+  teacherScore?: number;
+  teacherComment?: string;
+}
+
+export interface TaskPackage {
+  id: string;
+  title: string;
+  category: TaskCategory;
+  /** 区分：课后随堂巩固 ('lesson_post') vs 老师上传资料自主出题 ('material_self') */
+  taskOrigin?: TaskOrigin;
+  lessonTitle?: string;
+  courseName?: string;
+  classId: string;
+  className?: string;
+  deadline: string;
+  durationLabel?: string;
+  notice?: string;
+  sourceMaterialName?: string;
+  sourceMaterialNames?: string[];
+  createdAt: string;
+  enableExtension: boolean;
+  questions: TaskQuestion[];
+  studentAnswers?: Record<string, string | number>;
+  studentAttachments?: Record<string, string[]>;
+  submitted?: boolean;
+  submittedAt?: string;
+  extensionAnswers?: Record<string, string>;
+  classSubmissions?: TaskClassSubmission[];
+}
+
+export interface LivePollOption {
+  id: string;
+  label: string;
+}
+
+export interface LivePoll {
+  id: string;
+  question: string;
+  options: LivePollOption[];
+  active: boolean;
+  sentAt: string;
+  votes: Record<string, string>;
+}
+
+export interface LiveClassroomDoubt {
+  id: string;
+  studentId: string;
+  studentName: string;
+  text: string;
+  time: string;
+  upvoterIds: string[];
+  resolved: boolean;
+}
+
+export type RollCallEvalTag = '推导严谨' | '思路清晰' | '直觉敏锐' | '积极互动' | '需课后引导';
+
+export interface LiveRollCallRecord {
+  id: string;
+  studentId: string;
+  studentName: string;
+  time: string;
+  mode?: 'random' | 'direct' | 'rush';
+  /** 抢答审批状态：pending 等待老师同意 -> approved 老师已同意发言 */
+  approvalStatus?: 'pending' | 'approved';
+  acknowledged?: boolean;
+  tag?: RollCallEvalTag | '流畅' | '需引导';
+  bonusPoints?: number;
+}
+
+export interface LessonRecapRecord {
+  id: string;
+  classId: string;
+  className: string;
+  courseName: string;
+  lessonTitle: string;
+  dateLabel: string;
+  durationLabel: string;
+  room: string;
+  presentCount: number;
+  totalCount: number;
+  paceGoodPct: number;
+  interactionRecords: {
+    studentId: string;
+    studentName: string;
+    modeLabel: string;
+    tag?: string;
+    bonusPoints: number;
+  }[];
+  pollSummary?: {
+    question: string;
+    answeredCount: number;
+    topOptionLabel: string;
+    studentResponses: { studentId: string; studentName: string; answerLabel: string }[];
+  };
+  doubtsSummary: {
+    id: string;
+    studentName: string;
+    text: string;
+    upvotes: number;
+    resolved: boolean;
+  }[];
+  aiRecap?: {
+    generatedAt: string;
+    highlights: string;
+    painPoints: string;
+    nextAdvice: string;
+  };
+  studentTakeawaySaved?: boolean;
+}
+
+export interface LiveClassSession {
+  active: boolean;
+  classId: string;
+  className: string;
+  courseName: string;
+  lessonTitle: string;
+  room: string;
+  startedAtMs: number;
+  checkinCode: string;
+  checkinOpen: boolean;
+  presentIds: string[];
+  /** studentIds requesting late check-in after checkinOpen closed */
+  lateRequestIds?: string[];
+  /** studentIds actively rushing to answer (抢答队列) */
+  raisedHandIds?: string[];
+  /** studentIds approved by teacher to speak */
+  approvedRushIds?: string[];
+  activePoll: LivePoll | null;
+  paceVotes: Record<string, 'good' | 'slow'>;
+  doubts: LiveClassroomDoubt[];
+  currentRollCall: LiveRollCallRecord | null;
+  rollHistory: LiveRollCallRecord[];
+  aiRecapDraft?: LessonRecapRecord['aiRecap'];
+  /** 学生端保存本堂核心要点到个人笔记 */
+  studentNoteSaved?: boolean;
+}
+
+export interface LiveClassActions {
+  startClass: (classId: string) => void;
+  endClass: () => LessonRecapRecord | null;
+  saveRecapSnapshot: () => LessonRecapRecord | null;
+  generateAIRecap: (recapId?: string) => void;
+  refreshCheckinCode: () => void;
+  toggleCheckinOpen: () => void;
+  toggleStudentPresent: (studentId: string) => void;
+  studentCheckin: (code: string) => { ok: boolean; reason?: string };
+  studentRequestLateCheckin: () => void;
+  studentToggleRaiseHand: () => void;
+  approveStudentRush: (studentId: string) => void;
+  pushPoll: (question: string, options: string[]) => void;
+  closePoll: () => void;
+  studentVotePoll: (optionId: string) => void;
+  studentVotePace: (pace: 'good' | 'slow') => void;
+  studentSubmitDoubt: (text: string) => void;
+  studentUpvoteDoubt: (doubtId: string) => void;
+  resolveDoubt: (doubtId: string) => void;
+  rollCallStudent: (studentId: string, mode?: 'random' | 'direct' | 'rush') => void;
+  evaluateRollCall: (recordId: string, payload: { tag?: RollCallEvalTag; bonusPoints?: number }) => void;
+  tagRollCall: (recordId: string, tag: '流畅' | '需引导') => void;
+  studentAckRollCall: () => void;
+  toggleStudentLessonNoteSaved: () => void;
+  toggleRecapTakeawaySaved?: (recapId: string) => void;
+}
+
 export interface AppState {
   teacherMobile?: {
     attendance?: { id: string; classId: string; startedAt: string; closed: boolean; present: string[] }[];
@@ -415,10 +635,13 @@ export interface AppState {
     termStart?: string;
     feedback?: { id: string; text: string; date: string }[];
   };
+  liveSession?: LiveClassSession | null;
+  lessonRecaps?: LessonRecapRecord[];
   currentStudentId: string;
   classes: ClassGroup[];
   knowledgePoints: KnowledgePoint[];
   microQuests: MicroQuest[];
+  taskPackages: TaskPackage[];
   assignments: Assignment[];
   submissions: Submission[];
   questions: QuestionItem[];

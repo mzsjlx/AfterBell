@@ -1,6 +1,8 @@
-import { AIConfig, AppState, KnowledgePoint, MicroQuest, QuestionItem, StudentProfile, Submission } from '../types';
+import { AIConfig, AppState, ClassGroup, KnowledgePoint, MicroQuest, QuestionItem, ResourceFile, StudentProfile, Submission, TaskCategory, TaskOrigin, TaskPackage, TaskQuestion } from '../types';
 
-async function callCustomLLM(config: AIConfig, systemPrompt: string, userPrompt: string): Promise<string | null> {
+export type ChatTurn = { role: 'user' | 'assistant'; content: string };
+
+async function callCustomLLM(config: AIConfig, systemPrompt: string, userPrompt: string, history: ChatTurn[] = []): Promise<string | null> {
   if (config.mode !== 'custom' || !config.apiKey.trim() || !config.baseUrl.trim()) {
     return null;
   }
@@ -17,6 +19,7 @@ async function callCustomLLM(config: AIConfig, systemPrompt: string, userPrompt:
         temperature: 0.65,
         messages: [
           { role: 'system', content: systemPrompt },
+          ...history.slice(-6).map(({ role, content }) => ({ role, content })),
           { role: 'user', content: userPrompt },
         ],
       }),
@@ -37,11 +40,21 @@ const personaOpeners: Record<AIConfig['persona'], string> = {
   mentor: '很好的追问。先别急着看结论，请顺着下面的问题反推一遍：',
 };
 
+const selfChecks: Record<string, string> = {
+  'kp-kcl': '如果把一条支路的参考电流方向反过来，节点方程里的哪一项会变号？',
+  'kp-thevenin': '如果保留受控源，在端口加一个测试电压，你会怎样求等效电阻？',
+  'kp-node': '两个非参考节点之间只有一个理想电压源时，可以补充哪条电压关系？',
+  'kp-transient': '如果换路前电容电压是 3 V，且没有冲激电流，换路后瞬间它是多少？电容电流也必须保持不变吗？',
+  'kp-phasor': '如果以电压为相位参考，理想电感的电流相位角是多少？',
+  'kp-resonance': '串联谐振时，电感和电容两端的电压为什么能各自很大，相加却为零？',
+};
+
 export async function generateTutorReply(
   userInput: string,
-  student: StudentProfile,
+  student: Pick<StudentProfile, 'name' | 'wrongKpIds'>,
   kps: KnowledgePoint[],
-  config: AIConfig
+  config: AIConfig,
+  history?: ChatTurn[]
 ): Promise<{ reply: string; matchedKpId?: string; isLive: boolean }> {
   const wrongKps = kps.filter((k) => student.wrongKpIds.includes(k.id));
   const focusKps = wrongKps.length > 0 ? wrongKps.slice(0, 3) : kps.slice(0, 2);
@@ -52,7 +65,7 @@ export async function generateTutorReply(
 2. 结合当前学生（${student.name}）近期待巩固错题知识点：${focusKps.map((k) => k.title).join('、')}。
 3. 语气克制、温和、严谨，220字以内，条理清晰。`;
 
-  const live = await callCustomLLM(config, systemPrompt, userInput);
+  const live = await callCustomLLM(config, systemPrompt, userInput, history);
   if (live) {
     const matched = kps.find((k) => userInput.includes(k.title.slice(0, 3)) || userInput.includes(k.code));
     return { reply: live, matchedKpId: matched?.id, isLive: true };
@@ -60,7 +73,7 @@ export async function generateTutorReply(
 
   await delay(650);
   const lower = userInput.toLowerCase();
-  let matched = kps.find(
+  const matched = kps.find(
     (k) =>
       lower.includes(k.title.slice(0, 2).toLowerCase()) ||
       (k.id === 'kp-kcl' && (lower.includes('kcl') || lower.includes('kvl') || lower.includes('基尔霍夫') || lower.includes('参考方向') || lower.includes('功率'))) ||
@@ -79,12 +92,12 @@ export async function generateTutorReply(
       matchedKpId: matched.id,
       reply: `${opener}
 
-你问到的对应 **「${matched.title}」**：
+**${matched.title}**
 
-1. **核心抓手**：${matched.keyTakeaway}
-2. **高频避坑**：${matched.commonPitfall}
+1. **先看原理。**${matched.keyTakeaway}
+2. **注意常见错误。**${matched.commonPitfall}
 
-**小步自检**：先试着用你自己的话回答——如果把电路里的独立源置零而保留受控源，端口电压与电流的关系会怎样变化？答完我再帮你把下一步串起来。`,
+**试着想一想。**${selfChecks[matched.id] ?? '这道题里，你能先确定哪个量？'}`,
     };
   }
 
@@ -436,7 +449,8 @@ ${students
 export async function generateTeacherCopilotReply(
   prompt: string,
   state: AppState,
-  materialId?: string
+  materialId?: string,
+  history?: ChatTurn[]
 ): Promise<{ reply: string; suggestedTitle: string; suggestedKpId?: string; isLive: boolean }> {
   const { students, knowledgePoints, submissions, questions, resources, aiConfig, opsConfig } = state;
 
@@ -471,7 +485,8 @@ export async function generateTeacherCopilotReply(
 1. 严格基于真实班级错题人数、资料库文件与答疑数据给出可执行建议；
 2. 严禁虚构单个学生的“掌握度百分比”或分数，只用人数、份数、错题模块数等客观计数；
 3. 语气克制、专业、条理清晰，控制在320字以内。`,
-    `【当前教学数据】\n${contextBrief}\n\n【教师提问】\n${prompt}`
+    `【当前教学数据】\n${contextBrief}\n\n【教师提问】\n${prompt}`,
+    history
   );
 
   if (live) {
@@ -518,7 +533,7 @@ export async function generateTeacherCopilotReply(
    - ${doneAll.map((s) => s.name).join('、') || '暂无'}
 
 3. **建议联动动作**
-   - 可点击本条下方「存入资料库」留存催缴台账，或在「我的 → 自动巡检」触发一键定向提醒。`,
+   - 可将这份名单存入资料库，也可以在「未交名单」中向学生发送提醒。`,
     };
   }
 
@@ -651,5 +666,543 @@ export async function generateTeacherDiagnosisBrief(
     title: titleMap[kind],
     content: res.reply,
     kpId: res.suggestedKpId,
+  };
+}
+
+export async function generateClassQuestionsFromMaterials(params: {
+  classGroup: ClassGroup;
+  materials: ResourceFile[];
+  lessonNote?: string;
+  count: number;
+  knowledgePoints: KnowledgePoint[];
+  config: AIConfig;
+}): Promise<MicroQuest[]> {
+  const { classGroup, materials, lessonNote, count, knowledgePoints, config } = params;
+  const safeCount = Math.max(1, Math.min(4, count));
+  const pickedMaterials = materials.length > 0 ? materials : [];
+  const materialBrief = pickedMaterials
+    .map((m) => `《${m.name}》（${m.chapter}·${m.fileType}）：${m.summary}`)
+    .join('\n');
+
+  const sys = `你是高校《电路原理》课后智能出题助教。根据老师本堂课使用的课件/教材/实验资料与随堂补充，为「${classGroup.name}」生成 ${safeCount} 道高质量课后单选题，严格输出 JSON 数组：[{"title":"简短标题","question":"题干","options":["A...","B...","C...","D..."],"correctIndex":0,"explanation":"解析","sourceMaterialName":"来源资料名"}]`;
+  const userMsg = `班级：${classGroup.name}（${classGroup.nextLesson}）\n所选资料：\n${materialBrief || '本节核心教材与讲义'}\n随堂补充：${lessonNote?.trim() || '结合本堂核心重难点巩固'}`;
+
+  const live = await callCustomLLM(config, sys, userMsg);
+  const nowStr = new Date().toTimeString().slice(0, 5);
+  if (live) {
+    try {
+      const m = live.match(/\[[\s\S]*\]/);
+      if (m) {
+        const arr = JSON.parse(m[0]);
+        if (Array.isArray(arr) && arr.length > 0) {
+          return arr.slice(0, safeCount).map((item, idx) => {
+            const mat = pickedMaterials[idx % Math.max(1, pickedMaterials.length)];
+            const kp = knowledgePoints.find((k) => k.id === mat?.kpId) || knowledgePoints[0];
+            return {
+              id: `mq-class-${Date.now()}-${idx}`,
+              code: `AI-${String(idx + 1).padStart(2, '0')}`,
+              kpId: kp.id,
+              realm: kp.realm,
+              title: item.title || `${kp.shortLabel}课后巩固`,
+              durationMin: 2,
+              xpReward: 20,
+              question: item.question,
+              options: Array.isArray(item.options) && item.options.length >= 2 ? item.options : [kp.keyTakeaway, '直接忽略参考方向', '仅适用于纯直流网络', '无需校验边界条件'],
+              correctIndex: Math.min(3, Math.max(0, Number(item.correctIndex) || 0)),
+              explanation: item.explanation || kp.keyTakeaway,
+              completed: false,
+              isTeacherPublished: true,
+              targetClassId: classGroup.id,
+              sourceMaterialName: item.sourceMaterialName || mat?.name || '本节课程教材',
+              publishedAt: `今天 ${nowStr}`,
+            };
+          });
+        }
+      }
+    } catch {
+      // fall through to built-in curated bank
+    }
+  }
+
+  await delay(900);
+
+  const curatedBank: Record<
+    string,
+    { title: string; question: string; options: string[]; correctIndex: number; explanation: string }[]
+  > = {
+    'kp-transient': [
+      {
+        title: '换路定则与初始值判定',
+        question: '一阶 RC 串联电路原处于稳态，换路瞬间回路无冲激电流，一定连续不变的物理量是？',
+        options: ['电容两端电压 uC(0+)', '流过电容的电流 iC(0+)', '电阻两端电压 uR(0+)', '激励源瞬时输出功率'],
+        correctIndex: 0,
+        explanation: '有限电流下电容电荷不能突变，因此换路瞬间电容电压连续，而电容电流和电阻电压均可能跃变。',
+      },
+      {
+        title: '示波器 63.2% 测点与时间常数',
+        question: '在零状态 RC 阶跃响应实验中，稳态电容电压为 5V，示波器测得上升到 3.16V 用时 1.04ms，则实测时间常数约为？',
+        options: ['0.52ms', '1.04ms', '2.08ms', '3.16ms'],
+        correctIndex: 1,
+        explanation: '零状态阶跃响应在一个时间常数时达到稳态值的 63.2%（即 3.16V），对应时刻即为实测时间常数 1.04ms。',
+      },
+      {
+        title: '三要素法等效电阻求法',
+        question: '利用三要素法求换路后一阶电路的时间常数时，计算端口等效电阻应基于？',
+        options: ['换路前电路且保留独立源', '换路后电路，将全部独立源置零后从电容端口看入', '换路后电路且将受控源一并置零', '直接取电路中所有电阻串联之和'],
+        correctIndex: 1,
+        explanation: '时间常数由换路后的无源网络决定，含受控源时须保留受控源并用外加电源法求端口等效电阻。',
+      },
+    ],
+    'kp-thevenin': [
+      {
+        title: '含受控源戴维南等效电阻',
+        question: '求含受控源线性单口网络的戴维南等效电阻时，正确的标准步骤是？',
+        options: ['独立源与受控源全部置零后做串并联化简', '独立源置零并保留受控源，在端口外加测试电源求电压电流比', '直接把受控源当开路处理', '只需用开路电压除以电阻之和'],
+        correctIndex: 1,
+        explanation: '受控源表征电路内部耦合关系不可置零；应将独立源置零后外加测试激励求端口伏安比。',
+      },
+      {
+        title: '戴维南等效电路最大功率传输',
+        question: '已知单口网络戴维南开路电压为 12V、等效电阻为 4Ω，外接可变负载获得最大功率时，负载阻值与最大功率分别为？',
+        options: ['4Ω，9W', '4Ω，36W', '2Ω，18W', '8Ω，9W'],
+        correctIndex: 0,
+        explanation: '匹配条件为负载电阻等于等效电阻 4Ω，此时最大功率为 9W。',
+      },
+    ],
+    'kp-phasor': [
+      {
+        title: 'RLC 串联支路复阻抗模',
+        question: '正弦稳态串联支路含电阻 6Ω、感抗 11Ω、容抗 3Ω，该支路总复阻抗的模为？',
+        options: ['20Ω', '14Ω', '10Ω', '8Ω'],
+        correctIndex: 2,
+        explanation: '净电抗为 8Ω，按矢量合成总阻抗模为 10Ω，不能直接代数相加。',
+      },
+      {
+        title: '正弦相量相位超前滞后判定',
+        question: '在正弦稳态电路中，若端口复阻抗角为 -36.9°，则端口电流相对端口电压的相位关系为？',
+        options: ['电流超前电压 36.9°，呈容性', '电流滞后电压 36.9°，呈感性', '电流与电压同相，呈纯阻性', '电流滞后电压 90°'],
+        correctIndex: 0,
+        explanation: '阻抗角小于零说明电压滞后电流，即电流超前电压 36.9°，电路呈容性。',
+      },
+    ],
+    'kp-resonance': [
+      {
+        title: '串联谐振感容过压特性',
+        question: 'RLC 串联电路在谐振频率下工作，品质因数为 8、电源电压有效值 10V，此时电感与电容两端电压有效值均为？',
+        options: ['10V，且二者同相叠加', '80V，且二者反相抵消', '1.25V，且相互垂直', '40V，总阻抗达到最大'],
+        correctIndex: 1,
+        explanation: '串联谐振时电感与电容端电压均为电源电压的品质因数倍（80V），且反相抵消。',
+      },
+    ],
+    'kp-node': [
+      {
+        title: '无伴理想电压源节点法策略',
+        question: '使用节点电压法分析仅含一个无伴理想电压源的电路时，最简洁高效的建模方式是？',
+        options: ['选取该理想电压源的一端作为参考节点', '直接把该电压源替换成短路导线', '将所有互电导均取正号简化计算', '忽略该支路电流约束'],
+        correctIndex: 0,
+        explanation: '取无伴理想电压源一端作参考点后，另一端节点电压直接已知，减少未知数且无需额外引入支路电流变量。',
+      },
+    ],
+    'kp-kcl': [
+      {
+        title: '关联参考方向下的功率正负',
+        question: '某二端元件采用关联参考方向，已知 u = 6 V、i = -1.5 A，则该元件的实际功率状态为？',
+        options: ['吸收 9 W 功率', '发出 9 W 功率', '不吸收也不发出功率', '无法确定方向'],
+        correctIndex: 1,
+        explanation: '关联参考方向下 p = u · i = -9 W < 0，负号表示元件实际对外发出 9 W 功率。',
+      },
+    ],
+  };
+
+  const results: MicroQuest[] = [];
+  const usedTitles = new Set<string>();
+  const noteHint = lessonNote?.trim();
+
+  for (let i = 0; i < safeCount; i++) {
+    const mat = pickedMaterials.length > 0 ? pickedMaterials[i % pickedMaterials.length] : undefined;
+    const kp =
+      knowledgePoints.find((k) => k.id === mat?.kpId) ||
+      knowledgePoints[i % Math.max(1, knowledgePoints.length)];
+    const pool = curatedBank[kp.id] || [];
+    const candidate = pool.find((item) => !usedTitles.has(item.title));
+
+    if (candidate) {
+      usedTitles.add(candidate.title);
+      results.push({
+        id: `mq-class-${Date.now()}-${i}`,
+        code: `AI-${String(i + 1).padStart(2, '0')}`,
+        kpId: kp.id,
+        realm: kp.realm,
+        title: candidate.title,
+        durationMin: 2,
+        xpReward: 20,
+        question:
+          i === 0 && noteHint
+            ? `结合本堂重点「${noteHint.slice(0, 22)}${noteHint.length > 22 ? '…' : ''}」：${candidate.question}`
+            : candidate.question,
+        options: candidate.options,
+        correctIndex: candidate.correctIndex,
+        explanation: candidate.explanation,
+        completed: false,
+        isTeacherPublished: true,
+        targetClassId: classGroup.id,
+        sourceMaterialName: mat?.name || `${kp.chapter}教材讲义`,
+        publishedAt: `今天 ${nowStr}`,
+      });
+    } else {
+      const title = `${kp.shortLabel}随堂辨析 ${i + 1}`;
+      usedTitles.add(title);
+      results.push({
+        id: `mq-class-${Date.now()}-${i}`,
+        code: `AI-${String(i + 1).padStart(2, '0')}`,
+        kpId: kp.id,
+        realm: kp.realm,
+        title,
+        durationMin: 2,
+        xpReward: 20,
+        question: `依据《${mat?.name || kp.title}》${noteHint ? `与随堂要点（${noteHint.slice(0, 18)}）` : ''}，关于「${kp.title}」最准确的表述是？`,
+        options: [
+          kp.keyTakeaway,
+          `可直接跳过条件检查：${kp.commonPitfall.slice(0, 26)}`,
+          '仅在纯直流阻性回路中才成立',
+          '所有支路参数均可直接做标量相加',
+        ],
+        correctIndex: 0,
+        explanation: `依据教材核心结论：${kp.keyTakeaway}；易错避坑：${kp.commonPitfall}`,
+        completed: false,
+        isTeacherPublished: true,
+        targetClassId: classGroup.id,
+        sourceMaterialName: mat?.name || `${kp.chapter}课程教材`,
+        publishedAt: `今天 ${nowStr}`,
+      });
+    }
+  }
+
+  return results;
+}
+
+export async function generateTaskPackageFromMaterial(params: {
+  classGroup: ClassGroup;
+  materials: ResourceFile[];
+  courseName?: string;
+  category: TaskCategory;
+  taskOrigin?: TaskOrigin;
+  lessonTitle?: string;
+  title?: string;
+  deadline: string;
+  durationLabel?: string;
+  notice?: string;
+  choiceCount: number;
+  blankCount: number;
+  shortCount: number;
+  enableExtension: boolean;
+  lessonNote?: string;
+  knowledgePoints: KnowledgePoint[];
+  config: AIConfig;
+}): Promise<TaskPackage> {
+  const {
+    classGroup,
+    materials,
+    courseName,
+    category,
+    taskOrigin = 'material_self',
+    lessonTitle,
+    title,
+    deadline,
+    durationLabel,
+    notice,
+    choiceCount,
+    blankCount,
+    shortCount,
+    enableExtension,
+    lessonNote,
+    knowledgePoints,
+    config,
+  } = params;
+
+  const primaryMat = materials[0];
+  const matNames = materials.map((m) => m.name);
+  const cNum = Math.max(0, Math.min(20, Math.floor(choiceCount)));
+  const bNum = Math.max(0, Math.min(20, Math.floor(blankCount)));
+  const sNum = Math.max(0, Math.min(20, Math.floor(shortCount)));
+  const total = cNum + bNum + sNum;
+
+  const kp = knowledgePoints.find((k) => k.id === primaryMat?.kpId) || knowledgePoints[0];
+  const nowStr = new Date().toTimeString().slice(0, 5);
+  const pkgTitle =
+    title?.trim() ||
+    (materials.length > 1
+      ? `${materials.length}份资料综合${category}`
+      : `${(primaryMat?.name || kp.shortLabel).slice(0, 10)}${category}`);
+  const resolvedDuration =
+    durationLabel?.trim() || (category === '考试' ? '90 分钟' : category === '测试' ? '25 分钟' : '不限时');
+  const resolvedNotice =
+    notice?.trim() ||
+    (category === '考试'
+      ? '请独立作答并在截止前交卷，简答题请上传清晰完整的手写或文字推导过程。'
+      : '作答时可先跳过难题，交卷前通过答题卡查看未作答题号；简答题支持拍照上传。');
+
+  const matSummary = materials
+    .map((m) => `《${m.name}》（${m.chapter}）：${m.summary}`)
+    .join('\n');
+
+  const sys = `你是高校《${courseName || '电路原理'}》课程出题助教。综合以下 ${materials.length} 份资料为「${classGroup.name}」生成一份${category}，包含：选择题 ${cNum} 题、填空题 ${bNum} 题、简答题 ${sNum} 题。${enableExtension ? '每道题必须附带 3 个循序渐进的拓展思考问答（extensions数组，长度3）。' : ''}严格输出JSON数组：[{"kind":"choice|blank|short","prompt":"题干","options":["选项1","选项2","选项3","选项4"],"correctIndex":0,"referenceAnswer":"参考答案","extensions":["拓展1","拓展2","拓展3"]}]`;
+  const userMsg = `合并资料：\n${matSummary}\n补充重点：${lessonNote?.trim() || '结合多份资料核心重难点综合命题'}`;
+
+  const live = total > 0 ? await callCustomLLM(config, sys, userMsg) : null;
+  if (live) {
+    try {
+      const m = live.match(/\[[\s\S]*\]/);
+      if (m) {
+        const arr = JSON.parse(m[0]);
+        if (Array.isArray(arr) && arr.length > 0) {
+          const parsedQuestions: TaskQuestion[] = arr.slice(0, total).map((item, idx) => ({
+            id: `tq-ai-${Date.now()}-${idx}`,
+            kind: item.kind === 'blank' || item.kind === 'short' ? item.kind : 'choice',
+            prompt: String(item.prompt || `${kp.title}随堂练习 ${idx + 1}`),
+            options: item.kind === 'choice' && Array.isArray(item.options) ? item.options.slice(0, 4) : undefined,
+            correctIndex: item.kind === 'choice' ? Math.max(0, Math.min(3, Number(item.correctIndex) || 0)) : undefined,
+            referenceAnswer: item.referenceAnswer ? String(item.referenceAnswer) : undefined,
+            extensions: enableExtension
+              ? (Array.isArray(item.extensions) && item.extensions.length >= 3
+                  ? item.extensions.slice(0, 3).map(String)
+                  : [
+                      `如果改变本题中的一个元件参数或激励条件，结论会发生怎样的变化？`,
+                      `本题核心原理在实际电路或实验室测量中容易受到哪些非理想因素干扰？`,
+                      `尝试举出一个看似相似、但不能直接套用本题结论的反例电路。`,
+                    ])
+              : undefined,
+          }));
+
+          return {
+            id: `tp-ai-${Date.now()}`,
+            title: pkgTitle,
+            category,
+            taskOrigin,
+            lessonTitle,
+            courseName: courseName || '电路原理',
+            classId: classGroup.id,
+            className: classGroup.name,
+            deadline: deadline.trim() || '周日 23:59',
+            durationLabel: resolvedDuration,
+            notice: resolvedNotice,
+            sourceMaterialName: matNames.join('、'),
+            sourceMaterialNames: matNames,
+            createdAt: `今天 ${nowStr}`,
+            enableExtension,
+            questions: parsedQuestions,
+            classSubmissions: [],
+          };
+        }
+      }
+    } catch {
+      // fall through to curated built-in generator
+    }
+  }
+
+  await delay(650);
+
+  const choicePool: { prompt: string; options: string[]; correctIndex: number; extensions: string[] }[] = [
+    {
+      prompt: '一阶阻容串联电路原处于稳态，换路瞬间回路无冲激电流，一定连续不变的物理量是？',
+      options: ['电容两端电压', '流过电容的电流', '电阻两端电压', '电源瞬时输出功率'],
+      correctIndex: 0,
+      extensions: [
+        '如果两个初始电压不同的理想电容在换路瞬间直接并联，电容电压还会连续不变吗？',
+        '换路瞬间电容电流跃变时，能量与电荷分别满足怎样的守恒关系？',
+        '工程上常在芯片供电引脚旁放置去耦电容，这和电容电压不跃变有何关联？',
+      ],
+    },
+    {
+      prompt: '求含受控源线性单口网络的戴维南等效电阻时，正确的做法是？',
+      options: [
+        '独立源与受控源全部置零后做串并联化简',
+        '独立源置零并保留受控源，在端口外加测试电源求电压电流比',
+        '直接把受控源当开路处理',
+        '只需用开路电压除以各支路电阻之和',
+      ],
+      correctIndex: 1,
+      extensions: [
+        '含受控源的无独立源单口网络，等效电阻可能出现负值吗？这意味着什么物理现象？',
+        '什么时候选外加电压源法比外加电流源法列式更简洁？',
+        '若网络端口开路电压与短路电流均为零，还能用二者比值求等效电阻吗？',
+      ],
+    },
+    {
+      prompt: '利用三要素法求换路后一阶电路的时间常数时，计算端口等效电阻应基于？',
+      options: [
+        '换路前电路且保留独立源',
+        '换路后电路，将全部独立源置零后从储能元件端口看入',
+        '换路后电路且将受控源一并置零',
+        '直接取电路中所有电阻串联之和',
+      ],
+      correctIndex: 1,
+      extensions: [
+        '如果在换路后电路中再并联一个负载电阻，时间常数会变大还是变小？波形响应会变快还是变慢？',
+        '电感一阶电路的时间常数与等效电阻是正比还是反比？从物理直觉解释原因。',
+        '多开关先后二次换路时，第二阶段的时间常数能否沿用第一阶段的计算结果？',
+      ],
+    },
+    {
+      prompt: '正弦稳态串联支路含电阻 6Ω、感抗 11Ω、容抗 3Ω，该支路总复阻抗的模为？',
+      options: ['20Ω', '14Ω', '10Ω', '8Ω'],
+      correctIndex: 2,
+      extensions: [
+        '如果电源频率提高一倍，该串联支路总阻抗的模一定会增大吗？请举例说明。',
+        '要让这条支路进入串联谐振，应该增大还是减小电源频率？',
+        '画一画电阻、电感与电容三段电压的相量关系，看看总电压为何小于各端电压的代数和。',
+      ],
+    },
+    {
+      prompt: '用节点电压法分析仅含一个无伴理想电压源的电路时，最简洁的技巧是？',
+      options: [
+        '选取该理想电压源的一端作为参考节点',
+        '直接把该电压源替换成短路导线',
+        '将所有互电导均取正号简化计算',
+        '忽略该支路的电流约束方程',
+      ],
+      correctIndex: 0,
+      extensions: [
+        '当电路里同时存在两个不共节点的无伴理想电压源时，应如何引入广义节点简化求解？',
+        '如果电压源受另一支路电流控制，选参考节点后还需要补充哪条方程？',
+        '比较节点电压法与网孔电流法，什么样的电路拓扑更适合节点法？',
+      ],
+    },
+    {
+      prompt: '串联谐振电路品质因数为 8、电源电压有效值 10V，谐振时电感与电容两端电压有效值均为？',
+      options: ['10V，且二者同相叠加', '80V，且二者反相抵消', '1.25V，且相互垂直', '40V，总阻抗最大'],
+      correctIndex: 1,
+      extensions: [
+        '高压电网中为何需要防止串联谐振过压，而收音机调谐电路却主动利用它？',
+        '品质因数增大时，谐振曲线的通频带会变宽还是变窄？',
+        '考虑实际电感线圈的铜损电阻后，谐振点与最高电容电压点是否严格重合？',
+      ],
+    },
+  ];
+
+  const blankPool: { prompt: string; referenceAnswer: string; extensions: string[] }[] = [
+    {
+      prompt: '零状态阻容阶跃响应中，经过一个时间常数后，电容电压达到稳态值的约 ____%。',
+      referenceAnswer: '63.2',
+      extensions: [
+        '经过 3 个与 5 个时间常数后，响应分别距离稳态值还差百分之多少？',
+        '若是零输入放电过程，经过一个时间常数后电容电压衰减到初始值的百分之多少？',
+        '实验室中用方波测试时间常数时，为何方波半周期至少要大于 5 倍时间常数？',
+      ],
+    },
+    {
+      prompt: '已知单口网络开路电压为 12V、戴维南等效电阻为 4Ω，外接纯电阻负载获得最大功率时，负载阻值应取 ____Ω。',
+      referenceAnswer: '4',
+      extensions: [
+        '最大功率传输条件下，电源侧的传输效率只有多少？为什么电力系统不按最大功率匹配来运行？',
+        '在正弦交流电路中，负载复阻抗需要满足什么条件才能获得最大平均功率？',
+        '如果负载电阻的取值范围受限于 6Ω 到 20Ω，最大功率会在哪个端点取得？',
+      ],
+    },
+    {
+      prompt: '关联参考方向下，若测得二端元件电压为 -5V、电流为 2A，则该元件实际 ____ 10W 功率（填“吸收”或“发出”）。',
+      referenceAnswer: '发出',
+      extensions: [
+        '如果只把电流参考方向反转，电压方向不变，功率计算公式需要怎么改写？',
+        '实际电路中的电阻元件有可能对外“发出”功率吗？电源元件有可能“吸收”功率吗？',
+        '列写整张电路的功率平衡校验式时，如何避免漏算受控源的功率？',
+      ],
+    },
+    {
+      prompt: '对称三相星形连接电路中，线电压有效值是相电压有效值的 ____ 倍。',
+      referenceAnswer: '√3',
+      extensions: [
+        '星形连接中，线电压在相位上超前还是滞后对应的相电压？角度是多少？',
+        '若切换为三角形连接，线电流与相电流的幅值与相位关系如何变化？',
+        '三相四线制负载不对称时，中线起到什么不可替代的作用？',
+      ],
+    },
+  ];
+
+  const shortPool: { prompt: string; referenceAnswer: string; extensions: string[] }[] = [
+    {
+      prompt: `结合《${matNames.join('》与《')}》，简述「${kp.title}」的核心分析步骤，并说明解题时最容易忽视的前提条件。`,
+      referenceAnswer: `${kp.keyTakeaway} 易错点：${kp.commonPitfall}`,
+      extensions: [
+        `如果不满足「${kp.title}」的标准假设前提，原有解法会错在哪一步？`,
+        `你能用生活中的类比，向刚接触电路的同学在 30 秒内讲明白这个原理吗？`,
+        `如果把这道题搬到实验台实测，你会优先测量哪两个量来验证推导是否正确？`,
+      ],
+    },
+    {
+      prompt: '在阻容一阶阶跃响应实验中，实测时间常数常略大于标称计算值，请从元件与仪器两方面分析可能原因。',
+      referenceAnswer: '薄膜电容标称容差、信号源内阻与回路接线电阻叠加，以及探头分布电容共同导致实测时间常数偏大。',
+      extensions: [
+        '如果想尽量减小信号源内阻对时间常数测量的影响，串联电阻的阻值选大一点好还是小一点好？',
+        '用 1× 探头和 10× 探头测量同一高频节点波形时，哪一种对被测电路的负载效应更小？',
+        '如果实验中发现波形出现明显过冲与振铃，说明回路中意外引入了哪种寄生参数？',
+      ],
+    },
+    {
+      prompt: '请解释正弦稳态电路中，为什么不能直接把电阻、感抗与容抗做代数相加来求总阻抗。',
+      referenceAnswer: '电阻、电感与电容上的电压相位互不相同，感抗与容抗相位相反且均与电阻正交，必须按复阻抗矢量合成。',
+      extensions: [
+        '在什么特殊频率下，串联感抗与容抗会正好抵消，使总阻抗退化为纯电阻？',
+        '如果是并联支路，直接把导纳相加和直接把阻抗相加，哪一种才是正确的？',
+        '相量法之所以能把微积分方程化为代数方程，背后的数学前提是什么？',
+      ],
+    },
+  ];
+
+  const notePrefix = lessonNote?.trim() ? `（结合重点：${lessonNote.trim().slice(0, 18)}）` : '';
+  const questions: TaskQuestion[] = [];
+
+  for (let i = 0; i < cNum; i++) {
+    const item = choicePool[i % choicePool.length];
+    questions.push({
+      id: `tq-${Date.now()}-c-${i}`,
+      kind: 'choice',
+      prompt: i === 0 && notePrefix ? `${item.prompt}${notePrefix}` : item.prompt,
+      options: item.options,
+      correctIndex: item.correctIndex,
+      extensions: enableExtension ? item.extensions : undefined,
+    });
+  }
+
+  for (let i = 0; i < bNum; i++) {
+    const item = blankPool[i % blankPool.length];
+    questions.push({
+      id: `tq-${Date.now()}-b-${i}`,
+      kind: 'blank',
+      prompt: item.prompt,
+      referenceAnswer: item.referenceAnswer,
+      extensions: enableExtension ? item.extensions : undefined,
+    });
+  }
+
+  for (let i = 0; i < sNum; i++) {
+    const item = shortPool[i % shortPool.length];
+    questions.push({
+      id: `tq-${Date.now()}-s-${i}`,
+      kind: 'short',
+      prompt: item.prompt,
+      referenceAnswer: item.referenceAnswer,
+      extensions: enableExtension ? item.extensions : undefined,
+    });
+  }
+
+  return {
+    id: `tp-${Date.now()}`,
+    title: pkgTitle,
+    category,
+    taskOrigin,
+    lessonTitle,
+    courseName: courseName || '电路原理',
+    classId: classGroup.id,
+    className: classGroup.name,
+    deadline: deadline.trim() || '周日 23:59',
+    durationLabel: resolvedDuration,
+    notice: resolvedNotice,
+    sourceMaterialName: matNames.join('、'),
+    sourceMaterialNames: matNames,
+    createdAt: `今天 ${nowStr}`,
+    enableExtension,
+    questions,
+    classSubmissions: [],
   };
 }
