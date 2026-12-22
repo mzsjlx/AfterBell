@@ -75,7 +75,6 @@ interface StudentAppProps {
   state: AppState;
   framed?: boolean;
   onSwitchRole?: () => void;
-  onBackToLanding?: () => void;
   onToggleUpvoteQuestion: (id: string) => void;
   onPostQuestion: (payload: {
     kpId: string;
@@ -306,7 +305,6 @@ export const StudentApp: React.FC<StudentAppProps> = ({
   state,
   framed = false,
   onSwitchRole,
-  onBackToLanding,
   onToggleUpvoteQuestion,
   onPostQuestion,
   onConfirmQuestion,
@@ -760,7 +758,6 @@ export const StudentApp: React.FC<StudentAppProps> = ({
         <>
           <MobileAssistantHeader framed={framed} onBack={() => setSheet(null)} />
           <AssistantChat
-            mobile
             audience="student"
             greeting="你好呀，我是小铃"
             subtitle={`今天想一起弄懂《${state.opsConfig.courseTitle}》的哪一题？`}
@@ -817,7 +814,6 @@ export const StudentApp: React.FC<StudentAppProps> = ({
             onPush={(next) => setServiceStack((s) => [...s, next])}
             onPop={() => setServiceStack((s) => s.slice(0, -1))}
             onSwitchRole={onSwitchRole}
-            onBackToLanding={onBackToLanding}
           />
         )}
 
@@ -1513,15 +1509,6 @@ export const StudentApp: React.FC<StudentAppProps> = ({
                 <p className="text-[12px] text-[#605975] leading-relaxed">
                   铃声之后，求知仍在继续。面向大学生与高校教师的新一代 AI 智能伴学与教学协同空间。
                 </p>
-                {onBackToLanding && (
-                  <button
-                    type="button"
-                    onClick={onBackToLanding}
-                    className="student-dusk-cta h-9 px-5 rounded-full text-[12px] font-medium cursor-pointer"
-                  >
-                    访问铃后产品官网
-                  </button>
-                )}
               </div>
             )}
 

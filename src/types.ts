@@ -1,7 +1,5 @@
 export type RealmKey = 'foundation' | 'practice' | 'synthesis';
 
-export type TeacherRoleMode = 'course_lead' | 'instructor';
-
 export type TeacherNavKey =
   | 'workbench'
   | 'classes'
@@ -11,8 +9,6 @@ export type TeacherNavKey =
   | 'plaza'
   | 'grading'
   | 'messages';
-
-export type StudentTabKey = 'home' | 'research' | 'qa' | 'profile';
 
 export type QuestionCategory = '概念辨析' | '计算求解' | '实验现象' | '考试真题';
 

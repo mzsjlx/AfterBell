@@ -1,21 +1,39 @@
-# AfterBell · 课后研学与教学智能工作台
+# 铃后 AfterBell · 移动课堂
 
-专为**大学课下研学与教师智能管控**打造的极简三端 Web 应用。采用冷静克制的冰灰磨砂与瑞士网格排版，去繁就简、减少冗余文字，聚焦课下 AI 减负闭环与手机端顺畅体验。
+学生和教师共用一套移动端应用。打开根地址默认进入学生端，电脑浏览器中也显示手机布局。在「我的 → 设置」切换身份，在「我的 → 个性化」选择晴日或光序。
 
-## 三端能力
+## 本地运行
 
-- **学生端**：课后待办微测、实时掌握度条、AI 苏格拉底助教、作业初评与 10 秒验真、匿名同问墙、积分特权、个人考前急救单。
-- **教师端**：AI 作业初审队列（支持异常拦截与常规项一键批量通过）、学情矩阵与单生私密备注档案、共性同问一键群发、讲义要点一键出微测、一键生成教研报告/台账。
-- **运营端**：课程信息与入班码、透明平时分权重滑块、AI 自动巡检开关与触达日志、助教权限与特权池参数、DeepSeek / 通义千问 / OpenAI 兼容模型直连。
+安装 Node.js 22 或 24，在项目目录中运行以下命令。
 
-## 本地开发与构建
-
-```bash
-npm install
+```sh
+npm ci
 npm run dev
-npm run build
 ```
 
-## 公网部署
+打开终端显示的地址。默认端口为 5173，若已被占用，以终端显示的端口为准。
 
-仓库已内置 [deploy-pages.yml](.github/workflows/deploy-pages.yml)（GitHub Pages）与 [vercel.json](vercel.json)（Vercel），并采用相对资源路径（`base: './'`），可在 GitHub Settings → Pages 中将 Source 设为 **GitHub Actions** 自动发布。
+| 入口 | 本机地址 |
+| --- | --- |
+| 学生端 | [学生首页](http://localhost:5173/#student/mobile) |
+| 教师端 | [教师首页](http://localhost:5173/#teacher/mobile) |
+| 研学实践 | [实验工坊与同问广场](http://localhost:5173/#student/mobile/research) |
+
+## 体验课堂
+
+1. 在同一浏览器下打开学生端和教师端两个标签页，使用相同的主机名和端口。
+2. 在教师端选择班级并开始上课，在学生端输入教师端显示的四位口令。
+3. 试用举手抢答、教师加分、随堂快问和快答。下课后查看课堂复盘和学生小结。
+
+项目包含演示课程和模拟记录。业务数据保存在浏览器中，同一来源和浏览器配置下的标签页可以联动。不同电脑或手机的本地数据相互独立。切换身份用于演示，未提供多用户认证。
+
+## 构建与检查
+
+```sh
+npm run build
+npm run preview
+```
+
+[移动端说明与测试](docs/mobile/README.md) · [学生功能](docs/mobile/student.md) · [教师功能](docs/mobile/teacher.md) · [消息、设置和小铃](docs/mobile/account.md)
+
+静态托管使用构建生成的 `dist` 目录。仓库提供了 [GitHub Pages 构建流程](.github/workflows/deploy-pages.yml)。

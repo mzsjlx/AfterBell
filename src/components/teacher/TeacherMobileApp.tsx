@@ -27,7 +27,6 @@ interface TeacherMobileAppProps {
   state: AppState;
   framed?: boolean;
   onSwitchRole?: () => void;
-  onBackToLanding?: () => void;
   onApproveDraft: (draftId: string) => void;
   onReviewSubmission: (id: string, status: 'approved' | 'needs_revision', comment: string) => void;
   onBatchApproveNormal: (classId: string) => void;
@@ -88,7 +87,6 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
   state,
   framed = false,
   onSwitchRole,
-  onBackToLanding,
   onToggleMountAI,
   onPublishQuests,
   onPublishTaskPackage,
@@ -466,7 +464,6 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
         <>
           <MobileAssistantHeader framed={framed} onBack={() => setAgentSheetOpen(false)} />
           <AssistantChat
-            mobile
             audience="teacher"
             greeting={`${state.opsConfig.teacherName.slice(0, 1)}老师好，我是小铃`}
             subtitle={`《${state.opsConfig.courseTitle}》· ${classLabel}（共 ${totalStudentsCount} 人），今天想从哪里开始？`}
@@ -549,7 +546,6 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
             onPush={(next) => setServiceStack((s) => [...s, next])}
             onPop={() => setServiceStack((s) => s.slice(0, -1))}
             onSwitchRole={onSwitchRole}
-            onBackToLanding={onBackToLanding}
           />
         )}
       </div>

@@ -1,10 +1,10 @@
 # 铃后移动端 · 晴日与光序
 
-学生端和教师端共用 [外观设置](../../src/preferences.tsx)，首次打开默认「晴日」。进入「我的 → 个性化」即可切换，也可从首页左上角课程名进入。选择立即生效，完成按钮关闭面板。原有桌面界面不加载移动端外观容器。
+学生端和教师端共用 [外观设置](../../src/preferences.tsx)，首次打开默认「晴日」。进入「我的 → 个性化」即可切换，也可从首页左上角课程名进入。选择立即生效，完成按钮关闭面板。手机和电脑共用同一套移动端界面。
 
 ## 查看与运行
 
-项目目录执行 `npm.cmd run dev`，在启动地址末尾加上 `#student/mobile` 或 `#teacher/mobile`。手机宽度直接显示应用，宽屏沿用原有手机展示框。开发、预览和正式域名的浏览器存储互相独立。要查看既有进度，请使用保存该进度时的浏览器、协议、主机和端口。
+项目目录执行 `npm.cmd run dev`。根地址直接打开学生端。可以在启动地址末尾加上 `#student/mobile` 或 `#teacher/mobile`。手机宽度直接显示应用，宽屏沿用原有手机展示框。开发、预览和正式域名的浏览器存储互相独立。要查看既有进度，请使用保存该进度时的浏览器、协议、主机和端口。
 
 | 范围 | 核对结果 |
 | --- | --- |
@@ -24,17 +24,18 @@
 
 ## 验证与复现
 
-执行 `npm.cmd run build` 进行 TypeScript 和生产构建检查。本次实际使用独立的 `--outDir`，保留项目原有的构建目录。Vite 提示主脚本压缩后约 1.29 MB，后续可按入口拆分。
+执行 `npm.cmd run build` 进行 TypeScript 和生产构建检查。网站根路径和宽屏入口的检查见 [移动端入口测试](../../tests/mobile-only.playwright.js)。
 
 [Playwright 回归脚本](../../tests/mobile-appearance.playwright.js) 只接受本机地址，并创建单独浏览器上下文。脚本依赖本项目随附的初始电路课程和班级。已安装 Playwright CLI 时，可在项目根目录运行以下命令。按本机运行端口替换地址。
 
 ```powershell
 playwright-cli open "http://127.0.0.1:5335/#student/mobile" --browser=chrome
 playwright-cli run-code --filename=tests/mobile-appearance.playwright.js
+playwright-cli run-code --filename=tests/mobile-only.playwright.js
 playwright-cli close
 ```
 
-已检查外观切换前后业务存储逐字一致、320 像素小屏、切换班级不覆盖课堂、快答草稿跨窗口换肤、口令签到、收卷和归档。另对已批改作业写入 2,080 个字符，切换小问、外观和刷新后逐字核对。已检查角色切换刷新、原桌面入口和研学实践的预约与取消。
+已检查外观切换前后业务存储逐字一致、320 像素小屏、切换班级不覆盖课堂、快答草稿跨窗口换肤、口令签到、收卷和归档。另对已批改作业写入 2,080 个字符，切换小问、外观和刷新后逐字核对。已检查角色切换刷新、旧链接转入师生移动端、宽屏预览和研学实践的预约与取消。
 
 ## 保存与恢复
 

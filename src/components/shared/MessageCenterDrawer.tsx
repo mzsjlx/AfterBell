@@ -1,6 +1,6 @@
 import React, { useMemo, useState } from 'react';
 import { ArrowLeft, Bell, ClipboardCheck, Send, X } from 'lucide-react';
-import { SystemNotice, TeacherInboxThread, TeacherNavKey } from '../../types';
+import { SystemNotice, TeacherInboxThread } from '../../types';
 import { SpecularButton } from '../ui/Primitives';
 
 interface MessageCenterDrawerProps {
@@ -10,7 +10,6 @@ interface MessageCenterDrawerProps {
   notices: SystemNotice[];
   onReplyThread: (threadId: string, text: string) => void;
   onMarkNoticeRead: (noticeId: string) => void;
-  onNavigate?: (nav: TeacherNavKey) => void;
   mode?: 'teacher' | 'student';
 }
 
@@ -21,7 +20,6 @@ export const MessageCenterDrawer: React.FC<MessageCenterDrawerProps> = ({
   notices,
   onReplyThread,
   onMarkNoticeRead,
-  onNavigate,
   mode = 'teacher',
 }) => {
   const [segment, setSegment] = useState<'dm' | 'notice' | 'homework'>('dm');
@@ -232,13 +230,7 @@ export const MessageCenterDrawer: React.FC<MessageCenterDrawerProps> = ({
                 <button
                   key={n.id}
                   type="button"
-                  onClick={() => {
-                    onMarkNoticeRead(n.id);
-                    if (n.targetNav && onNavigate) {
-                      onNavigate(n.targetNav);
-                      onClose();
-                    }
-                  }}
+                  onClick={() => onMarkNoticeRead(n.id)}
                   className="relative w-full text-left rounded-[10px] p-3.5 bg-[var(--l1-surface)] border border-[var(--border)] hover:border-[var(--border-strong)] transition-colors overflow-hidden cursor-pointer"
                 >
                   {n.unread && <span className="absolute left-0 top-2.5 bottom-2.5 w-[2.5px] rounded-r bg-[var(--accent)]" />}

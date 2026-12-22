@@ -109,7 +109,6 @@ interface AfterBellSettingsViewsProps {
   onPush: (next: ServiceRoute) => void;
   onPop: () => void;
   onSwitchRole?: () => void;
-  onBackToLanding?: () => void;
 }
 
 const FAQS_TEACHER = [
@@ -289,7 +288,6 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
   onPush,
   onPop,
   onSwitchRole,
-  onBackToLanding,
 }) => {
   const { theme, openTheme } = usePreferences();
   const account = JSON.stringify([role, userCode || userName]);
@@ -444,7 +442,6 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
             <section className="acc-group">
               <Row icon={Headphones} label="帮助与反馈" onClick={jump('help_feedback')} />
               <Row icon={Info} label="关于铃后" value={'v' + currentRelease} onClick={jump('about')} />
-              {onBackToLanding && <Row icon={Globe} label="返回铃后产品官网" onClick={onBackToLanding} />}
             </section>
           </>
         );
@@ -1132,7 +1129,6 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
                   }
                 }}
               />
-              {onBackToLanding && <Row icon={Globe} label="访问铃后官网" onClick={onBackToLanding} />}
             </section>
           </>
         );

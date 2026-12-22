@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUp, Calculator, Workflow, AudioWaveform, CornerDownRight, Plus, ArrowUpRight, BookOpen, ListRestart, PencilLine, ClipboardList, Presentation, ChartNoAxesColumn, Copy, Check } from 'lucide-react';
+import { ArrowUp, Calculator, Workflow, AudioWaveform, Plus, ArrowUpRight, BookOpen, ListRestart, PencilLine, ClipboardList, Presentation, ChartNoAxesColumn, Copy, Check } from 'lucide-react';
 import { softPress } from '../shared/SoftPress';
 import { Bunny } from './Bunny';
 import { Reply, SoftReply } from './SoftReply';
@@ -9,7 +9,6 @@ import './sun-listener.css';
 
 interface AssistantChatProps {
   audience: 'student' | 'teacher';
-  mobile?: boolean;
   greeting: string;
   subtitle: string;
   prompts: string[];
@@ -18,10 +17,9 @@ interface AssistantChatProps {
   draft: string;
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
-  toolbar?: ReactNode;
 }
 
-export function AssistantChat({ audience, mobile, greeting, subtitle, prompts, messages, busy, draft, onDraft, onSend, toolbar }: AssistantChatProps) {
+export function AssistantChat({ audience, greeting, subtitle, prompts, messages, busy, draft, onDraft, onSend }: AssistantChatProps) {
   const [showPrompts, setShowPrompts] = useState(false);
   const [voiceError, setVoiceError] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -106,20 +104,19 @@ export function AssistantChat({ audience, mobile, greeting, subtitle, prompts, m
       {prompts.map((p,i) => {
         const Icon = icons[i%icons.length];
         return <button key={p} type="button" onClick={() => submit(p)} disabled={busy}>
-          {mobile ? <><span><Icon size={20} strokeWidth={1.75}/></span>{p}<ArrowUpRight size={16}/></> : <><CornerDownRight size={16} strokeWidth={2.1}/>{p}</>}
+          <span><Icon size={20} strokeWidth={1.75}/></span>{p}<ArrowUpRight size={16}/>
         </button>;
       })}
     </div>
   );
   return (
-    <section className={mobile ? 'bell-chat bell-mobile' : 'bell-chat'} aria-label="小铃对话" data-started={started} data-audience={mobile ? audience : undefined}
+    <section className="bell-chat bell-mobile" aria-label="小铃对话" data-started={started} data-audience={audience}
       onClickCapture={event => {
         const btn = (event.target as Element).closest('button');
         if (btn && !btn.classList.contains('bell-bunny')) softPress(btn, btn.closest('.bell-choices') ? .4 : 1);
       }}>
-      {toolbar}
       <div className="bell-intro">
-        {mobile && !started && <svg className="listen-flight" viewBox="0 0 390 225" fill="none" aria-hidden="true">
+        {!started && <svg className="listen-flight" viewBox="0 0 390 225" fill="none" aria-hidden="true">
           <path d="M-16 153C23 186 105 141 64 119C26 98 39 193 116 155C199 108 244 172 290 139Q320 118 323 85" stroke="white" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 7"/>
           <g transform="translate(302,50) rotate(-16)">
             <path d="M0 10L39 2L22 27L15 18Z" fill="#fff"/>
@@ -133,9 +130,9 @@ export function AssistantChat({ audience, mobile, greeting, subtitle, prompts, m
           ? <strong>{busy ? '思考中' : '小铃'}</strong>
           : <>
               <h2>{greeting}</h2>
-              <p>{mobile && audience === 'teacher' && subtitle.includes('，') ?
+              <p>{audience === 'teacher' && subtitle.includes('，') ?
                 <>{subtitle.slice(0,subtitle.indexOf('，'))}<br/>{subtitle.slice(subtitle.indexOf('，')+1)}</> :
-                mobile && audience === 'student' && subtitle.includes('《') ?
+                audience === 'student' && subtitle.includes('《') ?
                 <>{subtitle.slice(0, subtitle.indexOf('《'))}<span className="shore-course-subtitle">{subtitle.slice(subtitle.indexOf('《'))}</span></> :
                 subtitle}</p>
             </>}
@@ -150,7 +147,7 @@ export function AssistantChat({ audience, mobile, greeting, subtitle, prompts, m
                   ? <SoftReply text={m.content} onComplete={finish} />
                   : <Reply text={m.content} />}
                 {!active && m.action}
-                {mobile && !active && m.role === 'assistant' && <button type="button" className="listen-copy" aria-label="复制回答"
+                {!active && m.role === 'assistant' && <button type="button" className="listen-copy" aria-label="复制回答"
                   onClick={() => copyAnswer(m.id, m.content)}>
                   {copied === m.id ? <><Check size={15}/>已复制</> : <><Copy size={14}/>复制</>}
                 </button>}
