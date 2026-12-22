@@ -1,0 +1,111 @@
+/* 铃后 · 光序。视图实验，所有覆盖规则限定为讨论稿内的浅色样本。 */
+#root .mobile-appearance[data-theme=studio]{
+ --nova-wave:radial-gradient(ellipse 92% 137% at 95% 12%, #e8eefa 12%, #edf1fa 44%, #ffffff 45%, #f7f8fe 48%, #fff2e9 71%,#fff 72%,#f7f9fb 99%);
+ --nova-ink:#1d1d20;--nova-muted:#68686f;--nova-line:#e9eaee;--nova-gold:#a2541d;
+ --line-icon:#25262b;--stroke-quiet:#e9e9eb;--active-ink:#171719;
+ --glass:linear-gradient(155deg,#fff9,#f3f5f955 47%,#ffffffb5);
+ --glass-edge:inset 0 1px 1px 0 #fff,inset 1px 0 1px 0 #fff9,inset -1px -1px 1px 0 #c9d0d844,0 0 0 .6px #d7dde188,0 9px 24px -5px #1a2b4128,0 2px 5px -1px #191e2c0b;
+ font-family:-apple-system,BlinkMacSystemFont,"SF Pro Display","Helvetica Neue","PingFang SC",Arial,"Microsoft YaHei UI",sans-serif;
+ button{letter-spacing:0}
+ .sun-home{--ink:#1d1d1f;background:#fff;--couleur:#dee9fb;--tint:#fff0e7;--lower:#bcc9e0;--pearl:#f7f8fb}
+ .sun-home.sun-teacher{--couleur:#fae5d2;--tint:#e5e0f5;--lower:#dcc5bf;--pearl:#fcf8f5}
+ .sun-bar{padding:6px 3.5% 0 6%;height:60px;background:linear-gradient(#fff,#ffffffea);z-index:4}
+ .sun-bar .sun-type{letter-spacing:-1px;font-size:24px}
+ .sun-bar .current-name{border:0;padding-left:0;font-size:13.5px;margin-left:10px;color:#57585e}
+ .sun-bar button img{width:31px;height:31px;border:1px solid #0001}
+ .sun-bar button:not(:last-child)>svg{stroke-width:1.73}
+ .sun-bar button i{background:#fe6748;border:1.3px solid white}
+ .nova-agenda{--edge:6.2cqw;height:clamp(260px,73cqw,337px);overflow:hidden}
+ .nova-copy{top:14.2%;width:53%}
+ .nova-sky,.sun-teacher .nova-sky{
+  overflow:hidden;background:
+    linear-gradient(to bottom,#fff, #fff0 33%,#fff0 76%,#fff 99%),
+    radial-gradient(ellipse 56% 74% at 95% 30%,var(--couleur),transparent 93%),
+    radial-gradient(ellipse 40% 92% at 63% 72%,var(--tint),transparent 98%),
+    linear-gradient(105deg,#fff 2%,#fafbfd 57%,var(--pearl) 100%);
+ }
+ /* 晨光只落在主视觉的右半边，给文字让出整齐的白底。 */
+ .nova-sky:before{
+   content:"";position:absolute;inset:-9% -16% 0 28%;transform:rotate(-10deg);
+   background:radial-gradient(ellipse 85% 83% at 92% 18%,#fff0 47%,#ffffff6b 57%,#fff9 58.5%,#fff4 59%,#e9ecfe19 59.5%,#fff0 63%,#fff0 73%,#fff7 75.5%,#ffffff27 76%,#fff0 84%);
+   mask-image:linear-gradient(to right,transparent,#000 48%);
+ }
+ .nova-sky:after{content:"";position:absolute;right:-10%;bottom:13.8%;width:68%;height:14%;
+  background:radial-gradient(ellipse at center,#7152444a 0%,#7457412e 22%,#8d77681c 34%,transparent 62%);
+  filter:blur(5px);transform:rotate(-5deg)}
+ .nova-jacket:before{content:"";position:absolute;inset:70% 0 0;background:linear-gradient(178deg,#fff0 4%,#ffffff91 12%,#ffffff35 29%,#fff 83%);transform:skewY(-3deg);z-index:1;pointer-events:none}
+ .nova-jacket:after{content:"";position:absolute;bottom:16.1%;width:40%;height:6.15%;right:3.7%;filter:blur(4px);background:radial-gradient(ellipse,#7759505c,#a68c7b26 50%,#74573900 72%);z-index:1}
+ .nova-character,.sun-teacher .nova-character{z-index:2;width:50.3%;right:-1.7%;bottom:17.5%;filter:drop-shadow(2px 4px 3px #5339290e)}
+ .sun-teacher .nova-character{width:47%;right:-1.9%}
+ .nova-copy{z-index:3}
+ .nova-kicker{color:#865123;letter-spacing:.01em;font-size:14px;font-weight:550;line-height:1.5}
+ .nova-copy h1{color:#151619;font-size:clamp(35px,10.6cqw,45px);line-height:1.19;letter-spacing:-.052em;margin:8px 0 10px}
+ .sun-teacher .nova-copy h1{font-size:7.6cqw;letter-spacing:-.025em;margin:11px 0 13px}
+ .nova-copy p{font-size:15.5px;letter-spacing:.02em;color:#34353b}
+ .sun-teacher .nova-copy p{font-size:3.51cqw;letter-spacing:0}
+ .nova-meta,.sun-teacher .nova-meta{font-size:13px;color:#686970;margin-top:5px;letter-spacing:0}
+ .sun-teacher .nova-meta{font-size:3.05cqw;gap:7px}
+ .nova-session{bottom:16%;z-index:4}
+ .nova-session button,.exam-footer .muse-pill-dark{
+   border-radius:40px;background:linear-gradient(170deg,#383a40 0%,#17181b 68%,#1c1d21);
+   color:white;--line-icon:white;font-size:15px;
+   box-shadow:inset 0 1px 1px 0 #fff5,inset 0 -.5px 1px #0006,0 1px 2px #15161917,0 5px 10px -6px #0005
+ }
+ .nova-session button{height:43px;gap:10px;padding-inline:21px}
+ .nova-turn{z-index:4;bottom:-.7%}
+ .nova-turn i{background:#c8c9cf;width:5px;height:5px}
+ .nova-turn button[aria-pressed=true] i{background:#2a2b2f;width:15px}
+ .sun-links{padding:12px 3.8% 25px}
+ .sun-links button{font-size:13.6px;color:#28292e;gap:9px;letter-spacing:-.01em}
+ .sun-links button svg{stroke-width:1.6;width:25px;height:25px}
+ .sun-today{margin:0 6%;padding-top:13px;border-top:1px solid var(--stroke-quiet)}
+ .sun-today h2{font-size:21px;letter-spacing:-.035em;color:#1d1d1f}
+ .sun-today>div button{font-size:13px;color:#696a72;gap:1px}
+ .sun-line.nova-event{gap:12px;min-height:clamp(70px,9.4dvh,83px);border-color:var(--stroke-quiet)}
+ .sun-line.nova-event .nova-figure{font-size:27px;color:#29292e;letter-spacing:-.045em;font-weight:490;gap:4px}
+ .sun-line.nova-event .nova-figure small{font-size:11.5px;color:#71727b}
+ .sun-line.nova-event:has(.hint) .nova-figure,.sun-line>span.hint{color:#a2541d}
+ .sun-line strong{letter-spacing:-.017em;font-size:16px;font-weight:620}
+ .sun-line small{font-size:13px;margin-top:4px;color:#6d6e74}
+ .sun-line>span{font-size:13px;font-weight:500}
+ .sun-line.nova-event>svg{opacity:.45}
+ .mobile-dock-inset{
+    position:relative;isolation:isolate;background:transparent;border:0;padding:3px 5% max(12px,env(safe-area-inset-bottom));
+ }
+ .mobile-dock-inset:before{content:"";position:absolute;inset:-14px 0 0;pointer-events:none;z-index:-1;background:
+    radial-gradient(ellipse 55% 100% at 18% 100%,#e0e7f674,transparent 95%),
+    radial-gradient(ellipse 49% 65% at 84% 86%,#fbe9d768,transparent 93%)}
+ .mobile-dock-inset .mobile-dock{
+  height:64px;border-radius:39px;
+  background:var(--glass);border:1px solid #ffffffcc;backdrop-filter:saturate(155%) blur(20px);-webkit-backdrop-filter:saturate(155%) blur(20px);box-shadow:var(--glass-edge);overflow:hidden;
+ }
+ .mobile-dock-inset .mobile-dock>i{
+   top:4px;height:calc(100% - 8px);clip-path:none;width:calc(25% - 8px)!important;margin-left:calc(4px - 3.5%);border-radius:35px;background:linear-gradient(114deg,#e5e8efa8,#e4e8eef0)!important;box-shadow:inset 0 1px 1px #c7cbd43a,inset 0 -1px 0 #ffffffac!important
+ }
+ .mobile-dock-inset .mobile-dock button{gap:2px;--line-icon:#45464e;color:#45464e}
+ .mobile-dock-inset .mobile-dock button svg{width:23px;height:23px;stroke-width:1.85}
+ .mobile-dock-inset .mobile-dock button[aria-current]{--line-icon:#151619}
+ .mobile-dock-inset .mobile-dock button[aria-current] svg{stroke-width:2}
+ .st-page .st-histogram button b{background:white;border-radius:7px;padding:0 3px}
+ .mobile-dock-inset .mobile-dock button:not([aria-current]) svg{opacity:1}
+ .mobile-dock-inset .mobile-dock button small{font-size:11.5px;line-height:1.25}
+ .mobile-viewport .muse-sub-header .text-center>div:first-child{letter-spacing:-.02em}
+ .mobile-viewport .muse-sub-header{min-height:58px}
+ .solve-page{background:white;--ink:#1d1e22;--detail:#62636b;--chalk:#f5f6f8}
+ .solve-track button:after{height:3px;background:#e9e9ed}
+ .solve-track button[aria-current]:after{background:#e69a48}
+ .solve-no b{font:600 40px/1.1 Arial;color:#1e1e22;letter-spacing:-.055em}
+ .solve-no span{font-size:14px;color:#71727a}
+ .solve-sheet .solve-head p{font-size:18px;line-height:1.64;color:#1b1c20;font-weight:530;letter-spacing:0}
+ .solve-head .rc-sketch{background-color:#f9f9fb;--grid-tint:#4c537608;--diagram-ink:#9b5824;color:#363944;border-radius:18px}
+ .solve-list{gap:10px}
+ .solve-answer{border-radius:18px;background:#f6f6f8;box-shadow:inset 0 0 0 .5px #00000003;min-height:59px;padding-inline:16px}
+ .solve-answer i{box-shadow:inset 0 0 0 1px #d4d5da;color:#52535b;font:500 14px/1 Arial}
+ .solve-answer[aria-pressed=true]{background:linear-gradient(100deg,#fff2e1,#fff9f2);border-color:#e4b077;color:#653918}
+ .solve-answer[aria-pressed=true] i{background:#232428;color:white;box-shadow:none}
+ .solve-answer[aria-pressed=true] svg{--line-icon:#8b551b}
+ .exam-footer{padding-block:13px max(16px,env(safe-area-inset-bottom));background:linear-gradient(180deg,#fff9,#f8f8fbb3);border-top:.5px solid #efeff1;backdrop-filter:blur(16px)}
+ .exam-footer .muse-soft-btn{color:#282a2e;background:#f0f1f4}
+ @media(max-height:750px){.nova-agenda{height:clamp(232px,65cqw,282px)}.nova-copy{top:9%}.nova-session{bottom:15%}.nova-session button{height:40px}.nova-character,.sun-teacher .nova-character{width:44.5%}.sun-links{padding-block:7px 12px}.sun-today{padding-top:7px}.sun-line.nova-event{min-height:71px}}
+ @container(max-width:350px){.sun-line.nova-event{gap:7px}.sun-line.nova-event .nova-figure{font-size:24px}.sun-line strong{font-size:14.5px}.sun-line small{font-size:11.8px}.sun-line.nova-event>span.hint{font-size:11.5px}.sun-line.nova-event .nova-figure{min-width:33px}.nova-copy p{font-size:14px}.sun-teacher .nova-copy p{font-size:11.5px}.nova-session button{height:40px}.sun-links button{font-size:12.5px}}
+}

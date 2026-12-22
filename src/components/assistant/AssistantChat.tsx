@@ -1,10 +1,11 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUp, CornerDownRight, Plus } from 'lucide-react';
+import { ArrowUp, Calculator, Workflow, AudioWaveform, CornerDownRight, Plus, ArrowUpRight, BookOpen, ListRestart, PencilLine, ClipboardList, Presentation, ChartNoAxesColumn, Copy, Check } from 'lucide-react';
 import { softPress } from '../shared/SoftPress';
 import { Bunny } from './Bunny';
 import { Reply, SoftReply } from './SoftReply';
 import { Dictation } from './Dictation';
 import './chat.css';
+import './sun-listener.css';
 
 interface AssistantChatProps {
   audience: 'student' | 'teacher';
@@ -82,27 +83,61 @@ export function AssistantChat({ audience, mobile, greeting, subtitle, prompts, m
     };
   }, [last?.id, last?.role]);
 
+  const [copied, setCopied] = useState<string | null>(null);
+  const [copyFailed, setCopyFailed] = useState(false);
+  useEffect(() => {
+    if (!copied && !copyFailed) return;
+    const timeout = setTimeout(() => { setCopied(null); setCopyFailed(false); }, 2200);
+    return () => clearTimeout(timeout);
+  }, [copied, copyFailed]);
+  const copyAnswer = async (id: string, content: string) => {
+    try {
+      await navigator.clipboard.writeText(content.replace(/\*\*/g, ''));
+      setCopied(id);
+    } catch { setCopyFailed(true); }
+  };
+  const icons = audience === 'teacher'
+    ? [ClipboardList,ChartNoAxesColumn,Presentation]
+    : prompts.some(text => /电[压阻流容感路源]|等效|谐振|换路|相量/.test(text))
+      ? [Calculator, Workflow, AudioWaveform]
+      : [BookOpen, ListRestart, PencilLine];
   const choices = (
     <div className="bell-choices">
-      {prompts.map(p => <button key={p} type="button" onClick={() => submit(p)} disabled={busy}>
-        <CornerDownRight size={16} strokeWidth={2.1}/>{p}
-      </button>)}
+      {prompts.map((p,i) => {
+        const Icon = icons[i%icons.length];
+        return <button key={p} type="button" onClick={() => submit(p)} disabled={busy}>
+          {mobile ? <><span><Icon size={20} strokeWidth={1.75}/></span>{p}<ArrowUpRight size={16}/></> : <><CornerDownRight size={16} strokeWidth={2.1}/>{p}</>}
+        </button>;
+      })}
     </div>
   );
   return (
-    <section className={mobile ? 'bell-chat bell-mobile' : 'bell-chat'} aria-label="小铃对话" data-started={started}
+    <section className={mobile ? 'bell-chat bell-mobile' : 'bell-chat'} aria-label="小铃对话" data-started={started} data-audience={mobile ? audience : undefined}
       onClickCapture={event => {
         const btn = (event.target as Element).closest('button');
         if (btn && !btn.classList.contains('bell-bunny')) softPress(btn, btn.closest('.bell-choices') ? .4 : 1);
       }}>
       {toolbar}
       <div className="bell-intro">
+        {mobile && !started && <svg className="listen-flight" viewBox="0 0 390 225" fill="none" aria-hidden="true">
+          <path d="M-16 153C23 186 105 141 64 119C26 98 39 193 116 155C199 108 244 172 290 139Q320 118 323 85" stroke="white" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 7"/>
+          <g transform="translate(302,50) rotate(-16)">
+            <path d="M0 10L39 2L22 27L15 18Z" fill="#fff"/>
+            <path d="M15 18L39 2L19 20L15 27Z" fill="#93bddc"/>
+            <path d="M15 27L19 20L22 27Z" fill="#fff1bd"/>
+          </g>
+          <circle cx="75" cy="75" r="4" fill="#fff"/><circle cx="321" cy="167" r="3" fill="#fff"/>
+        </svg>}
         <Bunny mood={mood} compact={started} />
         {started
           ? <strong>{busy ? '思考中' : '小铃'}</strong>
           : <>
               <h2>{greeting}</h2>
-              <p>{subtitle}</p>
+              <p>{mobile && audience === 'teacher' && subtitle.includes('，') ?
+                <>{subtitle.slice(0,subtitle.indexOf('，'))}<br/>{subtitle.slice(subtitle.indexOf('，')+1)}</> :
+                mobile && audience === 'student' && subtitle.includes('《') ?
+                <>{subtitle.slice(0, subtitle.indexOf('《'))}<span className="shore-course-subtitle">{subtitle.slice(subtitle.indexOf('《'))}</span></> :
+                subtitle}</p>
             </>}
       </div>
       {started && <div className="bell-log" ref={log}>
@@ -115,6 +150,10 @@ export function AssistantChat({ audience, mobile, greeting, subtitle, prompts, m
                   ? <SoftReply text={m.content} onComplete={finish} />
                   : <Reply text={m.content} />}
                 {!active && m.action}
+                {mobile && !active && m.role === 'assistant' && <button type="button" className="listen-copy" aria-label="复制回答"
+                  onClick={() => copyAnswer(m.id, m.content)}>
+                  {copied === m.id ? <><Check size={15}/>已复制</> : <><Copy size={14}/>复制</>}
+                </button>}
               </article>
             );
           })}
@@ -122,6 +161,7 @@ export function AssistantChat({ audience, mobile, greeting, subtitle, prompts, m
         </div>
       </div>}
       <div className="bell-compose">
+        {copyFailed && <div className="bell-note" role="status">请长按回答，选择文字后复制。</div>}
         {voiceError && <div className="bell-note" role="status">语音暂不可用，请检查麦克风权限或用键盘输入。</div>}
         {(!started || showPrompts) && choices}
         <div className="bell-field">

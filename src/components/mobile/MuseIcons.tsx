@@ -16,7 +16,7 @@ const base = (size: number, strokeWidth: number, className?: string) => ({
   strokeLinecap: 'round' as const,
   strokeLinejoin: 'round' as const,
   'aria-hidden': true,
-  className,
+  className: ['bell-outline', className].filter(Boolean).join(' '),
 });
 
 /** Ultra-soft organic icons crafted to match Muse & MobileDock */

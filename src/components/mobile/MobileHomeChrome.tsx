@@ -1,15 +1,26 @@
+import { usePreferences } from '../../preferences';
+import {
+  ChevronDown,
+  CalendarDays,
+  Bell,
+  LibraryBig,
+  FolderOpen,
+  BookOpenText,
+  NotebookTabs,
+  Files,
+  ClipboardCheck,
+  ChartNoAxesCombined,
+  AlarmClock,
+  SquarePen,
+  MapPin,
+} from 'lucide-react';
+import { Search, X, ChevronRight, ArrowRight, Sun } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { softPress } from '../shared/SoftPress';
 import { PhoneStatusBar } from '../shared/MobileLayout';
-import { SoftArrowUpRightIcon, SoftBackIcon, SoftSearchIcon } from './MuseIcons';
-import {
-  AfterBellBunnySprite,
-  BunnyPose,
-  SPRING_ELASTIC,
-  SPRING_GENTLE,
-  SPRING_SNAPPY,
-} from './AfterBellMotionUI';
+import { SoftArrowUpRightIcon, SoftBackIcon } from './MuseIcons';
+import { BunnyPose, SPRING_ELASTIC, SPRING_GENTLE, SPRING_SNAPPY } from './AfterBellMotionUI';
 import './mobileHome.css';
 
 export interface MuseCarouselItem {
@@ -28,6 +39,7 @@ interface MuseHomeTopBarProps {
   framed: boolean;
   avatarSrc: string;
   avatarAlt: string;
+  onCourses: () => void;
   onAvatarClick: () => void;
   searchValue: string;
   searchPlaceholder: string;
@@ -42,99 +54,99 @@ interface MuseHomeTopBarProps {
   }[];
 }
 
-export const MuseHomeTopBar: React.FC<MuseHomeTopBarProps> = ({
-  framed,
-  avatarSrc,
-  avatarAlt,
-  onAvatarClick,
-  searchValue,
-  searchPlaceholder,
-  onSearchChange,
-  onSearchSubmit,
-  rightActions,
-}) => {
+export const MuseHomeTopBar: React.FC<MuseHomeTopBarProps> = (p) => {
+  const [show, setShow] = useState(false);
+  const { courseTitle, openSubject, theme } = usePreferences();
   return (
-    <header className="shrink-0 relative z-10">
-      {framed && <PhoneStatusBar tone="dark" />}
-      <div className={`muse-topbar ${framed ? 'pt-1.5' : 'pt-3.5'}`}>
-        <button
-          type="button"
-          onClick={(e) => {
-            softPress(e.currentTarget, 0.9);
-            onAvatarClick();
-          }}
-          aria-label={avatarAlt}
-          className="muse-avatar-btn"
-        >
-          <img src={avatarSrc} alt={avatarAlt} draggable={false} />
-        </button>
-
+    <div className="sun-bar">
+      {show ? (
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            onSearchSubmit();
+            p.onSearchSubmit();
           }}
-          className="muse-search-pill backdrop-blur-md"
         >
-          <SoftSearchIcon size={16} strokeWidth={2} className="text-[#8e8896] shrink-0" />
+          <Search size={19} />
           <input
-            type="text"
-            value={searchValue}
-            onChange={(e) => onSearchChange(e.target.value)}
-            placeholder={searchPlaceholder}
-            aria-label={searchPlaceholder}
+            type="search"
+            autoFocus
+            aria-label={p.searchPlaceholder}
+            value={p.searchValue}
+            placeholder={p.searchPlaceholder}
+            onChange={(e) => p.onSearchChange(e.target.value)}
           />
+          <button
+            type="button"
+            aria-label="关闭搜索"
+            onClick={() => {
+              p.onSearchChange('');
+              setShow(false);
+            }}
+          >
+            <X size={19} />
+          </button>
         </form>
-
-        <div className="flex items-center gap-2 shrink-0">
-          {rightActions.slice(0, 2).map((act) => (
-            <button
-              key={act.id}
-              type="button"
-              onClick={(e) => {
-                softPress(e.currentTarget, 0.9);
-                act.onClick();
-              }}
-              aria-label={act.label}
-              title={act.label}
-              className="muse-icon-sq"
-            >
-              {act.icon}
-              {act.dot && (
-                <span className="absolute top-1.5 right-1.5 w-1.5 h-1.5 rounded-full bg-[#ef7763] ring-2 ring-white" />
+      ) : (
+        <>
+          <button
+            aria-label="切换课程"
+            className="app-switch-course"
+            onClick={() => openSubject(p.onCourses)}
+          >
+            <span className="sun-type">
+              {theme === 'sunny' ? (
+                <i className="sun-logo" />
+              ) : (
+                <span className="nova-wordmark" aria-hidden>
+                  AfterBell
+                </span>
               )}
+              铃后
+            </span>
+            <span className="current-name">
+              {courseTitle}
+              <ChevronDown size={14} />
+            </span>
+          </button>
+          <button aria-label="搜索" onClick={() => setShow(true)}>
+            <Search size={21} strokeWidth={1.85} />
+          </button>
+          {p.rightActions.map((a) => (
+            <button aria-label={a.label} key={a.id} onClick={a.onClick}>
+              {a.id === 'notices' ? (
+                <Bell size={21} strokeWidth={1.85} />
+              ) : (
+                <CalendarDays size={21} strokeWidth={1.85} />
+              )}
+              {a.dot && <i />}
             </button>
           ))}
-        </div>
-      </div>
-    </header>
+          <button onClick={p.onAvatarClick}>
+            <img alt={p.avatarAlt} src={p.avatarSrc} />
+          </button>
+        </>
+      )}
+    </div>
   );
 };
-
 interface MusePeekCarouselProps {
   items: MuseCarouselItem[];
   index: number;
   onSelect: (nextIdx: number) => void;
+  teacher?: boolean;
+  live?: boolean;
+  enter: () => void;
 }
 
-const TONE_CLASS: Record<MuseCarouselItem['tone'], string> = {
-  lavender: 'muse-tone-lavender',
-  warm: 'muse-tone-warm',
-  sage: 'muse-tone-sage',
-  sky: 'muse-tone-sky',
-};
-
-const DEFAULT_POSES: BunnyPose[] = ['greet', 'curious', 'calm', 'smile'];
-
-/**
- * 物理焦点轮播台（融合 CoverAI v5 4 条物理法则 + 菜心 v1/v2 小铃 IP 破界）：
- * - 02 液态形变：拖拽速度实时驱动软糖拉伸（面积守恒 scaleX * scaleY ≈ 1，上限 +14%）
- * - 03 分层视差：背景光晕 0.3x、中景 3D 小铃 0.6x、前景标题 1.0x（最大位移 12px）
- * - 04 滚动聚焦：中心卡 scale 1.0 / opacity 1.0，两侧连续衰减至 scale 0.85 / opacity 0.60
- * - 07 手势转场：1:1 跟手位移，拖过 42% 或甩速 > 480px/s 完成翻牌，否则弹簧回弹
- */
-export const MusePeekCarousel: React.FC<MusePeekCarouselProps> = ({ items, index, onSelect }) => {
-  const safeIndex = ((index % items.length) + items.length) % items.length;
+export const MusePeekCarousel: React.FC<MusePeekCarouselProps> = ({
+  items,
+  index,
+  onSelect,
+  teacher,
+  live,
+  enter,
+}) => {
+  const safeIndex = items.length ? ((index % items.length) + items.length) % items.length : 0;
   const active = items[safeIndex];
   const prevIdx = (safeIndex - 1 + items.length) % items.length;
   const nextIdx = (safeIndex + 1) % items.length;
@@ -159,12 +171,9 @@ export const MusePeekCarousel: React.FC<MusePeekCarouselProps> = ({ items, index
   // Scroll Focus (v5 Prompt 04): 中心 1.0 -> 两侧 0.85，透明度 1.0 -> 0.60
   const centerScale = 1 - absP * 0.15;
   const centerOpacity = 1 - absP * 0.4;
-  const leftFocusScale = progress > 0 ? 0.85 + progress * 0.15 : 0.85;
-  const leftFocusOpacity = progress > 0 ? 0.6 + progress * 0.4 : 0.6;
-  const rightFocusScale = progress < 0 ? 0.85 + absP * 0.15 : 0.85;
-  const rightFocusOpacity = progress < 0 ? 0.6 + absP * 0.4 : 0.6;
 
   const handlePointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
+    if (!e.isPrimary || e.button !== 0) return;
     e.currentTarget.setPointerCapture(e.pointerId);
     dragMeta.current = {
       startX: e.clientX,
@@ -178,7 +187,7 @@ export const MusePeekCarousel: React.FC<MusePeekCarouselProps> = ({ items, index
 
   const handlePointerMove = (e: React.PointerEvent<HTMLDivElement>) => {
     const el = cardRef.current;
-    if (el) {
+    if (el && (dragMeta.current || e.pointerType === 'mouse')) {
       const rect = el.getBoundingClientRect();
       const nx = ((e.clientX - rect.left) / Math.max(1, rect.width) - 0.5) * 2;
       const ny = ((e.clientY - rect.top) / Math.max(1, rect.height) - 0.5) * 2;
@@ -218,8 +227,8 @@ export const MusePeekCarousel: React.FC<MusePeekCarouselProps> = ({ items, index
       return;
     }
 
-    const committedRight = dragX > cardWidth * 0.42 || dm.vx > 480;
-    const committedLeft = dragX < -cardWidth * 0.42 || dm.vx < -480;
+    const committedRight = dm.moved && (dm.lastX - dm.startX > cardWidth * 0.42 || dm.vx > 480);
+    const committedLeft = dm.moved && (dm.lastX - dm.startX < -cardWidth * 0.42 || dm.vx < -480);
     setDragX(0);
 
     if (committedRight) {
@@ -231,45 +240,157 @@ export const MusePeekCarousel: React.FC<MusePeekCarouselProps> = ({ items, index
     }
   };
 
-  const pose = active.bunnyPose || DEFAULT_POSES[safeIndex % DEFAULT_POSES.length];
-
-  return (
-    <section className="muse-carousel-wrap select-none" aria-label="精选动态轮播">
-      <div className="muse-carousel-stage">
-        {/* 左侧聚焦预览卡（0.85 缩放 & 0.6 透明度连续跟手放大） */}
-        <motion.button
-          type="button"
-          aria-label="上一张卡片"
-          onClick={() => onSelect(prevIdx)}
-          animate={{
-            scale: leftFocusScale,
-            opacity: leftFocusOpacity,
-            x: dragX * 0.22,
-          }}
-          transition={dragMeta.current?.dragging ? { duration: 0.03 } : SPRING_SNAPPY}
-          className={`muse-carousel-peek muse-carousel-peek-left ${TONE_CLASS[items[prevIdx].tone]}`}
-        />
-
-        {/* 中心焦点主卡（跟手拖拽 + 软糖形变 + 三层视差 + 小铃立体破界） */}
+  const { theme } = usePreferences();
+  if (!active) return null;
+  const primary = teacher ? active.id !== 'teacher-reviews' : safeIndex === 0;
+  const [when, where] =
+    teacher && primary ? [active.subtitle.split(' · ')[0], active.badge] : active.subtitle.split(' · ');
+  if (theme === 'studio') {
+    const detail = teacher && primary ? active.subtitle.split(' · ').slice(1).join(' · ') : when;
+    const entry = primary ? (live ? '回到课堂' : teacher ? '开始上课' : '进入课堂') : '查看详情';
+    const pose = primary
+      ? teacher
+        ? 'walk'
+        : 'ride'
+      : safeIndex === 1
+        ? 'read'
+        : safeIndex === 2
+          ? 'wave'
+          : 'walk';
+    const time = primary ? (teacher ? when : active.badge) : active.badge;
+    const dateMatch = teacher && primary && time?.match(/^\d{4}-(\d{2})-(\d{2})\s+(.+)/);
+    return (
+      <section
+        className="nova-agenda select-none"
+        aria-label="课程与动态"
+        data-pose={pose}
+        data-primary={primary}
+      >
         <motion.div
           ref={cardRef}
+          className="nova-jacket"
           key={active.id}
           role="button"
           tabIndex={0}
-          aria-label={`${active.tag} · ${active.title}`}
+          aria-label={active.tag + ' · ' + active.title}
+          onPointerDown={handlePointerDown}
+          onPointerMove={handlePointerMove}
+          onPointerUp={finishGesture}
+          onPointerCancel={() => {
+            dragMeta.current = null;
+            finishGesture();
+          }}
+          onPointerLeave={() => setParallax({ x: 0, y: 0 })}
           onKeyDown={(e) => {
             if (e.key === 'Enter' || e.key === ' ') {
               e.preventDefault();
               active.onClick?.();
             }
           }}
-          onPointerDown={handlePointerDown}
-          onPointerMove={handlePointerMove}
-          onPointerUp={finishGesture}
-          onPointerCancel={finishGesture}
-          onPointerLeave={() => {
-            if (!dragMeta.current?.dragging) setParallax({ x: 0, y: 0 });
-          }}
+        >
+          <div className="nova-sky" aria-hidden="true" />
+          <motion.div
+            className="nova-character"
+            aria-hidden="true"
+            animate={{ x: dragX * 0.3 + parallax.x * 0.24, y: parallax.y * 0.2 }}
+            transition={SPRING_GENTLE}
+          />
+          <motion.div
+            className="nova-copy"
+            animate={{ x: dragX * 0.78, opacity: centerOpacity }}
+            transition={dragMeta.current?.dragging ? { duration: 0.03 } : SPRING_ELASTIC}
+          >
+            <div className="nova-kicker">
+              {primary && teacher ? '授课班级' : active.tag}
+              <i />
+              {primary && teacher ? active.meta : time}
+            </div>
+            <h1>{active.title}</h1>
+            <p>
+              {primary
+                ? detail || active.tag
+                : active.subtitle.split(' · ').map((part, i) => (
+                    <React.Fragment key={i}>
+                      {i > 0 && <br />}
+                      {part}
+                    </React.Fragment>
+                  ))}
+            </p>
+            {primary && (
+              <div className="nova-meta">
+                {dateMatch && (
+                  <span>
+                    {Number(dateMatch[1])} 月 {Number(dateMatch[2])} 日 {dateMatch[3]}
+                  </span>
+                )}
+                {where && (
+                  <span>
+                    <MapPin size={14} />
+                    {where}
+                  </span>
+                )}
+              </div>
+            )}
+          </motion.div>
+        </motion.div>
+        <nav className="nova-turn" aria-label="切换动态">
+          {items.map((it, i) => (
+            <button
+              key={it.id}
+              onClick={() => onSelect(i)}
+              aria-label={'切换到' + it.title}
+              aria-pressed={i === safeIndex}
+            >
+              <i />
+            </button>
+          ))}
+        </nav>
+        <div className="nova-session">
+          <button onClick={primary ? enter : active.onClick}>
+            {entry}
+            <ArrowRight size={17} />
+          </button>
+        </div>
+      </section>
+    );
+  }
+  return (
+    <section
+      className="sun-fold select-none"
+      aria-label="课程与动态"
+      data-slide={
+        primary ? 'course' : teacher || safeIndex === 1 ? 'work' : safeIndex === 2 ? 'recap' : 'grades'
+      }
+    >
+      <motion.div
+        ref={cardRef}
+        key={active.id}
+        role="button"
+        tabIndex={0}
+        aria-label={active.tag + ' · ' + active.title}
+        onKeyDown={(e) => {
+          if (e.key === 'Enter' || e.key === ' ') {
+            e.preventDefault();
+            active.onClick?.();
+          }
+        }}
+        onPointerDown={handlePointerDown}
+        onPointerMove={handlePointerMove}
+        onPointerUp={finishGesture}
+        onPointerCancel={() => {
+          dragMeta.current = null;
+          finishGesture();
+        }}
+        onPointerLeave={() => setParallax({ x: 0, y: 0 })}
+        className="sun-drag"
+      >
+        <motion.div
+          animate={{ x: dragX * 0.23 + parallax.x * 0.35, y: parallax.y * 0.35 }}
+          transition={SPRING_GENTLE}
+          className="sun-paint"
+        />
+        <motion.div
+          className={primary ? 'sun-story' : 'sun-story sun-more'}
           animate={{
             x: dragX,
             scaleX: centerScale * stretch.sx,
@@ -277,108 +398,128 @@ export const MusePeekCarousel: React.FC<MusePeekCarouselProps> = ({ items, index
             opacity: centerOpacity,
           }}
           transition={dragMeta.current?.dragging ? { duration: 0.03 } : SPRING_ELASTIC}
-          style={{ touchAction: 'pan-y', overflow: 'visible' }}
-          className={`muse-carousel-main ${TONE_CLASS[active.tone]}`}
         >
-          {/* Layer 1 (0.3x): 柔和声波流线光晕底衬 */}
-          <div className="pointer-events-none absolute inset-0 overflow-hidden rounded-[26px]">
-            <motion.svg
-              animate={{ x: parallax.x * 0.3, y: parallax.y * 0.3 }}
-              transition={SPRING_GENTLE}
-              viewBox="0 0 300 100"
-              preserveAspectRatio="none"
-              className="absolute -inset-x-2 bottom-0 w-[calc(100%+16px)] h-[78px] opacity-75"
-            >
-              <path
-                d="M0,66 C70,34 150,86 226,48 C262,30 284,38 300,28 L300,100 L0,100 Z"
-                fill="rgba(255, 255, 255, 0.52)"
-              />
-              <path
-                d="M0,74 C76,46 152,88 232,54 C266,40 286,44 300,36"
-                fill="none"
-                stroke="rgba(116, 94, 198, 0.22)"
-                strokeWidth="1.5"
-              />
-            </motion.svg>
+          <div className="sun-when">
+            {theme === 'sunny' ? <Sun size={16} /> : <AlarmClock size={16} />}
+            {primary && teacher ? active.tag : [active.tag, active.badge].filter(Boolean).join(' · ')}
           </div>
-
-          {/* Layer 2 (0.6x): 3D 毛绒小铃破界悬浮（耳朵微微探出上边框，赋予灵魂品牌记忆！） */}
-          <motion.div
-            animate={{ x: parallax.x * 0.6, y: parallax.y * 0.6 }}
-            transition={SPRING_GENTLE}
-            className="pointer-events-none absolute -top-3.5 right-3 z-20"
-          >
-            <AfterBellBunnySprite pose={pose} size={60} />
-          </motion.div>
-
-          {/* Layer 3 (1.0x): 高对比前景标题与毛玻璃徽章 */}
-          <motion.div
-            animate={{ x: parallax.x * 0.85, y: parallax.y * 0.85 }}
-            transition={SPRING_GENTLE}
-            className="relative z-10 flex flex-col justify-between flex-1 min-h-[126px]"
-          >
-            <div className="flex items-center justify-between gap-2 pr-13">
-              <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-white/75 backdrop-blur-md border border-white/90 text-[11.5px] font-semibold text-[#5b526e] shadow-[inset_0_1px_0_rgba(255,255,255,0.95)]">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#6f57d8]" />
-                {active.tag}
-              </span>
-              {active.badge && (
-                <span className="px-2.5 py-0.5 rounded-full bg-white/85 backdrop-blur-md border border-white text-[11px] font-semibold text-[#644eb3]">
-                  {active.badge}
-                </span>
-              )}
-            </div>
-
-            <div className="my-2 pr-4">
-              <h2 className="text-[20.5px] font-semibold tracking-tight text-[#1e1b26] leading-[1.3]">
-                {active.title}
-              </h2>
-              <p className="mt-1 text-[12.5px] text-[#6d6778] leading-relaxed line-clamp-2">
-                {active.subtitle}
-              </p>
-            </div>
-
-            <div className="flex items-center justify-between pt-1">
-              <span className="text-[12px] font-medium text-[#7e7889]">{active.meta}</span>
-              <span className="w-7.5 h-7.5 rounded-full bg-white/92 backdrop-blur-md border border-white shadow-xs grid place-items-center text-[#302a3d]">
-                <SoftArrowUpRightIcon size={14} strokeWidth={2.1} />
-              </span>
-            </div>
-          </motion.div>
+          <h1>
+            {active.title}
+            <ChevronRight strokeWidth={2.3} size={20} />
+          </h1>
+          <div className="sun-time">
+            {primary && where ? (
+              <>
+                {when}
+                <span className="sun-location">{where}</span>
+              </>
+            ) : (
+              active.subtitle
+            )}
+          </div>
         </motion.div>
-
-        {/* 右侧聚焦预览卡 */}
-        <motion.button
-          type="button"
-          aria-label="下一张卡片"
-          onClick={() => onSelect(nextIdx)}
-          animate={{
-            scale: rightFocusScale,
-            opacity: rightFocusOpacity,
-            x: dragX * 0.22,
-          }}
-          transition={dragMeta.current?.dragging ? { duration: 0.03 } : SPRING_SNAPPY}
-          className={`muse-carousel-peek muse-carousel-peek-right ${TONE_CLASS[items[nextIdx].tone]}`}
-        />
-      </div>
-
-      <div className="muse-dots" role="tablist" aria-label="轮播页码">
-        {items.map((item, idx) => (
+      </motion.div>
+      <button className="sun-enter" onClick={primary ? enter : active.onClick}>
+        {primary ? (live ? '回到课堂' : teacher ? '开始上课' : '进入课堂') : '查看详情'}
+        <ArrowRight size={17} strokeWidth={2.3} />
+      </button>
+      <div className="sun-dots">
+        {items.map((it, i) => (
           <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={idx === safeIndex}
-            aria-label={`切换到 ${item.title}`}
-            data-active={idx === safeIndex}
-            onClick={() => onSelect(idx)}
-            className="muse-dot"
-          />
+            key={it.id}
+            onClick={() => onSelect(i)}
+            aria-label={'切换到' + it.title}
+            aria-pressed={i === safeIndex}
+          >
+            <i />
+          </button>
         ))}
       </div>
     </section>
   );
 };
+
+export function SunLinks({ items }: { items: [string, () => void][] }) {
+  const { theme } = usePreferences();
+  const lineFor = (name: string) => {
+    const Icon =
+      (
+        {
+          我的课程: LibraryBig,
+          我的作业: SquarePen,
+          往期小结: BookOpenText,
+          我的学情: ChartNoAxesCombined,
+          我的资料: FolderOpen,
+          课堂复盘: NotebookTabs,
+          作业批阅: ClipboardCheck,
+        } as Record<string, typeof Files>
+      )[name] || Files;
+    return <Icon size={23} strokeWidth={1.75} />;
+  };
+  return (
+    <nav className="sun-links">
+      {items.map(([label, go], i) => (
+        <button key={label} onClick={go}>
+          {theme === 'sunny' ? <i className={'sun-icon sun-i' + i} /> : lineFor(label)}
+          {label}
+        </button>
+      ))}
+    </nav>
+  );
+}
+export function SunLine({
+  title,
+  sub,
+  info,
+  onClick,
+  icon,
+  note,
+}: {
+  title: string;
+  sub: string;
+  info: string;
+  onClick: () => void;
+  icon: React.ReactNode;
+  note?: boolean;
+}) {
+  const { theme } = usePreferences();
+  if (theme === 'studio') {
+    const date = sub.match(/^(.+) · (\d{4})-(\d{2})-(\d{2}) (.+)$/);
+    const count = sub.match(/^(.*) · (\d+) 人提交$/);
+    if (date || count)
+      return (
+        <button
+          className="sun-line nova-event"
+          aria-label={title + '，' + sub + '，' + info}
+          onClick={onClick}
+        >
+          <span className="nova-figure" aria-hidden="true">
+            {date ? date[4] : count?.[2]}
+            <small>{date ? Number(date[3]) + ' 月' : '人提交'}</small>
+          </span>
+          <div>
+            <strong>{title}</strong>
+            <small>
+              {date ? date[1] + ' · ' + date[5] + (date[5].includes('截止') ? '' : ' 提交') : count?.[1]}
+            </small>
+          </div>
+          <span className={note ? 'hint' : ''}>{info}</span>
+          <ChevronRight size={16} />
+        </button>
+      );
+  }
+  return (
+    <button className="sun-line" onClick={onClick}>
+      <i>{icon}</i>
+      <div>
+        <strong>{title}</strong>
+        <small>{sub}</small>
+      </div>
+      <span className={note ? 'hint' : ''}>{info}</span>
+      <ChevronRight size={16} />
+    </button>
+  );
+}
 
 interface MuseFeatureCardProps {
   title: string;

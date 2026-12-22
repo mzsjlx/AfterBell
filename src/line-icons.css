@@ -1,0 +1,115 @@
+/* Line icons share a drawing colour and a rounded stroke in both themes.
+   File covers, graphs and the four illustrated sunny shortcuts have their own art. */
+.mobile-appearance { --icon-rule:#edaa2a; }
+.mobile-appearance[data-theme="studio"] { --icon-rule:#285cc9; }
+.mobile-viewport :is(svg.lucide,svg.bell-outline),
+.pref-paper svg.lucide {
+  color:var(--line-icon,#514941) !important;
+  stroke:currentColor !important;
+  stroke-width:1.8;
+  stroke-linecap:round;stroke-linejoin:round;
+  flex-shrink:0;
+}
+.mobile-viewport svg.lucide:not([fill=currentColor]),
+.mobile-viewport svg.bell-outline { fill:none; }
+.mobile-viewport :is(svg.lucide,svg.bell-outline):is([width="12"],[width="13"],[width="14"],[width="15"],[width="16"]) {stroke-width:1.95}
+.mobile-viewport .lucide:is(.lucide-chevron-right,.lucide-chevron-down,.lucide-chevron-up) {opacity:.68}
+.mobile-viewport :is(.acc-sleep,.acc-horizon,.tf-send button[aria-pressed=true]>span,.dl-stamp,.bg-white.text-white) .lucide { color:inherit !important; }
+.mobile-viewport .acc-sleep:before,.mobile-viewport .acc-horizon:before{content:none}
+.mobile-viewport :is(.sun-line>i,.st-vault i,.st-work i,.st-reminder span:has(svg),.st-journal-task,.tf-shortcuts i,
+  .tg-insights section i,.tg-option i,.tf-review-done i,.dl-file>i,.dl-digest i,
+  .acc-icon,.acc-device-icon,.acc-identity svg:first-child,.acc-form-heading svg,.acc-prose-title svg,.acc-perms>span,
+  .campus-report i,.sun-letter-pic.is-group,.lt-group,.lt-tools button span,
+  .bell-mobile .bell-choices button>span,.tf-shelves button span){
+  background:none !important; border:0 !important; box-shadow:none !important; border-radius:0 !important
+}
+/* Keep the full hit area of each navigation control. */
+.mobile-viewport :is(.muse-sub-header .muse-round-btn,.muse-sub-header .st-round,.muse-sub-header .st-filter,
+  .muse-sub-header .tg-download,.dl-tools>button:first-child,.exam-file-top button,
+  .solve-page [aria-label="答题卡"],.campus-top button,.sun-inbox-bar>button[aria-label="搜索会话"],
+  .sun-inbox-bar>button[aria-label="关闭搜索"],.compose-header button,.tg-panel header button,
+  .mobile-chat-surface .bell-back,.mobile-chat-surface .bell-mobile .bell-voice,.lt-dock button[aria-label="更多功能"],
+  .lt-dock button[aria-label="快捷短语"],.dl-sheet .dl-row>button:has(.lucide-x),
+  .muse-sheet-panel button:has(>.lucide-x:only-child,.bell-outline:only-child):not(.muse-pill-dark)) {
+  border-color:transparent !important; background:none !important;box-shadow:none !important;
+}
+.mobile-viewport .muse-sub-header .muse-round-btn svg {width:24px;height:24px;stroke-width:1.95}
+.mobile-viewport .muse-sub-header .muse-round-btn,
+.mobile-viewport .muse-sub-header .st-round,
+.mobile-viewport .muse-sub-header .st-filter {min-width:42px;min-height:42px}
+.mobile-viewport .muse-sub-header .st-filter {padding-inline:5px}
+.mobile-viewport .mobile-dock-inset .mobile-dock>i {
+  top:0;bottom:auto;height:3px;clip-path:inset(0 37% round 0 0 4px 4px);
+  background:var(--icon-rule)!important;box-shadow:none!important
+}
+.mobile-viewport .mobile-dock-inset .mobile-dock button svg {
+  fill:none !important;color:var(--line-icon,#514941) !important;stroke-width:1.95;
+}
+.mobile-viewport .mobile-dock-inset .mobile-dock button:not([aria-current]) svg {opacity:.75}
+.mobile-viewport .mobile-dock-inset .mobile-dock button[aria-current] svg {stroke-width:2.35}
+.mobile-viewport .mobile-dock-inset .mobile-dock button[aria-current] small {font-weight:700;color:var(--line-icon)}
+/* Activity rows, course hubs and material folders */
+.mobile-viewport :is(.sun-line>i,.st-vault i,.st-work i) {width:30px;flex:none}
+.mobile-viewport :is(.sun-line>i,.st-vault i,.st-work i) svg {width:23px;height:23px}
+.mobile-viewport .st-vault button,.mobile-viewport .st-work {gap:11px}
+.mobile-viewport .tf-shortcuts i,.mobile-viewport .tf-shortcuts i svg {transform:none}
+.mobile-viewport .tf-shortcuts i {height:34px;width:40px}
+.mobile-viewport .tf-shortcuts i svg {width:26px;height:26px}
+.mobile-viewport .tf-shelves {background:none;padding:9px calc(var(--edge) - 5px) 20px;row-gap:20px;border-radius:0;border-bottom:1px solid var(--line);margin-bottom:4px}
+.mobile-viewport .tf-shelves button {position:relative;row-gap:4px;color:var(--ink);font-size:clamp(12.5px,3.35cqw,14px)}
+.mobile-viewport .tf-shelves button span {justify-content:center;padding:0;margin-top:2px;height:33px;transform:none}
+.mobile-viewport .tf-shelves button span svg {width:24px;height:24px}
+.mobile-viewport .tf-shelves button span:before,.mobile-viewport .tf-shelves button span:after {content:none}
+.mobile-viewport .tf-shelves small{color:var(--muted);position:absolute;top:-3px;left:calc(50% + 17px);font-size:11px;font-weight:550}
+.mobile-viewport .tf-shelves button[aria-pressed=true] {font-weight:700;color:var(--ink)}
+.mobile-viewport .tf-shelves button[aria-pressed=true]:after{content:'';height:3px;width:22px;border-radius:5px;position:absolute;bottom:-7px;background:var(--icon-rule)}
+.mobile-viewport .tg-option i{width:27px}
+.mobile-viewport .tg-insights section i,.mobile-viewport .dl-digest i {width:25px;height:27px}
+.mobile-viewport .tg-insights section i svg,.mobile-viewport .dl-digest i svg{width:21px;height:21px}
+.mobile-viewport .dl-digest>div {grid-template-columns:25px auto}
+.mobile-viewport .dl-file > i {width:30px}
+.mobile-viewport .dl-file > i svg{width:21px;height:21px}
+.mobile-viewport .dl-tools>button:first-child {padding-inline:6px}
+.mobile-viewport .solve-page [aria-label="答题卡"] svg {width:20px;height:20px}
+.mobile-viewport .st-journal-task svg{width:22px;height:22px}
+.mobile-viewport .st-reminder span:has(svg) svg {width:20px;height:20px}
+.mobile-viewport .exam-file-top button svg{width:22px;height:22px}
+.mobile-viewport .muse-sub-header .st-round svg {width:21px;height:21px}
+/* Conversations, assistant and settings */
+.mobile-viewport .lt-tools button span {height:40px;width:40px}
+.mobile-viewport .lt-tools button span svg {width:25px;height:25px}
+.mobile-viewport .lt-tools button{gap:5px}
+.mobile-viewport .lt-group svg,.mobile-viewport .sun-letter-pic.is-group svg {width:67%;height:67%;fill:none}
+.mobile-viewport .sun-letter-pic.is-group {place-items:center;place-content:normal}
+.mobile-viewport .lt-group {place-items:center}
+.mobile-viewport .campus-links button svg{fill:none;stroke-width:1.8}
+.mobile-viewport .campus-services svg:first-child{width:20px;height:20px}
+.mobile-viewport .campus-report i svg {width:20px;height:20px}
+.mobile-viewport .bell-mobile .bell-choices button>span {width:27px;height:33px}
+.mobile-viewport .bell-mobile .bell-choices button>span svg {width:21px;height:21px}
+.mobile-viewport .acc-icon {width:26px;height:32px}
+.mobile-viewport .acc-icon svg {width:21px;height:21px}
+.mobile-viewport .acc-grants .acc-icon {width:28px;height:38px}
+.mobile-viewport .acc-grants .acc-icon svg {width:23px;height:23px}
+.mobile-viewport .acc-device-icon {width:72px;height:72px;margin:18px auto}
+.mobile-viewport .acc-device-icon svg {width:56px;height:56px;stroke-width:1.5}
+.mobile-viewport .acc-perms span {width:36px;height:41px}
+.mobile-viewport .acc-perms span+span {margin-left:1px}
+.mobile-viewport :is(.acc-identity svg:first-child,.acc-form-heading svg,.acc-prose-title svg) {width:33px;height:33px;padding:0}
+@media(max-width:355px){
+ .mobile-viewport .sun-line>i{width:25px}
+ .mobile-viewport .tf-shelves small{left:calc(50% + 15px)}
+ .mobile-viewport .tf-shelves button span svg{width:23px;height:23px}
+}
+
+.mobile-viewport .muse-sub-header button.h-8.rounded-full:has(svg),
+.mobile-viewport .muse-sub-header [aria-label="上传本班资料"]{
+ background:none!important;color:var(--line-icon)!important;box-shadow:none!important;border:0!important;min-width:40px;min-height:42px;padding:0 3px;font-size:13px
+}
+.mobile-viewport .muse-sub-header [aria-label="上传本班资料"] svg{width:23px;height:23px}
+[data-theme=studio] .mobile-viewport .muse-sub-header button.h-8.rounded-full:not(:has(svg)){background:#eaf2ff;color:#244fa7;border-radius:9px}
+.mobile-viewport .writing :is(.writing-bases button[aria-pressed=true],.writing-next){--line-icon:var(--wr-button)}
+.mobile-viewport .bell-voice>svg{color:var(--line-icon)}
+
+.mobile-viewport .tf-send .tf-scroll>div:last-child button[aria-pressed=true]>span{--line-icon:#fff}
+.mobile-viewport :is(.acc-sleep,.acc-horizon,.tf-send button[aria-pressed=true]>span,.dl-stamp,.bg-white.text-white) .bell-outline{color:inherit!important}

@@ -20,6 +20,13 @@
   height: 100%;
   background: url('./bunny.webp') 0 0 / 200% 200% no-repeat;
 }
+
+.mobile-chat-surface .bell-mobile .bunny-pose,
+.student-dusk-app .bunny-mini,
+.teacher-mobile .bunny-mini {
+  background-image: url('/student-assets/sun-poses.png');
+}
+
 .bunny-pose {
   position: relative;
   transform-origin: 50% 94%;

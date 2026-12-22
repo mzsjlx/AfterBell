@@ -1,0 +1,98 @@
+.letter-pet{display:block;aspect-ratio:1;background:url('/student-assets/inside-poses.png') 0 0/200% 200% no-repeat;flex:none;pointer-events:none}.letter-pet.pose-headset{background-position:100% 0}.letter-pet.pose-moon{background-position:0 100%}.letter-pet.pose-medal{background-position:100% 100%}
+
+.sun-inbox,.campus-page,.compose-sun{--brown:#392e29;--dim:#827970;--line:#f0eae1;--peel:#ffd16a;color:var(--brown);font-family:"PingFang SC","Microsoft YaHei UI",sans-serif}
+.sun-inbox,.campus-page{min-height:100%;animation:sun-breathe-in .28s ease-out both}
+.sun-inbox{background:#fffefa}
+.sun-inbox-top{position:sticky;top:0;z-index:2;background:linear-gradient(180deg,#fff3dc 2%,#fffefa 95%);border-bottom:1px solid var(--line)}
+.sun-inbox-bar,.campus-top{display:flex;align-items:center;padding:10px 20px 0;gap:10px}
+.sun-inbox-bar{min-height:88px;overflow:hidden}
+.sun-inbox h1,.campus-page h1{font-size:26px;font-weight:750;letter-spacing:.02em;line-height:1.3}
+.sun-inbox-bar .letter-pet{width:60px;margin:0 auto 0 0;transform:rotate(7deg)}
+.sun-inbox-bar>button,.campus-top button{display:flex;height:40px;width:40px;align-items:center;justify-content:center;background:#fffdf6;border-radius:24px;box-shadow:0 0 0 1px #d9b1733b}
+.sun-inbox-bar>button svg{width:20px;stroke-width:1.9}
+.sun-inbox-bar .inbox-create{width:auto;padding:0 15px;background:#ffcf62;gap:6px;font-weight:650;font-size:14px}
+.sun-inbox-bar .inbox-create svg{width:17px}
+.sun-inbox nav{display:flex;align-items:center;justify-content:space-around;padding:0 14px}
+.sun-inbox nav button{position:relative;display:flex;align-items:center;justify-content:center;min-width:44px;height:47px;color:#756e68;font-size:14px}
+.sun-inbox nav button[aria-pressed=true]{font-weight:700;color:var(--brown)}
+.sun-inbox nav button[aria-pressed=true]:after{content:'';height:5px;width:26px;position:absolute;bottom:3px;background:#ffbe35;border-radius:100% 35% 50% 30%;transform:rotate(-3deg)}
+.sun-inbox nav sup{font-size:11px;padding:2px 5px;line-height:1.05;margin-left:3px;border-radius:6px;top:-3px;color:#af461d;background:#ffeadb}
+.inbox-search{height:44px;background:white;border:1px solid #e8dfd2;border-radius:16px;margin:2px 20px 7px;padding:0 14px;display:flex;align-items:center;color:var(--dim);gap:10px}
+.inbox-search input{background:transparent;flex:1;min-width:0;font-size:14px;outline:none;color:var(--brown)}
+.sun-inbox-list{padding:2px 0 14px;animation:sun-breathe-in .25s ease-out both}
+.sun-letter{display:flex;width:100%;align-items:center;gap:14px;text-align:left;padding:0 21px}
+.sun-letter.is-pinned{background:#fff6e7}
+.sun-letter:active,.campus-page button:active{background:#fff0cc}
+.sun-letter-pic{flex:none;width:49px;aspect-ratio:1;display:grid;place-content:center;border-radius:50%;background:#e2efff;color:#406088;font-size:19px;font-weight:650;overflow:hidden}
+.sun-letter-pic img{width:49px;height:49px;object-fit:cover;border-radius:50%}
+.sun-letter-pic.warm{background:#ffebd8;color:#a95830}
+.sun-letter-pic.is-group{border-radius:16px;background:linear-gradient(145deg,#dfedff,#bcd9f9);box-shadow:inset 0 -3px 0 #6699b929}
+.sun-letter-pic.is-group.warm{background:linear-gradient(145deg,#ffedc9,#ffd280);box-shadow:inset 0 -3px 0 #d1884029}
+.sun-letter-pic.is-group svg{width:26px;height:26px;stroke-width:1.75;fill:#ffffff96}
+.sun-letter-copy{display:flex;flex-direction:column;justify-content:center;gap:5px;height:81px;border-bottom:1px solid var(--line);flex:1;min-width:0}
+.sun-letter:last-child .sun-letter-copy{border-bottom:0}
+.sun-letter-copy>span{display:flex;align-items:center;gap:6px;font-size:13.5px;color:#817870}
+.sun-letter-copy strong,.sun-letter-copy>span>span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.sun-letter-copy strong{font-size:16px;font-weight:650;color:#342c27}
+.sun-letter-copy time{font-size:11.5px;margin-left:auto;flex:none;font-variant-numeric:tabular-nums}
+.sun-letter-copy>span>i{margin-left:auto;flex:none;width:8px;height:8px;border-radius:50%;background:#f47846}
+.sun-letter-copy>span>i.quiet{background:#afa79b}
+.sun-letter-copy em{font-size:11px;background:#ffe7bd;color:#9d4e16;border-radius:5px;padding:1px 5px;font-weight:550;font-style:normal;flex:none}
+.inbox-zero{display:grid;justify-items:center;gap:10px;padding:80px 0;font-size:15px}
+.inbox-zero .letter-pet{width:110px}
+.inbox-zero button{font-size:14px;color:#8b562a;background:#ffeecb;border-radius:22px;padding:11px 19px}
+.campus-page{background:linear-gradient(#fff7e8 0,#faf8f3 38%);padding-bottom:22px}
+.campus-wrap{padding:0 17px}
+.campus-top{justify-content:space-between;padding:16px 3px}
+.campus-pass{border-radius:24px;background:radial-gradient(ellipse 68% 61% at 96% 100%,#cfe4fa,transparent),linear-gradient(118deg,#fff 1%,#ecf6ff 65%,#ddecfb);box-shadow:inset 0 0 0 1px #c7d8df4f,0 5px 15px #6c655409;position:relative}
+.campus-pass.warm{background:linear-gradient(130deg,#fff,#ffeed8 78%,#ffe2a2)}
+.campus-id{display:flex;align-items:center;padding:17px 17px 12px;gap:14px;position:relative;overflow:hidden;border-radius:inherit}
+.campus-id img{width:66px;height:66px;border-radius:38%;object-fit:cover;outline:3px solid #fff;box-shadow:0 6px 12px #69778220}
+.campus-id>div:nth-child(2){display:flex;flex-direction:column;line-height:1.45;gap:2px;color:#5e6b73;font-size:13px}
+.campus-id b{font-weight:700;font-size:21px;color:var(--brown)}
+.campus-id>div>div{display:flex;align-items:center;font-size:12px;font-variant-numeric:tabular-nums;user-select:text}
+.campus-id>div>div button{padding:9px 8px;margin:-8px 0;display:flex;align-items:center;gap:4px}
+.campus-role{position:absolute;right:16px;top:18px;display:flex;align-items:center;gap:5px;color:#426082;background:#fff9;padding:4px 9px;border-radius:10px;font-size:12px;font-weight:600}
+.warm .campus-role,.warm .campus-id>div:nth-child(2){color:#825731}
+.campus-stats{position:relative;display:grid;grid-template-columns:repeat(3,1fr);padding:11px 3px 14px;color:#655f58;font-size:12px;border-top:1px dashed #727d872e}
+.campus-stats b{display:block;font-size:20px;color:var(--brown);font-variant-numeric:tabular-nums}
+.campus-stats:before,.campus-stats:after{content:'';width:15px;height:15px;position:absolute;border-radius:50%;background:#fbf8ef;top:-8px;left:-8px}
+.campus-stats:after{left:auto;right:-8px}
+.campus-report{position:relative;isolation:isolate;margin-top:13px;background:linear-gradient(110deg,#ffeabf,#ffda87 75%,#ffcc63);border-radius:20px;display:flex;width:100%;height:89px;align-items:center;justify-content:space-between;text-align:left;padding:0 15px 0 19px;overflow:hidden}
+.campus-report:before{content:'';position:absolute;right:-28px;top:10px;z-index:-1;width:192px;height:168px;border-radius:50%;background:#fff0bd;box-shadow:0 0 0 10px #fff2c854}
+.campus-report b{display:block;font-size:17px;margin-bottom:5px}
+.campus-report span{font-size:12px;color:#805326}
+.campus-report .letter-pet{position:absolute;width:100px;right:39px;top:4px;transform:rotate(5deg);z-index:-1}
+.campus-report i{display:grid;place-items:center;width:28px;height:28px;border-radius:50%;background:white}
+.campus-links{display:grid;grid-template-columns:repeat(3,1fr);padding:18px 0 20px}
+.campus-links button{display:grid;gap:6px;justify-items:center;font-size:13px;font-weight:550}
+.campus-links svg{stroke-width:1.7;width:26px;height:26px;fill:#ffd989;stroke:#9d561f}
+.campus-links button:nth-child(2) svg{stroke:#446d96;fill:#cce1f6}
+.campus-services{background:#fff;border-radius:22px;padding:2px 18px;box-shadow:0 3px 16px #8c6d4906}
+.campus-services button{display:flex;align-items:center;gap:14px;border-bottom:1px solid #f5f1ea;height:50px;font-size:14px;width:100%;font-weight:500}
+.campus-services button:last-child{border:0}
+.campus-services button svg:first-child{color:#79624b}
+.campus-services button svg:last-child{margin-left:auto;color:#9f9689}
+form.compose-sun{background:#fffdf8;border:0;border-radius:28px 28px 0 0;max-height:92dvh;overflow:auto;padding:10px 20px max(24px,env(safe-area-inset-bottom));width:100%;display:flex;flex-direction:column;gap:14px}
+form.compose-sun>*{margin:0}
+.compose-sun .compose-handle{width:38px;min-height:4px;border-radius:4px;background:#e3d9ce;align-self:center}
+.compose-sun .compose-header,.compose-send{display:flex;justify-content:space-between;align-items:center}
+.compose-header b{font-size:20px}
+.compose-header small{display:block;color:#877765;font-size:13px;margin-top:3px}
+.compose-sun .compose-header button{background:#f4eee5;width:36px;height:36px;color:var(--brown)}
+.compose-classes,.compose-filters{display:flex;flex-wrap:wrap;gap:7px}
+.compose-sun .compose-classes button{font-size:13px;background:#f1eee8;color:#665f54;border-radius:13px;padding:10px 11px}
+.compose-sun .compose-classes button[aria-pressed=true]{background:#ffdf96;color:#613411;font-weight:650}
+form.compose-sun :is(input,textarea,select){border-radius:15px;padding:13px;background:#f8f5ee;font-size:15px;border:1px solid #ede7dd;color:var(--brown);outline:none}
+form.compose-sun :is(input,textarea,select):focus{border-color:#e6b462}
+form.compose-sun select{flex:1;min-width:0;font-size:14px}
+form.compose-sun textarea{min-height:120px;resize:none}
+form.compose-sun button[type=submit]{background:#ffce62;color:#392e29;height:47px;border-radius:17px;font-size:15px;font-weight:650;min-width:105px}
+@keyframes sun-breathe-in{from{opacity:.5;transform:translateY(5px)}to{opacity:1;transform:translateY(0)}}
+@media(max-width:370px){.campus-report .letter-pet{width:75px;right:33px;top:12px}.campus-report span{font-size:11px}.campus-id{padding:14px 12px}.campus-id img{width:56px;height:56px}.campus-role{top:12px;right:10px;padding:3px 6px}.sun-letter{padding:0 16px}.campus-wrap{padding:0 13px}}
+@media(prefers-reduced-motion:reduce){.mobile-appearance *,.mobile-appearance *:before,.mobile-appearance *:after{animation-duration:.01ms!important;transition-duration:.01ms!important}}
+
+.compose-header>button{border-radius:50%;display:grid;place-items:center}.compose-sun .compose-classes{gap:5px}.compose-sun .compose-classes button{padding:10px 9px}
+.mobile-viewport form.compose-sun :is(select,input){height:46px;padding:0 12px;line-height:1.4}
+.mobile-viewport form.compose-sun :is(input,select,textarea):focus-visible,.mobile-viewport .sun-inbox input:focus-visible,.mobile-viewport .solve-work :is(input,textarea):focus-visible{outline:none}
+.mobile-viewport .solve-blank:focus-within,.mobile-viewport .solve-short:focus-within,.mobile-viewport .inbox-search:focus-within{box-shadow:0 0 0 2px #edbb56}

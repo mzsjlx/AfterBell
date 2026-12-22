@@ -1,0 +1,54 @@
+/* 光序 · 主题面板与操作反馈 */
+.mobile-appearance .pref-paper .view-studio .mini-scene{background:white}
+.view-studio .mini-scene>div{position:relative;background:linear-gradient(90deg,#fff,transparent 75%),radial-gradient(ellipse 85% 100% at 98% 10%,#f0f4ff 32%,#e2edfc 57%,#fff 58%,#fff1e4 78%,#fff);color:#15151a}
+.view-studio .mini-scene>div:after{content:"";position:absolute;width:48%;aspect-ratio:1;right:-2%;bottom:10%;background:url('/student-assets/sun-poses.png') 0 100% /200% 200% no-repeat;filter:drop-shadow(0 2px 2px #7152341c)}
+.view-studio .mini-scene>div em{background:#202125}
+.view-studio .mini-scene footer{--line-icon:#1f2025}
+#root .mobile-appearance[data-theme=studio]{
+ .mobile-viewport .mobile-status{background:#fff!important;--line-icon:#19191e}
+ .mobile-viewport .pref-modal{background:#15172436;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+ .mobile-viewport .pref-paper{background:linear-gradient(155deg,#fefefffa,#f9fafdfa);border-radius:30px 30px 0 0;box-shadow:inset 0 1px white,0 -12px 35px #1c203514}
+ .pref-paper .pref-themes>button{background:#fff;border-radius:18px}
+ .pref-paper .pref-subject button{border-radius:18px}
+ .pref-paper .pref-subject button[aria-pressed=true]{background:#fff1df}
+ .pref-paper .pref-done{background:linear-gradient(155deg,#323338,#15161a);color:white;border-radius:28px}
+ .sun-home .nova-agenda[data-primary=false] .nova-copy h1{font-size:clamp(29px,8.7cqw,40px)}
+ .nova-agenda[data-primary=false][data-pose=read] .nova-character{background-position:0 0}
+ .nova-agenda[data-primary=false][data-pose=wave] .nova-character{background-position:100% 100%}
+ .nova-agenda[data-primary=false][data-pose=walk] .nova-character{background-position:100% 0}
+ .dl-room .dl-pass{background:#f6f7f9;border-radius:24px;box-shadow:inset 0 0 0 1px #191b2e07}
+ .dl-room .dl-pass .dl-digit-field span{background:white;border:1px solid #e8e9ee;border-radius:16px;font-weight:600;font-family:Arial,sans-serif;box-shadow:0 2px 4px #20243306}
+ .dl-room .dl-digit-field:focus-within span[data-focused=true]{box-shadow:inset 0 0 0 1.5px #dc9845}
+ .dl-room .dl-boarding{padding-top:19px}
+ .dl-room .dl-travel:before,.dl-room .dl-illustrated:before,.dl-room .dl-number [data-ling],.dl-room .dl-drawcard{filter:drop-shadow(0 5px 4px #64472c12)}
+ .dl-room .dl-pass .dl-silent{background:white;border:1px solid #e3e5ea}
+ .dl-room .dl-sheet{background:#fff;border-radius:26px 26px 0 0}
+ .dl-room .dl-segments button[aria-pressed=true]{background:white;color:#18191b;box-shadow:0 1px 4px #181e2610}
+ .dl-room .dl-pace button[aria-pressed=true]{background:#27292e;color:#fff}
+ .dl-room .dl-paper,.dl-room .dl-answer{padding:18px 19px;border-radius:21px}
+ .dl-room .dl-paper:focus-within{box-shadow:inset 0 0 0 1px #ccb99a}
+ .writing .writing-ref{border-radius:18px}
+ .writing .writing-next,.dl-room .dl-main{background:linear-gradient(170deg,#33343a,#18191e);--line-icon:white;color:white}
+ .writing .writing-save{font-variant-numeric:tabular-nums}
+ .writing .writing-paper textarea{font-family:inherit}
+ .writing[data-focus=true] .writing-paper{background:linear-gradient(#fafbfc,#fff);box-shadow:none}
+ .writing[data-focus=true] .writing-paper textarea{font-size:17px}
+ .mobile-viewport :focus-visible{outline-color:#b07134}
+ @media(min-width:760px){.mobile-viewport{box-shadow:0 0 0 1px #50505a21,0 0 0 5px white,0 0 0 6px #9699a364,0 26px 64px -22px #2a304435}}
+}
+@media(prefers-reduced-motion:no-preference){
+ #root .mobile-appearance[data-theme=studio] .mobile-viewport {
+  :where(.sun-links,.sun-today,.nova-session,.mobile-dock,.st-tabs,.tf-shortcuts,.pref-paper,.dl-actions,.exam-footer,.writing footer) button{transition:scale .2s cubic-bezier(.25,.75,.25,1),opacity .2s,background-color .22s}
+  :where(.sun-links,.sun-today,.nova-session,.mobile-dock,.st-tabs,.tf-shortcuts,.pref-paper,.dl-actions,.exam-footer,.writing footer) button:not(:disabled):active{scale:.972;transition-duration:.07s}
+  .solve-answer{transition:background-color .16s,box-shadow .16s,border-color .16s}
+  .solve-answer[aria-pressed=true] i{animation:opal-check .22s cubic-bezier(.24,.74,.3,1)}
+  .st-histogram button[aria-pressed=true] i{animation:opal-grow .26s ease-out;transform-origin:bottom}
+  .nova-jacket .nova-copy h1,.nova-jacket .nova-kicker{animation:opal-rise .31s cubic-bezier(.2,.65,.3,1)}
+  .nova-jacket .nova-sky{animation:opal-light .36s ease-out}
+ }
+}
+@keyframes opal-light{from{opacity:.48}to{opacity:1}}
+@keyframes opal-check{0%{scale:.84}65%{scale:1.06}100%{scale:1}}
+@keyframes opal-grow{from{scale:1 .89}to{scale:1}}
+@keyframes opal-rise{from{opacity:.28;translate:0 4px}to{opacity:1;translate:0}}
+@media(prefers-reduced-motion:reduce){#root .mobile-appearance[data-theme=studio] .mobile-viewport :is(button,.pref-paper,.mobile-dock>i,.dl-body,.muse-sheet-panel){transition:none!important;animation:none!important}}

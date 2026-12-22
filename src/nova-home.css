@@ -1,0 +1,77 @@
+.mobile-appearance[data-theme=studio] .sun-home{
+ --air:#030305;--ink:#f6f6f8;
+ background:linear-gradient(#030305 0 18%,var(--nova-bg) 48%);color:var(--ink);
+ .sun-bar{padding-inline:5.4cqw 4cqw;background:#030305}
+ .sun-bar .sun-type{font-size:22px;letter-spacing:-.8px;font-weight:760}
+ .sun-bar .nova-wordmark{display:none}
+ .sun-bar .current-name{color:#c1c2cc;font-size:13px;margin-left:10px;gap:4px;border-left:1px solid #44444a;padding-left:12px;line-height:15px}
+ .sun-bar button i{border:1.5px solid #050508;background:#ffb477;width:8px;height:8px}
+ .sun-bar button img{border:.5px solid #ffffff59}
+ .sun-bar form{background:#eff0f3}
+ .sun-bar input{color:#1b1c20}
+ .nova-agenda{--edge:5.85cqw;position:relative;isolation:isolate;overflow:hidden;background:#030305;height:clamp(257px,74cqw,348px);flex-shrink:0}
+ .nova-jacket{position:absolute;inset:0;overflow:hidden;touch-action:pan-y;cursor:pointer}
+ .nova-sky{position:absolute;inset:0;background:linear-gradient(180deg,#030305,transparent 25%,transparent 65%,var(--nova-bg) 100%),var(--nova-wave) right 100% bottom 0/100% 100% no-repeat}
+ .nova-character{position:absolute;right:-.3%;width:47%;aspect-ratio:1;bottom:21%;background:var(--nova-pet) 0 0 /200% 200% no-repeat;filter:drop-shadow(0 11px 9px #000b);pointer-events:none}
+ .nova-agenda[data-pose=walk] .nova-character{background-position:0 100%}
+ .nova-agenda[data-pose=read] .nova-character{background-position:100% 0}
+ .nova-agenda[data-pose=wave] .nova-character{background-position:100% 100%}
+ .nova-copy{position:absolute;top:14.5%;left:var(--edge);width:53%;pointer-events:none}
+ .nova-kicker,.nova-meta,.nova-meta span,.nova-session button,.nova-turn,.nova-turn button{display:flex;align-items:center}
+ .nova-kicker{font-size:13px;font-weight:520;color:var(--nova-gold);letter-spacing:.3px;gap:8px}
+ .nova-kicker i{width:3px;height:3px;background:currentColor;border-radius:50%}
+ .nova-copy h1{font-size:clamp(30px,9.6cqw,44px);line-height:1.2;letter-spacing:-.025em;margin:10px 0 9px;font-weight:730;color:transparent;background:linear-gradient(177deg,white 15%,#e9e9ed 52%,#bab9c4);background-clip:text}
+ .nova-copy p{font-size:clamp(13px,3.85cqw,17px);line-height:1.6;letter-spacing:.02em;color:#dadbe3}
+ .nova-meta{gap:7px;color:#aaabb6;margin-top:5px;font-size:clamp(11.5px,3.3cqw,14.5px);--line-icon:currentColor}
+ .nova-meta span{gap:3px}
+ .nova-session{position:absolute;left:var(--edge);bottom:17%;z-index:2}
+ .nova-session button{height:clamp(40px,11.2cqw,48px);padding:0 19px;gap:11px;color:#101116;--line-icon:#101116;background:linear-gradient(#fff,#e2e2e9);font-size:14.5px;font-weight:650;border-radius:27px;box-shadow:0 2px 10px #0005}
+ .nova-session button:active{transform:scale(.97)}
+ .nova-turn{position:absolute;bottom:0;left:50%;transform:translateX(-50%);justify-content:center}
+ .nova-turn button{height:36px;justify-content:center;padding-inline:5px;min-width:19px}
+ .nova-turn i{height:4px;width:5px;background:#56565e;border-radius:4px;transition:width .28s ease}
+ .nova-turn button[aria-pressed=true] i{background:#f2f2f5;width:22px}
+ .sun-pages{margin:0;padding:0 0 14px;border-radius:0;background:var(--nova-bg)}
+ .sun-links{padding:12px 3.4cqw 22px}
+ .sun-links button{color:#eaeaef;font-weight:480;font-size:clamp(12.5px,3.46cqw,15px);gap:10px}
+ .sun-links svg{width:26px;height:26px;stroke-width:1.65}
+ .sun-today{margin:0 5.6cqw;border-top:1px solid var(--nova-line);padding-top:17px}
+ .sun-today h2{font-size:20px;letter-spacing:-.3px;font-weight:680}
+ .sun-today h2:after{content:none}
+ .sun-today>div{margin:0}
+ .sun-today>div button{color:var(--nova-muted);--line-icon:var(--nova-muted)}
+ .sun-line{gap:11px;min-height:clamp(74px,9.6dvh,89px);border-color:#24252c}
+ .sun-line>i{--line-icon:#b3b5c1;width:25px}
+ .sun-line strong{font-size:15.5px;letter-spacing:.01em;color:var(--nova-ink);font-weight:590}
+ .sun-line small{font-size:12.5px;color:#a1a2b0}
+ .sun-line>span{color:#c8c9d4}
+ .sun-line>span.hint{color:var(--nova-gold)}
+ .sun-line>svg{opacity:.46;width:14px}
+ &.sun-teacher .nova-copy{width:56%}
+ &.sun-teacher .nova-copy h1{font-size:clamp(23px,6.85cqw,32px);margin:12px 0}
+ &.sun-teacher .nova-copy p{font-size:clamp(11px,3.39cqw,15px)}
+ &.sun-teacher .nova-meta{font-size:clamp(10px,2.97cqw,13.5px)}
+ &.sun-teacher .nova-character{width:44%;right:-.7%}
+ .nova-agenda[data-primary=false] .nova-copy p{font-size:clamp(12px,3.45cqw,16px)}
+ @media (max-height:750px){.nova-agenda{height:clamp(238px,65cqw,285px)}.nova-copy{top:10%}.nova-session{bottom:15%}.sun-links{padding-block:5px 14px}.sun-today{padding-top:9px}.sun-line{min-height:72px}}
+ @container(max-width:355px){.sun-bar{padding-inline:14px 7px}.sun-bar .current-name{font-size:12px;margin-left:4px;padding-left:7px}.sun-line{gap:7px}.sun-line strong{font-size:14px}.sun-line small{font-size:11.5px}.sun-line>i{width:21px}.nova-copy{top:12%}}
+}
+.mobile-appearance[data-theme=studio] .sun-home .sun-line.nova-event{
+ gap:10px;
+ .nova-figure{color:#efeff5;display:grid;flex:none;text-align:left;min-width:37px;gap:5px;font:490 25px/1 Arial,sans-serif;letter-spacing:-.045em;font-variant-numeric:tabular-nums}
+ .nova-figure small{margin:0;font:480 11px/1.2 "PingFang SC","Microsoft YaHei",sans-serif;letter-spacing:0;color:#a4a5b1}
+ &:has(.hint) .nova-figure{color:var(--nova-gold)}
+ >svg{width:14px;margin-left:-8px}
+ @container(max-width:356px){gap:6px;.nova-figure{font-size:22px;min-width:35px}span.hint{font-size:12px} >svg{display:none}}
+}
+.mobile-appearance .view-studio .mini-scene footer{--line-icon:#25262c}
+.mobile-appearance[data-theme=studio] .sun-home {
+ .sun-bar form:focus-within{box-shadow:inset 0 0 0 1px #f2c39380}
+ .sun-bar form input:focus-visible{outline:0}
+ .sun-bar form input::placeholder{color:#676870}
+ .sun-pages>button{background:linear-gradient(120deg,#f7f8fa,#eef3fb)!important;box-shadow:inset 0 1px #ffffff10!important;border-radius:17px;color:#1e1e22}
+ .sun-pages>button>span:last-child{background:#1c1d21;color:#fff;--line-icon:#fff}
+ .dl-island .dl-bars{background:transparent}
+ .dl-island .dl-bars span>span{background:var(--nova-gold)!important}
+ .dl-island .mt-0\.5{color:#575961}
+}

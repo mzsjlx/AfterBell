@@ -1,0 +1,109 @@
+/* 小铃 · 天空下的对话 */
+.mobile-chat-surface .bell-chat.bell-mobile {
+  --ink:#3a322b; --quiet:#877668; --glow:#fff3d7; --air:#cae8ff;
+  --pet:clamp(114px,min(24cqh,48cqw),203px);
+  --width:min(90%,440px);
+  background:linear-gradient(180deg,var(--air),#fff9ec 47%,#fffdfa 78%);
+  color:var(--ink);
+}
+.mobile-chat-surface .bell-chat.bell-mobile[data-audience=teacher] { --air:#ffddad }
+.mobile-viewport:has(.bell-chat.bell-mobile[data-audience=student]) .mobile-status { background:#cae8ff }
+.mobile-viewport:has(.bell-chat.bell-mobile[data-audience=teacher]) .mobile-status { background:#ffddad }
+.mobile-viewport:has(.bell-chat.bell-mobile[data-started=true]) .mobile-status { background:#fffdf8 }
+.mobile-chat-surface .bell-chat.bell-mobile:before { background:radial-gradient(ellipse 33% 18% at 50% 26%,#fff8de96, transparent) }
+.mobile-chat-surface .bell-back { top:12px; left:13px; width:43px; height:43px; background:#ffffffa8; color:#433733 }
+.bell-mobile .bell-intro { position:relative }
+.bell-mobile .listen-flight { position:absolute; width:min(100%,47cqh); top:calc(50% - 20px); left:50%; transform:translate(-50%, -50%); pointer-events:none }
+.bell-mobile .bell-intro h2 { margin-top:24px; font-size:clamp(22px,6.7cqw,29px); font-weight:700; line-height:1.44 }
+.bell-mobile .bell-intro p { font-size:14px; max-width:94%; text-wrap:balance; color:#756650; margin-top:7px }
+.bell-mobile .bell-bunny[data-state=listening] .bunny-pose,.bell-mobile:has(.bell-voice[aria-pressed=true]) .bell-bunny:not([data-state=wave]) .bunny-pose {
+  background-image:url('/student-assets/inside-poses.png');
+  background-position:100% 0;
+  animation:bunny-listen 2.6s ease-in-out infinite;
+}
+.mobile-chat-surface .bell-mobile .bell-choices {
+  gap:0; max-height:32cqh; width:100%; margin-bottom:clamp(16px,5cqh,46px); padding:0 15px;
+  background:#fff; border-radius:25px; border:1px solid #f1ebdf; box-shadow:0 5px 26px #74451b0a;
+}
+.mobile-chat-surface .bell-chat.bell-mobile .bell-choices button {
+  width:100%; min-height:clamp(49px,8.35cqh,68px); color:#3a322b; background:transparent;
+  padding:8px 1px; border-radius:0; gap:12px; font-size:clamp(13px,3.7cqw,15px); font-weight:500;
+}
+.bell-chat.bell-mobile .bell-choices button+button { border-top:1px solid #f4efe9 }
+.bell-mobile .bell-choices button>span {
+  width:36px; height:36px; flex:none; border-radius:14px; display:grid; place-items:center;
+  color:#b16a23; background:#ffedbc;
+}
+.bell-mobile .bell-choices button:nth-child(2)>span { color:#48789d; background:#e5f2ff }
+.bell-mobile .bell-choices button:nth-child(3)>span { color:#b6643c; background:#ffe7d6 }
+.bell-mobile .bell-choices button>span svg { color:inherit }
+.bell-mobile .bell-choices button>svg { margin-left:auto; color:#ae9e8f; stroke-width:1.8 }
+.bell-chat.bell-mobile .bell-choices button:hover { color:#ae5d20 }
+.mobile-chat-surface .bell-mobile .bell-compose { padding-bottom:calc(16px + env(safe-area-inset-bottom)); flex:none }
+.mobile-chat-surface .bell-mobile .bell-field {
+  padding:8px 9px 8px 18px; border-radius:30px; background:white;
+  box-shadow:0 5px 20px #7545200e,0 1px 3px #7545200b; border:1px solid #ece6df;
+}
+.mobile-chat-surface .bell-mobile .bell-field:focus-within { box-shadow:0 4px 22px #7545200e; border-color:#ebc377 }
+.mobile-chat-surface .bell-mobile .bell-field textarea { caret-color:#ab6229; text-align:left; padding-left:0; outline:none }
+.mobile-chat-surface .bell-mobile .bell-field textarea::placeholder { color:#958a7e; font-size:15px }
+.mobile-chat-surface .bell-mobile .bell-field :is(.bell-send,.bell-voice) { background:#ffce61; color:#493627; width:42px; height:42px }
+.bell-mobile .bell-field .bell-voice svg { width:22px }
+.bell-mobile .bell-field .bell-voice[aria-pressed=true] path { color:#9a4827 }
+.mobile-chat-surface .bell-mobile .bell-field .bell-plus { color:#725f4e; margin-left:-10px }
+.mobile-chat-surface .bell-mobile .bell-field .bell-plus:hover { background:#fff4e3 }
+.mobile-chat-surface .bell-mobile .bell-note { width:max-content; max-width:98%; text-align:center }
+.mobile-chat-surface .bell-mobile[data-started=true] { background:#fffdfa }
+.mobile-chat-surface .bell-mobile[data-started=true] .bell-intro {
+  --pet:48px; position:relative; top:auto; flex:none; height:66px; align-items:center; justify-content:center;
+  flex-direction:row; padding:0; gap:5px; background:#fffdfa; border-bottom:1px solid #f2ede6;
+}
+.bell-mobile[data-started=true] .bell-intro strong { font-weight:650; font-size:17px; padding:0; background:transparent; box-shadow:none; margin:0 }
+.bell-mobile[data-started=true] .bell-intro strong:after { content:"AI"; font-size:10px; padding:2px 6px; margin-left:7px; color:#946120; background:#ffedbd; border-radius:6px; vertical-align:middle; font-weight:600 }
+.mobile-chat-surface .bell-mobile .bell-log { mask-image:none }
+.mobile-chat-surface .bell-mobile .bell-thread { padding:22px 0 8px; gap:18px }
+.mobile-chat-surface .bell-mobile .bell-message { font-size:16px; line-height:1.75 }
+.mobile-chat-surface .bell-mobile .bell-user { padding:10px 15px; line-height:1.65; font-size:15px; color:#3f3325; border-radius:18px 5px 18px 18px; background:#ffe098 }
+.mobile-chat-surface .bell-mobile .bell-assistant { padding:0 3px; width:100%; max-width:none; background:none; user-select:text; -webkit-user-select:text }
+.bell-mobile .bell-assistant strong { box-shadow:inset 0 -.4em #ffe7ae; font-weight:650 }
+.bell-mobile .listen-copy { display:flex; align-items:center; gap:5px; height:37px; font-size:12px; color:#867461; margin:5px 0 0; padding-right:12px }
+.bell-mobile .bell-pending { background:transparent; padding:0 4px }
+.bell-mobile .bell-pending i { background:#d69539 }
+.mobile-chat-surface .bell-mobile[data-started=true] .bell-choices { margin-bottom:12px; max-height:30cqh }
+.mobile-chat-surface .bell-mobile[data-started=true] .bell-choices button { min-height:52px }
+@container (height < 690px) {
+ .bell-mobile .bell-intro { padding:40px 8px 4px }
+ .bell-mobile .bell-intro h2 { margin-top:14px; font-size:22px }
+ .bell-mobile .listen-flight { top:calc(50% - 18px) }
+ .mobile-chat-surface .bell-mobile .bell-choices { margin-bottom:18px }
+ .mobile-chat-surface .bell-chat.bell-mobile .bell-choices button { min-height:50px; padding-block:7px }
+ .mobile-chat-surface .bell-chat.bell-mobile .bell-choices button>span { width:32px; height:32px; border-radius:12px }
+ .mobile-chat-surface .bell-mobile .bell-compose { padding-bottom:calc(10px + env(safe-area-inset-bottom)) }
+}
+@container (height < 550px) {
+ .bell-mobile .bell-intro { --pet:95px; padding-top:27px }
+ .bell-mobile .bell-intro p { display:none }
+ .bell-mobile .listen-flight { top:calc(50% - 6px) }
+ .mobile-chat-surface .bell-mobile .bell-choices { margin-bottom:10px }
+ .mobile-chat-surface .bell-mobile .bell-field { padding-block:5px }
+}
+@container (height < 410px) {
+ .bell-mobile .bell-intro { --pet:60px; gap:3px; padding-top:10px }
+ .bell-mobile .bell-intro h2 { font-size:17px; margin-top:3px }
+ .mobile-chat-surface .bell-mobile .bell-choices { max-height:27cqh }
+ .mobile-chat-surface .bell-mobile[data-started=true] .bell-intro { height:55px }
+}
+@container (height < 310px) {
+ .bell-mobile .bell-intro { flex-direction:row; padding:0; gap:5px }
+ .bell-mobile .listen-flight { display:none }
+}
+@media(prefers-reduced-motion:reduce){.bell-chat.bell-mobile .bunny-pose { animation:none!important }}
+
+.mobile-chat-surface .bell-chat.bell-mobile .bell-field textarea:placeholder-shown:not(:focus) { padding-left:0; text-align:left }
+.mobile-chat-surface .bell-chat.bell-mobile .bell-choices button:hover { color:#97501a; background:none }
+
+@container (height >= 445px) and (height < 550px) {
+ .mobile-chat-surface .bell-mobile .bell-intro p { display:block; margin-top:4px; font-size:12px; line-height:1.55 }
+ .mobile-chat-surface .bell-mobile .bell-intro h2 { margin-top:7px; font-size:20px }
+ .mobile-chat-surface .bell-mobile .listen-flight { top:calc(50% - 20px) }
+}

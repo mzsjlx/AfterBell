@@ -92,11 +92,11 @@ export const MuseFileTypeIcon: React.FC<{
   if (fileType === '实践案例') {
     return (
       <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true" className="shrink-0">
-        <rect x="3" y="3" width="26" height="26" rx="7" fill="#32945B" />
-        <rect x="14" y="8" width="10" height="3.2" rx="1" fill="#77C998" />
-        <rect x="14" y="13.5" width="10" height="3.2" rx="1" fill="#77C998" />
-        <rect x="14" y="19" width="10" height="3.2" rx="1" fill="#77C998" />
-        <rect x="3" y="9" width="14" height="14" rx="4" fill="#237545" />
+        <rect x="3" y="3" width="26" height="26" rx="7" fill="#CE8630" />
+        <rect x="14" y="8" width="10" height="3.2" rx="1" fill="#F9CB78" />
+        <rect x="14" y="13.5" width="10" height="3.2" rx="1" fill="#F9CB78" />
+        <rect x="14" y="19" width="10" height="3.2" rx="1" fill="#F9CB78" />
+        <rect x="3" y="9" width="14" height="14" rx="4" fill="#A95F21" />
         <text
           x="10"
           y="19.5"
@@ -114,7 +114,7 @@ export const MuseFileTypeIcon: React.FC<{
 
   return (
     <svg width={size} height={size} viewBox="0 0 32 32" fill="none" aria-hidden="true" className="shrink-0">
-      <rect x="3" y="3" width="26" height="26" rx="7" fill="#7A67C2" />
+      <rect x="3" y="3" width="26" height="26" rx="7" fill="#49789B" />
       <path d="M13.5 11.5L21 16l-7.5 4.5v-9Z" fill="#FFFFFF" />
     </svg>
   );

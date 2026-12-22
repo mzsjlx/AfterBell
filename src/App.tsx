@@ -1,3 +1,4 @@
+import { MobileAppearance } from './preferences';
 import React, { useEffect, useMemo, useState } from 'react';
 import { Check, Copy, Globe, Monitor, Smartphone, X } from 'lucide-react';
 import { INITIAL_STATE } from './data/initialData';
@@ -1731,12 +1732,18 @@ const AppContent: React.FC = () => {
     },
   };
 
+  function switchMobileRole(next: UserRole) {
+    setRole(next);
+    window.history.replaceState(window.history.state, '', `#${next}/mobile`);
+  }
+
   /* ---------- DEFAULT ENTRY: BRAND PRODUCT SHOWCASE LANDING PAGE (IMAGE 3 + MELODIFY GLASS + PROMINENT LOGIN) ---------- */
   if (showLanding) {
     return (
       <ProductLandingPage
         onLogin={(nextRole, nextDevice) => {
-          setRole(nextRole);
+          if (isMobileViewport || nextDevice === 'mobile') switchMobileRole(nextRole);
+          else setRole(nextRole);
           setDevice(isMobileViewport ? 'mobile' : nextDevice);
           setShowLanding(false);
           window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -1767,13 +1774,17 @@ const AppContent: React.FC = () => {
 
   /* ---------- MOBILE MODE (IMAGE 2 REDESIGN OVER MELODIFY ATMOSPHERIC BACKDROP) ---------- */
   if (device === 'mobile' || isMobileViewport) {
-    const mobileContent =
+    const returnToLanding = () => {
+      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
+      setShowLanding(true);
+    };
+    const phoneScreen =
       role === 'teacher' ? (
         <TeacherMobileApp
           state={personalState}
           framed={!isMobileViewport}
-          onSwitchRole={() => setRole('student')}
-          onBackToLanding={() => setShowLanding(true)}
+          onSwitchRole={() => switchMobileRole('student')}
+          onBackToLanding={returnToLanding}
           onApproveDraft={handleApproveDraft}
           onReviewSubmission={handleReviewSubmission}
           onBatchApproveNormal={handleBatchApproveNormal}
@@ -1797,10 +1808,16 @@ const AppContent: React.FC = () => {
           {...studentSharedProps}
           liveActions={liveActions}
           framed={!isMobileViewport}
-          onSwitchRole={() => setRole('teacher')}
-          onBackToLanding={() => setShowLanding(true)}
+          onSwitchRole={() => switchMobileRole('teacher')}
+          onBackToLanding={returnToLanding}
         />
       );
+
+    const mobileContent = (
+      <MobileAppearance framed={!isMobileViewport} courseTitle={personalState.opsConfig.courseTitle}>
+        {phoneScreen}
+      </MobileAppearance>
+    );
 
     if (isMobileViewport) {
       return (
@@ -1820,7 +1837,7 @@ const AppContent: React.FC = () => {
           <div className="flex items-center gap-3 min-w-0 overflow-hidden">
             <button
               type="button"
-              onClick={() => setShowLanding(true)}
+              onClick={returnToLanding}
               className="text-left cursor-pointer hover:opacity-85 transition-opacity min-w-0 overflow-hidden"
               title="返回铃后产品宣传官网"
             >
@@ -1834,7 +1851,7 @@ const AppContent: React.FC = () => {
           <div className="flex items-center gap-2.5 shrink-0">
             <button
               type="button"
-              onClick={() => setShowLanding(true)}
+              onClick={returnToLanding}
               className="h-9 px-3.5 rounded-full specular-btn-secondary text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
             >
               <Globe size={13} className="text-[var(--accent)]" />
@@ -1846,7 +1863,7 @@ const AppContent: React.FC = () => {
             <div className="h-9 p-1 rounded-full segmented-track flex items-center text-[12px] shrink-0">
               <button
                 type="button"
-                onClick={() => setRole('teacher')}
+                onClick={() => switchMobileRole('teacher')}
                 className={`h-7 px-3 rounded-full whitespace-nowrap cursor-pointer transition-all ${
                   role === 'teacher'
                     ? 'segmented-thumb text-[var(--brand-ink)] font-semibold'
@@ -1857,7 +1874,7 @@ const AppContent: React.FC = () => {
               </button>
               <button
                 type="button"
-                onClick={() => setRole('student')}
+                onClick={() => switchMobileRole('student')}
                 className={`h-7 px-3 rounded-full whitespace-nowrap cursor-pointer transition-all ${
                   role === 'student'
                     ? 'segmented-thumb text-[var(--brand-ink)] font-semibold'

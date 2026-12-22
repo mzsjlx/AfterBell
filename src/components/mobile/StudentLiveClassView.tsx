@@ -1,15 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Bookmark,
-  Check,
-  ChevronRight,
-  Hand,
-  MessageSquarePlus,
-  Send,
-  ThumbsUp,
-} from 'lucide-react';
-import {
   ClassGroup,
   LessonRecapRecord,
   LiveClassActions,
@@ -21,6 +12,190 @@ import {
 import { MuseSubpageHeader } from './MobileHomeChrome';
 import { getDisplayExt, MuseFileTypeIcon } from './MuseFileIcon';
 import { AfterBellSoundBars, SPRING_SNAPPY } from './AfterBellMotionUI';
+
+import './daylight-live.css';
+import { AfterBellBunnySprite } from './AfterBellMotionUI';
+import {
+  ArrowUp,
+  ArrowRight,
+  ArrowUpRight,
+  MapPin,
+  TicketCheck,
+  CircleCheck,
+  Award,
+  NotebookPen,
+  Send,
+  PenLine,
+  Clock3,
+  BadgeCheck,
+  Smile,
+  Rewind,
+  FilePen,
+  Flag,
+  BookOpen,
+  CircleCheckBig,
+  Hand,
+  Bookmark,
+  ThumbsUp,
+  ChevronRight,
+  Check,
+} from 'lucide-react';
+
+export function RoomSections<T extends string>({
+  tabs,
+  selected,
+  choose,
+  secondary,
+}: {
+  tabs: ReadonlyArray<{ key: T; label: string; dot?: boolean }>;
+  selected: T;
+  choose: (key: T) => void;
+  secondary?: boolean;
+}) {
+  return (
+    <nav
+      aria-label={secondary ? '课堂内容' : '课堂工具'}
+      className={secondary ? 'dl-segments' : 'dl-nav'}
+    >
+      {tabs.map((item) => (
+        <button
+          key={item.key}
+          type="button"
+          onClick={() => choose(item.key)}
+          aria-pressed={selected === item.key}
+        >
+          <span>
+            {item.label}
+            {item.dot && <i aria-hidden="true" />}
+          </span>
+        </button>
+      ))}
+    </nav>
+  );
+}
+
+export function LiveRosterHistory({
+  session,
+  bonus,
+}: {
+  session?: LiveClassSession | null;
+  bonus?: number;
+}) {
+  return (
+    <section className="dl-history">
+      <div className="dl-row dl-heading">
+        <h3>
+          互动记录 <small>{session?.rollHistory.length || 0}</small>
+        </h3>
+        {!!bonus && <b className="dl-bonus">本堂 +{bonus} 分</b>}
+      </div>
+      {session?.rollHistory.length ? (
+        session.rollHistory.map((record) => (
+          <article className="dl-step" key={record.id}>
+            <time>{record.time}</time>
+            <i />
+            <div>
+              <strong>{record.studentName}</strong>
+              <p>
+                {record.mode === 'rush' ? '抢答' : record.mode === 'random' ? '随机点名' : '指定发言'}
+                {record.tag && ' · ' + record.tag}
+              </p>
+            </div>
+            {record.bonusPoints ? <b className="dl-bonus">+{record.bonusPoints} 分</b> : null}
+          </article>
+        ))
+      ) : (
+        <p className="dl-empty">本堂暂无互动记录</p>
+      )}
+    </section>
+  );
+}
+
+export function RoomSummary({ items, title }: { title: string; items: [string, React.ReactNode][] }) {
+  return (
+    <section className="dl-ledger">
+      <div className="dl-covertitle">
+        <span>
+          <BookOpen size={16} />
+          {title}
+        </span>
+        <i aria-hidden="true" />
+      </div>
+      <div className="dl-stats">
+        {items.map(([label, value]) => (
+          <div key={label}>
+            <b>{value}</b>
+            <small>{label}</small>
+          </div>
+        ))}
+      </div>
+    </section>
+  );
+}
+
+export function RoomWall({
+  session,
+  student,
+  actions,
+}: {
+  session?: LiveClassSession | null;
+  student?: StudentProfile;
+  actions: LiveClassActions;
+}) {
+  if (!session?.doubts.length)
+    return (
+      <div className="dl-nothing">
+        <AfterBellBunnySprite pose="curious" size={110} />
+        <h3>还没有人提问</h3>
+      </div>
+    );
+  return (
+    <div className="dl-wall">
+      {session.doubts.map((d) => {
+        const upvoted = !!student && d.upvoterIds.includes(student.id);
+        return (
+          <article key={d.id}>
+            <div className="dl-row">
+              <b>{d.studentName}</b>
+              <small>{d.time}</small>
+              {d.resolved && (
+                <span className="dl-status">
+                  <Check size={14} />
+                  已讲解
+                </span>
+              )}
+            </div>
+            <p>{d.text}</p>
+            <div className="dl-row">
+              {student ? (
+                <button
+                  onClick={() => actions.studentUpvoteDoubt(d.id)}
+                  aria-pressed={upvoted}
+                  className="dl-like"
+                >
+                  <ThumbsUp size={15} />
+                  {upvoted ? '已同问' : '我也想问'} · {d.upvoterIds.length}
+                </button>
+              ) : (
+                <>
+                  <small>{d.upvoterIds.length} 人同问</small>
+                  <button
+                    aria-pressed={d.resolved}
+                    className="dl-like"
+                    onClick={() => actions.resolveDoubt(d.id)}
+                  >
+                    <CircleCheck size={16} />
+                    {d.resolved ? '已讲解' : '标为已讲'}
+                  </button>
+                </>
+              )}
+            </div>
+          </article>
+        );
+      })}
+    </div>
+  );
+}
 
 export type StudentLiveTool = 'checkin' | 'interact' | 'quick_ans' | 'summary';
 
@@ -40,9 +215,9 @@ function pureStudentTakeaways(lessonTitle: string): string[] {
     ];
   }
   return [
-    '求含受控源网络等效电阻时，独立源置零并保留受控源，在端口外加测试电源求伏安比。',
-    '换路定则仅约束电容电压与电感电流连续，列写节点或回路方程前先标清参考方向。',
-    '复盘错题时优先核对控制量支路是否完整保留、正负号是否与关联方向一致。',
+    '找出本节的核心概念，用自己的话复述。',
+    '把概念放进具体例子，检查它成立的条件。',
+    '记下还没想通的一步，课后再试一次。',
   ];
 }
 
@@ -66,7 +241,7 @@ export const StudentLiveIslandBanner: React.FC<{
   const hasPendingPoll = !!(liveSession.activePoll?.active && !hasAnsweredPoll);
 
   let actionTag = '进入课堂';
-  let statusLine = `${liveSession.courseName} · ${liveSession.lessonTitle}`;
+  let statusLine = `${liveSession.courseName} · ${isSigned ? '已签到' : '授课中'}`;
   let targetTab: StudentLiveTool = 'checkin';
 
   if (isApprovedRush) {
@@ -95,25 +270,21 @@ export const StudentLiveIslandBanner: React.FC<{
       whileTap={{ scale: 0.97 }}
       transition={SPRING_SNAPPY}
       onClick={() => onEnter(targetTab)}
-      className="mx-4 mt-3 mb-1 rounded-[20px] px-4 py-3 text-left text-white flex items-center justify-between gap-3 cursor-pointer"
-      style={{
-        background: 'linear-gradient(132deg, #27223a 0%, #483b79 58%, #8265b8 100%)',
-        boxShadow: '0 14px 28px -16px rgba(56, 40, 108, 0.52)',
-      }}
+      className="dl-island"
     >
       <div className="flex items-center gap-3 min-w-0">
-        <span className="w-8.5 h-8.5 rounded-full bg-white/16 grid place-items-center shrink-0">
-          <AfterBellSoundBars color="#ffdfc7" active size="sm" />
+        <span className="dl-bars">
+          <AfterBellSoundBars color="#b65724" active size="sm" />
         </span>
         <div className="min-w-0">
           <div className="text-[14.5px] font-semibold leading-tight truncate">{statusLine}</div>
-          <div className="text-[12px] text-white/75 mt-0.5 truncate">
+          <div className="text-[12px] text-[#796452] mt-0.5 truncate">
             {liveSession.className} · {liveSession.room}
           </div>
         </div>
       </div>
 
-      <span className="h-8 px-3 rounded-full bg-white text-[#181722] text-[12px] font-semibold inline-flex items-center gap-0.5 shrink-0">
+      <span className="h-8 px-3 rounded-full bg-[#ffce60] text-[#372e29] text-[12px] font-semibold inline-flex items-center gap-0.5 shrink-0">
         <span>{actionTag}</span>
         <ChevronRight size={13} />
       </span>
@@ -143,6 +314,7 @@ export const StudentLiveClassView: React.FC<{
   framed,
   student,
   studentClass,
+  classmates,
   courseTitle,
   liveSession,
   lessonRecaps = [],
@@ -229,7 +401,10 @@ export const StudentLiveClassView: React.FC<{
   }, [liveSession?.rollHistory, student.id]);
 
   const myPace = liveSession?.paceVotes?.[student.id];
-  const lessonTitle = liveSession?.lessonTitle || studentClass?.nextLesson.split('·').slice(1).join('·').trim() || '电路原理课堂';
+  const lessonTitle =
+    liveSession?.lessonTitle ||
+    studentClass?.nextLesson?.split('·').slice(1).join('·').trim() ||
+    courseTitle;
   const takeaways = useMemo(() => pureStudentTakeaways(lessonTitle), [lessonTitle]);
 
   const handleSubmitCheckin = (e?: React.FormEvent) => {
@@ -261,598 +436,467 @@ export const StudentLiveClassView: React.FC<{
     { key: 'summary', label: '小结' },
   ];
 
+  const groupName = liveSession?.className || studentClass?.name;
+  const room = liveSession?.room || studentClass?.room;
+  // 候课也会建立 session。用同一班级、本次开课后的归档区分候课与已下课。
+  const ended =
+    !isLive &&
+    !!liveSession &&
+    lessonRecaps.some(
+      (recap) =>
+        recap.classId === liveSession.classId &&
+        recap.lessonTitle === lessonTitle &&
+        Date.parse(recap.dateLabel.replace(' ', 'T')) >=
+          Math.floor(liveSession.startedAtMs / 60000) * 60000
+    );
+  const sessionLabel = isLive ? '授课中 ' + mm + ':' + ss : ended ? '已下课' : '候课中';
+  const answerBonus = myQuickResp?.bonusAwarded || 0;
+  const lessonLabel = lessonTitle.split('·').pop()?.trim() || lessonTitle;
+  const recapTabs = [
+    { key: 'notes', label: '核心要点' },
+    { key: 'materials', label: '资料 ' + lessonResources.length },
+    { key: 'doubts', label: '提问 ' + (liveSession?.doubts?.length || 0) },
+  ] as const;
+
+  const askForQuiz = () =>
+    onAskAssistant?.('结合《' + lessonTitle + '》的核心要点，出 1 道理解自测题考我');
+
   return (
-    <div className="muse-subpage bg-white">
+    <div className="muse-subpage dl-room dl-student">
       <MuseSubpageHeader
         framed={framed}
         title={courseTitle}
-        subtitle={
-          isLive
-            ? `${liveSession?.className || studentClass?.name || ''} · 授课中 ${mm}:${ss}`
-            : `${studentClass?.name || ''} · 候课中`
-        }
+        subtitle={[groupName, sessionLabel].filter(Boolean).join(' · ')}
         onBack={onBack}
       />
-
-      {/* 极简下划线四栏：签到 · 互动 · 快答 · 小结 */}
-      <nav className="px-5 border-b border-[#F1F0F6] grid grid-cols-4 shrink-0 bg-white">
-        {TABS.map((t) => {
-          const active = tool === t.key;
-          return (
-            <button
-              key={t.key}
-              type="button"
-              onClick={() => setTool(t.key)}
-              className={`relative py-3 text-[14px] cursor-pointer transition-colors ${
-                active ? 'text-[#161520] font-semibold' : 'text-[#8C899B]'
-              }`}
-            >
-              <span className="inline-flex items-center gap-1">
-                <span>{t.label}</span>
-                {t.dot && <span className="w-1.5 h-1.5 rounded-full bg-[#6355D8]" />}
-              </span>
-              {active && (
-                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-6 h-[2.5px] rounded-full bg-[#161520]" />
-              )}
-            </button>
-          );
-        })}
-      </nav>
-
-      {/* ==================== TAB 1: 签到（彻底删除「模拟老师开启本堂课」，Stoic 极简态） ==================== */}
-      {tool === 'checkin' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar px-5 pt-8 pb-10 flex flex-col items-center">
-          {!isLive ? (
-            <div className="w-full max-w-[280px] flex flex-col items-center text-center pt-6">
-              <div className="relative w-[196px] h-[196px] flex items-center justify-center">
-                <svg viewBox="0 0 196 196" className="absolute inset-0 w-full h-full" aria-hidden="true">
-                  <circle cx="98" cy="98" r="94" fill="none" stroke="#F2F1F7" strokeWidth="1" />
-                  <circle cx="98" cy="98" r="70" fill="none" stroke="#EAE8F3" strokeWidth="1" />
-                  <circle cx="98" cy="98" r="46" fill="#FAFAFC" stroke="#DFDCEB" strokeWidth="1.2" />
-                </svg>
-                <div className="relative z-10 text-center">
-                  <div className="text-[15px] font-semibold text-[#161520]">候课中</div>
-                  <div className="text-[11.5px] text-[#8E8B9E] mt-1">{studentClass?.room || '教三 402'}</div>
+      <RoomSections<StudentLiveTool> tabs={TABS} selected={tool} choose={setTool} />
+      <main className="dl-body no-scrollbar" key={tool}>
+        {tool === 'checkin' && (
+          <>
+            <section className={'dl-pass' + (!isLive ? ' is-standby' : isSigned ? ' is-signed' : '')}>
+              <div className="dl-travel">
+                <div className="dl-tag">
+                  <MapPin size={15} />
+                  {room || groupName}
                 </div>
+                <h2>{lessonLabel}</h2>
+                <span className="dl-pass-id">{groupName}</span>
               </div>
-              <h2 className="mt-5 text-[16px] font-semibold text-[#161520]">{lessonTitle}</h2>
-              <p className="mt-1.5 text-[13px] text-[#8E8B9E] leading-relaxed">
-                等待老师开启本堂签到，开课后此处自动显示四位口令输入框。
-              </p>
-            </div>
-          ) : isSigned ? (
-            <div className="w-full max-w-[280px] flex flex-col items-center text-center pt-6">
-              <div className="relative w-[196px] h-[196px] flex items-center justify-center">
-                <svg viewBox="0 0 196 196" className="absolute inset-0 w-full h-full" aria-hidden="true">
-                  <circle cx="98" cy="98" r="94" fill="none" stroke="#EAF5F0" strokeWidth="1" />
-                  <circle cx="98" cy="98" r="70" fill="none" stroke="#D5EDE3" strokeWidth="1" />
-                  <circle cx="98" cy="98" r="46" fill="#F2FBF7" stroke="#A6D9C4" strokeWidth="1.2" />
-                </svg>
-                <div className="relative z-10 flex flex-col items-center text-[#2E8566]">
-                  <Check size={28} strokeWidth={2.2} />
-                  <span className="text-[13px] font-semibold mt-1">已签到</span>
-                </div>
-              </div>
-              <div className="mt-5 text-[15.5px] font-semibold text-[#161520]">本堂考勤已记录</div>
-              <div className="mt-1 text-[12.5px] text-[#8E8B9E]">
-                {liveSession.className} · {liveSession.room}
-              </div>
-            </div>
-          ) : liveSession.checkinOpen ? (
-            <form onSubmit={handleSubmitCheckin} className="w-full max-w-[300px] pt-4 space-y-6 text-center">
-              <div>
-                <div className="text-[12.5px] text-[#6355D8] font-medium">签到进行中</div>
-                <h2 className="text-[20px] font-semibold text-[#161520] mt-1">输入四位数字口令</h2>
-              </div>
-
-              {/* 4 位下划线极简口令输入格 */}
-              <div className="relative">
-                <input
-                  type="text"
-                  inputMode="numeric"
-                  maxLength={4}
-                  value={codeInput}
-                  onChange={(e) => {
-                    setCheckinErr(null);
-                    setCodeInput(e.target.value.replace(/\D/g, '').slice(0, 4));
-                  }}
-                  aria-label="四位签到口令"
-                  className="absolute inset-0 w-full h-full opacity-0 cursor-text z-10"
-                  autoFocus
-                />
-                <div className="grid grid-cols-4 gap-3">
-                  {[0, 1, 2, 3].map((i) => {
-                    const ch = codeInput[i] || '';
-                    const focused = codeInput.length === i;
-                    return (
-                      <div
-                        key={i}
-                        className={`h-14 border-b-2 flex items-center justify-center text-[30px] font-semibold tabular-nums transition-colors ${
-                          ch
-                            ? 'border-[#181722] text-[#181722]'
-                            : focused
-                            ? 'border-[#6355D8] text-[#181722]'
-                            : 'border-[#E2E0EC] text-[#C8C5D4]'
-                        }`}
-                      >
-                        {ch}
-                      </div>
-                    );
-                  })}
-                </div>
-              </div>
-
-              {checkinErr && <div className="text-[12.5px] text-[#D94E4E]">{checkinErr}</div>}
-
-              <button
-                type="submit"
-                disabled={codeInput.length < 4}
-                className="w-full h-11 rounded-full bg-[#181722] text-white text-[14.5px] font-medium disabled:opacity-35 cursor-pointer"
-              >
-                确认签到
-              </button>
-            </form>
-          ) : (
-            <div className="w-full max-w-[280px] text-center pt-10 space-y-4">
-              <div className="text-[16px] font-semibold text-[#161520]">本轮口令签到已结束</div>
-              <p className="text-[13px] text-[#8E8B9E]">如刚刚迟到入座，可向老师发起补签申请。</p>
-              <button
-                type="button"
-                disabled={requestedLate}
-                onClick={() => liveActions.studentRequestLateCheckin()}
-                className="w-full h-11 rounded-full bg-[#181722] text-white text-[14px] font-medium disabled:opacity-50 cursor-pointer"
-              >
-                {requestedLate ? '已发送补签申请' : '申请补签'}
-              </button>
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ==================== TAB 2: 互动（居中呼吸环抢答舞台 + 实时动态流） ==================== */}
-      {tool === 'interact' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
-          {/* 老师同意发言 / 点名高亮提示 */}
-          {(isApprovedRush || isCalledMe) && (
-            <section className="mx-5 mt-4 px-4 py-3.5 rounded-[16px] bg-[#F5F3FD] border border-[#E5E0FA] flex items-center justify-between gap-3">
-              <div>
-                <div className="text-[14.5px] font-semibold text-[#4D3CB8]">
-                  {isApprovedRush ? '老师已同意你的抢答' : '老师邀请你发言'}
-                </div>
-                <div className="text-[12px] text-[#7D769E] mt-0.5">请直接作答，老师将实时记录课堂加分</div>
-              </div>
-              {!liveSession?.currentRollCall?.acknowledged && (
-                <button
-                  type="button"
-                  onClick={() => liveActions.studentAckRollCall()}
-                  className="h-8 px-3.5 rounded-full bg-[#181722] text-white text-[12px] font-medium shrink-0 cursor-pointer"
-                >
-                  我准备好了
-                </button>
-              )}
-            </section>
-          )}
-
-          {/* 居中圆形呼吸抢答按钮（Stoic 极简美学，告别厚重深紫块） */}
-          <section className="px-5 pt-7 pb-6 flex flex-col items-center border-b border-[#F1F0F6]">
-            <motion.button
-              type="button"
-              whileTap={{ scale: 0.94 }}
-              transition={SPRING_SNAPPY}
-              onClick={() => liveActions.studentToggleRaiseHand()}
-              className="relative w-[176px] h-[176px] flex items-center justify-center cursor-pointer"
-            >
-              <svg viewBox="0 0 176 176" className="absolute inset-0 w-full h-full pointer-events-none" aria-hidden="true">
-                <circle
-                  cx="88"
-                  cy="88"
-                  r="85"
-                  fill="none"
-                  stroke={isRushing ? '#DDD6FA' : '#F2F1F7'}
-                  strokeWidth="1"
-                />
-                <circle
-                  cx="88"
-                  cy="88"
-                  r="68"
-                  fill="none"
-                  stroke={isRushing ? '#C2B6F5' : '#E9E7F2'}
-                  strokeWidth="1"
-                />
-              </svg>
-              <span
-                className={`relative z-10 w-[112px] h-[112px] rounded-full flex flex-col items-center justify-center gap-1.5 transition-all ${
-                  isRushing
-                    ? 'bg-[#6355D8] text-white shadow-[0_14px_28px_-10px_rgba(99,85,216,0.55)]'
-                    : 'bg-[#181722] text-white shadow-[0_12px_24px_-12px_rgba(24,23,34,0.45)]'
-                }`}
-              >
-                <Hand size={24} strokeWidth={1.85} />
-                <span className="text-[14.5px] font-semibold">
-                  {isRushing ? '取消抢答' : '举手抢答'}
-                </span>
-              </span>
-            </motion.button>
-
-            <div className="mt-3 text-[12.5px] text-[#8E8B9E]">
-              {isRushing
-                ? '已进入抢答队列，等待老师同意发言'
-                : liveSession?.currentRollCall
-                ? `当前发言：${liveSession.currentRollCall.studentName}`
-                : '轻点圆环发起抢答，老师同意后即可发言'}
-            </div>
-          </section>
-
-          {/* 本堂互动动态（发丝线列表） */}
-          <section className="px-5 pt-4">
-            <div className="flex items-center justify-between mb-1">
-              <span className="text-[13.5px] font-semibold text-[#161520]">本堂互动动态</span>
-              {myBonusThisLesson > 0 && (
-                <span className="text-[12.5px] font-semibold text-[#6355D8] tabular-nums">
-                  本堂已获 +{myBonusThisLesson} 分
-                </span>
-              )}
-            </div>
-            {(liveSession?.rollHistory || []).length === 0 ? (
-              <div className="py-10 text-center text-[13px] text-[#9A97A8]">本堂暂无互动记录</div>
-            ) : (
-              <div className="divide-y divide-[#F3F2F7]">
-                {(liveSession?.rollHistory || []).map((rec) => (
-                  <div key={rec.id} className="py-3 flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[14.5px] font-medium text-[#161520]">{rec.studentName}</span>
-                      <span className="text-[12px] text-[#8E8B9E]">
-                        {rec.mode === 'rush' ? '抢答' : '互动'}
-                        {rec.tag ? ` · ${rec.tag}` : ''}
-                      </span>
-                    </div>
-                    <span className="text-[13px] font-semibold text-[#6355D8] tabular-nums">
-                      {rec.bonusPoints ? `+${rec.bonusPoints} 分` : rec.time}
-                    </span>
-                  </div>
-                ))}
-              </div>
-            )}
-          </section>
-        </div>
-      )}
-
-      {/* ==================== TAB 3: 快答（自由文本输入作答，不再是选择题！） ==================== */}
-      {tool === 'quick_ans' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar px-5 pt-5 pb-10">
-          {!liveSession?.activePoll ? (
-            <div className="py-16 text-center space-y-2">
-              <div className="text-[15.5px] font-semibold text-[#161520]">暂无进行中的随堂快答</div>
-              <p className="text-[13px] text-[#8E8B9E]">老师发起随堂快问后，题目会实时推送到这里。</p>
-            </div>
-          ) : (
-            <div className="space-y-5">
-              <div className="pb-4 border-b border-[#F1F0F6] space-y-2">
-                <div className="flex items-center justify-between text-[12px]">
-                  <span className="text-[#6355D8] font-medium inline-flex items-center gap-1.5">
-                    <span
-                      className={`w-1.5 h-1.5 rounded-full ${
-                        liveSession.activePoll.active ? 'bg-[#6355D8] animate-pulse' : 'bg-[#A6A3B4]'
-                      }`}
-                    />
-                    <span>{liveSession.activePoll.active ? '随堂快答进行中' : '快答已收卷'}</span>
+              <div className="dl-rip" aria-hidden="true" />
+              {!isLive ? (
+                <div className="dl-arrival">
+                  <span className="dl-tag">
+                    <Clock3 size={16} />
+                    {sessionLabel}
                   </span>
-                  <span className="text-[#9A97A8] tabular-nums">{liveSession.activePoll.sentAt}</span>
-                </div>
-                <h2 className="text-[17px] font-semibold text-[#161520] leading-[1.55]">
-                  {liveSession.activePoll.question}
-                </h2>
-              </div>
-
-              {myQuickResp && !editingQuick ? (
-                <div className="space-y-4">
-                  <div className="rounded-[16px] bg-[#FAFAFC] border border-[#EFEFF5] p-4 space-y-2.5">
-                    <div className="flex items-center justify-between text-[12px]">
-                      <span className="text-[#3C8D70] font-medium inline-flex items-center gap-1">
-                        <Check size={13} strokeWidth={2.4} />
-                        <span>已提交作答</span>
-                      </span>
-                      {(myQuickResp.bonusAwarded || 0) > 0 && (
-                        <span className="text-[#6355D8] font-semibold tabular-nums">
-                          老师精选 +{myQuickResp.bonusAwarded} 分
-                        </span>
-                      )}
-                    </div>
-                    <p className="text-[14.5px] leading-[1.68] text-[#1E1C2A] whitespace-pre-wrap break-words">
-                      {myQuickResp.text}
-                    </p>
+                  <h2>{ended ? (isSigned ? '本堂已签到' : '本堂未签到') : '等老师开课'}</h2>
+                  <div className="dl-fly" aria-hidden="true">
+                    <Send size={19} />
                   </div>
-
-                  {liveSession.activePoll.active && (
-                    <button
-                      type="button"
-                      onClick={() => {
-                        setQuickDraft(myQuickResp.text);
-                        setEditingQuick(true);
-                      }}
-                      className="w-full h-10 rounded-full bg-[#F5F4F8] text-[#282638] text-[13.5px] font-medium cursor-pointer"
-                    >
-                      修改我的回答
-                    </button>
-                  )}
-                </div>
-              ) : (
-                <div className="space-y-4">
-                  <div className="relative">
-                    <textarea
-                      rows={6}
-                      disabled={!liveSession.activePoll.active}
-                      value={quickDraft}
-                      onChange={(e) => setQuickDraft(e.target.value)}
-                      placeholder="自由输入你的思路、推导步骤或物理理解…"
-                      className="w-full rounded-[16px] bg-[#F7F7FA] p-4 text-[14.5px] leading-[1.65] text-[#161520] placeholder:text-[#9E9BAC] outline-none focus:ring-1 focus:ring-[#6355D8] resize-none disabled:opacity-50"
-                    />
-                    <span className="absolute right-3.5 bottom-3 text-[11px] text-[#A09DAE] tabular-nums">
-                      {quickDraft.trim().length} 字
-                    </span>
-                  </div>
-
                   <button
-                    type="button"
-                    disabled={!liveSession.activePoll.active || !quickDraft.trim()}
-                    onClick={handleSubmitQuickAnswer}
-                    className="w-full h-11 rounded-full bg-[#181722] text-white text-[14.5px] font-medium inline-flex items-center justify-center gap-1.5 disabled:opacity-35 cursor-pointer"
+                    className="dl-main"
+                    onClick={() => {
+                      setSummaryTab(ended ? 'notes' : 'materials');
+                      setTool('summary');
+                    }}
                   >
-                    <Send size={14.5} />
-                    <span>提交快答</span>
+                    {ended ? '查看本堂小结' : '先看本节资料'} <ArrowRight size={18} />
+                  </button>
+                </div>
+              ) : isSigned ? (
+                <div className="dl-arrival">
+                  <span className="dl-stamp">
+                    <BadgeCheck size={22} />
+                    已签到
+                  </span>
+                  <h2>{student.name}</h2>
+                  <p>{student.studentNo}</p>
+                  <div className="dl-subentry">
+                    <span>
+                      <TicketCheck size={19} />
+                      考勤已记录
+                    </span>
+                    <button onClick={() => setTool('summary')}>
+                      课堂小结
+                      <ChevronRight size={15} />
+                    </button>
+                  </div>
+                </div>
+              ) : liveSession.checkinOpen ? (
+                <form onSubmit={handleSubmitCheckin} className="dl-entry">
+                  <div className="dl-row">
+                    <h3>输入签到口令</h3>
+                    <span className="dl-dot">签到中</span>
+                  </div>
+                  <label className="dl-digit-field">
+                    <input
+                      aria-label="四位签到口令"
+                      type="text"
+                      maxLength={4}
+                      inputMode="numeric"
+                      autoComplete="one-time-code"
+                      value={codeInput}
+                      autoFocus
+                      onChange={(e) => {
+                        setCheckinErr(null);
+                        setCodeInput(e.target.value.replace(/\D/g, '').slice(0, 4));
+                      }}
+                    />
+                    {[0, 1, 2, 3].map((i) => (
+                      <span
+                        aria-hidden="true"
+                        key={i}
+                        data-focused={codeInput.length === i}
+                        data-filled={!!codeInput[i]}
+                      >
+                        {codeInput[i] || ''}
+                      </span>
+                    ))}
+                  </label>
+                  {checkinErr && (
+                    <p role="alert" className="dl-error">
+                      {checkinErr}
+                    </p>
+                  )}
+                  <button className="dl-main" type="submit" disabled={codeInput.length < 4}>
+                    确认签到 <ArrowRight size={18} />
+                  </button>
+                </form>
+              ) : (
+                <div className="dl-arrival">
+                  <h3>本轮签到已结束</h3>
+                  <button
+                    className="dl-main"
+                    disabled={requestedLate}
+                    onClick={() => liveActions.studentRequestLateCheckin()}
+                  >
+                    {requestedLate ? '已发送补签申请' : '申请补签'}
                   </button>
                 </div>
               )}
-            </div>
-          )}
-        </div>
-      )}
-
-      {/* ==================== TAB 4: 小结（Bear / Quizlet 极简学生手账 + 子分段，告别拥挤杂乱） ==================== */}
-      {tool === 'summary' && (
-        <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
-          {/* 3 列发丝线个人状态条 */}
-          <section className="px-5 py-4 grid grid-cols-3 text-center border-b border-[#F1F0F6] divide-x divide-[#F1F0F6] tabular-nums">
-            <div>
-              <div className={`text-[15.5px] font-semibold ${isSigned ? 'text-[#3C8D70]' : 'text-[#161520]'}`}>
-                {isSigned ? '已出勤' : '未签到'}
+            </section>
+            {isLive && (
+              <div className="dl-info">
+                <span>本堂已到</span>
+                <div className="dl-meter">
+                  <i
+                    style={{
+                      width:
+                        Math.min(
+                          100,
+                          (liveSession.presentIds.length / Math.max(1, classmates.length)) * 100
+                        ) + '%',
+                    }}
+                  />
+                </div>
+                <b>
+                  {liveSession.presentIds.length} / {classmates.length}
+                </b>
               </div>
-              <div className="text-[11.5px] text-[#8E8B9E] mt-0.5">考勤</div>
-            </div>
-            <div>
-              <div className="text-[15.5px] font-semibold text-[#6355D8]">+{myBonusThisLesson} 分</div>
-              <div className="text-[11.5px] text-[#8E8B9E] mt-0.5">互动加分</div>
-            </div>
-            <div>
-              <div className="text-[15.5px] font-semibold text-[#161520]">
-                {myQuickResp ? '已提交' : '未作答'}
-              </div>
-              <div className="text-[11.5px] text-[#8E8B9E] mt-0.5">随堂快答</div>
-            </div>
-          </section>
-
-          {/* 3 子分段：核心要点 | 资料与巩固 | 课堂提问 */}
-          <div className="px-5 pt-3.5 pb-2 flex items-center justify-between gap-2">
-            <div className="flex items-center gap-2">
-              {(
-                [
-                  { key: 'notes', label: '核心要点' },
-                  { key: 'materials', label: `资料 (${lessonResources.length})` },
-                  { key: 'doubts', label: `提问 (${liveSession?.doubts?.length || 0})` },
-                ] as const
-              ).map((seg) => (
-                <button
-                  key={seg.key}
-                  type="button"
-                  onClick={() => setSummaryTab(seg.key)}
-                  className={`h-8 px-3 rounded-full text-[12.5px] cursor-pointer tabular-nums ${
-                    summaryTab === seg.key
-                      ? 'bg-[#181722] text-white font-medium'
-                      : 'bg-[#F5F4F8] text-[#666376]'
-                  }`}
-                >
-                  {seg.label}
-                </button>
-              ))}
-            </div>
-            {onOpenPastSummaries && (
-              <button
-                type="button"
-                onClick={onOpenPastSummaries}
-                className="text-[12px] text-[#6355D8] font-medium inline-flex items-center cursor-pointer shrink-0 tabular-nums"
-              >
-                <span>往期 ({lessonRecaps.length})</span>
-                <ChevronRight size={13.5} />
-              </button>
             )}
-          </div>
+          </>
+        )}
 
-          {/* 子分段 1: 核心要点 + 节奏反馈 */}
-          {summaryTab === 'notes' && (
-            <section className="px-5 pt-3 space-y-5">
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="text-[16px] font-semibold text-[#161520] truncate">{lessonTitle}</h2>
-                <button
-                  type="button"
-                  onClick={() => liveActions.toggleStudentLessonNoteSaved()}
-                  className={`h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1 shrink-0 cursor-pointer ${
-                    liveSession?.studentNoteSaved
-                      ? 'bg-[#EFEBF9] text-[#5B4BC8]'
-                      : 'bg-[#F5F4F8] text-[#282638]'
-                  }`}
-                >
-                  <Bookmark size={12.5} fill={liveSession?.studentNoteSaved ? 'currentColor' : 'none'} />
-                  <span>{liveSession?.studentNoteSaved ? '已收藏' : '收藏笔记'}</span>
-                </button>
-              </div>
-
-              <ol className="space-y-3.5">
-                {takeaways.map((pt, idx) => (
-                  <li key={idx} className="flex items-start gap-3">
-                    <span className="w-5 h-5 rounded-full bg-[#F2F0FA] text-[#5B4BC8] text-[11.5px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
-                      {idx + 1}
+        {tool === 'interact' && (
+          <>
+            <section className="dl-raised" data-called={isCalledMe} data-waiting={isRushing}>
+              <h2>
+                {isCalledMe
+                  ? isApprovedRush
+                    ? '老师已同意你的抢答'
+                    : '老师邀请你发言'
+                  : isRushing
+                    ? '等待老师同意'
+                    : '课堂抢答'}
+              </h2>
+              {isCalledMe ? (
+                <div className="dl-onstage">
+                  <AfterBellBunnySprite pose="greet" size={118} />
+                  {liveSession?.currentRollCall?.tag || liveSession?.currentRollCall?.bonusPoints ? (
+                    <b>
+                      {liveSession.currentRollCall.tag}
+                      {!!liveSession.currentRollCall.bonusPoints &&
+                        '  +' + liveSession.currentRollCall.bonusPoints + ' 分'}
+                    </b>
+                  ) : (
+                    <b>{student.name}</b>
+                  )}
+                  {!liveSession?.currentRollCall?.acknowledged ? (
+                    <button className="dl-main" onClick={() => liveActions.studentAckRollCall()}>
+                      我准备好了
+                    </button>
+                  ) : (
+                    <span className="dl-tag">
+                      <CircleCheckBig size={15} />
+                      已回应
                     </span>
-                    <p className="text-[14px] leading-[1.68] text-[#2F2D3E]">{pt}</p>
-                  </li>
-                ))}
-              </ol>
+                  )}
+                  <button className="dl-quiet" onClick={() => liveActions.studentToggleRaiseHand()}>
+                    <Hand size={16} />
+                    {isRushing ? '取消抢答' : '再次举手'}
+                  </button>
+                </div>
+              ) : (
+                <>
+                  <div className="dl-ripple">
+                    <motion.button
+                      className="dl-buzzer"
+                      whileTap={{ scale: 0.92 }}
+                      onClick={() => liveActions.studentToggleRaiseHand()}
+                      aria-pressed={isRushing}
+                      transition={SPRING_SNAPPY}
+                    >
+                      <AfterBellBunnySprite
+                        pose={isRushing ? 'greet' : 'curious'}
+                        size={112}
+                        float={!isRushing}
+                      />
+                      <span>
+                        <Hand size={20} />
+                        {isRushing ? '取消抢答' : '举手抢答'}
+                      </span>
+                    </motion.button>
+                  </div>
+                  <p>
+                    {isRushing
+                      ? '正在排队 · ' + (liveSession?.raisedHandIds?.length || 1) + ' 人'
+                      : liveSession?.currentRollCall
+                        ? '当前发言 · ' + liveSession.currentRollCall.studentName
+                        : groupName}
+                  </p>
+                </>
+              )}
+            </section>
+            <LiveRosterHistory session={liveSession} bonus={myBonusThisLesson} />
+          </>
+        )}
 
-              {/* 简洁听课节奏反馈 */}
-              <div className="pt-4 border-t border-[#F1F0F6] space-y-2.5">
-                <div className="text-[12.5px] text-[#8E8B9E]">本节听课感受（匿名同步至讲台）</div>
-                <div className="grid grid-cols-2 gap-2.5">
+        {tool === 'quick_ans' &&
+          (!liveSession?.activePoll ? (
+            <section className="dl-nothing">
+              <AfterBellBunnySprite pose="curious" size={144} />
+              <h2>等待老师出题</h2>
+              <p>{lessonLabel}</p>
+            </section>
+          ) : (
+            <section className="dl-qa">
+              <div className="dl-row">
+                <span className="dl-dot" data-off={!liveSession.activePoll.active}>
+                  {liveSession.activePoll.active ? '随堂快答' : '快答已收卷'}
+                </span>
+                <time>{liveSession.activePoll.sentAt}</time>
+              </div>
+              <h2>{liveSession.activePoll.question}</h2>
+              {myQuickResp && !editingQuick ? (
+                <article className="dl-answer">
+                  <div className="dl-row">
+                    <span className="dl-tag">
+                      <CircleCheckBig size={16} />
+                      已提交作答
+                    </span>
+                    {answerBonus > 0 && (
+                      <strong className="dl-bonus">
+                        <Award size={15} />
+                        老师精选 +{answerBonus} 分
+                      </strong>
+                    )}
+                  </div>
+                  <p>{myQuickResp.text}</p>
+                  <div className="dl-row">
+                    <time>{myQuickResp.time}</time>
+                    {liveSession.activePoll.active && (
+                      <button
+                        className="dl-link"
+                        onClick={() => {
+                          setQuickDraft(myQuickResp.text);
+                          setEditingQuick(true);
+                        }}
+                      >
+                        <PenLine size={16} />
+                        修改我的回答
+                      </button>
+                    )}
+                  </div>
+                </article>
+              ) : (
+                <form
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (liveSession.activePoll?.active) handleSubmitQuickAnswer();
+                  }}
+                >
+                  <div className="dl-paper">
+                    <div className="dl-row">
+                      <b>
+                        <PenLine size={16} />
+                        我的回答
+                      </b>
+                      <small>{quickDraft.trim().length} 字</small>
+                    </div>
+                    <textarea
+                      aria-label="我的回答"
+                      rows={6}
+                      value={quickDraft}
+                      disabled={!liveSession.activePoll.active}
+                      placeholder={liveSession.activePoll.active ? '从你的想法写起…' : '本轮未提交'}
+                      onChange={(e) => setQuickDraft(e.target.value)}
+                    />
+                  </div>
+                  <div className="dl-actions">
+                    {editingQuick && (
+                      <button type="button" className="dl-silent" onClick={() => setEditingQuick(false)}>
+                        取消
+                      </button>
+                    )}
+                    <button
+                      type="submit"
+                      disabled={!liveSession.activePoll.active || !quickDraft.trim()}
+                      className="dl-main"
+                    >
+                      <Send size={17} />
+                      提交快答
+                    </button>
+                  </div>
+                </form>
+              )}
+            </section>
+          ))}
+        {tool === 'summary' && (
+          <>
+            <RoomSummary
+              title={lessonTitle}
+              items={[
+                ['考勤', isSigned ? '已出勤' : '未签到'],
+                ['互动加分', '+' + myBonusThisLesson + ' 分'],
+                ['随堂快答', myQuickResp ? '已提交' : '未作答'],
+              ]}
+            />
+            <RoomSections secondary tabs={recapTabs} selected={summaryTab} choose={setSummaryTab} />
+            {summaryTab === 'notes' && (
+              <section className="dl-page">
+                <div className="dl-row dl-heading">
+                  <h3>
+                    <NotebookPen size={18} />
+                    课堂笔记
+                  </h3>
                   <button
-                    type="button"
-                    onClick={() => liveActions.studentVotePace('good')}
-                    className={`h-9.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
-                      myPace === 'good'
-                        ? 'bg-[#181722] text-white'
-                        : 'bg-[#F5F4F8] text-[#4E4A62]'
-                    }`}
+                    aria-pressed={!!liveSession?.studentNoteSaved}
+                    className="dl-link"
+                    onClick={() => liveActions.toggleStudentLessonNoteSaved()}
                   >
+                    <Bookmark size={17} fill={liveSession?.studentNoteSaved ? 'currentColor' : 'none'} />
+                    {liveSession?.studentNoteSaved ? '已收藏' : '收藏笔记'}
+                  </button>
+                </div>
+                <ol>
+                  {takeaways.map((pt, i) => (
+                    <li key={i}>
+                      <b>{i + 1}</b>
+                      <p>{pt}</p>
+                    </li>
+                  ))}
+                </ol>
+                {onAskAssistant && (
+                  <button className="dl-ask" onClick={askForQuiz}>
+                    <AfterBellBunnySprite pose="smile" size={40} />
+                    <span>让小铃出一道自测题</span>
+                    <ArrowUpRight size={16} />
+                  </button>
+                )}
+                <div className="dl-row dl-heading">
+                  <h3>听课节奏</h3>
+                  <small>匿名反馈</small>
+                </div>
+                <div className="dl-actions dl-pace">
+                  <button
+                    aria-pressed={myPace === 'good'}
+                    onClick={() => liveActions.studentVotePace('good')}
+                  >
+                    <Smile size={17} />
                     节奏正好
                   </button>
                   <button
-                    type="button"
+                    aria-pressed={myPace === 'slow'}
                     onClick={() => liveActions.studentVotePace('slow')}
-                    className={`h-9.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
-                      myPace === 'slow'
-                        ? 'bg-[#6355D8] text-white'
-                        : 'bg-[#F5F4F8] text-[#4E4A62]'
-                    }`}
                   >
+                    <Rewind size={17} />
                     想慢一点
                   </button>
                 </div>
-              </div>
-
-              {onAskAssistant && (
-                <button
-                  type="button"
-                  onClick={() => onAskAssistant(`结合《${lessonTitle}》的核心要点，出 1 道理解自测题考我`)}
-                  className="w-full h-10 rounded-full bg-[#F5F4F8] text-[#5B4BC8] text-[13.5px] font-medium cursor-pointer"
+              </section>
+            )}
+            {summaryTab === 'materials' && (
+              <section>
+                <h3 className="dl-heading">本节课件</h3>
+                {!lessonResources.length && <p className="dl-empty">本节暂无课件</p>}
+                {lessonResources.map((r) => (
+                  <button className="dl-file" key={r.id} onClick={() => onOpenMaterial?.(r)}>
+                    <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={34} />
+                    <span>
+                      <b>{r.name}</b>
+                      <small>
+                        {getDisplayExt(r.fileType, r.attachmentName)} · {r.sizeLabel}
+                      </small>
+                    </span>
+                    <ChevronRight size={17} />
+                  </button>
+                ))}
+                {!!lessonTasks.length && <h3 className="dl-heading">课后巩固</h3>}
+                {lessonTasks.map((t) => (
+                  <button key={t.id} className="dl-file" onClick={() => onOpenLessonTask?.(t.id)}>
+                    <i>
+                      <FilePen size={18} />
+                    </i>
+                    <span>
+                      <b>{t.title}</b>
+                      <small>
+                        {t.questions.length} 题 · {t.deadline} 截止
+                      </small>
+                    </span>
+                    <strong>
+                      {t.submitted || t.classSubmissions?.some((item) => item.studentId === student.id)
+                        ? '查看'
+                        : '去作答'}
+                    </strong>
+                  </button>
+                ))}
+              </section>
+            )}
+            {summaryTab === 'doubts' && (
+              <>
+                <form
+                  className="dl-discuss"
+                  onSubmit={(e) => {
+                    e.preventDefault();
+                    if (!doubtDraft.trim()) return;
+                    liveActions.studentSubmitDoubt(doubtDraft);
+                    setDoubtDraft('');
+                  }}
                 >
-                  让小铃结合本节要点出 1 题自测
-                </button>
-              )}
-            </section>
-          )}
-
-          {/* 子分段 2: 本节资料与课后巩固 */}
-          {summaryTab === 'materials' && (
-            <section className="px-5 pt-2 space-y-5">
-              <div>
-                <div className="text-[12.5px] text-[#8E8B9E] mb-1">本节课件资料</div>
-                {lessonResources.length === 0 ? (
-                  <div className="py-6 text-[13px] text-[#9A97A8]">老师暂未上传本节配套资料</div>
-                ) : (
-                  <div className="divide-y divide-[#F3F2F7]">
-                    {lessonResources.map((r) => (
-                      <button
-                        key={r.id}
-                        type="button"
-                        onClick={() => onOpenMaterial?.(r)}
-                        className="w-full py-3 flex items-center gap-3 text-left cursor-pointer"
-                      >
-                        <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={36} />
-                        <div className="flex-1 min-w-0">
-                          <div className="text-[14px] font-medium text-[#161520] truncate">{r.name}</div>
-                          <div className="text-[11.5px] text-[#9491A3] mt-0.5 tabular-nums">
-                            {getDisplayExt(r.fileType, r.attachmentName)} · {r.sizeLabel.replace(/\s+/g, '')}
-                          </div>
-                        </div>
-                        <ChevronRight size={15} className="text-[#C2BFCE] shrink-0" />
-                      </button>
-                    ))}
-                  </div>
-                )}
-              </div>
-
-              {lessonTasks.length > 0 && (
-                <div className="pt-3 border-t border-[#F1F0F6]">
-                  <div className="text-[12.5px] text-[#8E8B9E] mb-1">本讲课后巩固</div>
-                  <div className="divide-y divide-[#F3F2F7]">
-                    {lessonTasks.map((t) => (
-                      <button
-                        key={t.id}
-                        type="button"
-                        onClick={() => onOpenLessonTask?.(t.id)}
-                        className="w-full py-3 flex items-center justify-between gap-2 text-left cursor-pointer"
-                      >
-                        <div className="min-w-0">
-                          <div className="text-[14.5px] font-medium text-[#161520] truncate">{t.title}</div>
-                          <div className="text-[12px] text-[#8E8B9E] mt-0.5 tabular-nums">
-                            {t.questions.length} 题 · {t.deadline} 截止
-                          </div>
-                        </div>
-                        <span className="text-[12.5px] font-medium text-[#6355D8] shrink-0">
-                          {t.submitted ? '查看' : '去作答'}
-                        </span>
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              )}
-            </section>
-          )}
-
-          {/* 子分段 3: 课堂提问墙 */}
-          {summaryTab === 'doubts' && (
-            <section className="px-5 pt-2 space-y-4">
-              <form
-                onSubmit={(e) => {
-                  e.preventDefault();
-                  if (!doubtDraft.trim()) return;
-                  liveActions.studentSubmitDoubt(doubtDraft);
-                  setDoubtDraft('');
-                }}
-                className="flex items-center gap-2"
-              >
-                <input
-                  value={doubtDraft}
-                  onChange={(e) => setDoubtDraft(e.target.value)}
-                  placeholder="听课有卡壳？发一句匿名提问至讲台…"
-                  className="flex-1 h-9.5 px-3.5 rounded-full bg-[#F5F4F8] text-[13px] text-[#161520] placeholder:text-[#9E9BAC] outline-none"
-                />
-                <button
-                  type="submit"
-                  disabled={!doubtDraft.trim()}
-                  className="h-9.5 px-4 rounded-full bg-[#181722] text-white text-[12.5px] font-medium inline-flex items-center gap-1 disabled:opacity-35 cursor-pointer shrink-0"
-                >
-                  <MessageSquarePlus size={13.5} />
-                  <span>提问</span>
-                </button>
-              </form>
-
-              <div className="divide-y divide-[#F3F2F7]">
-                {(liveSession?.doubts || []).map((d) => {
-                  const upvoted = d.upvoterIds.includes(student.id);
-                  return (
-                    <div key={d.id} className="py-3.5 flex items-start justify-between gap-3">
-                      <div className="min-w-0 flex-1">
-                        <p className="text-[14px] text-[#161520] leading-[1.55]">{d.text}</p>
-                        <div className="mt-1 text-[11.5px] text-[#8E8B9E]">
-                          {d.studentName} · {d.time}
-                        </div>
-                      </div>
-                      <button
-                        type="button"
-                        onClick={() => liveActions.studentUpvoteDoubt(d.id)}
-                        className={`h-7.5 px-2.5 rounded-full text-[12px] inline-flex items-center gap-1 shrink-0 cursor-pointer tabular-nums ${
-                          upvoted ? 'bg-[#6355D8] text-white' : 'bg-[#F5F4F8] text-[#5C596D]'
-                        }`}
-                      >
-                        <ThumbsUp size={11.5} />
-                        <span>{d.upvoterIds.length}</span>
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
-            </section>
-          )}
-        </div>
-      )}
+                  <input
+                    value={doubtDraft}
+                    onChange={(e) => setDoubtDraft(e.target.value)}
+                    placeholder="写下你的问题…"
+                    aria-label="课堂提问"
+                  />
+                  <button type="submit" className="dl-main" disabled={!doubtDraft.trim()}>
+                    <ArrowUp size={17} />
+                    提问
+                  </button>
+                </form>
+                <RoomWall session={liveSession} student={student} actions={liveActions} />
+              </>
+            )}
+            {onOpenPastSummaries && (
+              <button className="dl-archive" onClick={onOpenPastSummaries}>
+                <Flag size={16} />
+                往期小结 <span>{lessonRecaps.length} 讲</span>
+                <ChevronRight size={16} />
+              </button>
+            )}
+          </>
+        )}
+      </main>
     </div>
   );
 };

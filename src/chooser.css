@@ -1,0 +1,371 @@
+.mobile-appearance {
+  width: 100%;
+  max-width: 480px;
+  height: 100dvh;
+  position: relative;
+  background: #fffdf9;
+}
+.mobile-appearance.is-framed {
+  width: 396px;
+  height: min(786px, calc(100dvh - 96px));
+  border-radius: 46px;
+}
+.mobile-viewport {
+  height: 100%;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  isolation: isolate;
+  overflow: hidden;
+  border-radius: inherit;
+}
+.mobile-appearance button {
+  cursor: pointer;
+}
+.mobile-appearance .mini-scene strong,
+.pref-subject button span {
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.mobile-content {
+  min-height: 0;
+  flex: 1;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+}
+.mobile-viewport .mobile-content > .h-dvh {
+  height: 100%;
+  min-height: 0;
+  max-width: none;
+}
+.mobile-appearance {
+  --line-icon: #514941;
+  --accent-bg: #ffcf61;
+  --ink-pref: #392e29;
+  --active-ink: #733b11;
+  --active-soft: #fff1cd;
+  --paper: #fffdf9;
+  --gray-edge: #ede6d9;
+  --mute: #79736a;
+}
+.mobile-appearance[data-theme='studio'] {
+  --line-icon: #254368;
+  --accent-bg: #245aca;
+  --ink-pref: #152c48;
+  --active-ink: #2452ad;
+  --active-soft: #e8f0ff;
+  --paper: #fff;
+  --gray-edge: #dfe7f1;
+  --mute: #526881;
+  background: linear-gradient(120deg, #e5eef9, #f2f6fc, #e5effd);
+  color: var(--ink-pref);
+}
+.mobile-viewport .pref-modal {
+  padding: 0;
+  border: 0;
+  position: absolute;
+  inset: 0;
+  z-index: 100;
+  max-height: 100%;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  background: #0f20344d;
+  max-width: 100%;
+  color: var(--ink-pref);
+  backdrop-filter: blur(6px);
+  overflow: hidden;
+}
+.pref-modal[open] {
+  display: flex;
+  align-items: flex-end;
+}
+.pref-paper {
+  width: 100%;
+  max-height: 94%;
+  background: var(--paper);
+  border-radius: 28px 28px 0 0;
+  display: block;
+  padding: 19px 22px max(24px, env(safe-area-inset-bottom));
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: none;
+  animation: lift-drawer 0.24s cubic-bezier(0.18, 0.8, 0.27, 1);
+}
+@keyframes lift-drawer {
+  from {
+    transform: translateY(26px);
+    opacity: 0.5;
+  }
+}
+.pref-paper header,
+.pref-themes .mini-label,
+.pref-subject button,
+.open-pref {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+}
+.pref-paper header {
+  justify-content: space-between;
+  margin-bottom: 16px;
+}
+.pref-paper h1 {
+  font-size: 22px;
+  font-weight: 720;
+}
+.pref-paper h2 {
+  font-size: 14px;
+  color: var(--mute);
+  font-weight: 550;
+  margin: 20px 0 12px;
+}
+.pref-paper header button {
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+  margin-right: -9px;
+}
+.pref-paper button:active {
+  transform: scale(0.985);
+}
+.pref-themes {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+.pref-themes > button {
+  background: #fff;
+  border-radius: 17px;
+  overflow: hidden;
+  display: block;
+  box-shadow: 0 0 0 1px var(--gray-edge);
+}
+.pref-themes > button[aria-pressed='true'] {
+  box-shadow:
+    0 0 0 2px var(--active-ink),
+    0 6px 17px #34446812;
+}
+.pref-themes .mini-label {
+  font-weight: 650;
+  justify-content: space-between;
+  padding: 10px 13px;
+  font-size: 15px;
+}
+.pref-themes .mini-label svg {
+  color: var(--active-ink);
+}
+.mini-scene {
+  height: 137px;
+  overflow: hidden;
+  text-align: left;
+  position: relative;
+  background: #fffaf2;
+}
+.mini-scene > div {
+  padding: 10px;
+  background: #cde6ff url('/student-assets/sun-student.png') center bottom / 100% auto no-repeat;
+  height: 110px;
+  color: #3a322d;
+}
+.mini-scene > div b {
+  display: block;
+  line-height: 1;
+  font-size: 10px;
+  margin-bottom: 14px;
+}
+.mini-scene > div strong {
+  font-size: clamp(13px, 3.9vw, 16px);
+  display: block;
+  letter-spacing: -0.3px;
+}
+.mini-scene > div em {
+  display: block;
+  width: 26%;
+  height: 10px;
+  background: #ffce61;
+  border-radius: 30px;
+  margin-top: 8px;
+}
+.mini-scene footer {
+  display: flex;
+  align-items: center;
+  justify-content: space-around;
+  height: 29px;
+}
+.mini-scene footer span {
+  width: 22px;
+  height: 22px;
+  background: url('/student-assets/sun-icons.png') 0 0 / 200% 200% no-repeat;
+}
+.mini-scene footer span:nth-child(2) {
+  background-position: 100% 0;
+}
+.mini-scene footer span:nth-child(3) {
+  background-position: 0 100%;
+}
+.mini-scene footer span:nth-child(4) {
+  background-position: 100% 100%;
+}
+.pref-subject button {
+  width: 100%;
+  text-align: left;
+  padding: 11px 14px;
+  min-height: 72px;
+  border-radius: 15px;
+  gap: 14px;
+}
+.pref-subject button span {
+  flex: 1;
+  display: grid;
+  font-size: 16px;
+  font-weight: 620;
+}
+.pref-subject button small {
+  font-weight: 450;
+  font-size: 12.5px;
+  color: var(--mute);
+  margin-top: 3px;
+}
+.pref-subject button[aria-pressed='true'] {
+  background: var(--active-soft);
+  color: var(--active-ink);
+}
+.pref-subject button[aria-pressed='true'] small {
+  color: inherit;
+  opacity: 0.85;
+}
+.pref-done {
+  display: block;
+  width: 100%;
+  background: var(--accent-bg);
+  height: 48px;
+  border-radius: 16px;
+  margin-top: 17px;
+  font-weight: 650;
+}
+.open-pref {
+  border-top: 1px solid var(--gray-edge);
+  padding: 19px 5px 0 10px;
+  margin-top: 10px;
+  min-height: 51px;
+  width: 100%;
+  font-size: 15px;
+}
+.open-pref span {
+  margin-left: auto;
+  color: var(--mute);
+  font-size: 14px;
+}
+[data-theme='studio'] .pref-paper {
+  border-radius: 18px 18px 0 0;
+}
+[data-theme='studio'] .pref-paper .pref-done {
+  color: white;
+  border-radius: 12px;
+}
+[data-theme='studio'] .pref-subject button {
+  border-radius: 10px;
+}
+.sun-bar button.app-switch-course {
+  margin-right: auto;
+  display: flex;
+  gap: 4px;
+  justify-content: flex-start;
+  width: auto;
+  white-space: nowrap;
+  padding: 0;
+  text-align: left;
+}
+.sun-bar button.app-switch-course .sun-logo {
+  position: relative;
+  inset: auto;
+  display: inline-block;
+  width: 32px;
+  height: 35px;
+  border: 0;
+  border-radius: 0;
+  background: url('/student-assets/sun-poses.png') 100% 100% / 200% 200% no-repeat;
+}
+.sun-bar .app-switch-course .sun-type {
+  margin: 0;
+}
+.app-switch-course .current-name {
+  font-size: 12px;
+  font-weight: 550;
+  display: flex;
+  gap: 3px;
+  align-items: center;
+  margin-left: 5px;
+  color: var(--line-icon);
+}
+.app-switch-course .current-name svg {
+  width: 15px;
+  height: 15px;
+}
+@container (max-width:360px) {
+  .sun-bar {
+    padding-inline: 12px;
+  }
+  .sun-bar button:not(.app-switch-course) {
+    width: 36px;
+  }
+  .app-switch-course .current-name {
+    font-size: 11px;
+    margin-left: 1px;
+  }
+  .sun-bar button.app-switch-course .sun-logo {
+    width: 25px;
+    height: 28px;
+  }
+  .sun-type {
+    font-size: 20px;
+  }
+}
+@media (max-height: 740px) {
+  .pref-paper {
+    padding: 14px 18px 17px;
+  }
+  .mini-scene {
+    height: 113px;
+  }
+  .mini-scene > div {
+    height: 87px;
+  }
+  .mini-scene > div b {
+    margin-bottom: 8px;
+  }
+  .pref-paper h2 {
+    margin: 12px 0 8px;
+  }
+  .pref-paper header {
+    margin-bottom: 10px;
+  }
+}
+
+.mobile-appearance:not(.is-framed) .mobile-viewport {
+  padding-top: env(safe-area-inset-top, 0);
+  padding-inline: env(safe-area-inset-left, 0) env(safe-area-inset-right, 0);
+}
+.mobile-appearance .sun-bar .app-switch-course {
+  min-width: 0;
+}
+.mobile-appearance .sun-bar .current-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.mobile-appearance .sun-bar .sun-type {
+  flex-shrink: 0;
+}
+.mobile-appearance .sun-bar button:not(.app-switch-course) {
+  flex-shrink: 0;
+}
+.mobile-appearance .pref-paper {
+  overscroll-behavior: contain;
+}

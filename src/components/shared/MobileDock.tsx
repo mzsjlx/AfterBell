@@ -190,7 +190,7 @@ export function MobileDock({ role, items }: { role: '教师' | '学生'; items: 
                 {unread && !active && (
                   <i className="absolute top-0 -right-0.5 size-1.5 bg-[#ef7763] ring-2 ring-white rounded-full" />
                 )}
-              </motion.span>
+              </motion.span><small>{label}</small>
             </button>
           );
         })}

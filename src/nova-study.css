@@ -1,0 +1,289 @@
+/* 光序 · 学生端。只覆盖学习页面，不影响晴日及拓展编辑器。 */
+.mobile-appearance[data-theme=studio] :is(.st-page,.st-pop,.exam-file,.exam-sift,.exam-modal,.exam-final) {
+  --ink:var(--nova-ink,#1d1d20); --paper:var(--nova-bg,#fff); --line:var(--nova-line,#e9e9ee);
+  --muted:var(--nova-muted,#68686f); --chalk:var(--nova-panel,#f5f6f8);
+  --ink2:var(--nova-gold,#a2541d); --gold:var(--ink2); --blue:#4169a3;
+  --red:#ac3f32; --redbg:#fff1ef; --sky:#eaf2ff; --butter:#fff5e9;
+  --shore-blue:#7fa4db; --shore-gold:#ed9e4b;
+  --detail:#545661; --surface:#f6f7f9;
+  --rim:inset 0 1px 0 #fff9,inset 0 0 0 .65px #3340560f,0 5px 12px -8px #26334d12;
+  --cta:linear-gradient(170deg,#383a40,#17181b 68%,#1c1d21);
+  --cta-rim:inset 0 1px 1px #fff5,0 2px 3px #15161913,0 6px 10px -6px #0004;
+  --feature:linear-gradient(104deg,#fafafc 5%,#f9fafcc4 45%,transparent),var(--nova-wave,none) 80% 62% /cover,#f2f3f7;
+  --soft-warm:radial-gradient(ellipse 60% 100% at 97% 18%,#ffecd5ad,transparent),var(--feature);
+  color:var(--ink);font-variant-numeric:tabular-nums;
+}
+.mobile-appearance[data-theme=studio] .st-page {
+  background:var(--paper);
+  .st-section h2 {font-size:20px;font-weight:665;letter-spacing:-.025em}
+  .st-section h2 sup {background:none;color:var(--gold);font-size:13px;padding:0}
+  .st-section button {color:var(--detail)}
+  .st-switch-subject {display:flex;align-items:center;gap:6px}
+  .st-switch-subject button {padding:0 6px}
+  .st-switch-subject button[aria-pressed=true] {color:var(--ink)}
+  .st-round {background:none;color:var(--ink)}
+  .st-tabs {background:var(--paper);border-color:var(--line)}
+  .st-tabs button {font-size:clamp(13px,3.75cqw,15px);min-height:48px}
+  .st-tabs button:after {width:24px;height:2.5px;background:#e29b49}
+  .st-tabs button span {padding:0;background:none;color:inherit}
+  .st-tabs button[aria-pressed=true] span {background:none;color:var(--gold)}
+  .st-tabs button i {background:#e49241}
+  .st-complete {color:var(--detail)}
+  .st-complete i {background:#e5e6ec;height:4px}
+  .st-complete i b {background:var(--tint,#e8a04d)}
+  .st-spine,.shore-volume,.st-cover-art {display:none}
+
+  /* 课程封面的光弧、进度和周课表的标线使用同一种课程颜色。 */
+  .st-books {grid-template-columns:minmax(0,1fr);gap:12px}
+  .st-coat0 {--tint:#ed9b4f;--angle:33deg;--ratio:.58}
+  .st-coat1 {--tint:#799fe1;--angle:55deg;--ratio:.45}
+  .st-coat2 {--tint:#a894d8;--angle:-36deg;--ratio:.64}
+  .st-coat3 {--tint:#e88775;--angle:-58deg;--ratio:.41}
+  .st-jacket {background:none;box-shadow:none;aspect-ratio:auto;border-radius:0;color:var(--ink);overflow:visible}
+  .st-label {padding:0;gap:2px}
+  .st-label span {color:var(--detail)}
+  .st-books .st-book,.st-recent .st-jacket {
+    position:relative;isolation:isolate;overflow:hidden;border-radius:19px;
+    background:linear-gradient(103deg,#f7f8fa 6%,#fafbfe82 49%,transparent 76%),
+      radial-gradient(ellipse 57% 105% at 95% 10%,color-mix(in srgb,var(--tint) 32%,white),transparent 94%),var(--surface);
+    box-shadow:var(--rim);
+  }
+  .st-books .st-book {padding:17px 20px 14px}
+  .st-books .st-book:before,.st-books .st-book:after {
+    content:"";position:absolute;pointer-events:none;z-index:-1;
+    top:-50px;right:-11px;width:177px;height:177px;border-radius:50%;
+    transform:rotate(var(--angle)) scaleX(var(--ratio));
+    background:conic-gradient(from 50deg, #fff0 8%, #ffff 22%, transparent 34%, #fff 38%,
+      color-mix(in srgb,var(--tint) 61%,white) 56%, #fff 71%,#fff7 80%,transparent 90%);
+    box-shadow:0 3px 14px #40486b0a, inset 1px -1px 3px #ffffffed;
+    mask:radial-gradient(closest-side,transparent 52%,#0003 67%,#000a 85%,#000 99%,transparent);
+  }
+  .st-books .st-book:after {right:-36px;top:-56px;transform:rotate(calc(var(--angle) + 13deg)) scaleX(.63);opacity:.9}
+  .st-books .st-label {max-width:64%}
+  .st-books .st-label strong {font-size:clamp(19px,5.5cqw,24px);letter-spacing:-.025em;font-weight:650}
+  .st-books .st-jacket small {top:0;right:-4px;bottom:auto;left:auto;color:var(--ink);background:#fff9;backdrop-filter:blur(14px);padding:4px 9px}
+  .st-books .st-schedule {margin:10px 0 6px;justify-content:start;gap:12px;color:var(--detail);flex-direction:row;align-items:baseline}
+  .st-schedule b {font-weight:520}
+  .st-books .st-complete i {background:#29293a12;height:4.5px}
+  .st-books .st-complete {font-size:12px;font-weight:550}
+  .st-calendar h3 {margin-block:22px 2px;padding:0;color:var(--muted);background:none;font-weight:540}
+  .st-calendar .st-book {grid-template-columns:54px 3px 1fr;gap:7px 16px;padding:14px 0}
+  .st-calendar .st-jacket {width:3px;height:100%;border-radius:4px;background:var(--tint)}
+  .st-calendar .st-clock strong {font-size:18px}
+  .st-calendar .st-schedule b {font-size:17px;font-weight:610}
+
+  /* 当前章节。将小铃、主标题和入口收在首屏，时间和进度单独排布。 */
+  .st-sky {
+    border-radius:20px 20px 0 0;padding:22px 18px;box-shadow:var(--rim);
+    background:radial-gradient(ellipse 26% 6% at 79% 89%,#96785a47,transparent),
+      radial-gradient(ellipse 59% 72% at 92% 42%,#d9e8ff75,transparent),var(--feature);
+  }
+  .st-sky:before {inset:auto -2% 9% auto;width:min(46%,40cqw);aspect-ratio:1;background:var(--nova-pet,none) 0 100% / 200% 200% no-repeat}
+  .st-sky>div {width:59%;text-shadow:none}
+  .st-sky h1 {font-size:clamp(19px,5.7cqw,25px);margin:9px 0;font-weight:665;letter-spacing:-.03em;line-height:1.36;overflow-wrap:anywhere}
+  .st-sky[class] b {color:var(--gold)}
+  .st-sky[class] p {color:var(--detail)}
+  .st-sky button,.st-priority b {--line-icon:#fff;background:var(--cta);color:white;min-height:42px;padding:0 17px;border-radius:24px;box-shadow:var(--cta-rim)}
+  .st-date {padding:14px 17px;border-radius:0 0 20px 20px;background:#f4f5f8;border-top:1px solid white;color:var(--detail)}
+  .st-date .st-complete i {background:#e3e4eb}
+  .st-reminder {background:linear-gradient(105deg,#fff4e7,#fff9f1);border:0;border-radius:18px;padding:17px 15px;box-shadow:inset 0 0 0 .65px #e8aa591c}
+  .st-reminder span,.st-vault button span {color:var(--detail)}
+  .st-vault {margin:0;padding:0 17px;background:var(--chalk);border-radius:18px}
+  .st-vault>button {padding:16px 0}
+  .st-vault>button>svg {color:var(--muted)}
+  .st-reminder strong,.st-vault strong,.st-mats strong {font-weight:590}
+  .st-vault button i,.st-work i,.st-reminder span {color:var(--detail);background:none;box-shadow:none}
+
+  /* 资料封面以文件名、格式、阅读状态为主。 */
+  .st-search {background:var(--chalk);border-radius:13px;height:46px;color:var(--detail)}
+  .st-search input::placeholder {color:var(--muted)}
+  .st-recent {gap:11px}
+  .st-recent button.st-jacket {
+    padding:16px 14px;min-height:145px;aspect-ratio:auto;flex-direction:column;justify-content:space-between;gap:16px;
+    display:flex;align-items:stretch;
+    background:linear-gradient(156deg,#fafafafa 6%,#fafafac4 42%,transparent),radial-gradient(ellipse at 90% 86%,color-mix(in srgb,var(--tint) 32%,white),transparent),var(--nova-wave,none) center / cover,#f4f4f8;
+  }
+  .st-recent button.st-jacket:nth-child(2) {background-position:0 0,20% 92%}
+  .st-recent .st-label {gap:9px;padding:0}
+  .st-recent .st-label strong {-webkit-line-clamp:3}
+  .st-recent .st-label span {font-size:12px;color:var(--detail);opacity:1}
+  .st-recent .st-label strong {line-height:1.4;font-weight:600;font-size:clamp(14px,4cqw,17px)}
+  .st-recent .st-jacket small {position:static;padding:0;background:none;color:var(--ink);font-size:12px;justify-content:space-between}
+  .st-mats button:last-child {color:var(--muted)}
+  .st-mats button:last-child[aria-pressed=true] {color:var(--gold)}
+  .st-mats button:first-child {padding-block:16px}
+
+  /* 重要作业把日期提到右侧，便于扫读。 */
+  .st-filter {background:var(--chalk);color:var(--detail)}
+  .st-priority,.exam-cover,.exam-cover.graded,.st-record {
+    background:var(--feature);
+    color:var(--ink);box-shadow:var(--rim);border-radius:19px;
+  }
+  .st-priority:before,.st-chapter:before,.st-record:before,.exam-cover:before,.exam-mark:after,.exam-cover .letter-pet,.exam-letter:before,.solve-no b:before {display:none}
+  .st-priority {padding:22px 19px;background:var(--soft-warm)}
+  .st-priority small {color:var(--gold)}
+  .st-priority p {color:var(--detail)}
+  .st-priority h2 {width:73%;font-size:clamp(20px,5.6cqw,24px);font-weight:650;letter-spacing:-.02em;overflow-wrap:anywhere}
+  .shore-date {display:grid;position:absolute;top:21px;right:18px;text-align:right;font-size:13px;color:var(--detail)}
+  .shore-date strong {color:var(--ink);font-size:clamp(39px,12cqw,48px);line-height:1.1;letter-spacing:-2px;font-weight:480}
+  .st-work strong,.st-chapter strong {font-size:17px;font-weight:590}
+  :is(.st-chapter,.st-work,.st-mats,.st-reminder,.st-recent) strong,.exam-cover h1 {text-wrap:balance}
+  .st-work.graded b {font-size:21px;color:var(--gold)}
+  .st-chapter>svg,.st-work>svg {color:var(--muted)}
+  .shore-progress,.shore-bands {display:flex;gap:4px}
+  .shore-progress i,.shore-bands i {flex:1;height:5px;border-radius:3px;background:#ebebef}
+  .shore-progress i[data-step=graded] {background:#efaa61}
+  .shore-progress i[data-step=ungraded] {background:#84a7df}
+  .st-checkline {padding-top:23px}
+  .st-chapter {margin-bottom:13px;padding:17px;gap:15px;align-items:center;background:var(--surface);box-shadow:var(--rim);border-radius:17px}
+  .st-chapter>div {border:0;padding:0}
+  .st-chapter.pending {background:linear-gradient(122deg,#fbfaf9,#fff7ee)}
+  .st-chapter.pending>i,.st-chapter.pending b {color:var(--gold)}
+  .st-chapter.ungraded b {color:var(--blue)}
+  .st-chapter.graded b {color:var(--muted)}
+  .st-chapter>i,.st-chapter:not(.pending)>i {width:27px;height:26px;box-shadow:none;color:var(--detail);background:none;font-size:22px;font-weight:450;letter-spacing:-1px}
+  .st-chapter b,.st-chapter:not(.pending) b {padding:0;background:none;font-weight:510;margin-top:10px}
+
+  /* 答题卡与批改共用题号网格，错误、已答、主观题保留独立色。 */
+  .exam-cover {padding:21px 18px 0}
+  .exam-cover.graded {background:var(--soft-warm)}
+  .exam-cover .exam-badge,.exam-cover.graded .exam-badge,.exam-letter h3 {color:var(--gold)}
+  .exam-cover h1 {width:100%;font-size:clamp(21px,6cqw,26px);font-weight:640}
+  .exam-cover.graded h1 {width:72%}
+  .exam-cover p,.exam-cover.graded p,.exam-note,.exam-received,.exam-date {color:var(--detail)}
+  .exam-date {margin:0;padding:14px 0;background:none;border-top:1px solid #36394313}
+  .exam-letter {box-shadow:none;background:var(--chalk);border-radius:16px}
+  .exam-mark {transform:none;color:var(--gold);right:17px;top:26px}
+  .exam-mark b {font-size:clamp(33px,9cqw,40px);font-weight:500}
+  .exam-meter,.exam-received>span {background:var(--line);height:4px}
+  .exam-meter div {background:var(--gold)}
+  .exam-line h3 {color:var(--detail)}
+  .exam-number {border-radius:13px;color:var(--ink);background:#f0f1f4}
+  .exam-number.filled,.exam-number.yes {background:var(--sky);color:var(--blue)}
+  .exam-number.short {background:var(--butter);color:var(--gold)}
+  .exam-number.no {background:var(--redbg);color:var(--red)}
+  .exam-key span:first-child:before {background:var(--blue)}
+  .exam-key span:nth-child(2):before {background:var(--red)}
+  .exam-key span:last-child:before {background:var(--gold)}
+  .solve-track button:after {height:4px;background:#eaeaf0}
+  .solve-track button.yes:after {background:var(--blue)}
+  .solve-track button.no:after {background:var(--red)}
+  .solve-track button.short:after {background:#baa6ef}
+  .solve-track button[aria-current]:after {box-shadow:none;background:var(--gold)}
+  .solve-no b {font-size:37px;font-weight:510;letter-spacing:-1.4px}
+  .solve-no span {color:var(--detail)}
+  .solve-head p {font-weight:540;line-height:1.69}
+  .rc-sketch {--diagram-ink:var(--gold);--grid-tint:#353c5809;color:var(--detail);background:none;border:0;margin:8px 0 23px;padding-inline:9px}
+  .solve-list {gap:10px}
+  .solve-answer {border:1px solid transparent;border-radius:16px;background:var(--chalk);color:var(--ink);min-height:62px}
+  .solve-answer i {border-radius:50%;background:none;color:var(--detail);box-shadow:inset 0 0 0 1px #cfd1db;font-weight:500}
+  .solve-answer[aria-pressed=true] {border-color:var(--gold);background:var(--butter);color:var(--gold)}
+  .solve-answer[aria-pressed=true] i {background:var(--gold);color:white}
+  .solve-feedback,.solve-blank,.solve-short {background:var(--chalk);color:var(--ink)}
+  .solve-feedback>div {color:var(--detail)}
+  .solve-feedback p b,.solve-blank label,.solve-short label {color:var(--gold)}
+  .solve-field,.solve-short textarea,.solve-short textarea:focus {color:var(--ink);background:none;border-color:#c9cbd2}
+  .solve-short textarea {min-height:200px}
+  .solve-coach button,.exam-footer .muse-soft-btn {color:var(--ink);background:var(--chalk)}
+  .exam-footer {background:var(--paper);border-color:var(--line)}
+  .exam-footer :is(.muse-pill-dark,.muse-soft-btn) {border-radius:25px}
+  .exam-footer .muse-pill-dark {--line-icon:white;background:var(--cta);color:white}
+  .exam-footer .muse-pill-dark:disabled {opacity:.46}
+
+  .rc-sketch svg {max-height:128px;width:100%;display:block}
+  /* 个人学情。构成条的比例由原有各考核项权重驱动。 */
+  .st-results {grid-template-columns:41% 1fr;gap:6%;margin:24px 0 20px}
+  .st-score {align-items:flex-start;min-height:0;aspect-ratio:auto;gap:5px}
+  .st-score strong {
+    font-size:clamp(46px,14cqw,62px);letter-spacing:-.055em;font-weight:510;line-height:1.13;
+    color:var(--ink);
+  }
+  .st-score span {color:var(--gold);font-size:13px}
+  .st-results li {gap:7px;color:var(--detail)}
+  .st-results li strong {color:var(--ink)}
+  .st-results li i {border-radius:50%;width:7px;height:7px}
+  .st-results li:nth-child(1) i,.shore-bands i:nth-child(1) {background:var(--gold)}
+  .st-results li:nth-child(2) i,.shore-bands i:nth-child(2) {background:#ed9e91}
+  .st-results li:nth-child(3) i,.shore-bands i:nth-child(3) {background:var(--blue)}
+  .st-results li:nth-child(4) i,.shore-bands i:nth-child(4) {background:#b2a2ed}
+  .st-facts {margin-top:17px;background:var(--chalk);border-radius:15px;padding:15px 4px}
+  .st-facts b {font-size:16px;font-weight:540}
+  .st-histogram {padding:18px 10px 13px;border-radius:17px;background:var(--surface);box-shadow:var(--rim)}
+  .st-histogram button i {background:linear-gradient(#a6bde1,#dce4f1);width:42%;border-radius:6px}
+  .st-histogram button[aria-pressed=true] i {background:linear-gradient(#e59e55,#ffdfb5)}
+  .st-mastery i {height:5px}
+  .st-mastery strong {font-weight:540}
+  .st-mastery button {color:var(--detail)}
+
+  /* 归档：左列固定日期，正文与操作行对齐。 */
+  .st-journal {margin-bottom:16px}
+  .st-journal>header:after,.st-journal article:before,.st-note-flag,.st-notes button .letter-pet {display:none}
+  .st-journal time strong {font-size:30px;font-weight:470}
+  .st-journal time em {color:var(--muted)}
+  .st-journal article {--accent:var(--gold);--edge:var(--line);padding:16px;border-radius:17px;background:var(--surface);box-shadow:var(--rim)}
+  .st-journal article[data-tint="1"] {--accent:var(--blue)}
+  .st-journal article h2 {font-size:19px;font-weight:620}
+  .st-journal article p,.st-journal footer small {color:var(--detail)}
+  .st-journal article>aside {border-top:1px solid #1d1d200d}
+  .st-record {padding:22px 18px}
+  .st-record>div {padding-right:0}
+  .st-record em {font-size:13px;color:var(--gold)}
+  .st-record h1 {background:none;color:var(--ink);font-weight:650;letter-spacing:0}
+  .st-record small {color:var(--detail)}
+  .st-notes li i {background:none;color:var(--gold);font-weight:490;font-size:19px}
+  .st-notes li p {color:#383940}
+  .st-notes button {background:var(--surface);color:var(--ink);box-shadow:var(--rim);padding:0 18px}
+  .st-journal-answer {background:var(--chalk);color:var(--detail)}
+}
+
+.mobile-appearance[data-theme=studio] :is(.exam-file,.exam-sift,.exam-modal,.exam-final) {
+  background:#fffffff7;backdrop-filter:saturate(145%) blur(24px);box-shadow:0 -6px 36px #1417250e;
+  .muse-sheet-handle {background:#c9c9ce}
+  .exam-file-cover {border-radius:13px;background:linear-gradient(#ffffffab,#f6f6f928),var(--nova-wave,none) 70% 85% / cover,#eef0f4;box-shadow:var(--rim)}
+  .exam-file-cover b {color:var(--ink)}
+  .exam-file-cover:before,.exam-file-cover svg {display:none}
+  .exam-file-top button,.exam-origins button,.exam-kinds button {background:var(--chalk);color:var(--detail);border-color:transparent}
+  button[aria-pressed=true] {background:var(--butter);border-color:var(--gold);color:var(--gold)}
+  .exam-link {border-color:var(--line)}
+  &>p,.check-exam {color:var(--detail);background:var(--chalk)}
+  header button {color:var(--gold)}
+  h3,small {color:var(--detail)}
+  &>.muse-pill-dark {border-radius:24px;background:var(--cta);color:white;--line-icon:white}
+  .tabular-nums:not(button),&.exam-final h3 {color:var(--ink)}
+  .tabular-nums+div {color:var(--detail)}
+  /* 题号的内联边框在浅色弹窗上需要独立区分已答和未答。 */
+  .exam-number[style^="border"] {color:var(--ink)!important;border-color:#cccfd7!important}
+  .exam-number[style^="border: 2px"] {color:var(--gold)!important;border-color:var(--gold)!important}
+  .exam-number[style*="box-shadow"] {box-shadow:0 0 0 2px var(--gold)!important}
+  .muse-q-dot[data-done=true] {background:var(--sky);color:var(--blue)}
+  .muse-q-dot[data-done=false] {color:var(--gold);border-color:var(--gold)}
+}
+
+
+.mobile-appearance[data-theme=studio] .st-page {
+  &.solve-page .muse-sub-header .tabular-nums {color:var(--ink)}
+  &.solve-page .muse-sub-header .tabular-nums span {color:var(--muted)}
+  .solve-short button:not(.muse-soft-btn):not(:has(svg)) {background:var(--butter);color:var(--gold)}
+  .solve-feedback {margin-top:15px}
+  .solve-feedback strong {color:var(--blue)}
+  .solve-feedback strong[class*="b84625"] {color:var(--red)}
+  .solve-feedback p {color:var(--detail)}
+  .solve-feedback .font-semibold {color:var(--gold)}
+  &.exam-receipt h2 {color:var(--ink)}
+  &.exam-receipt p {color:var(--detail)}
+  .receipt-scene {height:145px;border-radius:20px;background:var(--nova-wave,none) center 76% / cover,var(--chalk)}
+  .receipt-scene .letter-pet {display:none}
+  .receipt-scene:after {content:"";width:52px;height:28px;border-left:4px solid var(--ink);border-bottom:4px solid var(--ink);transform:translateY(-9px) rotate(-45deg)}
+  .receipt-next {background:var(--chalk)}
+  .receipt-next span {color:var(--ink)}
+  .receipt-next span.rounded-full {background:var(--butter);color:var(--gold)}
+}
+
+/* 审阅中的正确项、选错项优先于普通选项的按下状态。 */
+#root .mobile-appearance[data-theme=studio] .st-page.solve-page {
+  .solve-answer[data-mark=yes] {background:#edf4ff;color:#345c8c;border-color:#94b6e8}
+  .solve-answer[data-mark=no] {background:#fff2f0;color:#953c31;border-color:#f6b7ae}
+  .solve-answer[data-mark=yes] i {background:#456da3;color:#fff;box-shadow:none}
+  .solve-answer[data-mark=no] i {background:#aa493d;color:#fff;box-shadow:none}
+  .solve-answer[data-mark=yes] em,.solve-answer[data-mark=no] em {font-weight:570}
+}

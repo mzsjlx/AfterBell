@@ -1,19 +1,21 @@
 import React, { useMemo, useRef, useState } from 'react';
 import { formatDefaultDeadline, formatYMD } from '../../utils/dateFormat';
-import { motion } from 'framer-motion';
 import {
   BookOpen,
+  BookOpenCheck as SunBook,
+  ChevronRight as SunNext,
+  NotepadText as SunNote,
+  NotebookPen as SunPen,
   Check,
-  ClipboardCheck,
+  ClipboardList,
   FileCheck2,
   FileEdit,
   FlaskConical,
-  FolderKanban,
-  FolderOpen,
-  History,
+  LibraryBig,
+  Presentation,
   Layers,
   MoreHorizontal,
-  NotebookPen,
+  FileLock2,
   Plus,
   RefreshCw,
   Search,
@@ -37,34 +39,26 @@ import {
 import { generateTaskPackageFromMaterial } from '../../services/aiService';
 import { LOCAL_TEACHER, sharedWith, storeAttachment } from '../../services/materialLibrary';
 import { STUDENT_ASSET_BASE } from '../student/StudentDuskAssets';
-import { BunnyIcon } from '../assistant/Bunny';
 import { softPress } from '../shared/SoftPress';
-import { PhoneStatusBar } from '../shared/MobileLayout';
 import {
+  SunLinks,
+  SunLine,
   MuseCarouselItem,
-  MuseFeatureCard,
   MuseHomeTopBar,
   MusePeekCarousel,
   MuseSubpageHeader,
 } from './MobileHomeChrome';
 import { getDisplayExt, MuseFileTypeIcon } from './MuseFileIcon';
 import {
-  SoftBackIcon,
   SoftBellIcon,
-  SoftBookIcon,
   SoftCalendarIcon,
   SoftCheckIcon,
   SoftChevronIcon,
   SoftCloseIcon,
-  SoftFolderIcon,
   SoftFolderPlusIcon,
-  SoftGridIcon,
-  SoftLayersIcon,
-  SoftListIcon,
   SoftPlusIcon,
   SoftQuizPenIcon,
   SoftSendIcon,
-  SoftSortArrowIcon,
 } from './MuseIcons';
 import {
   TeacherClassAnalyticsView,
@@ -79,8 +73,8 @@ import {
   TeacherClassMembersAndGradesView,
   TeacherLessonRecapArchiveView,
 } from './TeacherClassGradesAndRecaps';
-import { AfterBellSoundBars, SPRING_SNAPPY } from './AfterBellMotionUI';
-import { AfterBellChapterMaterials } from './AfterBellChapterMaterials';
+import { QuestionDiagram } from './QuestionDiagram';
+import { AfterBellSoundBars } from './AfterBellMotionUI';
 
 export type TeacherHomeView =
   | { level: 'home' }
@@ -225,9 +219,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   const [newMatGroup, setNewMatGroup] = useState<TeacherMaterialGroup>('课堂课件');
   const [newMatChapter, setNewMatChapter] = useState('第 6 章');
   const [newMatLessonTitle, setNewMatLessonTitle] = useState('第 6 讲 · 一阶暂态与正弦稳态');
-  const [newMatClassIds, setNewMatClassIds] = useState<string[]>(() =>
-    state.classes.map((c) => c.id)
-  );
+  const [newMatClassIds, setNewMatClassIds] = useState<string[]>(() => state.classes.map((c) => c.id));
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
   // L2 我的资料状态（阿里云盘 + 夸克网盘 8 大真实教学分类 + 腾讯文档批量管理）
@@ -266,9 +258,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
 
   const activeClassResources = useMemo(
     () =>
-      activeClass
-        ? state.resources.filter((r) => sharedWith(r, 'class', activeClass.id))
-        : state.resources,
+      activeClass ? state.resources.filter((r) => sharedWith(r, 'class', activeClass.id)) : state.resources,
     [state.resources, activeClass]
   );
 
@@ -280,6 +270,9 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     setPickedLocalFile(null);
     setNewMatName('');
     setNewMatType('PPT');
+    const category =
+      opts?.presetClassIds?.length || matCategoryFilter === '全部' ? '课堂课件' : matCategoryFilter;
+    setNewMatGroup(category);
     const lesson =
       opts?.presetLesson ||
       (state.liveSession?.active ? state.liveSession.lessonTitle : PRESET_LESSONS[0].lessonTitle);
@@ -288,9 +281,11 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     setNewMatLessonTitle(lesson);
     setNewMatChapter(ch);
     setNewMatClassIds(
-      opts?.presetClassIds && opts.presetClassIds.length > 0
-        ? opts.presetClassIds
-        : state.classes.map((c) => c.id)
+      category === '私人草稿'
+        ? []
+        : opts?.presetClassIds && opts.presetClassIds.length > 0
+          ? opts.presetClassIds
+          : state.classes.map((c) => c.id)
     );
     setAddMatOpen(true);
   };
@@ -325,11 +320,20 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     onPushView({ level: 'class_hub', classId });
   };
 
+  // There is one shared classroom. Entering from another class must not discard a session in progress.
+  const enterClass = (requestedId?: string) => {
+    const inProgress = state.liveSession?.active;
+    const classId = inProgress ? state.liveSession?.classId : requestedId;
+    if (!classId) return;
+    if (!inProgress) liveActions.startClass(classId);
+    onPushView({ level: 'class_live', classId });
+  };
+
   const navigateClassSubpage = (classId: string, page: TeacherClassSubpage) => {
     setInfoSheetMatId(null);
     setAddMatOpen(false);
     if (page === 'hub') onPushView({ level: 'class_hub', classId });
-    else if (page === 'live') onPushView({ level: 'class_live', classId });
+    else if (page === 'live') enterClass(classId);
     else if (page === 'analytics') onPushView({ level: 'class_analytics', classId });
     else if (page === 'materials') onPushView({ level: 'class_materials', classId });
     else if (page === 'review_list') onPushView({ level: 'class_review_list', classId });
@@ -395,7 +399,11 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     return Math.min(20, n);
   };
 
-  const adjustCount = (setter: React.Dispatch<React.SetStateAction<string>>, current: string, delta: number) => {
+  const adjustCount = (
+    setter: React.Dispatch<React.SetStateAction<string>>,
+    current: string,
+    delta: number
+  ) => {
     const next = Math.max(0, Math.min(20, parseCount(current) + delta));
     setter(String(next));
   };
@@ -431,9 +439,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
 
     setDraftPkg(generated);
     setEditingQuestionId(null);
-    setSelectedPublishClassIds(
-      quizPreferredClassId ? [quizPreferredClassId] : [seedCls.id]
-    );
+    setSelectedPublishClassIds(quizPreferredClassId ? [quizPreferredClassId] : [seedCls.id]);
     setGenerating(false);
     closeQuizPopup();
     onPushView({ level: 'quiz_draft_review' });
@@ -441,8 +447,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
 
   const handleRegenerateDraft = async () => {
     if (!draftPkg || generating) return;
-    const seedCls =
-      state.classes.find((c) => c.id === draftPkg.classId) || state.classes[0];
+    const seedCls = state.classes.find((c) => c.id === draftPkg.classId) || state.classes[0];
     const sourceNames =
       draftPkg.sourceMaterialNames || (draftPkg.sourceMaterialName ? [draftPkg.sourceMaterialName] : []);
     const mats = state.resources.filter((r) => sourceNames.includes(r.name));
@@ -454,27 +459,32 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     const sNum = draftPkg.questions.filter((q) => q.kind === 'short').length;
 
     setGenerating(true);
-    const regenerated = await generateTaskPackageFromMaterial({
-      classGroup: seedCls,
-      materials: useMats,
-      courseName: state.opsConfig.courseTitle,
-      category: draftPkg.category,
-      taskOrigin: draftPkg.taskOrigin || 'material_self',
-      lessonTitle: draftPkg.lessonTitle,
-      title: draftPkg.title,
-      deadline: draftPkg.deadline,
-      durationLabel: draftPkg.durationLabel,
-      choiceCount: cNum,
-      blankCount: bNum,
-      shortCount: sNum,
-      enableExtension: draftPkg.enableExtension,
-      lessonNote,
-      knowledgePoints: state.knowledgePoints,
-      config: state.aiConfig,
-    });
-    setDraftPkg(regenerated);
-    setEditingQuestionId(null);
-    setGenerating(false);
+    try {
+      const regenerated = await generateTaskPackageFromMaterial({
+        classGroup: seedCls,
+        materials: useMats,
+        courseName: state.opsConfig.courseTitle,
+        category: draftPkg.category,
+        taskOrigin: draftPkg.taskOrigin || 'material_self',
+        lessonTitle: draftPkg.lessonTitle,
+        title: draftPkg.title,
+        deadline: draftPkg.deadline,
+        durationLabel: draftPkg.durationLabel,
+        choiceCount: cNum,
+        blankCount: bNum,
+        shortCount: sNum,
+        enableExtension: draftPkg.enableExtension,
+        lessonNote,
+        knowledgePoints: state.knowledgePoints,
+        config: state.aiConfig,
+      });
+      setDraftPkg(regenerated);
+      setEditingQuestionId(null);
+    } catch {
+      window.alert('未能生成新题，已保留原稿，请稍后重试。');
+    } finally {
+      setGenerating(false);
+    }
   };
 
   // Step 3: 确认发送 -> 弹出两步出题页（quiz_select_classes + quiz_draft_review），原路回到发起页！
@@ -525,62 +535,34 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     });
   };
 
-  // 首页 4 张轮播卡
-  const carouselItems: MuseCarouselItem[] = useMemo(() => {
-    const c1 = state.classes[0];
-    const c2 = state.classes[1] || c1;
-    const c3 = state.classes[2] || c1;
-    const n1 = state.students.filter((s) => s.classId === c1?.id).length;
-    const n2 = state.students.filter((s) => s.classId === c2?.id).length;
-    const n3 = state.students.filter((s) => s.classId === c3?.id).length;
-
-    return [
-      {
-        id: 'slide-1',
-        tag: state.opsConfig.courseTitle,
-        badge: c1?.room || '教三 402',
-        title: c1?.name || '电气 2401 班',
-        subtitle: c1?.nextLesson || '2026-12-22 08:00 · 第 6 章 正弦稳态',
-        meta: `${n1} 人`,
-        tone: 'lavender',
-        bunnyPose: 'greet',
-        onClick: () => c1 && openClassHub(c1.id),
-      },
-      {
-        id: 'slide-2',
-        tag: state.opsConfig.courseTitle,
-        badge: c2?.room || '教三 308',
-        title: c2?.name || '自动化 2402 班',
-        subtitle: c2?.nextLesson || '2026-12-22 10:15 · 第 6 章 换路定则',
-        meta: `${n2} 人`,
-        tone: 'warm',
-        bunnyPose: 'calm',
-        onClick: () => c2 && openClassHub(c2.id),
-      },
-      {
-        id: 'slide-3',
-        tag: state.opsConfig.courseTitle,
-        badge: c3?.room || '实验楼 B204',
-        title: c3?.name || '测控 2401 班',
-        subtitle: c3?.nextLesson || '2026-12-23 14:00 · 串联谐振实验',
-        meta: `${n3} 人`,
-        tone: 'sage',
-        bunnyPose: 'curious',
-        onClick: () => c3 && openClassHub(c3.id),
-      },
-      {
-        id: 'slide-4',
-        tag: '作业与批阅',
-        badge: `${allPackages.length} 份`,
-        title: '全班作业与批阅总览',
-        subtitle: `课后巩固与资料专题 · 共 ${totalStudents} 名学生`,
-        meta: `${state.classes.length} 个班级`,
-        tone: 'sky',
-        bunnyPose: 'smile',
-        onClick: () => onPushView({ level: 'global_review_list' }),
-      },
-    ];
-  }, [state.classes, state.students, state.opsConfig.courseTitle, allPackages.length, totalStudents]);
+  // 班级顺序与开课入口保持一致。最后一张始终是批阅总览。
+  const carouselItems: MuseCarouselItem[] = state.classes.map((cls) => ({
+    id: 'teacher-class-' + cls.id,
+    tag: state.opsConfig.courseTitle,
+    badge: cls.room,
+    title: cls.name,
+    subtitle: cls.nextLesson,
+    meta: String(state.students.filter((st) => st.classId === cls.id).length) + ' 人',
+    tone: 'warm',
+    bunnyPose: 'greet',
+    onClick: () => openClassHub(cls.id),
+  }));
+  carouselItems.push({
+    id: 'teacher-reviews',
+    tag: '作业与批阅',
+    badge: String(allPackages.length) + ' 份',
+    title: '作业批阅',
+    subtitle: '课后巩固与资料专题 · 共 ' + totalStudents + ' 名学生',
+    meta: String(state.classes.length) + ' 个班级',
+    tone: 'sky',
+    bunnyPose: 'smile',
+    onClick: () => onPushView({ level: 'global_review_list' }),
+  });
+  const selectedSlide = slideIdx % carouselItems.length;
+  const pendingGlobalCount = allPackages.reduce(
+    (sum, p) => sum + (p.classSubmissions || []).filter((s) => s.reviewStatus === 'needs_teacher').length,
+    0
+  );
 
   const handleCreateMaterial = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -616,11 +598,12 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       sizeLabel: pickedLocalFile
         ? formatBytesLabel(pickedLocalFile.size)
         : newMatType === 'PPT'
-        ? '4.2MB'
-        : '1.8MB',
+          ? '4.2MB'
+          : '1.8MB',
       kpId: kp.id,
       chapter: newMatChapter.trim() || '第 6 章',
-      lessonTitle: newMatGroup === '课堂课件' ? newMatLessonTitle.trim() || '第 6 讲 · 一阶暂态与正弦稳态' : newMatGroup,
+      lessonTitle:
+        newMatGroup === '课堂课件' ? newMatLessonTitle.trim() || '第 6 讲 · 一阶暂态与正弦稳态' : newMatGroup,
       materialGroup: newMatGroup,
       source: '本校',
       uploaderName: state.opsConfig.teacherName,
@@ -648,10 +631,11 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
 
   // ==================== L1: TEACHER HOME ====================
   const homeScreen = view.level === 'home' && !fromProfile && (
-    <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative">
+    <main className="sun-home sun-teacher flex-1 min-h-0 overflow-y-auto no-scrollbar relative">
       <div className="min-h-full flex flex-col pb-4 relative">
         <MuseHomeTopBar
           framed={framed}
+          onCourses={() => onPushView({ level: 'courses' })}
           avatarSrc={`${STUDENT_ASSET_BASE}/avatar-zhou.png`}
           avatarAlt={`${state.opsConfig.teacherName} 头像`}
           onAvatarClick={onOpenProfile}
@@ -690,169 +674,174 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
             },
           ]}
         />
-
-        {publishBanner && (
-          <div className="mx-4 mb-2 rounded-[16px] bg-[#23202a] text-white px-4 py-2.5 text-[13px] font-medium flex items-center justify-between gap-2">
-            <span className="truncate">{publishBanner}</span>
-          </div>
-        )}
-
-        <MusePeekCarousel items={carouselItems} index={slideIdx} onSelect={setSlideIdx} />
-
-        {state.liveSession?.active && (
-          <button
-            type="button"
-            onClick={() => onPushView({ level: 'class_live', classId: state.liveSession!.classId })}
-            className="mx-4 mb-3 rounded-[20px] px-4 py-3 text-left text-white flex items-center justify-between gap-3 cursor-pointer"
-            style={{
-              background: 'linear-gradient(132deg, #27223a 0%, #483b79 58%, #8265b8 100%)',
-              boxShadow: '0 14px 26px -16px rgba(56, 40, 108, 0.5)',
-            }}
-          >
-            <div className="flex items-center gap-2.5 min-w-0">
-              <AfterBellSoundBars color="#ffdfc7" active size="sm" />
-              <span className="text-[14px] font-semibold truncate">
-                {state.liveSession.className} · 授课中
-              </span>
+        <MusePeekCarousel
+          items={carouselItems}
+          index={selectedSlide}
+          onSelect={setSlideIdx}
+          live={state.liveSession?.active}
+          teacher
+          enter={() => enterClass(state.classes[selectedSlide]?.id)}
+        />
+        <div className="sun-pages">
+          {publishBanner && (
+            <div className="mx-4 mb-2 rounded-[16px] bg-[#fff0d7] text-[#784115] px-4 py-2.5 text-[13px] font-medium flex items-center justify-between gap-2">
+              <span className="truncate">{publishBanner}</span>
             </div>
-            <span className="h-7 px-3 rounded-full bg-white text-[#231f2e] text-[12px] font-semibold inline-flex items-center shrink-0">
-              回到课堂
-            </span>
-          </button>
-        )}
+          )}
 
-        {(() => {
-          const pendingGlobalCount = allPackages.reduce(
-            (sum, p) => sum + (p.classSubmissions || []).filter((s) => s.reviewStatus === 'needs_teacher').length,
-            0
-          );
-          return (
-            <section className="muse-two-grid" style={{ gap: 10 }} aria-label="教师一级工作区">
-              <MuseFeatureCard
-                compact
-                title="我的课程"
-                subtitle={`${state.opsConfig.courseTitle} · ${state.classes.length} 个班`}
-                pillText={`共 ${totalStudents} 人`}
-                icon={<SoftBookIcon size={19} strokeWidth={1.9} />}
-                glowColor="#dcd2f7"
-                iconBg="#f1ecfc"
-                iconColor="#6750b8"
-                onClick={() => onPushView({ level: 'courses' })}
-              />
+          {state.liveSession?.active && (
+            <button
+              type="button"
+              onClick={() => onPushView({ level: 'class_live', classId: state.liveSession!.classId })}
+              className="mx-4 mb-3 rounded-[20px] px-4 py-3 text-left text-white flex items-center justify-between gap-3 cursor-pointer"
+              style={{
+                background: '#44658a',
+                boxShadow: '0 14px 26px -16px rgba(56, 40, 108, 0.5)',
+              }}
+            >
+              <div className="flex items-center gap-2.5 min-w-0">
+                <AfterBellSoundBars color="#ffdfc7" active size="sm" />
+                <span className="text-[14px] font-semibold truncate">
+                  {state.liveSession.className} · 授课中
+                </span>
+              </div>
+              <span className="h-7 px-3 rounded-full bg-white text-[#372e29] text-[12px] font-semibold inline-flex items-center shrink-0">
+                回到课堂
+              </span>
+            </button>
+          )}
 
-              <MuseFeatureCard
-                compact
-                title="我的资料"
-                subtitle="课件 · 补充 · 试卷"
-                pillText={`${state.resources.length} 份`}
-                icon={<SoftFolderIcon size={19} strokeWidth={1.9} />}
-                glowColor="#f4dfc9"
-                iconBg="#faf1e6"
-                iconColor="#b36d31"
-                onClick={() => {
+          <SunLinks
+            items={[
+              ['我的课程', () => onPushView({ level: 'courses' })],
+              [
+                '我的资料',
+                () => {
                   setAddMatOpen(false);
                   onPushView({ level: 'materials' });
-                }}
-              />
-
-              <MuseFeatureCard
-                compact
-                title="作业与批阅"
-                subtitle="AI 初审 · 抽查核分"
-                pillText={pendingGlobalCount > 0 ? `${pendingGlobalCount} 待过目` : `${allPackages.length} 份任务`}
-                icon={<ClipboardCheck size={19} strokeWidth={1.85} />}
-                glowColor="#d9ece5"
-                iconBg="#edf7f3"
-                iconColor="#317d63"
-                highlightDot={pendingGlobalCount > 0}
-                onClick={() => onPushView({ level: 'global_review_list' })}
-              />
-
-              <MuseFeatureCard
-                compact
-                title="课堂复盘"
-                subtitle="考勤 · 快问 · 诊断"
-                pillText={`${lessonRecaps.length} 讲档案`}
-                icon={<History size={19} strokeWidth={1.85} />}
-                glowColor="#dce6f8"
-                iconBg="#eef3fc"
-                iconColor="#4567b5"
-                onClick={() => onPushView({ level: 'class_recaps' })}
-              />
-            </section>
-          );
-        })()}
+                },
+              ],
+              ['课堂复盘', () => onPushView({ level: 'class_recaps' })],
+              ['作业批阅', () => onPushView({ level: 'global_review_list' })],
+            ]}
+          />
+          <section className="sun-today">
+            <div>
+              <h2>批阅进度</h2>
+              <button onClick={() => onPushView({ level: 'global_review_list' })}>
+                {pendingGlobalCount} 份待复核
+                <SunNext size={14} />
+              </button>
+            </div>
+            {!allPackages.length && (
+              <button className="sun-line" onClick={() => onPushView({ level: 'materials' })}>
+                <i>
+                  <SunPen />
+                </i>
+                <div>
+                  <strong>从资料出题</strong>
+                </div>
+                <SunNext size={16} />
+              </button>
+            )}
+            {allPackages.slice(0, 3).map((p, i) => {
+              const subs = p.classSubmissions || [];
+              const count = subs.filter((s) => s.reviewStatus === 'needs_teacher').length;
+              const className = state.classes.find((c) => c.id === p.classId)?.name || p.className || '';
+              return (
+                <SunLine
+                  key={p.id}
+                  title={p.title}
+                  sub={[className, subs.length + ' 人提交'].filter(Boolean).join(' · ')}
+                  info={count ? count + ' 份待复核' : subs.length ? '已批阅' : '待提交'}
+                  note={!!count}
+                  icon={i === 0 ? <SunPen /> : i === 1 ? <SunNote /> : <SunBook />}
+                  onClick={() =>
+                    onPushView({ level: 'class_review_detail', classId: p.classId, packageId: p.id })
+                  }
+                />
+              );
+            })}
+          </section>
+        </div>
       </div>
     </main>
   );
 
   // ==================== L2: 我的课程 ====================
   const coursesScreen = view.level === 'courses' && (
-    <div className="muse-subpage">
+    <div className="muse-subpage tf-page tf-agenda">
       <MuseSubpageHeader
         framed={framed}
         title="我的课程"
         onBack={() => onPopView()}
         rightSlot={
-          <button
-            type="button"
-            onClick={() => onPushView({ level: 'global_review_list' })}
-            className="h-8.5 px-3 rounded-full bg-[#f3f1f8] text-[12.5px] font-medium text-[#322d40] cursor-pointer"
-          >
+          <button className="tf-link" onClick={() => onPushView({ level: 'global_review_list' })}>
             全部批阅
           </button>
         }
       />
-
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        <div className="px-5 pt-3 pb-4 border-b border-[#eceae8] flex items-baseline justify-between">
-          <h2 className="text-[22px] font-semibold tracking-tight text-[#1d1b20]">
-            {state.opsConfig.courseTitle}
-          </h2>
-          <span className="text-[14px] text-[#8d8992] tabular-nums">
-            {state.classes.length} 个班 · 共 {totalStudents} 人
-          </span>
-        </div>
-
-        <div>
-          {state.classes.map((cls) => {
-            const count = state.students.filter((s) => s.classId === cls.id).length;
-            const pendingReview = allPackages
-              .filter((p) => p.classId === cls.id)
-              .reduce(
-                (sum, p) => sum + (p.classSubmissions || []).filter((s) => s.reviewStatus === 'needs_teacher').length,
-                0
-              );
-            return (
-              <button
-                key={cls.id}
-                type="button"
-                onClick={(e) => {
-                  softPress(e.currentTarget, 0.35);
-                  openClassHub(cls.id);
-                }}
-                className="w-full px-5 py-5 border-b border-[#eceae8] flex items-center justify-between text-left hover:bg-[#f6f5f4] transition-colors cursor-pointer"
-              >
-                <div>
-                  <div className="text-[17px] font-medium text-[#1d1b20]">{cls.name}</div>
-                  <div className="text-[13px] text-[#8d8898] mt-0.5">
-                    {cls.room} · {cls.nextLesson}
+      <main className="tf-scroll">
+        <header className="tf-planner">
+          <span>{state.opsConfig.semester}</span>
+          <h1>{state.opsConfig.courseTitle}</h1>
+          <div>
+            {state.classes.length} 个班级
+            <em />共 {totalStudents} 人
+          </div>
+        </header>
+        <h2 className="tf-heading">授课安排</h2>
+        <div className="tf-agenda-rows">
+          {[...state.classes]
+            .sort((a, b) => a.nextLesson.localeCompare(b.nextLesson))
+            .map((cls) => {
+              const count = state.students.filter((s) => s.classId === cls.id).length;
+              const pendingReview = allPackages
+                .filter((p) => p.classId === cls.id)
+                .reduce(
+                  (sum, p) =>
+                    sum + (p.classSubmissions || []).filter((s) => s.reviewStatus === 'needs_teacher').length,
+                  0
+                );
+              const [slot, ...names] = cls.nextLesson.split('·');
+              const [day, time] = names.length ? slot.trim().split(/\s+/) : ['', ''];
+              const isLive = !!state.liveSession?.active && state.liveSession.classId === cls.id;
+              return (
+                <button
+                  key={cls.id}
+                  onClick={(e) => {
+                    softPress(e.currentTarget, 0.35);
+                    openClassHub(cls.id);
+                  }}
+                >
+                  <time>
+                    <b>{time}</b>
+                    {day}
+                  </time>
+                  <i />
+                  <div>
+                    <strong>
+                      {cls.name}
+                      <SoftChevronIcon size={16} />
+                    </strong>
+                    <p>{names.length ? names.join(' · ') : cls.nextLesson}</p>
+                    <span>
+                      {cls.room} · {count} 人
+                    </span>
+                    {isLive ? (
+                      <small>
+                        <AfterBellSoundBars color="#b65724" active size="sm" />
+                        授课中
+                      </small>
+                    ) : pendingReview > 0 ? (
+                      <small>{pendingReview} 份待过目</small>
+                    ) : null}
                   </div>
-                  {pendingReview > 0 && (
-                    <div className="text-[12.5px] text-[#6855b5] font-medium mt-1 tabular-nums">
-                      {pendingReview} 份简答待过目
-                    </div>
-                  )}
-                </div>
-                <span className="inline-flex items-center gap-1.5 text-[15px] text-[#7a7680] shrink-0 tabular-nums">
-                  <span>{count} 人</span>
-                  <SoftChevronIcon size={17} className="text-[#b5b1ba]" />
-                </span>
-              </button>
-            );
-          })}
+                </button>
+              );
+            })}
         </div>
-      </div>
+      </main>
     </div>
   );
 
@@ -874,40 +863,39 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   );
 
   // ==================== 课堂复盘档案库（列表 + 详情独立入栈） ====================
-  const classRecapsScreen =
-    (view.level === 'class_recaps' || view.level === 'class_recap_detail') && (
-      <TeacherLessonRecapArchiveView
-        framed={framed}
-        cls={activeClass}
-        allClasses={state.classes}
-        recaps={lessonRecaps}
-        selectedRecapId={view.level === 'class_recap_detail' ? view.recapId : null}
-        onSelectRecapId={(nextId) => {
-          if (nextId) {
-            onPushView({
-              level: 'class_recap_detail',
-              recapId: nextId,
-              classId: view.classId,
-            });
-          } else {
-            onPopView();
-          }
-        }}
-        onBack={() => onPopView()}
-        onGenerateAIRecap={(recapId) => liveActions.generateAIRecap(recapId)}
-        onCreatePostLessonTask={(recap) => {
-          const targetMat =
-            state.resources.find((r) => r.lessonTitle === recap.lessonTitle) || state.resources[0];
-          if (targetMat) {
-            openQuizPopup([targetMat], recap.classId, {
-              origin: 'lesson_post',
-              lessonTitle: recap.lessonTitle,
-              defaultNote: `针对《${recap.lessonTitle}》课堂薄弱点课后巩固`,
-            });
-          }
-        }}
-      />
-    );
+  const classRecapsScreen = (view.level === 'class_recaps' || view.level === 'class_recap_detail') && (
+    <TeacherLessonRecapArchiveView
+      framed={framed}
+      cls={activeClass}
+      allClasses={state.classes}
+      recaps={lessonRecaps}
+      selectedRecapId={view.level === 'class_recap_detail' ? view.recapId : null}
+      onSelectRecapId={(nextId) => {
+        if (nextId) {
+          onPushView({
+            level: 'class_recap_detail',
+            recapId: nextId,
+            classId: view.classId,
+          });
+        } else {
+          onPopView();
+        }
+      }}
+      onBack={() => onPopView()}
+      onGenerateAIRecap={(recapId) => liveActions.generateAIRecap(recapId)}
+      onCreatePostLessonTask={(recap) => {
+        const targetMat =
+          state.resources.find((r) => r.lessonTitle === recap.lessonTitle) || state.resources[0];
+        if (targetMat) {
+          openQuizPopup([targetMat], recap.classId, {
+            origin: 'lesson_post',
+            lessonTitle: recap.lessonTitle,
+            defaultNote: `针对《${recap.lessonTitle}》课堂薄弱点课后巩固`,
+          });
+        }
+      }}
+    />
+  );
 
   // ==================== L3+: 班级主页 & 独立功能页 ====================
   const classHubScreen = view.level === 'class_hub' && activeClass && (
@@ -920,10 +908,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       materialCount={activeClassResources.length}
       liveSession={state.liveSession}
       onBack={() => onPopView()}
-      onStartOrResumeClass={() => {
-        liveActions.startClass(activeClass.id);
-        onPushView({ level: 'class_live', classId: activeClass.id });
-      }}
+      onStartOrResumeClass={() => enterClass(activeClass.id)}
       onNavigate={(page) => navigateClassSubpage(activeClass.id, page)}
     />
   );
@@ -1046,9 +1031,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   );
 
   const reviewDetailPkg =
-    view.level === 'class_review_detail'
-      ? allPackages.find((p) => p.id === view.packageId) || null
-      : null;
+    view.level === 'class_review_detail' ? allPackages.find((p) => p.id === view.packageId) || null : null;
 
   const classReviewDetailScreen = view.level === 'class_review_detail' && activeClass && reviewDetailPkg && (
     <TeacherPackageReviewDetailView
@@ -1071,16 +1054,15 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   );
 
   // 班级成员 · 多维平时分台账 + Excel/PDF 导出 + 课堂/课后表现档案
-  const classMembersOrPerfScreen =
-    (view.level === 'class_members' || view.level === 'class_performance') && activeClass && (
+  const classMembersOrPerfScreen = (view.level === 'class_members' || view.level === 'class_performance') &&
+    activeClass && (
       <TeacherClassMembersAndGradesView
         framed={framed}
         cls={activeClass}
         allClasses={fromProfile ? state.classes : undefined}
         onSwitchClass={
           fromProfile
-            ? (nextClassId) =>
-                onReplaceView({ level: view.level, classId: nextClassId })
+            ? (nextClassId) => onReplaceView({ level: view.level, classId: nextClassId })
             : undefined
         }
         courseTitle={state.opsConfig.courseTitle}
@@ -1092,8 +1074,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
         onBack={() => onPopView()}
         onTriggerNudge={onTriggerNudge}
         onOpenTargetedQuiz={(st) => {
-          const targetMat =
-            state.resources.find((r) => st.wrongKpIds.includes(r.kpId)) || state.resources[0];
+          const targetMat = state.resources.find((r) => st.wrongKpIds.includes(r.kpId)) || state.resources[0];
           if (targetMat) {
             openQuizPopup([targetMat], activeClass.id, {
               origin: 'lesson_post',
@@ -1107,78 +1088,68 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
 
   // ==================== Step 2: 题目与答案过目页 ====================
   const quizDraftReviewScreen = view.level === 'quiz_draft_review' && draftPkg && (
-    <div className="muse-subpage">
+    <div className="muse-subpage tf-page tf-draft">
       <MuseSubpageHeader
         framed={framed}
         title="题目与答案过目"
-        subtitle="第 1 步 / 共 2 步 · 请审阅题目与参考答案"
+
         onBack={() => onPopView()}
         rightSlot={
           <button
             type="button"
             disabled={generating}
             onClick={handleRegenerateDraft}
-            className="h-8.5 px-3 rounded-full bg-[#f3f2f6] text-[12.5px] font-medium text-[#342f42] inline-flex items-center gap-1 cursor-pointer"
+            className="h-8.5 px-3 rounded-full bg-[#f6f2eb] text-[12.5px] font-medium text-[#372e29] inline-flex items-center gap-1 cursor-pointer"
           >
             <RefreshCw size={13} className={generating ? 'animate-spin' : ''} />
-            <span>换一版</span>
+            <span>{generating ? '生成中' : '换一版'}</span>
           </button>
         }
       />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        <section className="px-5 pt-2 pb-4 border-b border-[#eceae8] space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <span className="h-5.5 px-2.5 rounded-full bg-[#efeaf9] text-[#6855b5] text-[11.5px] font-semibold inline-flex items-center">
-                {draftPkg.taskOrigin === 'lesson_post' ? '课后巩固' : '资料专题'}
-              </span>
-              <span className="text-[12.5px] font-medium text-[#6e697a]">{draftPkg.category}</span>
-              <span className="text-[12.5px] text-[#8d8898] tabular-nums">
-                · 共 {draftPkg.questions.length} 题
-              </span>
-            </div>
-            <span className="text-[12.5px] text-[#8a8596]">
-              {draftPkg.deadline} · {draftPkg.durationLabel || '不限时'}
-            </span>
-          </div>
-
-          <input
-            type="text"
-            value={draftPkg.title}
-            onChange={(e) => setDraftPkg({ ...draftPkg, title: e.target.value })}
-            className="w-full text-[19px] font-semibold text-[#1d1b24] bg-transparent border-b border-transparent focus:border-[#cbbef0] outline-none pb-0.5"
-          />
-
-          {draftPkg.sourceMaterialNames && draftPkg.sourceMaterialNames.length > 0 && (
-            <div className="text-[12.5px] text-[#8a8596] truncate">
-              命题来源：{draftPkg.sourceMaterialNames.join('、')}
-            </div>
-          )}
+      <FolioSteps step={2} />
+      <div className="tf-scroll" inert={generating} aria-busy={generating}>
+        <section className="tf-lead">
+          <small>
+            {draftPkg.taskOrigin === 'lesson_post' ? '课后巩固' : '资料专题'} · {draftPkg.category} ·{' '}
+            {draftPkg.questions.length} 题
+          </small>
+          <label>
+            <input
+              aria-label="任务名称"
+              type="text"
+              value={draftPkg.title}
+              onChange={(e) => setDraftPkg({ ...draftPkg, title: e.target.value })}
+            />
+            <FileEdit size={15} />
+          </label>
+          <p>
+            {draftPkg.deadline} 截止 · {draftPkg.durationLabel || '不限时'}
+          </p>
+          {!!draftPkg.sourceMaterialNames?.length && <p>选自 {draftPkg.sourceMaterialNames.join('、')}</p>}
         </section>
-
-        <div className="divide-y divide-[#eceae8]">
+        <div className="tf-questions">
           {draftPkg.questions.map((q, idx) => {
             const isEditing = editingQuestionId === q.id;
             return (
-              <article key={q.id} className="px-5 py-4 space-y-3">
+              <article key={q.id} className="space-y-3">
                 <div className="flex items-center justify-between">
-                  <span className="text-[12.5px] font-semibold text-[#6855b5]">
-                    第 {idx + 1} 题 · {KIND_LABEL[q.kind]}
+                  <span className="text-[12.5px] font-semibold text-[#aa4e22]">
+                    <b className="tf-qno">{String(idx + 1).padStart(2, '0')}</b> {KIND_LABEL[q.kind]}
                   </span>
                   <div className="flex items-center gap-2">
                     <button
                       type="button"
                       onClick={() => setEditingQuestionId(isEditing ? null : q.id)}
-                      className="text-[12.5px] font-medium text-[#6855b5] cursor-pointer"
+                      className="text-[12.5px] font-medium text-[#aa4e22] cursor-pointer"
                     >
-                      {isEditing ? '完成修改' : '修改题目/答案'}
+                      {isEditing ? '完成修改' : '编辑'}
                     </button>
                     {draftPkg.questions.length > 1 && (
                       <button
                         type="button"
                         onClick={() => deleteDraftQuestion(q.id)}
-                        className="text-[12.5px] text-[#a09aad] hover:text-[#b4482c] cursor-pointer"
+                        className="text-[12.5px] text-[#8a8176] hover:text-[#b4482c] cursor-pointer"
                       >
                         移除
                       </button>
@@ -1190,15 +1161,11 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                   <textarea
                     rows={3}
                     value={q.prompt}
-                    onChange={(e) =>
-                      updateDraftQuestion(q.id, (old) => ({ ...old, prompt: e.target.value }))
-                    }
-                    className="w-full rounded-[14px] bg-[#f5f4f8] px-3.5 py-2.5 text-[14.5px] text-[#1d1b24] leading-[1.6] outline-none focus:bg-white focus:ring-1 focus:ring-[#cbbef0]"
+                    onChange={(e) => updateDraftQuestion(q.id, (old) => ({ ...old, prompt: e.target.value }))}
+                    className="w-full rounded-[14px] bg-[#f5f4f8] px-3.5 py-2.5 text-[14.5px] text-[#372e29] leading-[1.6] outline-none focus:bg-white focus:ring-1 focus:ring-[#d99847]"
                   />
                 ) : (
-                  <p className="text-[15.5px] font-medium text-[#1d1b20] leading-[1.62]">
-                    {idx + 1}. {q.prompt}
-                  </p>
+                  <p className="text-[15.5px] font-medium text-[#372e29] leading-[1.62]">{q.prompt}</p>
                 )}
 
                 {q.kind === 'choice' && q.options && (
@@ -1215,8 +1182,8 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                             title="轻点设为正确答案"
                             className={`w-6.5 h-6.5 rounded-full text-[12.5px] font-semibold grid place-items-center shrink-0 mt-0.5 cursor-pointer transition-colors ${
                               isCorrect
-                                ? 'bg-[#6855b5] text-white'
-                                : 'border border-[#cfcbe0] text-[#5e596c]'
+                                ? 'bg-[#ffce60] text-[#452c11]'
+                                : 'border border-[#cfcbe0] text-[#554a41]'
                             }`}
                           >
                             {String.fromCharCode(65 + optIdx)}
@@ -1232,12 +1199,12 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                                   return { ...old, options: nextOpts };
                                 })
                               }
-                              className="flex-1 h-8 px-2.5 rounded-[10px] bg-[#f5f4f8] text-[14px] text-[#1d1b24] outline-none"
+                              className="flex-1 h-8 px-2.5 rounded-[10px] bg-[#f5f4f8] text-[14px] text-[#372e29] outline-none"
                             />
                           ) : (
                             <span
                               className={`text-[14.5px] leading-[1.55] flex-1 ${
-                                isCorrect ? 'font-semibold text-[#1d1b24]' : 'text-[#4e4959]'
+                                isCorrect ? 'font-semibold text-[#372e29]' : 'text-[#554a41]'
                               }`}
                             >
                               {opt}
@@ -1246,7 +1213,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                         </div>
                       );
                     })}
-                    <div className="pt-1 text-[13px] font-medium text-[#2f6e59]">
+                    <div className="tf-sol">
                       标准答案：{String.fromCharCode(65 + (q.correctIndex ?? 0))}
                       {q.explanation ? ` · ${q.explanation}` : ''}
                     </div>
@@ -1254,8 +1221,8 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                 )}
 
                 {q.kind !== 'choice' && (
-                  <div className="rounded-[14px] bg-[#f7f6fa] px-3.5 py-2.5 space-y-1">
-                    <div className="text-[12px] font-semibold text-[#6855b5]">标准答案与评分要点</div>
+                  <div className="tf-sol space-y-1">
+                    <div className="text-[12px] font-semibold text-[#aa4e22]">标准答案与评分要点</div>
                     {isEditing ? (
                       <textarea
                         rows={2}
@@ -1266,23 +1233,23 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                             referenceAnswer: e.target.value,
                           }))
                         }
-                        className="w-full rounded-[10px] bg-white px-2.5 py-1.5 text-[13.5px] text-[#1d1b24] outline-none"
+                        className="w-full rounded-[10px] bg-white px-2.5 py-1.5 text-[13.5px] text-[#372e29] outline-none"
                       />
                     ) : (
-                      <p className="text-[13.5px] text-[#3f3a4d] leading-[1.58]">
-                        {q.referenceAnswer || q.explanation || '按推导步骤与最终物理量单位给分。'}
+                      <p className="text-[13.5px] text-[#372e29] leading-[1.58]">
+                        {q.referenceAnswer || q.explanation || '按作答思路与结论给分。'}
                       </p>
                     )}
                   </div>
                 )}
 
                 {draftPkg.enableExtension && q.extensions && q.extensions.length > 0 && (
-                  <div className="pt-2 border-t border-[#f2f0f5] space-y-1">
-                    <div className="text-[12px] font-medium text-[#6855b5]">
-                      提交后附带选做拓展问答（{q.extensions.length} 问）
+                  <div className="pt-2 border-t border-[#f6f2eb] space-y-1">
+                    <div className="text-[12px] font-medium text-[#aa4e22]">
+                      选做拓展（{q.extensions.length} 问）
                     </div>
                     {q.extensions.map((ext, eIdx) => (
-                      <p key={eIdx} className="text-[12.5px] text-[#6d687a] leading-[1.55]">
+                      <p key={eIdx} className="text-[12.5px] text-[#776d64] leading-[1.55]">
                         {eIdx + 1}. {ext}
                       </p>
                     ))}
@@ -1294,13 +1261,14 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
         </div>
       </div>
 
-      <div className="px-5 py-3.5 border-t border-[#eceae8] bg-[#fcfcfb] shrink-0">
+      <div className="px-5 py-3.5 border-t border-[#efe9de] bg-[#fcfcfb] shrink-0">
         <button
           type="button"
+          disabled={generating}
           onClick={() => onPushView({ level: 'quiz_select_classes' })}
           className="muse-pill-dark w-full h-12 text-[15px] font-medium inline-flex items-center justify-center gap-2"
         >
-          <span>题目无误，下一步选择发放班级</span>
+          <span>选择发放班级</span>
           <SoftChevronIcon size={16} />
         </button>
       </div>
@@ -1308,117 +1276,112 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   );
 
   // ==================== Step 3: 选择发放班级页 ====================
-  const quizSelectClassesScreen = view.level === 'quiz_select_classes' && draftPkg && (() => {
-    const allSelected = selectedPublishClassIds.length === state.classes.length;
-    const selectedStudentTotal = state.classes
-      .filter((c) => selectedPublishClassIds.includes(c.id))
-      .reduce((sum, c) => sum + state.students.filter((s) => s.classId === c.id).length, 0);
+  const quizSelectClassesScreen =
+    view.level === 'quiz_select_classes' &&
+    draftPkg &&
+    (() => {
+      const allSelected = selectedPublishClassIds.length === state.classes.length;
+      const selectedStudentTotal = state.classes
+        .filter((c) => selectedPublishClassIds.includes(c.id))
+        .reduce((sum, c) => sum + state.students.filter((s) => s.classId === c.id).length, 0);
 
-    const toggleClassPick = (cid: string) => {
-      setSelectedPublishClassIds((prev) =>
-        prev.includes(cid) ? prev.filter((x) => x !== cid) : [...prev, cid]
-      );
-    };
+      const toggleClassPick = (cid: string) => {
+        setSelectedPublishClassIds((prev) =>
+          prev.includes(cid) ? prev.filter((x) => x !== cid) : [...prev, cid]
+        );
+      };
 
-    return (
-      <div className="muse-subpage">
-        <MuseSubpageHeader
-          framed={framed}
-          title="选择发放班级"
-          subtitle="第 2 步 / 共 2 步 · 可选择一个或多个班级同步发送"
-          onBack={() => onPopView()}
-        />
+      return (
+        <div className="muse-subpage tf-page tf-send">
+          <MuseSubpageHeader
+            framed={framed}
+            title="选择发放班级"
 
-        <div className="flex-1 overflow-y-auto no-scrollbar">
-          <section className="px-5 pt-2 pb-4 border-b border-[#eceae8] space-y-1.5">
-            <div className="flex items-center gap-1.5 text-[12px]">
-              <span className="h-5.5 px-2.5 rounded-full bg-[#efeaf9] text-[#6855b5] font-semibold inline-flex items-center">
-                {draftPkg.taskOrigin === 'lesson_post' ? '课后巩固' : '资料专题'}
+            onBack={() => onPopView()}
+          />
+
+          <FolioSteps step={3} />
+          <div className="tf-scroll">
+            <section className="tf-mail">
+              <small>
+                {draftPkg.taskOrigin === 'lesson_post' ? '课后巩固' : '资料专题'} · {draftPkg.category} ·{' '}
+                {draftPkg.questions.length} 题
+              </small>
+              <h2>{draftPkg.title}</h2>
+              <p>{draftPkg.deadline} 截止</p>
+            </section>
+            <div className="flex items-center justify-between py-4">
+              <span className="font-semibold">
+                接收班级 · {selectedPublishClassIds.length}/{state.classes.length}
               </span>
-              <span className="text-[#7c7689]">
-                {draftPkg.category} · 共 {draftPkg.questions.length} 题 · {draftPkg.deadline} 截止
-              </span>
+              <button
+                type="button"
+                onClick={() => setSelectedPublishClassIds(allSelected ? [] : state.classes.map((c) => c.id))}
+                className="text-[13px] font-semibold text-[#aa4e22] cursor-pointer"
+              >
+                {allSelected ? '取消全选' : '全选'}
+              </button>
             </div>
-            <h2 className="text-[18px] font-semibold text-[#1d1b24]">{draftPkg.title}</h2>
-          </section>
 
-          <div className="px-5 py-3 border-b border-[#eceae8] flex items-center justify-between bg-[#f8f7fb]">
-            <span className="text-[13.5px] font-medium text-[#4d485b]">
-              选择要接收本次{draftPkg.category}的班级
-            </span>
-            <button
-              type="button"
-              onClick={() =>
-                setSelectedPublishClassIds(allSelected ? [] : state.classes.map((c) => c.id))
-              }
-              className="text-[13px] font-semibold text-[#6855b5] cursor-pointer"
-            >
-              {allSelected ? '取消全选' : '全选全部班级'}
-            </button>
-          </div>
-
-          <div className="divide-y divide-[#eceae8]">
-            {state.classes.map((cls) => {
-              const picked = selectedPublishClassIds.includes(cls.id);
-              const count = state.students.filter((s) => s.classId === cls.id).length;
-              return (
-                <button
-                  key={cls.id}
-                  type="button"
-                  onClick={() => toggleClassPick(cls.id)}
-                  className={`w-full px-5 py-4.5 flex items-center justify-between text-left transition-colors cursor-pointer ${
-                    picked ? 'bg-[#f5f2fc]' : 'hover:bg-[#f8f7fa]'
-                  }`}
-                >
-                  <div className="space-y-0.5">
-                    <div className="text-[16.5px] font-semibold text-[#1d1b24]">{cls.name}</div>
-                    <div className="text-[13px] text-[#8a8596] tabular-nums">
-                      {count} 名学生 · {cls.room}
-                    </div>
-                  </div>
-                  <span
-                    className={`h-7.5 px-3.5 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1 transition-all ${
-                      picked
-                        ? 'bg-[#6855b5] text-white'
-                        : 'bg-[#f1eff5] text-[#6f6a7d]'
+            <div className="divide-y divide-[#efe9de]">
+              {state.classes.map((cls) => {
+                const picked = selectedPublishClassIds.includes(cls.id);
+                const count = state.students.filter((s) => s.classId === cls.id).length;
+                return (
+                  <button
+                    key={cls.id}
+                    type="button"
+                    onClick={() => toggleClassPick(cls.id)}
+                    aria-pressed={picked}
+                    className={`w-full px-5 py-4.5 flex items-center justify-between text-left transition-colors cursor-pointer ${
+                      picked ? 'bg-[#fff7e9]' : 'hover:bg-[#f6f2eb]'
                     }`}
                   >
-                    {picked && <SoftCheckIcon size={13} />}
-                    <span>{picked ? '已选择' : '选择'}</span>
-                  </span>
-                </button>
-              );
-            })}
+                    <div className="space-y-0.5">
+                      <div className="text-[16.5px] font-semibold text-[#372e29]">{cls.name}</div>
+                      <div className="text-[13px] text-[#776d64] tabular-nums">
+                        {count} 名学生 · {cls.room}
+                      </div>
+                    </div>
+                    <span
+                      className={`h-7.5 px-3.5 rounded-full text-[12.5px] font-semibold inline-flex items-center gap-1 transition-all ${
+                        picked ? 'bg-[#ffce60] text-[#452c11]' : 'bg-[#f6f2eb] text-[#776d64]'
+                      }`}
+                    >
+                      {picked && <SoftCheckIcon size={13} />}
+                      <span>{picked ? '已选择' : '选择'}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+
+          <div className="px-5 py-3.5 border-t border-[#efe9de] bg-[#fcfcfb] shrink-0">
+            <button
+              type="button"
+              disabled={selectedPublishClassIds.length === 0}
+              onClick={handleConfirmSendToClasses}
+              className="muse-pill-dark w-full h-12 text-[15px] font-medium inline-flex items-center justify-center gap-2 disabled:opacity-40"
+            >
+              <SoftSendIcon size={16} />
+              <span className="tabular-nums">
+                {selectedPublishClassIds.length > 0
+                  ? `确认发放 · ${selectedPublishClassIds.length} 班 ${selectedStudentTotal} 人`
+                  : '请选择班级'}
+              </span>
+            </button>
           </div>
         </div>
-
-        <div className="px-5 py-3.5 border-t border-[#eceae8] bg-[#fcfcfb] shrink-0">
-          <button
-            type="button"
-            disabled={selectedPublishClassIds.length === 0}
-            onClick={handleConfirmSendToClasses}
-            className="muse-pill-dark w-full h-12 text-[15px] font-medium inline-flex items-center justify-center gap-2 disabled:opacity-40"
-          >
-            <SoftSendIcon size={16} />
-            <span className="tabular-nums">
-              {selectedPublishClassIds.length > 0
-                ? `确认发送至 ${selectedPublishClassIds.length} 个班级（共 ${selectedStudentTotal} 人）`
-                : '请至少选择 1 个发放班级'}
-            </span>
-          </button>
-        </div>
-      </div>
-    );
-  })();
+      );
+    })();
 
   // ==================== 已发任务原题预览页 ====================
   const previewPkg =
-    view.level === 'task_preview'
-      ? allPackages.find((p) => p.id === view.packageId) || null
-      : null;
+    view.level === 'task_preview' ? allPackages.find((p) => p.id === view.packageId) || null : null;
 
   const taskPreviewScreen = view.level === 'task_preview' && previewPkg && activeClass && (
-    <div className="muse-subpage">
+    <div className="muse-subpage tf-page tf-keys">
       <MuseSubpageHeader
         framed={framed}
         title={`${previewPkg.category}原题与答案`}
@@ -1426,31 +1389,26 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
         onBack={() => onPopView()}
       />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        <section className="px-5 pt-2 pb-4 border-b border-[#eceae8] space-y-2">
-          <div className="flex items-center justify-between text-[12px]">
-            <div className="flex items-center gap-1.5">
-              <span className="h-5.5 px-2.5 rounded-full bg-[#23202a] text-white font-semibold inline-flex items-center">
-                {previewPkg.className || activeClass.name}
-              </span>
-              <span className="h-5.5 px-2 rounded-full bg-[#efeaf9] text-[#6855b5] font-medium inline-flex items-center">
-                {previewPkg.taskOrigin === 'lesson_post' ? '课后巩固' : '资料专题'}
-              </span>
-            </div>
-            <span className="text-[#8a8596]">
-              {previewPkg.deadline} · {previewPkg.durationLabel || '不限时'}
-            </span>
-          </div>
-          <h2 className="text-[18.5px] font-semibold text-[#1d1b24]">{previewPkg.title}</h2>
+      <div className="tf-scroll">
+        <section className="tf-lead">
+          <small>
+            {previewPkg.className || activeClass.name} ·{' '}
+            {previewPkg.taskOrigin === 'lesson_post' ? '课后巩固' : '资料专题'} ·{' '}
+            {previewPkg.questions.length} 题
+          </small>
+          <h2>{previewPkg.title}</h2>
+          <p>
+            {previewPkg.deadline} 截止 · {previewPkg.durationLabel || '不限时'}
+          </p>
         </section>
-
-        <div className="divide-y divide-[#eceae8]">
+        <div className="tf-questions">
           {previewPkg.questions.map((q, idx) => (
-            <article key={q.id} className="muse-feed-item">
-              <div className="text-[12.5px] text-[#8d8992] mb-1.5">{KIND_LABEL[q.kind]}</div>
-              <p className="text-[16px] font-medium text-[#1d1b20] leading-[1.65]">
-                {idx + 1}. {q.prompt}
-              </p>
+            <article key={q.id} className="space-y-3">
+              <small>
+                <b className="tf-qno">{String(idx + 1).padStart(2, '0')}</b> {KIND_LABEL[q.kind]}
+              </small>
+              <p className="text-[16px] font-medium text-[#372e29] leading-[1.65]">{q.prompt}</p>
+              <QuestionDiagram prompt={q.prompt} />
 
               {q.kind === 'choice' && q.options && (
                 <div className="mt-3 space-y-1">
@@ -1466,17 +1424,18 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                 </div>
               )}
 
-              {q.kind !== 'choice' && q.referenceAnswer && (
-                <div className="mt-3 text-[14px] text-[#5e586d] leading-[1.6]">
-                  标准答案：{q.referenceAnswer}
+              {(q.kind === 'choice' ? q.correctIndex !== undefined : !!q.referenceAnswer) && (
+                <div className="mt-3 text-[14px] text-[#554a41] leading-[1.6]">
+                  标准答案：
+                  {q.kind === 'choice' ? String.fromCharCode(65 + q.correctIndex!) : q.referenceAnswer}
                 </div>
               )}
 
               {previewPkg.enableExtension && q.extensions && q.extensions.length > 0 && (
                 <div className="mt-4 pt-3.5 border-t border-[#f0eeec] space-y-2">
-                  <div className="text-[12.5px] font-medium text-[#6855b5]">拓展问答（选做）</div>
+                  <div className="text-[12.5px] font-medium text-[#aa4e22]">拓展问答（选做）</div>
                   {q.extensions.map((ext, eIdx) => (
-                    <p key={eIdx} className="text-[13.5px] text-[#5e5a66] leading-[1.6]">
+                    <p key={eIdx} className="text-[13.5px] text-[#554a41] leading-[1.6]">
                       {eIdx + 1}. {ext}
                     </p>
                   ))}
@@ -1490,289 +1449,273 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   );
 
   // ==================== L2: 我的资料（阿里云盘 + 夸克网盘 8 大真实教学分类 + 腾讯文档极简文件流） ====================
-  const materialsScreen = view.level === 'materials' && (() => {
-    const categoryTiles: {
-      key: '全部' | TeacherMaterialGroup;
-      label: string;
-      icon: React.FC<{ size?: number; strokeWidth?: number; className?: string }>;
-      bg: string;
-      color: string;
-    }[] = [
-      { key: '全部', label: '全部资料', icon: FolderKanban, bg: '#F2F0FA', color: '#5E4DC9' },
-      { key: '课堂课件', label: '课堂课件', icon: FolderOpen, bg: '#EEF4FD', color: '#3E6EC2' },
-      { key: '平时补充', label: '平时补充', icon: NotebookPen, bg: '#FDF3EB', color: '#C67434' },
-      { key: '习题试卷', label: '习题试卷', icon: ClipboardCheck, bg: '#EEF8F4', color: '#338466' },
-      { key: '实验指导', label: '实验指导', icon: FlaskConical, bg: '#F4F0FC', color: '#7850C2' },
-      { key: '拓展阅读', label: '拓展阅读', icon: BookOpen, bg: '#FDF0F4', color: '#BE4D72' },
-      { key: '参考答案', label: '参考答案', icon: FileCheck2, bg: '#EEF6F8', color: '#317E8E' },
-      { key: '私人草稿', label: '私人草稿', icon: FileEdit, bg: '#F4F4F6', color: '#5B5968' },
-    ];
+  const materialsScreen =
+    view.level === 'materials' &&
+    (() => {
+      const categoryTiles: {
+        key: '全部' | TeacherMaterialGroup;
+        label: string;
+        icon: React.FC<{ size?: number; strokeWidth?: number; className?: string }>;
+      }[] = [
+        { key: '全部', label: '全部资料', icon: LibraryBig },
+        { key: '课堂课件', label: '课堂课件', icon: Presentation },
+        { key: '平时补充', label: '平时补充', icon: SunNote },
+        { key: '习题试卷', label: '习题试卷', icon: ClipboardList },
+        { key: '实验指导', label: '实验指导', icon: FlaskConical },
+        { key: '拓展阅读', label: '拓展阅读', icon: BookOpen },
+        { key: '参考答案', label: '参考答案', icon: FileCheck2 },
+        { key: '私人草稿', label: '私人草稿', icon: FileLock2 },
+      ];
 
-    const q = matSearch.trim().toLowerCase();
-    const filteredMats = state.resources.filter((r) => {
-      const grp = r.materialGroup || '课堂课件';
-      if (matCategoryFilter !== '全部' && grp !== matCategoryFilter) return false;
-      if (q && !`${r.name} ${grp} ${r.lessonTitle || ''} ${r.chapter}`.toLowerCase().includes(q)) {
-        return false;
-      }
-      return true;
-    });
+      const q = matSearch.trim().toLowerCase();
+      const filteredMats = state.resources.filter((r) => {
+        const grp = r.materialGroup || '课堂课件';
+        if (matCategoryFilter !== '全部' && grp !== matCategoryFilter) return false;
+        if (q && !`${r.name} ${grp} ${r.lessonTitle || ''} ${r.chapter}`.toLowerCase().includes(q)) {
+          return false;
+        }
+        return true;
+      });
 
-    const toggleBatchPick = (id: string) => {
-      setMatBatchIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
-    };
+      const toggleBatchPick = (id: string) => {
+        setMatBatchIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+      };
 
-    const batchSelectedMats = state.resources.filter((r) => matBatchIds.includes(r.id));
+      const batchSelectedMats = state.resources.filter((r) => matBatchIds.includes(r.id));
 
-    return (
-      <div className="muse-subpage bg-white relative">
-        <MuseSubpageHeader
-          framed={framed}
-          title="我的资料"
-          onBack={() => {
-            setMatBatchMode(false);
-            setMatBatchIds([]);
-            onPopView();
-          }}
-          right={
-            <div className="flex items-center gap-2">
+      return (
+        <div className="muse-subpage tf-page tf-library relative">
+          <MuseSubpageHeader
+            framed={framed}
+            title="我的资料"
+            onBack={() => {
+              setMatBatchMode(false);
+              setMatBatchIds([]);
+              onPopView();
+            }}
+            right={
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => {
+                    setMatBatchMode((v) => !v);
+                    setMatBatchIds([]);
+                  }}
+                  className={`h-8 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
+                    matBatchMode ? 'bg-[#ffce60] text-[#452c11]' : 'bg-[#f6f2eb] text-[#372e29]'
+                  }`}
+                >
+                  {matBatchMode ? '完成' : '多选'}
+                </button>
+                <button
+                  type="button"
+                  onClick={() => openUploadMaterialSheet()}
+                  className="h-8 px-3 rounded-full bg-[#ffce60] text-[#452c11] text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer"
+                >
+                  <Plus size={13.5} />
+                  <span>上传</span>
+                </button>
+              </div>
+            }
+          />
+
+          {publishBanner && (
+            <div className="mx-5 mb-2 rounded-[12px] bg-[#493629] text-white px-3.5 py-2 text-[12.5px] flex items-center justify-between gap-2">
+              <span className="truncate">{publishBanner}</span>
               <button
                 type="button"
                 onClick={() => {
-                  setMatBatchMode((v) => !v);
-                  setMatBatchIds([]);
+                  setPublishBanner(null);
+                  onPushView({ level: 'global_review_list' });
                 }}
-                className={`h-8 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
-                  matBatchMode ? 'bg-[#6355D8] text-white' : 'bg-[#F5F4F8] text-[#282638]'
-                }`}
+                className="text-[#ffdf96] font-medium shrink-0 cursor-pointer"
               >
-                {matBatchMode ? '完成' : '多选'}
-              </button>
-              <button
-                type="button"
-                onClick={() => openUploadMaterialSheet()}
-                className="h-8 px-3 rounded-full bg-[#181722] text-white text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer"
-              >
-                <Plus size={13.5} />
-                <span>上传</span>
+                查看批阅
               </button>
             </div>
-          }
-        />
+          )}
 
-        {publishBanner && (
-          <div className="mx-5 mb-2 rounded-[12px] bg-[#181722] text-white px-3.5 py-2 text-[12.5px] flex items-center justify-between gap-2">
-            <span className="truncate">{publishBanner}</span>
-            <button
-              type="button"
-              onClick={() => {
-                setPublishBanner(null);
-                onPushView({ level: 'global_review_list' });
-              }}
-              className="text-[#cfc5ff] font-medium shrink-0 cursor-pointer"
-            >
-              查看批阅
-            </button>
-          </div>
-        )}
-
-        <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
-          {/* 搜索栏 */}
-          <div className="px-5 pt-2 pb-3">
-            <div className="h-9.5 px-3.5 rounded-full bg-[#F5F4F8] flex items-center gap-2">
-              <Search size={14} className="text-[#9693A5] shrink-0" />
-              <input
-                value={matSearch}
-                onChange={(e) => setMatSearch(e.target.value)}
-                placeholder="搜索课件、补充笔记、试卷或草稿…"
-                className="flex-1 min-w-0 bg-transparent text-[13px] text-[#161520] placeholder:text-[#9E9BAC] outline-none"
-              />
-              {matSearch && (
-                <button type="button" onClick={() => setMatSearch('')} className="text-[#9693A5] cursor-pointer">
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-          </div>
-
-          {/* 阿里云盘 / 夸克网盘风格 4×2 轻柔图标分类网格 */}
-          <section className="px-5 pb-4 border-b border-[#F1F0F6] grid grid-cols-4 gap-y-3.5 gap-x-2">
-            {categoryTiles.map((tile) => {
-              const Icon = tile.icon;
-              const active = matCategoryFilter === tile.key;
-              const cnt =
-                tile.key === '全部'
-                  ? state.resources.length
-                  : state.resources.filter((r) => (r.materialGroup || '课堂课件') === tile.key).length;
-              return (
-                <button
-                  key={tile.key}
-                  type="button"
-                  onClick={() => setMatCategoryFilter(tile.key)}
-                  className="flex flex-col items-center gap-1.5 cursor-pointer group"
-                >
-                  <div
-                    className={`w-11 h-11 rounded-[14px] flex items-center justify-center transition-all ${
-                      active ? 'ring-2 ring-[#181722] scale-[1.03]' : 'group-active:scale-95'
-                    }`}
-                    style={{ background: tile.bg, color: tile.color }}
+          <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
+            {/* 搜索栏 */}
+            <div className="px-5 pt-2 pb-3">
+              <div className="h-9.5 px-3.5 rounded-full bg-[#f6f2eb] flex items-center gap-2">
+                <Search size={14} className="text-[#776d64] shrink-0" />
+                <input
+                  value={matSearch}
+                  onChange={(e) => setMatSearch(e.target.value)}
+                  placeholder="搜索资料、章节或课程"
+                  className="flex-1 min-w-0 bg-transparent text-[13px] text-[#372e29] placeholder:text-[#8a8176] outline-none"
+                />
+                {matSearch && (
+                  <button
+                    type="button"
+                    onClick={() => setMatSearch('')}
+                    className="text-[#776d64] cursor-pointer"
                   >
-                    <Icon size={19} strokeWidth={1.8} />
-                  </div>
-                  <div className="text-center leading-tight">
-                    <div
-                      className={`text-[12px] whitespace-nowrap ${
-                        active ? 'font-semibold text-[#161520]' : 'text-[#524F62]'
-                      }`}
-                    >
-                      {tile.label}
-                    </div>
-                    <div className="text-[10.5px] text-[#A09DAE] tabular-nums mt-0.5">{cnt}</div>
-                  </div>
-                </button>
-              );
-            })}
-          </section>
-
-          {/* 腾讯文档风格极简平铺文件列表 */}
-          <section className="px-5 pt-2">
-            <div className="py-2 flex items-center justify-between text-[12.5px] text-[#8E8B9E]">
-              <span>
-                {matCategoryFilter === '全部' ? '全部文件' : matCategoryFilter}（{filteredMats.length}）
-              </span>
-              {matBatchMode && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    setMatBatchIds(
-                      matBatchIds.length === filteredMats.length ? [] : filteredMats.map((r) => r.id)
-                    )
-                  }
-                  className="text-[#6355D8] font-medium cursor-pointer"
-                >
-                  {matBatchIds.length === filteredMats.length ? '取消全选' : '全选'}
-                </button>
-              )}
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
             </div>
 
-            {filteredMats.length === 0 ? (
-              <div className="py-12 text-center space-y-3">
-                <div className="text-[13.5px] text-[#9A97A8]">该分类下暂无资料</div>
-                <button
-                  type="button"
-                  onClick={() => {
-                    if (matCategoryFilter !== '全部') setNewMatGroup(matCategoryFilter);
-                    openUploadMaterialSheet();
-                  }}
-                  className="h-9 px-5 rounded-full bg-[#181722] text-white text-[13px] font-medium cursor-pointer"
-                >
-                  上传到{matCategoryFilter === '全部' ? '资料库' : matCategoryFilter}
-                </button>
+            <nav className="tf-shelves" aria-label="资料分类">
+              {categoryTiles.map(({ key, label, icon: Icon }) => {
+                const count =
+                  key === '全部'
+                    ? state.resources.length
+                    : state.resources.filter((r) => (r.materialGroup || '课堂课件') === key).length;
+                return (
+                  <button
+                    key={key}
+                    type="button"
+                    aria-pressed={matCategoryFilter === key}
+                    onClick={() => setMatCategoryFilter(key)}
+                  >
+                    <span>
+                      <Icon size={18} strokeWidth={1.8} />
+                      <small>{count}</small>
+                    </span>
+                    {label}
+                  </button>
+                );
+              })}
+            </nav>
+
+            {/* 腾讯文档风格极简平铺文件列表 */}
+            <section className="px-5 pt-2">
+              <div className="py-2 flex items-center justify-between text-[12.5px] text-[#776d64]">
+                <span>
+                  {matCategoryFilter === '全部' ? '全部文件' : matCategoryFilter}（{filteredMats.length}）
+                </span>
+                {matBatchMode && (
+                  <button
+                    type="button"
+                    onClick={() =>
+                      setMatBatchIds(
+                        filteredMats.length > 0 && filteredMats.every((r) => matBatchIds.includes(r.id))
+                          ? []
+                          : filteredMats.map((r) => r.id)
+                      )
+                    }
+                    className="text-[#aa4e22] font-medium cursor-pointer"
+                  >
+                    {filteredMats.length > 0 && filteredMats.every((r) => matBatchIds.includes(r.id))
+                      ? '取消全选'
+                      : '全选'}
+                  </button>
+                )}
               </div>
-            ) : (
-              <div className="divide-y divide-[#F3F2F7]">
-                {filteredMats.map((r) => {
-                  const picked = matBatchIds.includes(r.id);
-                  const sharedCnt = (r.grants || []).filter((g) => g.kind === 'class').length;
-                  return (
-                    <div
-                      key={r.id}
-                      onClick={() => (matBatchMode ? toggleBatchPick(r.id) : setInfoSheetMatId(r.id))}
-                      className="py-3.5 flex items-center gap-3 cursor-pointer active:bg-[#FAFAFC] transition-colors"
-                    >
-                      {matBatchMode && (
-                        <span
-                          className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
-                            picked ? 'bg-[#6355D8] border-[#6355D8] text-white' : 'border-[#D4D1DF]'
-                          }`}
+
+              {filteredMats.length === 0 ? (
+                <div className="py-12 text-center space-y-3">
+                  <div className="text-[13.5px] text-[#776d64]">
+                    {q ? '没有搜到相关资料' : '这里还没有资料'}
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      openUploadMaterialSheet();
+                    }}
+                    className="h-9 px-5 rounded-full bg-[#ffce60] text-[#452c11] text-[13px] font-medium cursor-pointer"
+                  >
+                    上传到{matCategoryFilter === '全部' ? '资料库' : matCategoryFilter}
+                  </button>
+                </div>
+              ) : (
+                <div className="divide-y divide-[#efe9de]">
+                  {filteredMats.map((r) => {
+                    const picked = matBatchIds.includes(r.id);
+                    const sharedCnt = (r.grants || []).filter((g) => g.kind === 'class').length;
+                    return (
+                      <div className="tf-doc" key={r.id}>
+                        <button
+                          type="button"
+                          onClick={() => (matBatchMode ? toggleBatchPick(r.id) : setInfoSheetMatId(r.id))}
+                          aria-pressed={matBatchMode ? picked : undefined}
                         >
-                          {picked && <Check size={12} strokeWidth={2.5} />}
-                        </span>
-                      )}
-
-                      <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={40} />
-
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[14.5px] font-medium text-[#161520] truncate">
-                          {r.name}
-                        </div>
-                        <div className="mt-0.5 text-[12px] text-[#9491A3] truncate tabular-nums">
-                          {r.materialGroup || '课堂课件'} · {getDisplayExt(r.fileType, r.attachmentName)} · {compactSize(r.sizeLabel)}
-                          {sharedCnt > 0 ? ` · 已共享 ${sharedCnt} 班` : ' · 仅自己可见'}
-                        </div>
+                          {matBatchMode && <i data-checked={picked}>{picked && <Check size={14} />}</i>}
+                          <MuseFileTypeIcon
+                            fileType={r.fileType}
+                            attachmentName={r.attachmentName}
+                            size={39}
+                          />
+                          <span>
+                            <b>{r.name}</b>
+                            <small>
+                              {r.materialGroup || '课堂课件'} · {getDisplayExt(r.fileType, r.attachmentName)}{' '}
+                              · {compactSize(r.sizeLabel)}
+                              <br />
+                              {sharedCnt ? '已共享 ' + sharedCnt + ' 班' : '仅自己可见'}
+                            </small>
+                          </span>
+                        </button>
+                        {!matBatchMode && (
+                          <>
+                            <button
+                              className="tf-cut"
+                              type="button"
+                              onClick={() => openQuizPopup([r], '', { origin: 'material_self' })}
+                            >
+                              出题
+                            </button>
+                            <button
+                              className="tf-more"
+                              type="button"
+                              aria-label="更多操作"
+                              onClick={() => setInfoSheetMatId(r.id)}
+                            >
+                              <MoreHorizontal size={19} />
+                            </button>
+                          </>
+                        )}
                       </div>
+                    );
+                  })}
+                </div>
+              )}
+            </section>
+          </div>
 
-                      {!matBatchMode && (
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              openQuizPopup([r], '', { origin: 'material_self' });
-                            }}
-                            className="h-7 px-3 rounded-full bg-[#F5F4F8] text-[#5B4BC8] text-[12px] font-medium cursor-pointer"
-                          >
-                            出题
-                          </button>
-                          <button
-                            type="button"
-                            aria-label="更多操作"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              setInfoSheetMatId(r.id);
-                            }}
-                            className="w-7 h-7 rounded-full flex items-center justify-center text-[#9693A5] cursor-pointer"
-                          >
-                            <MoreHorizontal size={16} />
-                          </button>
-                        </div>
-                      )}
-                    </div>
-                  );
-                })}
-              </div>
-            )}
-          </section>
-        </div>
-
-        {/* 腾讯文档式底部批量操作栏 */}
-        {matBatchMode && (
-          <div className="absolute inset-x-4 bottom-4 z-30">
-            <div className="rounded-full bg-[#181722] text-white pl-5 pr-2 py-2 flex items-center justify-between gap-2 shadow-xl">
-              <span className="text-[13px] tabular-nums">已选 {batchSelectedMats.length} 项</span>
-              <div className="flex items-center gap-1.5">
-                <button
-                  type="button"
-                  disabled={batchSelectedMats.length === 0}
-                  onClick={() => {
-                    onAskAssistant(`结合《${batchSelectedMats.map((m) => m.name).join('、')}》整理教学重点`);
-                    setMatBatchMode(false);
-                    setMatBatchIds([]);
-                  }}
-                  className="h-9 px-3.5 rounded-full bg-white/15 text-white text-[12.5px] font-medium disabled:opacity-40 cursor-pointer"
-                >
-                  问小铃
-                </button>
-                <button
-                  type="button"
-                  disabled={batchSelectedMats.length === 0}
-                  onClick={() => {
-                    openQuizPopup(batchSelectedMats, '', { origin: 'material_self' });
-                    setMatBatchMode(false);
-                    setMatBatchIds([]);
-                  }}
-                  className="h-9 px-4 rounded-full bg-white text-[#181722] text-[12.5px] font-semibold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
-                >
-                  <Layers size={13.5} />
-                  <span>合并出题</span>
-                </button>
+          {/* 腾讯文档式底部批量操作栏 */}
+          {matBatchMode && (
+            <div className="absolute inset-x-4 bottom-4 z-30">
+              <div className="rounded-full bg-[#493629] text-white pl-5 pr-2 py-2 flex items-center justify-between gap-2 shadow-xl">
+                <span className="text-[13px] tabular-nums">已选 {batchSelectedMats.length} 项</span>
+                <div className="flex items-center gap-1.5">
+                  <button
+                    type="button"
+                    disabled={batchSelectedMats.length === 0}
+                    onClick={() => {
+                      onAskAssistant(
+                        `结合《${batchSelectedMats.map((m) => m.name).join('、')}》整理教学重点`
+                      );
+                      setMatBatchMode(false);
+                      setMatBatchIds([]);
+                    }}
+                    className="h-9 px-3.5 rounded-full bg-white/15 text-white text-[12.5px] font-medium disabled:opacity-40 cursor-pointer"
+                  >
+                    问小铃
+                  </button>
+                  <button
+                    type="button"
+                    disabled={batchSelectedMats.length === 0}
+                    onClick={() => {
+                      openQuizPopup(batchSelectedMats, '', { origin: 'material_self' });
+                      setMatBatchMode(false);
+                      setMatBatchIds([]);
+                    }}
+                    className="h-9 px-4 rounded-full bg-white text-[#372e29] text-[12.5px] font-semibold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                  >
+                    <Layers size={13.5} />
+                    <span>合并出题</span>
+                  </button>
+                </div>
               </div>
             </div>
-          </div>
-        )}
-      </div>
-    );
-  })();
+          )}
+        </div>
+      );
+    })();
 
   // ==================== SHARED BOTTOM SHEETS ====================
   const totalQ = parseCount(choiceCount) + parseCount(blankCount) + parseCount(shortCount);
@@ -1785,45 +1728,28 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       {/* 1. AI 出题参数配置抽屉 */}
       {quizSheetMaterials.length > 0 && (
         <div className="muse-sheet-backdrop z-50" onClick={closeQuizPopup}>
-          <div className="muse-sheet-panel" onClick={(e) => e.stopPropagation()}>
+          <div className="muse-sheet-panel tf-drawer tf-config" onClick={(e) => e.stopPropagation()}>
             <div className="muse-sheet-handle" />
-            <div className="flex items-start justify-between gap-3 pb-3.5 border-b border-[#eceae8]">
-              <div className="flex items-center gap-3 min-w-0">
-                {quizSheetMaterials.length === 1 ? (
-                  <MuseFileTypeIcon fileType={quizSheetMaterials[0].fileType} size={30} />
-                ) : (
-                  <span className="w-8 h-8 rounded-[10px] bg-[#efeaf9] text-[#6855b5] grid place-items-center shrink-0">
-                    <SoftLayersIcon size={18} />
-                  </span>
-                )}
-                <div className="min-w-0">
-                  <div className="text-[16px] font-semibold text-[#1d1b20] truncate">
-                    {quizSheetMaterials.length === 1
-                      ? quizSheetMaterials[0].name
-                      : `已合并 ${quizSheetMaterials.length} 份资料出题`}
-                  </div>
-                  <div className="text-[12.5px] text-[#8d8992] mt-0.5">
-                    生成后先过目题目与答案，再选班级发送
-                  </div>
-                </div>
-              </div>
+            <div className="flex items-center justify-between">
+              <h2>从资料出题</h2>
               <button
                 type="button"
                 aria-label="关闭"
                 onClick={closeQuizPopup}
-                className="p-1.5 text-[#8d8992] hover:text-[#1d1b20] cursor-pointer"
+                className="p-1.5 text-[#776d64] hover:text-[#372e29] cursor-pointer"
               >
                 <SoftCloseIcon size={18} />
               </button>
             </div>
 
-            <div className="flex-1 overflow-y-auto pt-3.5 space-y-3.5 no-scrollbar">
+            <FolioSteps step={1} />
+            <div className="flex-1 overflow-y-auto pt-3.5 space-y-3.5 no-scrollbar tf-config-scroll">
               <div className="space-y-2">
                 <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   {quizSheetMaterials.map((mat) => (
                     <span
                       key={mat.id}
-                      className="inline-flex items-center gap-1 pl-2.5 pr-2 py-1.5 rounded-full bg-[#f4f1fa] text-[12px] text-[#4e3f87] shrink-0"
+                      className="inline-flex items-center gap-1 pl-2.5 pr-2 py-1.5 rounded-full bg-[#fff0d6] text-[12px] text-[#aa4e22] shrink-0"
                     >
                       <span className="truncate max-w-[120px]">{mat.name}</span>
                       {quizSheetMaterials.length > 1 && (
@@ -1831,7 +1757,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                           type="button"
                           aria-label={`移除 ${mat.name}`}
                           onClick={() => removeQuizMaterial(mat.id)}
-                          className="w-4 h-4 rounded-full hover:bg-[#e5def6] grid place-items-center cursor-pointer"
+                          className="w-4 h-4 rounded-full hover:bg-[#fff0d6] grid place-items-center cursor-pointer"
                         >
                           <SoftCloseIcon size={11} />
                         </button>
@@ -1842,7 +1768,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                     <button
                       type="button"
                       onClick={() => setAppendPickerOpen((v) => !v)}
-                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f3f2f5] text-[12px] text-[#5e5a66] hover:bg-[#eae8ef] cursor-pointer shrink-0"
+                      className="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-full bg-[#f6f2eb] text-[12px] text-[#554a41] hover:bg-[#efe9de] cursor-pointer shrink-0"
                     >
                       <SoftPlusIcon size={12} />
                       <span>合并资料</span>
@@ -1851,17 +1777,17 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                 </div>
 
                 {appendPickerOpen && remainingResources.length > 0 && (
-                  <div className="rounded-[16px] bg-[#f7f6f9] divide-y divide-[#eceae8] max-h-[140px] overflow-y-auto no-scrollbar">
+                  <div className="rounded-[16px] bg-[#f6f2eb] divide-y divide-[#efe9de] max-h-[140px] overflow-y-auto no-scrollbar">
                     {remainingResources.map((mat) => (
                       <button
                         key={mat.id}
                         type="button"
                         onClick={() => appendQuizMaterial(mat)}
-                        className="w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left hover:bg-[#efeaf9] transition-colors cursor-pointer"
+                        className="w-full px-3.5 py-2.5 flex items-center gap-2.5 text-left hover:bg-[#fff0d6] transition-colors cursor-pointer"
                       >
                         <MuseFileTypeIcon fileType={mat.fileType} size={22} />
-                        <span className="text-[13.5px] text-[#1d1b20] truncate flex-1">{mat.name}</span>
-                        <span className="text-[12px] text-[#6855b5] shrink-0">加入</span>
+                        <span className="text-[13.5px] text-[#372e29] truncate flex-1">{mat.name}</span>
+                        <span className="text-[12px] text-[#aa4e22] shrink-0">加入</span>
                       </button>
                     ))}
                   </div>
@@ -1869,7 +1795,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-[14px] text-[#5e5a64]">归属栏目</span>
+                <span className="text-[14px] text-[#554a41]">来源</span>
                 <div className="flex items-center gap-1.5">
                   {(
                     [
@@ -1886,8 +1812,8 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                       }}
                       className={`h-8 px-3.5 rounded-full text-[13px] font-medium transition-colors cursor-pointer ${
                         quizOrigin === item.key
-                          ? 'bg-[#efeaf9] text-[#6855b5] ring-1 ring-[#cfc3ee]'
-                          : 'bg-[#f3f2f5] text-[#6d6973]'
+                          ? 'bg-[#fff0d6] text-[#aa4e22] ring-1 ring-[#d99847]'
+                          : 'bg-[#f6f2eb] text-[#776d64]'
                       }`}
                     >
                       {item.label}
@@ -1897,7 +1823,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
               </div>
 
               <div className="flex items-center justify-between">
-                <span className="text-[14px] text-[#5e5a64]">类型</span>
+                <span className="text-[14px] text-[#554a41]">类型</span>
                 <div className="flex items-center gap-1.5">
                   {(['作业', '测试', '考试'] as TaskCategory[]).map((cat) => (
                     <button
@@ -1909,9 +1835,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                         setTaskDuration(defaultDurationForCategory(cat));
                       }}
                       className={`h-8 px-3.5 rounded-full text-[13px] font-medium transition-colors cursor-pointer ${
-                        taskCategory === cat
-                          ? 'bg-[#232027] text-white'
-                          : 'bg-[#f3f2f5] text-[#6d6973]'
+                        taskCategory === cat ? 'bg-[#ffce60] text-[#452c11]' : 'bg-[#f6f2eb] text-[#776d64]'
                       }`}
                     >
                       {cat}
@@ -1920,46 +1844,46 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                 </div>
               </div>
 
-              <div className="space-y-2">
-                <input
-                  type="text"
-                  value={taskTitle}
-                  onChange={(e) => setTaskTitle(e.target.value)}
-                  placeholder={`${taskCategory}名称`}
-                  className="w-full h-10 px-3.5 rounded-[14px] bg-[#f3f2f5] text-[14px] outline-none focus:bg-white focus:ring-1 focus:ring-[#c4b8e8]"
-                />
-                <div className="grid grid-cols-2 gap-2">
+              <div className="tf-quiz-fields">
+                <label>
+                  标题
                   <input
-                    type="text"
+                    value={taskTitle}
+                    onChange={(e) => setTaskTitle(e.target.value)}
+                    placeholder={taskCategory + '名称'}
+                  />
+                </label>
+                <label>
+                  截止
+                  <input
                     value={taskDeadline}
                     onChange={(e) => setTaskDeadline(e.target.value)}
                     placeholder="截止时间"
-                    className="h-9.5 px-3.5 rounded-[14px] bg-[#f3f2f5] text-[13.5px] outline-none focus:bg-white focus:ring-1 focus:ring-[#c4b8e8]"
                   />
+                </label>
+                <label>
+                  时长
                   <input
-                    type="text"
                     value={taskDuration}
                     onChange={(e) => setTaskDuration(e.target.value)}
                     placeholder="作答时长"
-                    className="h-9.5 px-3.5 rounded-[14px] bg-[#f3f2f5] text-[13.5px] outline-none focus:bg-white focus:ring-1 focus:ring-[#c4b8e8]"
                   />
-                </div>
+                </label>
               </div>
-
-              <div className="border-t border-[#eceae8] divide-y divide-[#f2f0f2]">
+              <div className="border-t border-[#efe9de] divide-y divide-[#efe9de]">
                 {[
                   { label: '选择题', val: choiceCount, set: setChoiceCount },
                   { label: '填空题', val: blankCount, set: setBlankCount },
                   { label: '简答题', val: shortCount, set: setShortCount },
                 ].map((row) => (
                   <div key={row.label} className="py-2.5 flex items-center justify-between">
-                    <span className="text-[14.5px] text-[#1d1b20]">{row.label}</span>
+                    <span className="text-[14.5px] text-[#372e29]">{row.label}</span>
                     <div className="flex items-center gap-2">
                       <button
                         type="button"
                         aria-label={`减少${row.label}`}
                         onClick={() => adjustCount(row.set, row.val, -1)}
-                        className="w-8 h-8 rounded-full bg-[#f3f2f5] text-[#45414c] text-[16px] grid place-items-center cursor-pointer"
+                        className="w-8 h-8 rounded-full bg-[#f6f2eb] text-[#554a41] text-[16px] grid place-items-center cursor-pointer"
                       >
                         −
                       </button>
@@ -1977,7 +1901,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                         type="button"
                         aria-label={`增加${row.label}`}
                         onClick={() => adjustCount(row.set, row.val, 1)}
-                        className="w-8 h-8 rounded-full bg-[#f3f2f5] text-[#45414c] text-[16px] grid place-items-center cursor-pointer"
+                        className="w-8 h-8 rounded-full bg-[#f6f2eb] text-[#554a41] text-[16px] grid place-items-center cursor-pointer"
                       >
                         +
                       </button>
@@ -1991,10 +1915,10 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                 value={lessonNote}
                 onChange={(e) => setLessonNote(e.target.value)}
                 placeholder="补充命题侧重点（选填）"
-                className="w-full h-10 px-3.5 rounded-[14px] bg-[#f3f2f5] text-[13.5px] outline-none focus:bg-white focus:ring-1 focus:ring-[#c4b8e8]"
+                className="w-full h-10 px-3.5 rounded-[14px] bg-[#f6f2eb] text-[13.5px] outline-none focus:bg-white focus:ring-1 focus:ring-[#d99847]"
               />
 
-              <div className="pt-1 space-y-1.5">
+              <div className="tf-generate space-y-1.5">
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
@@ -2010,7 +1934,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                     ) : (
                       <>
                         <SoftQuizPenIcon size={16} />
-                        <span className="tabular-nums">生成题目与答案过目（{totalQ} 题）</span>
+                        <span className="tabular-nums">生成 {totalQ} 题</span>
                       </>
                     )}
                   </button>
@@ -2023,8 +1947,8 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                     }}
                     className={`h-11.5 px-4 rounded-full text-[14px] font-medium inline-flex items-center gap-1.5 transition-all cursor-pointer shrink-0 ${
                       enableExtension
-                        ? 'bg-[#efeaf9] text-[#6855b5] ring-1 ring-[#cfc3ee]'
-                        : 'bg-[#f3f2f5] text-[#5e5a66]'
+                        ? 'bg-[#fff0d6] text-[#aa4e22] ring-1 ring-[#d99847]'
+                        : 'bg-[#f6f2eb] text-[#554a41]'
                     }`}
                   >
                     {enableExtension && <SoftCheckIcon size={14} />}
@@ -2032,9 +1956,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                   </button>
                 </div>
                 {enableExtension && (
-                  <div className="text-[12px] text-[#6855b5] text-right pr-1">
-                    已开启拓展 · 学生提交后每题附 3 个选做拓展问答
-                  </div>
+                  <div className="text-[12px] text-[#aa4e22] text-right pr-1">提交后每题附 3 个选做问答</div>
                 )}
               </div>
             </div>
@@ -2045,25 +1967,26 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       {/* 2. 资料信息与班级共享管理抽屉 */}
       {infoSheetMat && (
         <div className="muse-sheet-backdrop z-50" onClick={() => setInfoSheetMatId(null)}>
-          <div className="muse-sheet-panel space-y-3" onClick={(e) => e.stopPropagation()}>
+          <div
+            className="muse-sheet-panel tf-drawer tf-sharing space-y-3"
+            onClick={(e) => e.stopPropagation()}
+          >
             <div className="muse-sheet-handle" />
-            <div className="flex items-center gap-3 pb-3.5 border-b border-[#eceae8]">
+            <div className="flex items-center gap-3 pb-3.5 border-b border-[#efe9de]">
               <MuseFileTypeIcon fileType={infoSheetMat.fileType} size={34} />
               <div className="min-w-0 flex-1">
-                <div className="text-[16px] font-semibold text-[#1d1b20] truncate">{infoSheetMat.name}</div>
-                <div className="text-[12.5px] text-[#8d8992] mt-0.5 tabular-nums">
-                  {infoSheetMat.lessonTitle || infoSheetMat.chapter} · {getDisplayExt(infoSheetMat.fileType)} ·{' '}
-                  {compactSize(infoSheetMat.sizeLabel)}
+                <div className="text-[16px] font-semibold text-[#372e29] truncate">{infoSheetMat.name}</div>
+                <div className="text-[12.5px] text-[#776d64] mt-0.5 tabular-nums">
+                  {infoSheetMat.lessonTitle || infoSheetMat.chapter} · {getDisplayExt(infoSheetMat.fileType)}{' '}
+                  · {compactSize(infoSheetMat.sizeLabel)}
                 </div>
               </div>
             </div>
 
             {onGrantClassResource && (
-              <div className="space-y-2 pb-3 border-b border-[#eceae8]">
-                <div className="text-[13px] font-semibold text-[#1d1b24]">
-                  同步下发班级（勾选后学生端「课程资料」可见）
-                </div>
-                <div className="flex flex-wrap gap-2">
+              <div className="space-y-2 pb-3 border-b border-[#efe9de]">
+                <div className="text-[13px] font-semibold text-[#372e29]">班级共享</div>
+                <div className="tf-choose">
                   {state.classes.map((cls) => {
                     const enabled = sharedWith(infoSheetMat, 'class', cls.id);
                     return (
@@ -2072,9 +1995,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                         type="button"
                         onClick={() => onGrantClassResource(infoSheetMat.id, cls.id, !enabled)}
                         className={`h-8 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                          enabled
-                            ? 'bg-[#6855b5] text-white'
-                            : 'bg-[#f3f2f6] text-[#6d687a]'
+                          enabled ? 'bg-[#ffce60] text-[#452c11]' : 'bg-[#f6f2eb] text-[#776d64]'
                         }`}
                       >
                         {enabled && <SoftCheckIcon size={12} />}
@@ -2086,14 +2007,17 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
               </div>
             )}
 
-            <div className="divide-y divide-[#eceae8] text-[14px]">
+            <div className="divide-y divide-[#efe9de] text-[14px]">
               <div className="py-2.5 flex items-center justify-between">
-                <span className="text-[#8d8992]">AI 知识库挂载</span>
+                <span className="text-[#776d64]">加入小铃知识库</span>
                 <button
                   type="button"
+                  role="switch"
+                  aria-checked={!!infoSheetMat.mountedToAI}
+                  aria-label="加入小铃知识库"
                   onClick={() => onToggleMountAI(infoSheetMat.id, !infoSheetMat.mountedToAI)}
                   className={`w-10 h-6 rounded-full p-0.5 transition-colors flex items-center cursor-pointer ${
-                    infoSheetMat.mountedToAI ? 'bg-[#6750b8] justify-end' : 'bg-[#dcd8e2] justify-start'
+                    infoSheetMat.mountedToAI ? 'bg-[#ffc04b] justify-end' : 'bg-[#ddd6c8] justify-start'
                   }`}
                 >
                   <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
@@ -2110,20 +2034,21 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
           <form
             onSubmit={handleCreateMaterial}
             onClick={(e) => e.stopPropagation()}
-            className="muse-sheet-panel space-y-3.5"
+            className="muse-sheet-panel tf-drawer tf-upload space-y-3.5"
           >
             <div className="muse-sheet-handle" />
             <div className="flex items-center justify-between">
               <div>
-                <div className="text-[17px] font-semibold text-[#1d1b20]">上传每节课课程资料</div>
-                <div className="text-[12px] text-[#8a8596] mt-0.5">
-                  上传后自动按课次同步至所选班级的学生端
+                <div className="text-[17px] font-semibold text-[#372e29]">上传资料</div>
+                <div className="text-[12px] text-[#776d64] mt-0.5">
+                  {newMatGroup === '私人草稿' ? '未选班级时仅自己可见' : '按所选班级同步'}
                 </div>
               </div>
               <button
                 type="button"
+                aria-label="关闭"
                 onClick={() => setAddMatOpen(false)}
-                className="p-1 text-[#8d8992] cursor-pointer"
+                className="p-1 text-[#776d64] cursor-pointer"
               >
                 <SoftCloseIcon size={18} />
               </button>
@@ -2140,22 +2065,22 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
             <button
               type="button"
               onClick={() => uploadInputRef.current?.click()}
-              className="w-full rounded-[16px] border border-dashed border-[#c9bfe8] bg-[#f7f5fc] px-4 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-[#f1ecfa] transition-colors"
+              className="w-full rounded-[16px] border border-dashed border-[#d99847] bg-[#fff7e9] px-4 py-3 flex items-center justify-between text-left cursor-pointer hover:bg-[#fff0d6] transition-colors"
             >
               <div className="flex items-center gap-2.5 min-w-0">
-                <SoftFolderPlusIcon size={20} className="text-[#6855b5] shrink-0" />
+                <SoftFolderPlusIcon size={20} className="text-[#aa4e22] shrink-0" />
                 <div className="min-w-0">
-                  <div className="text-[13.5px] font-semibold text-[#231f2e] truncate">
-                    {pickedLocalFile ? pickedLocalFile.name : '点击从本地选择课件或文档'}
+                  <div className="text-[13.5px] font-semibold text-[#372e29] truncate">
+                    {pickedLocalFile ? pickedLocalFile.name : '课件或文档'}
                   </div>
-                  <div className="text-[11.5px] text-[#7c7689]">
+                  <div className="text-[11.5px] text-[#776d64]">
                     {pickedLocalFile
                       ? `${formatBytesLabel(pickedLocalFile.size)} · 点击可重新选择`
                       : '支持 PDF / PPTX / DOCX / XLSX / MP4'}
                   </div>
                 </div>
               </div>
-              <span className="text-[12px] font-semibold text-[#6855b5] shrink-0">选择文件</span>
+              <span className="text-[12px] font-semibold text-[#aa4e22] shrink-0">选择文件</span>
             </button>
 
             <input
@@ -2163,23 +2088,25 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
               required
               value={newMatName}
               onChange={(e) => setNewMatName(e.target.value)}
-              placeholder="资料显示名称（选文件后自动填入）"
-              className="w-full h-10.5 px-3.5 rounded-[14px] bg-[#f3f2f5] text-[14px] outline-none focus:bg-white focus:ring-1 focus:ring-[#c4b8e8]"
+              placeholder="资料名称"
+              className="w-full h-10.5 px-3.5 rounded-[14px] bg-[#f6f2eb] text-[14px] outline-none focus:bg-white focus:ring-1 focus:ring-[#d99847]"
             />
 
             {/* 资料分类（支持课堂课件 + 平时补充 + 习题试卷 + 实验指导 + 拓展阅读 + 参考答案 + 私人草稿） */}
             <div className="space-y-1.5">
-              <div className="text-[12.5px] font-medium text-[#5e5a66]">资料分类</div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="text-[12.5px] font-medium text-[#554a41]">资料分类</div>
+              <div className="tf-arrange">
                 {TEACHER_MATERIAL_GROUPS.map((grp) => (
                   <button
                     key={grp}
                     type="button"
-                    onClick={() => setNewMatGroup(grp)}
+                    aria-pressed={newMatGroup === grp}
+                    onClick={() => {
+                      if (grp === '私人草稿' && newMatGroup !== grp) setNewMatClassIds([]);
+                      setNewMatGroup(grp);
+                    }}
                     className={`h-8 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
-                      newMatGroup === grp
-                        ? 'bg-[#181722] text-white'
-                        : 'bg-[#f4f3f7] text-[#5e5a6a]'
+                      newMatGroup === grp ? 'bg-[#ffce60] text-[#452c11]' : 'bg-[#f6f2eb] text-[#554a41]'
                     }`}
                   >
                     {grp}
@@ -2191,7 +2118,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
             {/* 归属课次（仅课堂课件时可选填关联课次） */}
             {newMatGroup === '课堂课件' && (
               <div className="space-y-1.5">
-                <div className="text-[12.5px] font-medium text-[#5e5a66]">关联课次</div>
+                <div className="text-[12.5px] font-medium text-[#554a41]">关联课次</div>
                 <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
                   {PRESET_LESSONS.map((p) => (
                     <button
@@ -2203,8 +2130,8 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                       }}
                       className={`h-7.5 px-3 rounded-full text-[11.5px] font-medium shrink-0 cursor-pointer transition-colors ${
                         newMatLessonTitle === p.lessonTitle
-                          ? 'bg-[#efeaf9] text-[#6855b5] ring-1 ring-[#cfc3f0]'
-                          : 'bg-[#f4f3f7] text-[#6a6578]'
+                          ? 'bg-[#fff0d6] text-[#aa4e22] ring-1 ring-[#d99847]'
+                          : 'bg-[#f6f2eb] text-[#776d64]'
                       }`}
                     >
                       {p.lessonTitle}
@@ -2215,7 +2142,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
             )}
 
             {/* 文件格式（无穿模按钮选择） */}
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+            <div className="tf-formats" aria-label="文件格式">
               {(
                 [
                   { type: 'PPT', label: 'PPTX' },
@@ -2230,7 +2157,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                   type="button"
                   onClick={() => setNewMatType(fmt.type)}
                   className={`h-8 px-3 rounded-full text-[12px] font-medium shrink-0 cursor-pointer ${
-                    newMatType === fmt.type ? 'bg-[#6355D8] text-white' : 'bg-[#f4f3f7] text-[#5e5a6a]'
+                    newMatType === fmt.type ? 'bg-[#ffce60] text-[#452c11]' : 'bg-[#f6f2eb] text-[#554a41]'
                   }`}
                 >
                   {fmt.label}
@@ -2240,8 +2167,8 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
 
             {/* 同步下发班级 */}
             <div className="space-y-1.5">
-              <div className="text-[12.5px] font-medium text-[#5e5a66]">同步下发至班级</div>
-              <div className="flex flex-wrap gap-1.5">
+              <div className="text-[12.5px] font-medium text-[#554a41]">下发班级</div>
+              <div className="tf-choose">
                 {state.classes.map((cls) => {
                   const picked = newMatClassIds.includes(cls.id);
                   return (
@@ -2254,7 +2181,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                         )
                       }
                       className={`h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                        picked ? 'bg-[#6855b5] text-white' : 'bg-[#f3f2f6] text-[#6d687a]'
+                        picked ? 'bg-[#ffce60] text-[#452c11]' : 'bg-[#f6f2eb] text-[#776d64]'
                       }`}
                     >
                       {picked && <SoftCheckIcon size={12} />}
@@ -2266,7 +2193,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
             </div>
 
             <button type="submit" className="muse-pill-dark w-full h-11.5 text-[14.5px] font-medium">
-              确认上传并下发（{newMatClassIds.length} 个班级）
+              {newMatClassIds.length ? '上传并下发 ' + newMatClassIds.length + ' 个班' : '仅保存到我的资料'}
             </button>
           </form>
         </div>
@@ -2282,6 +2209,17 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       {classRecapsScreen}
       {classHubScreen}
       {classLiveScreen}
+      {view.level === 'class_live' && !activeLiveForClass && (
+        <div className="muse-subpage tf-page">
+          <MuseSubpageHeader framed={framed} title="课堂已结束" onBack={() => onPopView()} />
+          <button
+            className="muse-pill-dark mx-6 mt-6 py-3"
+            onClick={() => onReplaceView({ level: 'class_recaps', classId: view.classId })}
+          >
+            查看课堂复盘
+          </button>
+        </div>
+      )}
       {classAnalyticsScreen}
       {classMaterialsScreen}
       {classReviewListScreen}
@@ -2292,6 +2230,26 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       {taskPreviewScreen}
       {materialsScreen}
       {sharedSheets}
+      {publishBanner && view.level !== 'home' && view.level !== 'materials' && (
+        <div role="status" className="absolute inset-x-5 bottom-24 z-50 pointer-events-none text-center">
+          <span className="inline-block rounded-2xl bg-black/80 px-4 py-3 text-sm text-white">
+            {publishBanner}
+          </span>
+        </div>
+      )}
     </>
   );
 };
+
+function FolioSteps({ step }: { step: 1 | 2 | 3 }) {
+  return (
+    <ol className="tf-steps" aria-label="出题进度">
+      {['设置', '审题', '发放'].map((name, i) => (
+        <li key={name} aria-current={step === i + 1 ? 'step' : undefined} data-done={step > i + 1}>
+          <i>{step > i + 1 ? <Check size={14} /> : i + 1}</i>
+          {name}
+        </li>
+      ))}
+    </ol>
+  );
+}

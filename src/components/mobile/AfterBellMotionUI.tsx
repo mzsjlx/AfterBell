@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import bunnySpriteUrl from '../assistant/bunny.webp';
+const bunnySpriteUrl=`${import.meta.env.BASE_URL}student-assets/sun-poses.png`;
 
 export const SPRING_SNAPPY = { type: 'spring' as const, stiffness: 460, damping: 32, mass: 0.85 };
 export const SPRING_GENTLE = { type: 'spring' as const, stiffness: 300, damping: 28, mass: 0.9 };
@@ -24,7 +24,7 @@ export const AfterBellBunnySprite: React.FC<{
 }> = ({ pose = 'greet', size = 68, float = true, className = '' }) => {
   return (
     <motion.span
-      aria-hidden="true"
+      aria-hidden="true" data-ling={pose}
       animate={float ? { y: [0, -3.5, 0], rotate: [0, pose === 'curious' ? -2 : 1.5, 0] } : undefined}
       transition={float ? { duration: 4.2, repeat: Infinity, ease: 'easeInOut' } : undefined}
       className={`inline-block shrink-0 select-none pointer-events-none ${className}`}
@@ -66,16 +66,16 @@ export const AfterBellEmptyState: React.FC<{
         />
         <AfterBellBunnySprite pose={pose} size={82} />
       </div>
-      <div className="mt-2 text-[15.5px] font-semibold text-[#1d1b24]">{title}</div>
+      <div className="mt-2 text-[15.5px] font-semibold text-[#382e28]">{title}</div>
       {subtitle && (
-        <p className="mt-1 text-[13px] text-[#8a8496] max-w-[230px] leading-[1.55]">{subtitle}</p>
+        <p className="mt-1 text-[13px] text-[#736b64] max-w-[230px] leading-[1.55]">{subtitle}</p>
       )}
       {actionLabel && onAction && (
         <motion.button
           type="button"
           whileTap={{ scale: 0.95 }}
           onClick={onAction}
-          className="mt-4 h-9.5 px-4.5 rounded-full bg-[#f1ecfc] text-[#634ec2] text-[13.5px] font-semibold cursor-pointer"
+          className="mt-4 h-9.5 px-4.5 rounded-full bg-[#fbf4e9] text-[#ae5328] text-[13.5px] font-semibold cursor-pointer"
         >
           {actionLabel}
         </motion.button>
@@ -164,7 +164,7 @@ export function AfterBellSegmentedTabs<T extends string>({
       className={`relative grid p-1 rounded-[18px] ${
         tone === 'dark'
           ? 'bg-white/12 border border-white/16 backdrop-blur-md'
-          : 'bg-[#f1eff6]/90 border border-white/80 shadow-[inset_0_1px_2px_rgba(38,28,74,0.05)]'
+          : 'bg-[#fbf4e9]/90 border border-white/80 shadow-[inset_0_1px_2px_rgba(38,28,74,0.05)]'
       }`}
       style={{ gridTemplateColumns: `repeat(${count}, minmax(0, 1fr))` }}
       role="tablist"
@@ -215,18 +215,18 @@ export function AfterBellSegmentedTabs<T extends string>({
             className={`relative z-10 h-9 rounded-[14px] text-[13.5px] font-medium inline-flex items-center justify-center gap-1.5 transition-colors cursor-pointer select-none ${
               tone === 'dark'
                 ? active
-                  ? 'text-[#1d1b24] font-semibold'
+                  ? 'text-[#382e28] font-semibold'
                   : 'text-white/75'
                 : active
-                ? 'text-[#1d1b24] font-semibold'
-                : 'text-[#6c6776]'
+                ? 'text-[#382e28] font-semibold'
+                : 'text-[#736b64]'
             }`}
           >
             <span>{item.label}</span>
             {item.dot && (
               <span
                 className="w-1.5 h-1.5 rounded-full"
-                style={{ background: active ? '#6e5ae6' : '#d97a54' }}
+                style={{ background: active ? '#b75222' : '#d97a54' }}
               />
             )}
           </button>
@@ -250,8 +250,8 @@ export const AfterBellArcGauge: React.FC<{
   max = 100,
   unit = '',
   label,
-  accent = '#6e5ae6',
-  track = '#ede9f7',
+  accent = '#b75222',
+  track = '#fbf4e9',
   size = 106,
 }) => {
   const stroke = 8.5;
@@ -307,11 +307,11 @@ export const AfterBellArcGauge: React.FC<{
           />
         </svg>
         <div className="absolute inset-0 flex flex-col items-center justify-center pt-2">
-          <div className="text-[23px] font-semibold tracking-tight text-[#1d1b24] leading-none">
+          <div className="text-[23px] font-semibold tracking-tight text-[#382e28] leading-none">
             {value}
-            {unit && <span className="text-[12.5px] font-medium text-[#7b7687] ml-0.5">{unit}</span>}
+            {unit && <span className="text-[12.5px] font-medium text-[#736b64] ml-0.5">{unit}</span>}
           </div>
-          <div className="text-[12px] text-[#7e788a] mt-1.5 font-medium">{label}</div>
+          <div className="text-[12px] text-[#736b64] mt-1.5 font-medium">{label}</div>
         </div>
       </div>
     </div>
@@ -377,17 +377,17 @@ export const AfterBellTrendCurve: React.FC<{
       <svg viewBox={`0 0 ${w} ${h}`} className="w-full h-[122px] overflow-visible">
         <defs>
           <linearGradient id="ab-curve-fill" x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor="#7763ea" stopOpacity="0.26" />
-            <stop offset="100%" stopColor="#7763ea" stopOpacity="0" />
+            <stop offset="0%" stopColor="#b75222" stopOpacity="0.26" />
+            <stop offset="100%" stopColor="#b75222" stopOpacity="0" />
           </linearGradient>
           <linearGradient id="ab-curve-stroke" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#a798f2" />
-            <stop offset="55%" stopColor="#6e5ae6" />
+            <stop offset="0%" stopColor="#f7b544" />
+            <stop offset="55%" stopColor="#b75222" />
             <stop offset="100%" stopColor="#d98b6c" />
           </linearGradient>
         </defs>
 
-        <line x1={padX} y1={h - padBot} x2={w - padX} y2={h - padBot} stroke="#ece8f4" strokeDasharray="3 4" />
+        <line x1={padX} y1={h - padBot} x2={w - padX} y2={h - padBot} stroke="#f0eae1" strokeDasharray="3 4" />
 
         {areaPath && (
           <motion.path
@@ -416,7 +416,7 @@ export const AfterBellTrendCurve: React.FC<{
             x2={active.x}
             y1={active.y + 8}
             y2={h - padBot}
-            stroke="#c5b8f2"
+            stroke="#f4d4a0"
             strokeWidth="1.5"
             strokeDasharray="2 3"
             initial={false}
@@ -441,7 +441,7 @@ export const AfterBellTrendCurve: React.FC<{
               width="42"
               height="20"
               rx="10"
-              fill="#231f2e"
+              fill="#382e28"
             />
             <text
               x="0"
@@ -466,7 +466,7 @@ export const AfterBellTrendCurve: React.FC<{
                   cx={pt.x}
                   cy={pt.y}
                   r="10"
-                  fill="#6e5ae6"
+                  fill="#b75222"
                   fillOpacity="0.18"
                   initial={{ scale: 0.6, opacity: 0 }}
                   animate={{ scale: 1, opacity: 1 }}
@@ -477,8 +477,8 @@ export const AfterBellTrendCurve: React.FC<{
                 cx={pt.x}
                 cy={pt.y}
                 r={isSel ? 5.2 : 3.2}
-                fill={isSel ? '#6e5ae6' : '#ffffff'}
-                stroke="#6e5ae6"
+                fill={isSel ? '#b75222' : '#ffffff'}
+                stroke="#b75222"
                 strokeWidth={isSel ? 2.5 : 2}
               />
             </g>
@@ -493,7 +493,7 @@ export const AfterBellTrendCurve: React.FC<{
             type="button"
             onClick={() => onSelect(idx)}
             className={`text-[11.5px] transition-colors cursor-pointer ${
-              idx === selectedIndex ? 'text-[#6e5ae6] font-semibold' : 'text-[#9792a3]'
+              idx === selectedIndex ? 'text-[#b75222] font-semibold' : 'text-[#736b64]'
             }`}
           >
             {pt.label}
@@ -525,7 +525,7 @@ export const AfterBellCheckinRadar: React.FC<{
           <motion.span
             key={i}
             aria-hidden="true"
-            className="absolute rounded-full border border-[#8e7cf0]/25 pointer-events-none"
+            className="absolute rounded-full border border-[#d68a42]/25 pointer-events-none"
             style={{ width: ringR * 2, height: ringR * 2 }}
             animate={{ scale: [1, 1.38], opacity: [0.55, 0] }}
             transition={{ duration: 2.6, repeat: Infinity, delay: i * 1.3, ease: 'easeOut' }}
@@ -535,11 +535,11 @@ export const AfterBellCheckinRadar: React.FC<{
       <svg width={size} height={size} viewBox={`0 0 ${size} ${size}`} className="-rotate-90">
         <defs>
           <linearGradient id="ab-radar-ring" x1="0" y1="0" x2="1" y2="1">
-            <stop offset="0%" stopColor="#6e5ae6" />
+            <stop offset="0%" stopColor="#b75222" />
             <stop offset="100%" stopColor="#e29674" />
           </linearGradient>
         </defs>
-        <circle cx={cx} cy={cy} r={ringR} fill="none" stroke="#efeaf9" strokeWidth="7" />
+        <circle cx={cx} cy={cy} r={ringR} fill="none" stroke="#fbf4e9" strokeWidth="7" />
         <motion.circle
           cx={cx}
           cy={cy}
@@ -561,13 +561,13 @@ export const AfterBellCheckinRadar: React.FC<{
             initial={{ scale: 0.8, opacity: 0.5 }}
             animate={{ scale: 1, opacity: 1 }}
             transition={SPRING_SNAPPY}
-            className="text-[34px] font-semibold text-[#1d1b24] leading-none"
+            className="text-[34px] font-semibold text-[#382e28] leading-none"
           >
             {presentIds.length}
           </motion.span>
-          <span className="text-[16px] text-[#9b95a6]">/{students.length}</span>
+          <span className="text-[16px] text-[#736b64]">/{students.length}</span>
         </div>
-        <div className="mt-1.5 text-[12px] text-[#7c7689]">{checkinOpen ? '已签人数' : '签到已收口'}</div>
+        <div className="mt-1.5 text-[12px] text-[#736b64]">{checkinOpen ? '已签人数' : '签到已收口'}</div>
       </div>
 
       {students.map((st, idx) => {
@@ -588,8 +588,8 @@ export const AfterBellCheckinRadar: React.FC<{
             style={{ position: 'absolute', left: 0, top: 0 }}
             className={`w-8 h-8 rounded-full text-[11.5px] font-semibold grid place-items-center cursor-pointer shadow-sm transition-colors ${
               signed
-                ? 'bg-[#6e5ae6] text-white ring-2 ring-white'
-                : 'bg-white text-[#8f899c] border border-dashed border-[#cbc4da]'
+                ? 'bg-[#b75222] text-white ring-2 ring-white'
+                : 'bg-white text-[#736b64] border border-dashed border-[#ded7ce]'
             }`}
           >
             {st.name.slice(-1)}
@@ -617,7 +617,7 @@ export const AfterBellPaceWave: React.FC<{
         compact ? 'px-5 py-3.5' : 'p-5'
       }`}
       style={{
-        background: 'linear-gradient(135deg, #28223d 0%, #4b3d7d 54%, #8264b8 100%)',
+        background: 'linear-gradient(135deg, #382e28 0%, #905129 54%, #ae5328 100%)',
         boxShadow: '0 18px 34px -22px rgba(55, 40, 108, 0.55), inset 0 1px 0 rgba(255,255,255,0.22)',
       }}
     >
@@ -628,7 +628,7 @@ export const AfterBellPaceWave: React.FC<{
       >
         <defs>
           <linearGradient id="ab-pace-wave-1" x1="0" y1="0" x2="1" y2="0">
-            <stop offset="0%" stopColor="#b7a8ff" stopOpacity="0.34" />
+            <stop offset="0%" stopColor="#f4d4a0" stopOpacity="0.34" />
             <stop offset="100%" stopColor="#f5be9a" stopOpacity="0.36" />
           </linearGradient>
         </defs>
@@ -758,7 +758,7 @@ export const AfterBellParallaxStage: React.FC<{
       onPointerUp={resetStage}
       className={`relative rounded-[28px] p-5 text-white select-none ${className}`}
       style={{
-        background: 'linear-gradient(138deg, #27223a 0%, #463876 52%, #8063b7 100%)',
+        background: 'linear-gradient(138deg, #382e28 0%, #905129 52%, #ae5328 100%)',
         boxShadow:
           '0 22px 38px -22px rgba(56, 41, 108, 0.58), inset 0 1px 0 rgba(255,255,255,0.26)',
       }}
@@ -774,7 +774,7 @@ export const AfterBellParallaxStage: React.FC<{
         >
           <defs>
             <linearGradient id="ab-parallax-wave" x1="0" y1="0" x2="1" y2="0">
-              <stop offset="0%" stopColor="#c4b5ff" stopOpacity="0.24" />
+              <stop offset="0%" stopColor="#f4d4a0" stopOpacity="0.24" />
               <stop offset="100%" stopColor="#f5c09e" stopOpacity="0.3" />
             </linearGradient>
           </defs>
@@ -841,8 +841,8 @@ export const AfterBellTicketCard: React.FC<{
     category === '考试'
       ? { bg: '#fdf0e6', text: '#b55823', glow: 'rgba(235, 152, 98, 0.16)' }
       : category === '测试'
-      ? { bg: '#efeafc', text: '#5e47c2', glow: 'rgba(124, 102, 228, 0.16)' }
-      : { bg: '#f2f0f8', text: '#4c4568', glow: 'rgba(136, 124, 188, 0.13)' };
+      ? { bg: '#fbf4e9', text: '#ae5328', glow: 'rgba(124, 102, 228, 0.16)' }
+      : { bg: '#fbf4e9', text: '#554d43', glow: 'rgba(136, 124, 188, 0.13)' };
 
   const Wrapper = onClick ? motion.button : motion.div;
 
@@ -852,8 +852,8 @@ export const AfterBellTicketCard: React.FC<{
       whileTap={onClick ? { scale: 0.982 } : undefined}
       transition={SPRING_SNAPPY}
       onClick={onClick}
-      className={`relative w-full rounded-[24px] bg-white border border-[#eae6f2] text-left overflow-hidden shadow-[0_10px_26px_-18px_rgba(48,36,92,0.16)] ${
-        onClick ? 'cursor-pointer hover:border-[#cfc4ee] transition-colors' : ''
+      className={`relative w-full rounded-[24px] bg-white border border-[#f0eae1] text-left overflow-hidden shadow-[0_10px_26px_-18px_rgba(48,36,92,0.16)] ${
+        onClick ? 'cursor-pointer hover:border-[#f4d4a0] transition-colors' : ''
       }`}
     >
       {/* 右上角柔和票面辉光 */}
@@ -874,7 +874,7 @@ export const AfterBellTicketCard: React.FC<{
               {category}
             </span>
             {courseName && (
-              <span className="text-[12.5px] font-medium text-[#7c7789] truncate">{courseName}</span>
+              <span className="text-[12.5px] font-medium text-[#736b64] truncate">{courseName}</span>
             )}
           </div>
 
@@ -882,8 +882,8 @@ export const AfterBellTicketCard: React.FC<{
             <span
               className={`h-6 px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center shrink-0 ${
                 primaryBadgeAccent
-                  ? 'bg-[#6855b5] text-white shadow-[0_4px_10px_-4px_rgba(104,85,181,0.55)]'
-                  : 'bg-[#f4f2f8] text-[#5c566b]'
+                  ? 'bg-[#b75222] text-white shadow-[0_4px_10px_-4px_rgba(104,85,181,0.55)]'
+                  : 'bg-[#fbf4e9] text-[#554d43]'
               }`}
             >
               {primaryBadge}
@@ -891,7 +891,7 @@ export const AfterBellTicketCard: React.FC<{
           )}
         </div>
 
-        <div className="mt-2 text-[17px] font-semibold text-[#1d1b24] leading-[1.42] tracking-tight">
+        <div className="mt-2 text-[17px] font-semibold text-[#382e28] leading-[1.42] tracking-tight">
           {title}
         </div>
       </div>
@@ -899,22 +899,22 @@ export const AfterBellTicketCard: React.FC<{
       {/* 票据双侧半圆豁口 + 精细水平虚线撕口（v1 Trick 2 灵魂细节） */}
       <div className="relative flex items-center h-3.5" aria-hidden="true">
         <span
-          className="w-3.5 h-3.5 rounded-full -ml-[7px] border-r border-[#eae6f2] shrink-0"
+          className="w-3.5 h-3.5 rounded-full -ml-[7px] border-r border-[#f0eae1] shrink-0"
           style={{ background: cutoutBg }}
         />
-        <div className="flex-1 border-t-[1.5px] border-dashed border-[#e5e0ef] mx-1" />
+        <div className="flex-1 border-t-[1.5px] border-dashed border-[#f0eae1] mx-1" />
         <span
-          className="w-3.5 h-3.5 rounded-full -mr-[7px] border-l border-[#eae6f2] shrink-0"
+          className="w-3.5 h-3.5 rounded-full -mr-[7px] border-l border-[#f0eae1] shrink-0"
           style={{ background: cutoutBg }}
         />
       </div>
 
       {/* 下半副券：起止推进信息轴 */}
       <div className="relative z-10 px-4.5 pt-1.5 pb-3.5 flex items-center justify-between gap-2 text-[12.5px]">
-        <span className="text-[#787385] font-medium truncate">{leftMeta}</span>
+        <span className="text-[#736b64] font-medium truncate">{leftMeta}</span>
         <span
           className={`shrink-0 font-medium ${
-            rightMetaAccent ? 'text-[#6855b5] font-semibold' : 'text-[#8c8798]'
+            rightMetaAccent ? 'text-[#b75222] font-semibold' : 'text-[#736b64]'
           }`}
         >
           {rightMeta}
@@ -967,25 +967,25 @@ export const AfterBellFolderStack: React.FC<{
               }}
               className={`relative px-3.5 pt-2 pb-2.5 rounded-t-[16px] border border-b-0 text-left cursor-pointer transition-colors flex-1 min-w-0 ${
                 isFront
-                  ? 'border-[#e8e4f1] z-20 shadow-[0_-4px_14px_-8px_rgba(48,36,92,0.12)]'
-                  : 'border-[#ebe7f3]/80 z-10 opacity-88 hover:opacity-100'
+                  ? 'border-[#f0eae1] z-20 shadow-[0_-4px_14px_-8px_rgba(48,36,92,0.12)]'
+                  : 'border-[#f0eae1]/80 z-10 opacity-88 hover:opacity-100'
               }`}
             >
               <div className="flex items-center justify-between gap-1">
                 <span
                   className={`text-[10.5px] font-semibold tracking-tight ${
-                    isFront ? 'text-[#6e5ae6]' : 'text-[#8e889e]'
+                    isFront ? 'text-[#b75222]' : 'text-[#736b64]'
                   }`}
                 >
                   {folder.code}
                 </span>
                 {folder.badge && (
-                  <span className="text-[10.5px] text-[#8a8496] truncate">{folder.badge}</span>
+                  <span className="text-[10.5px] text-[#736b64] truncate">{folder.badge}</span>
                 )}
               </div>
               <div
                 className={`text-[13px] truncate mt-0.5 ${
-                  isFront ? 'font-semibold text-[#1d1b24]' : 'font-medium text-[#686377]'
+                  isFront ? 'font-semibold text-[#382e28]' : 'font-medium text-[#736b64]'
                 }`}
               >
                 {folder.label}
@@ -999,14 +999,14 @@ export const AfterBellFolderStack: React.FC<{
       <div className="relative">
         <div
           aria-hidden="true"
-          className="absolute inset-x-3 -top-1 h-4 rounded-t-[20px] bg-[#f3effb] border border-[#e7e1f4] -z-10"
+          className="absolute inset-x-3 -top-1 h-4 rounded-t-[20px] bg-[#fbf4e9] border border-[#f0eae1] -z-10"
         />
         <motion.div
           key={activeFolder.key}
           initial={{ opacity: 0.72, y: 8, scale: 0.988 }}
           animate={{ opacity: 1, y: 0, scale: 1 }}
           transition={SPRING_SNAPPY}
-          className="relative z-20 rounded-[24px] rounded-tl-[16px] bg-white border border-[#e8e4f1] p-5 shadow-[0_14px_30px_-22px_rgba(48,36,92,0.18)]"
+          className="relative z-20 rounded-[24px] rounded-tl-[16px] bg-white border border-[#f0eae1] p-5 shadow-[0_14px_30px_-22px_rgba(48,36,92,0.18)]"
         >
           {activeFolder.content}
         </motion.div>
@@ -1195,11 +1195,11 @@ export const AfterBellCollisionBubbles: React.FC<{
   };
 
   return (
-    <div className="rounded-[24px] bg-gradient-to-b from-[#f6f3fc] to-[#fcfbfd] border border-[#e9e3f4] p-3 overflow-hidden select-none">
-      <div className="px-1.5 pb-1 flex items-center justify-between text-[11.5px] text-[#7c768d]">
+    <div className="rounded-[24px] bg-gradient-to-b from-[#fbf4e9] to-[#fffdf9] border border-[#f0eae1] p-3 overflow-hidden select-none">
+      <div className="px-1.5 pb-1 flex items-center justify-between text-[11.5px] text-[#736b64]">
         <span>{hint}</span>
         {selectedIds.length > 0 && (
-          <span className="font-semibold text-[#6855b5]">已选 {selectedIds.length}</span>
+          <span className="font-semibold text-[#b75222]">已选 {selectedIds.length}</span>
         )}
       </div>
 
@@ -1207,7 +1207,7 @@ export const AfterBellCollisionBubbles: React.FC<{
         {/* 中心 80px 磁吸靶环暗示 */}
         <div
           aria-hidden="true"
-          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-dashed border-[#d7cef0]/75"
+          className="pointer-events-none absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-24 h-24 rounded-full border border-dashed border-[#f4d4a0]/75"
         />
 
         {nodes.map((node) => {
@@ -1235,14 +1235,14 @@ export const AfterBellCollisionBubbles: React.FC<{
                 top: 0,
                 touchAction: 'none',
                 background: active
-                  ? 'linear-gradient(135deg, #5d4ac7 0%, #8a6ee6 100%)'
+                  ? 'linear-gradient(135deg, #ae5328 0%, #d68a42 100%)'
                   : 'rgba(255, 255, 255, 0.92)',
                 boxShadow: active
                   ? '0 12px 24px -10px rgba(93, 74, 199, 0.52), inset 0 1px 0 rgba(255,255,255,0.35)'
                   : '0 6px 16px -10px rgba(48, 36, 92, 0.2), inset 0 1px 0 rgba(255,255,255,0.95)',
               }}
               className={`rounded-full border flex flex-col items-center justify-center px-2 text-center cursor-grab active:cursor-grabbing ${
-                active ? 'border-[#7c68ea] text-white z-20' : 'border-[#e6e1f2] text-[#282436] z-10'
+                active ? 'border-[#d68a42] text-white z-20' : 'border-[#f0eae1] text-[#382e28] z-10'
               }`}
             >
               <span className="text-[12px] font-semibold leading-[1.22] line-clamp-2">
@@ -1251,7 +1251,7 @@ export const AfterBellCollisionBubbles: React.FC<{
               {node.sub && (
                 <span
                   className={`mt-0.5 text-[10px] truncate max-w-full ${
-                    active ? 'text-white/80' : 'text-[#8e889c]'
+                    active ? 'text-white/80' : 'text-[#736b64]'
                   }`}
                 >
                   {node.sub}
@@ -1330,8 +1330,8 @@ export const AfterBellDraggableSplit: React.FC<{
         style={{ touchAction: 'none' }}
         className="py-1.5 flex items-center justify-between px-2 select-none cursor-ns-resize group"
       >
-        <span className="text-[11px] text-[#9a94a8]">拖动分屏</span>
-        <span className="w-11 h-1.5 rounded-full bg-[#ded9ea] group-hover:bg-[#b9aee0] transition-colors" />
+        <span className="text-[11px] text-[#736b64]">拖动分屏</span>
+        <span className="w-11 h-1.5 rounded-full bg-[#ded7ce] group-hover:bg-[#8b8075] transition-colors" />
         <div className="flex items-center gap-1">
           {(
             [
@@ -1346,7 +1346,7 @@ export const AfterBellDraggableSplit: React.FC<{
               onPointerDown={(e) => e.stopPropagation()}
               onClick={() => setDetent(d.key)}
               className={`px-1.5 py-0.5 rounded-md text-[10.5px] font-medium cursor-pointer transition-colors ${
-                detent === d.key ? 'bg-[#efeaf9] text-[#6855b5] font-semibold' : 'text-[#9b95a8]'
+                detent === d.key ? 'bg-[#fbf4e9] text-[#b75222] font-semibold' : 'text-[#736b64]'
               }`}
             >
               {d.label}
@@ -1379,7 +1379,7 @@ export const AfterBellExpandableImage: React.FC<{
           layoutId={layoutId}
           onClick={() => setOpen(true)}
           transition={SPRING_SNAPPY}
-          className="w-full h-full rounded-[16px] overflow-hidden border border-[#e8e4f0] bg-white block cursor-zoom-in shadow-xs"
+          className="w-full h-full rounded-[16px] overflow-hidden border border-[#f0eae1] bg-white block cursor-zoom-in shadow-xs"
         >
           <img src={src} alt={alt} className="w-full h-full object-cover" draggable={false} />
         </motion.button>
@@ -1388,7 +1388,7 @@ export const AfterBellExpandableImage: React.FC<{
             type="button"
             aria-label="移除图片"
             onClick={onRemove}
-            className="absolute top-2 right-2 z-10 w-6.5 h-6.5 rounded-full bg-[#1d1b20]/75 text-white text-[12px] grid place-items-center cursor-pointer"
+            className="absolute top-2 right-2 z-10 w-6.5 h-6.5 rounded-full bg-[#382e28]/75 text-white text-[12px] grid place-items-center cursor-pointer"
           >
             ×
           </button>
@@ -1402,7 +1402,7 @@ export const AfterBellExpandableImage: React.FC<{
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
             onClick={() => setOpen(false)}
-            className="fixed inset-0 z-[90] bg-[#161320]/72 backdrop-blur-md flex flex-col items-center justify-center p-5"
+            className="fixed inset-0 z-[90] bg-[#382e28]/72 backdrop-blur-md flex flex-col items-center justify-center p-5"
           >
             <motion.div
               layoutId={layoutId}
@@ -1424,12 +1424,12 @@ export const AfterBellExpandableImage: React.FC<{
                 className="w-full rounded-[18px] object-contain max-h-[68vh]"
                 draggable={false}
               />
-              <div className="mt-2.5 flex items-center justify-between px-1.5 pb-0.5 text-[12.5px] text-[#7c7689]">
+              <div className="mt-2.5 flex items-center justify-between px-1.5 pb-0.5 text-[12.5px] text-[#736b64]">
                 <span>下拉或轻点背景折回原位</span>
                 <button
                   type="button"
                   onClick={() => setOpen(false)}
-                  className="h-8 px-3.5 rounded-full bg-[#f2eff8] text-[#282336] font-semibold cursor-pointer"
+                  className="h-8 px-3.5 rounded-full bg-[#fbf4e9] text-[#382e28] font-semibold cursor-pointer"
                 >
                   收起
                 </button>

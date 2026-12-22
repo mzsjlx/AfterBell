@@ -1,0 +1,377 @@
+/* 光序 · 教师工作台 */
+.mobile-appearance[data-theme=studio] :is(.tf-page,.tf-drawer,.tg-page,.tg-panel) {
+  --ink:var(--nova-ink); --muted:var(--nova-muted); --dark:var(--ink);
+  --ochre:var(--nova-gold); --rust:var(--ochre); --sun:var(--ochre); --blue:var(--nova-ice);
+  --paper:var(--nova-bg); --line:var(--nova-line); --sky:#edf3fc; --apricot:#fff2e4;
+  --panel-light:radial-gradient(ellipse 62% 138% at 8% 15%,#fff5e8ae,transparent 88%),
+    radial-gradient(ellipse 84% 126% at 99% 34%,#eaf2ffb8,transparent 94%),#fafafb;
+  --rim:inset 0 1px #ffffffad,inset 0 0 0 .6px #3436440a;
+  --segment:0 1px 4px #15152519,0 0 0 .5px #14162506;
+  --primary:linear-gradient(171deg,#383a40 0%,#18181b 68%,#1c1d21);
+  --raised:inset 0 1px 1px #fff5,0 1px 2px #15161917,0 5px 10px -6px #0005;
+  --warm:linear-gradient(180deg,#ef923a,#ffc97f);
+  --cool:linear-gradient(180deg,#95b2dc,#d2e2f6);
+  --surface:#f2f3f6; --chart-warm:#ea9e4f; --chart-blue:#84a6d8;
+  color:var(--ink); font-variant-numeric:tabular-nums;
+}
+.mobile-appearance[data-theme=studio] :is(.tf-drawer,.tg-panel).muse-sheet-panel {--paper:var(--nova-panel);background:var(--paper);box-shadow:0 -1px #fff7,0 -6px 40px #24252e12;border-radius:26px 26px 0 0}
+.mobile-appearance[data-theme=studio] :is(.tf-page,.tf-drawer) .muse-pill-dark,
+.mobile-appearance[data-theme=studio] .tf-hero button,
+.mobile-appearance[data-theme=studio] .tf-pending>div:last-child button:first-child,
+.mobile-appearance[data-theme=studio] .tf-deskline button,
+.mobile-appearance[data-theme=studio] .tg-page :is(.tg-primary,.tg-primary:hover,.tg-empty button,.tg-empty button:hover),
+.mobile-appearance[data-theme=studio] .tf-empty button {
+  background:var(--primary);color:#fff;--line-icon:#fff;font-weight:590;box-shadow:var(--raised);border-radius:28px
+}
+.mobile-appearance[data-theme=studio] :is(.tf-drawer,.tg-panel,.tf-page) :is(input,textarea)::placeholder {color:#73747d}
+.mobile-appearance[data-theme=studio] :is(.tf-stack,.tf-pending,.tf-lead,.tg-heading)::before,
+.mobile-appearance[data-theme=studio] .tf-score::after,
+.mobile-appearance[data-theme=studio] .tf-page .tf-tabs button[aria-pressed=true]::before {content:none}
+.mobile-appearance[data-theme=studio] .tf-page .tf-tabs {background:#efeff2;border-radius:24px;padding:3px}
+.mobile-appearance[data-theme=studio] .tf-page .tf-tabs button {color:#565860;border-radius:22px;min-height:38px}
+.mobile-appearance[data-theme=studio] .tf-page .tf-tabs button[aria-pressed=true] {color:var(--ink);background:#fff;box-shadow:var(--segment)}
+
+/* 授课日程：时间和地点分列，优先呈现最近一节 */
+.mobile-appearance[data-theme=studio] .tf-planner {
+  background:linear-gradient(180deg,#fff,transparent 48%,#fff0 88%,#fff),linear-gradient(105deg,#fff 5%,#ffffff89 48%,transparent 82%),
+    var(--nova-wave) center 72% / cover;
+  margin:0 calc(-1 * var(--edge));min-height:162px;border-radius:0;
+  padding:24px var(--edge);color:var(--ink);align-items:flex-start
+}
+.mobile-appearance[data-theme=studio] .tf-planner h1,
+.mobile-appearance[data-theme=studio] .tg-page .tg-archive h1 {
+  font-size:clamp(28px,8.1cqw,38px);letter-spacing:-.035em;line-height:1.2;
+  margin:8px 0 12px;font-weight:690;color:var(--ink)
+}
+.mobile-appearance[data-theme=studio] .tf-planner>span {color:var(--ochre);letter-spacing:.04em}
+.mobile-appearance[data-theme=studio] .tf-planner>div {color:#54565e}
+.mobile-appearance[data-theme=studio] .tf-agenda .tf-heading {margin:22px 0 6px;font-size:19px}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows>button {
+  grid-template-columns:clamp(76px,23cqw,103px) 1fr;
+  padding:19px 0;align-items:start
+}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows>button+button {border-top:1px solid var(--line)}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows>button>i,
+.mobile-appearance[data-theme=studio] .tf-agenda-rows>button:not(:last-child)::before {display:none}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows time {padding:0;gap:5px}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows time b {font-weight:570;line-height:1.15;letter-spacing:-.04em;font-size:25px}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows>button:first-child time b {color:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows>button>div {
+  min-height:0;border-left:1px solid var(--line);border-radius:0;background:none;padding:0 0 0 16px
+}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows p {color:#46474f}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows :is(div>span,svg),
+.mobile-appearance[data-theme=studio] .tf-pulse h2 svg {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tf-agenda-rows small {color:var(--ochre);margin-top:7px}
+
+/* 班级主页 · 柔光课台 */
+.mobile-appearance[data-theme=studio] .tf-hub .tf-hero {
+  min-height:222px;padding:22px var(--edge) 24px;margin-inline:calc(-1 * var(--edge));border-radius:0;position:relative;overflow:hidden;
+  color:var(--ink);box-shadow:none!important;
+  background:linear-gradient(0deg,#fff,#fff0 17%,#fff0 71%,#fff),linear-gradient(115deg,#fff 20%,#fff0 62%),
+    radial-gradient(ellipse at 90% 29%,#f9e6d499,transparent 55%),var(--nova-wave) center / cover!important
+}
+.mobile-appearance[data-theme=studio] .tf-hub .tf-hero::before {
+  content:'';position:absolute;right:3%;bottom:6%;width:42%;height:17%;filter:blur(5px);
+  background:radial-gradient(ellipse at center,#7d594d59,#a8887436 40%,transparent 68%)
+}
+.mobile-appearance[data-theme=studio] .tf-hub .tf-hero::after {
+  content:'';position:absolute;right:1%;bottom:12%;width:46%;max-width:187px;aspect-ratio:1;
+  background:var(--nova-pet) 0 100% / 200% 200% no-repeat;pointer-events:none
+}
+.mobile-appearance[data-theme=studio] .tf-hub .tf-hero>div:last-child {width:61%;z-index:1}
+.mobile-appearance[data-theme=studio] .tf-hero p {color:var(--ochre);font-weight:550}
+.mobile-appearance[data-theme=studio] .tf-hero h1 {font-size:clamp(22px,6.65cqw,31px);margin:8px 0 12px;letter-spacing:-.035em;line-height:1.3;text-wrap:balance}
+.mobile-appearance[data-theme=studio] .tf-meta span {color:#63646b;line-height:1.4}
+.mobile-appearance[data-theme=studio] .tf-hero button {margin-top:20px;min-height:44px}
+.mobile-appearance[data-theme=studio] .tf-shortcuts {margin:14px -4px 27px}
+.mobile-appearance[data-theme=studio] .tf-shortcuts button {gap:4px;font-size:14px;font-weight:560}
+.mobile-appearance[data-theme=studio] .tf-shortcuts button+button {border:0}
+.mobile-appearance[data-theme=studio] .tf-shortcuts small,
+.mobile-appearance[data-theme=studio] .tf-stack p,
+.mobile-appearance[data-theme=studio] .tf-pulse small {color:var(--muted);font-weight:450}
+.mobile-appearance[data-theme=studio] .tf-stack,
+.mobile-appearance[data-theme=studio] .tf-pulse {border-radius:19px;background:var(--nova-panel);padding:17px 18px;box-shadow:var(--rim)}
+.mobile-appearance[data-theme=studio] .tf-stack {margin:0 0 15px}
+.mobile-appearance[data-theme=studio] .tf-stack h2,
+.mobile-appearance[data-theme=studio] .tf-pulse h2 {font-size:16.5px}
+.mobile-appearance[data-theme=studio] .tf-stack p {margin-top:4px}
+.mobile-appearance[data-theme=studio] .tf-hub-metrics {gap:20px;font-size:12.5px;padding-top:17px}
+.mobile-appearance[data-theme=studio] .tf-hub-metrics b,
+.mobile-appearance[data-theme=studio] .tf-queue-info b {letter-spacing:-.04em;font-size:31px;font-weight:550}
+.mobile-appearance[data-theme=studio] .tf-spark i,
+.mobile-appearance[data-theme=studio] .tf-chart figure i,
+.mobile-appearance[data-theme=studio] .tg-grade figure button:nth-child(n) i {
+  background:var(--cool);border-radius:6px 6px 2px 2px
+}
+.mobile-appearance[data-theme=studio] .tf-spark i:nth-last-child(2),
+.mobile-appearance[data-theme=studio] .tf-chart figure button[aria-pressed=true] i,
+.mobile-appearance[data-theme=studio] .tg-grade figure button[aria-pressed=true] i {background:var(--warm)}
+.mobile-appearance[data-theme=studio] .tf-spark {height:52px}
+.mobile-appearance[data-theme=studio] .tf-spark i {max-width:11px}
+.mobile-appearance[data-theme=studio] .tf-chart {background:var(--panel-light);box-shadow:var(--rim);color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tf-chart>div>span {color:var(--blue);background:var(--sky)}
+.mobile-appearance[data-theme=studio] .tf-chart h2,
+.mobile-appearance[data-theme=studio] .tf-chart button,
+.mobile-appearance[data-theme=studio] .tf-mastery small {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tf-chart figure i {width:40%}
+.mobile-appearance[data-theme=studio] .tf-chart figure button[aria-pressed=true] {color:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tf-summary b {font-size:23px}
+.mobile-appearance[data-theme=studio] .tf-mastery i {background:#edeef2;height:5px}
+.mobile-appearance[data-theme=studio] .tf-mastery i i {background:var(--chart-blue)}
+.mobile-appearance[data-theme=studio] .tf-mastery>div:nth-child(-n+2) i i {background:var(--chart-warm)}
+.mobile-appearance[data-theme=studio] .tf-mastery button,
+.mobile-appearance[data-theme=studio] .tf-cut,
+.mobile-appearance[data-theme=studio] .tf-review-done button,
+.mobile-appearance[data-theme=studio] .tf-doubt b {color:var(--ochre);background:var(--surface)}
+
+/* 班级资料及个人资料库 */
+.mobile-appearance[data-theme=studio] .tf-library .tf-shelves {
+  padding:14px calc(var(--edge) - 6px) 23px;row-gap:24px;margin-bottom:8px
+}
+.mobile-appearance[data-theme=studio] .tf-library .tf-shelves button {color:#44454b}
+.mobile-appearance[data-theme=studio] .tf-library .tf-shelves button[aria-pressed=true],
+.mobile-appearance[data-theme=studio] .tf-library .tf-shelves button[aria-pressed=true] small {color:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tf-library .tf-shelves button[aria-pressed=true]::after {background:var(--ochre);height:2px}
+.mobile-appearance[data-theme=studio] .tf-directory {margin-bottom:14px}
+.mobile-appearance[data-theme=studio] .tf-directory:nth-of-type(n)>button {background:var(--nova-panel);padding:14px 13px;gap:10px;border-radius:16px}
+.mobile-appearance[data-theme=studio] .tf-directory>button span {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tf-directory>button>b {font-size:15px;letter-spacing:-.02em}
+.mobile-appearance[data-theme=studio] .tf-doc {gap:6px}
+.mobile-appearance[data-theme=studio] .tf-doc i {border-color:#b1b2be}
+.mobile-appearance[data-theme=studio] .tf-doc i[data-checked=true] {color:white;--line-icon:white}
+.mobile-appearance[data-theme=studio] .tf-doc b {font-weight:550}
+.mobile-appearance[data-theme=studio] .tf-doc small {margin-top:6px}
+.mobile-appearance[data-theme=studio] .tf-doc .tf-cut {font-size:13px;font-weight:550;border-radius:22px;min-height:38px;background:var(--apricot)}
+
+/* 作业与批阅：用环形进度把提交数与待办分层 */
+.mobile-appearance[data-theme=studio] .tf-deskline {background:none;color:var(--muted);padding:12px 0 18px;border-radius:0;border-bottom:1px solid var(--line)}
+.mobile-appearance[data-theme=studio] .tf-deskline b {font-size:43px;line-height:1.2;letter-spacing:-.045em;color:var(--ochre);margin-right:6px;font-weight:560}
+.mobile-appearance[data-theme=studio] .tf-deskline button {padding:11px 16px}
+.mobile-appearance[data-theme=studio] .tf-work {gap:18px;padding:21px 0}
+.mobile-appearance[data-theme=studio] .tf-work p,
+.mobile-appearance[data-theme=studio] .tf-work>svg {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tf-work p b[data-focus=true] {color:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tf-work .tf-deliver {background:conic-gradient(var(--chart-blue) var(--percent),var(--line) 0)}
+.mobile-appearance[data-theme=studio] .tf-work:has([data-focus=true]) .tf-deliver {background:conic-gradient(var(--chart-warm) var(--percent),var(--line) 0)}
+.mobile-appearance[data-theme=studio] .tf-deliver::before {inset:3px}
+.mobile-appearance[data-theme=studio] .tf-deliver b {font-weight:530}
+.mobile-appearance[data-theme=studio] .tf-queue-info {background:none;color:var(--ink);padding:10px 0}
+.mobile-appearance[data-theme=studio] .tf-queue-info :is(time,small,div:last-child) {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tf-queue-info b {color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tf-queue-info h2 {font-size:21px}
+.mobile-appearance[data-theme=studio] .tf-queue .tf-pending {padding:17px;margin:12px 0;background:var(--nova-panel);box-shadow:var(--rim)}
+.mobile-appearance[data-theme=studio] .tf-pending>div:first-child {border-bottom:1px solid var(--line)}
+.mobile-appearance[data-theme=studio] .tf-callout {background:#fff7ee;border-left:2px solid #f3ac62;color:#78421a;line-height:1.7}
+.mobile-appearance[data-theme=studio] .tf-score {transform:none;font-weight:550;font-size:28px}
+.mobile-appearance[data-theme=studio] .tf-pending>div:last-child button:last-child {color:var(--ink);background:white;box-shadow:var(--segment)}
+.mobile-appearance[data-theme=studio] .tf-notepaper {background:var(--paper)}
+.mobile-appearance[data-theme=studio] .tf-notepaper button {min-height:40px}
+.mobile-appearance[data-theme=studio] .tf-notepaper button[aria-pressed=true] {color:var(--ochre)}
+
+/* 出题、审稿与多班发放 */
+.mobile-appearance[data-theme=studio] .tf-steps {margin-top:13px;margin-bottom:17px}
+.mobile-appearance[data-theme=studio] .tf-steps li+li::before {background:var(--line)}
+.mobile-appearance[data-theme=studio] .tf-steps i {background:var(--surface)}
+.mobile-appearance[data-theme=studio] .tf-steps li[aria-current] i {background:var(--primary);color:#fff}
+.mobile-appearance[data-theme=studio] .tf-lead,
+.mobile-appearance[data-theme=studio] .tf-mail {padding:19px 17px;background:var(--panel-light);box-shadow:var(--rim)}
+.mobile-appearance[data-theme=studio] .tf-lead label {border-bottom:1px solid var(--line)}
+.mobile-appearance[data-theme=studio] .tf-lead p,
+.mobile-appearance[data-theme=studio] .tf-mail p {color:#505156}
+.mobile-appearance[data-theme=studio] .tf-questions article+article {border-top:1px solid var(--line)}
+.mobile-appearance[data-theme=studio] .tf-qno {background:none;transform:none;font-size:24px;letter-spacing:-.04em;font-weight:550;vertical-align:middle}
+.mobile-appearance[data-theme=studio] .tf-sol {background:#f0f5fc;color:#3e516b;border-radius:14px;line-height:1.8}
+.mobile-appearance[data-theme=studio] .tf-sol>div:first-child {color:var(--blue)}
+.mobile-appearance[data-theme=studio] .tf-send .tf-scroll>div:last-child {background:var(--nova-panel)}
+.mobile-appearance[data-theme=studio] .tf-send .tf-scroll>div:last-child button[aria-pressed=true] {background:var(--sky)}
+.mobile-appearance[data-theme=studio] .tf-send .tf-scroll>div:last-child button[aria-pressed=true]>span {background:var(--blue);color:white;--line-icon:white}
+.mobile-appearance[data-theme=studio] .tf-config .tf-quiz-fields {background:var(--nova-bg)}
+.mobile-appearance[data-theme=studio] .tf-quiz-fields label {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tf-quiz-fields label+label {border-color:var(--line)}
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-choose button:has(svg) {background:var(--sky);color:var(--blue)}
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-generate {background:var(--paper)}
+.mobile-appearance[data-theme=studio] .tf-upload>button[type=submit] {outline-color:var(--paper)}
+
+/* 平时分：完整一行展示分数段，避免小屏下刻度拥挤 */
+.mobile-appearance[data-theme=studio] .tg-page .tg-download {background:none;color:var(--ochre);padding-right:3px}
+.mobile-appearance[data-theme=studio] .tg-tabs button i {height:2px;left:10%;right:10%;background:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tg-grade {
+  background:linear-gradient(#fff,transparent 38%,transparent 76%,#fff),var(--panel-light);color:var(--ink);grid-template-columns:1fr;
+  padding:12px var(--edge) 16px;margin:0 0 4px;border-radius:0
+}
+.mobile-appearance[data-theme=studio] .tg-grade>div {display:grid;align-items:center;grid-template-columns:auto 1fr auto;column-gap:11px}
+.mobile-appearance[data-theme=studio] .tg-grade>div>small {grid-column:2;line-height:1.35}
+.mobile-appearance[data-theme=studio] .tg-grade>div>button {grid-column:3}
+.mobile-appearance[data-theme=studio] .tg-grade h1 {grid-column:1;grid-row:1;margin:0;letter-spacing:-.05em;font-size:clamp(37px,11.7cqw,51px);font-weight:600}
+.mobile-appearance[data-theme=studio] .tg-grade h1 span {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tg-grade small,
+.mobile-appearance[data-theme=studio] .tg-grade figure button span {color:#626470;font-size:12px}
+.mobile-appearance[data-theme=studio] .tg-grade figure {margin-top:10px;padding:0;background:repeating-linear-gradient(0deg,transparent 0 27px,#3146750e 27px 28px);background-size:100% calc(100% - 23px);background-repeat:no-repeat}
+.mobile-appearance[data-theme=studio] .tg-grade figure button {min-height:93px;gap:5px}
+.mobile-appearance[data-theme=studio] .tg-grade figure button:nth-child(n) i {width:38%;max-width:25px}
+.mobile-appearance[data-theme=studio] .tg-grade figure button[aria-pressed=true] {color:var(--ochre);background:#fff6ea}
+.mobile-appearance[data-theme=studio] .tg-grade figure button[aria-pressed=true] i {background:var(--warm)}
+.mobile-appearance[data-theme=studio] .tg-grade figure button[aria-pressed=true] span {color:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tg-controls :is(label,button),
+.mobile-appearance[data-theme=studio] .tg-panel header button {background:var(--nova-panel)}
+.mobile-appearance[data-theme=studio] .tg-controls label:focus-within {box-shadow:0 0 0 1px #717584}
+.mobile-appearance[data-theme=studio] .tg-rows button {min-height:66px}
+.mobile-appearance[data-theme=studio] .tg-rows button:active {background:var(--surface)}
+.mobile-appearance[data-theme=studio] .tg-rows svg {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tg-rows strong {font-weight:580;font-size:19px}
+.mobile-appearance[data-theme=studio] .tg-face {background:#e8f1ff;color:var(--blue);font-style:normal}
+.mobile-appearance[data-theme=studio] .tg-face[data-tint="1"] {background:#fff1e5;color:#914d21}
+.mobile-appearance[data-theme=studio] .tg-face[data-tint="2"] {background:#f1edfb;color:#6b589a}
+.mobile-appearance[data-theme=studio] .tg-face[data-tint="3"] {background:#eeeff3;color:#565760}
+.mobile-appearance[data-theme=studio] .tg-toast {background:#28292d;color:#fff}
+.mobile-appearance[data-theme=studio] .tg-page :is(.tg-weights,.tg-marks) {--c1:#a8bfea;--c2:#f2c393;--c3:#ed9e92;--c4:#b4a6df}
+.mobile-appearance[data-theme=studio] .tg-weights>div {background:conic-gradient(var(--c1) 0 20%,var(--c2) 20% 55%,var(--c3) 55% 75%,var(--c4) 75%)}
+.mobile-appearance[data-theme=studio] .tg-weights>div b {width:81%}
+.mobile-appearance[data-theme=studio] .tg-weights p i,
+.mobile-appearance[data-theme=studio] .tg-marks div i {background:var(--c1)}
+.mobile-appearance[data-theme=studio] .tg-weights p:nth-child(2) i,
+.mobile-appearance[data-theme=studio] .tg-marks div:nth-child(2) i {background:var(--c2)}
+.mobile-appearance[data-theme=studio] .tg-weights p:nth-child(3) i,
+.mobile-appearance[data-theme=studio] .tg-marks div:nth-child(3) i {background:var(--c3)}
+.mobile-appearance[data-theme=studio] .tg-weights p:nth-child(4) i,
+.mobile-appearance[data-theme=studio] .tg-marks div:nth-child(4) i {background:var(--c4)}
+.mobile-appearance[data-theme=studio] .tg-bonus {color:var(--ochre);background:var(--apricot)}
+.mobile-appearance[data-theme=studio] .tg-marks {background:var(--nova-bg)}
+.mobile-appearance[data-theme=studio] .tg-marks div>span {background:var(--line);height:5px}
+.mobile-appearance[data-theme=studio] .tg-marks p {border-top:1px solid var(--line)}
+.mobile-appearance[data-theme=studio] .tg-trail>div {border-left:1px solid var(--line)}
+.mobile-appearance[data-theme=studio] .tg-trail>div::before {background:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tg-actions button {background:white;box-shadow:var(--segment);min-height:44px}
+.mobile-appearance[data-theme=studio] .tg-actions button:nth-child(2) {background:var(--sky)}
+.mobile-appearance[data-theme=studio] .tg-actions button.tg-primary {background:var(--primary);color:white;--line-icon:#fff}
+
+/* 复盘档案与单课洞察 */
+.mobile-appearance[data-theme=studio] .tg-archive {
+  margin:5px 0 0;border-radius:0;
+  background:linear-gradient(#fff,transparent 40%,transparent 90%,#fff),linear-gradient(90deg,#fff 4%,#fff8 55%,#fff0),
+    var(--nova-wave) center 70% / cover;
+  padding:18px var(--edge) 26px;color:var(--ink)
+}
+.mobile-appearance[data-theme=studio] .tg-page .tg-archive button {
+  background:#fffc;box-shadow:var(--segment);color:var(--ink);border-radius:22px;margin-bottom:8px
+}
+.mobile-appearance[data-theme=studio] .tg-archive p {color:#606169}
+.mobile-appearance[data-theme=studio] .tg-diary button:nth-child(n) time {background:none;color:var(--muted);padding:0;width:56px;font-size:11px;gap:2px}
+.mobile-appearance[data-theme=studio] .tg-diary time b {font-weight:520;font-size:30px;letter-spacing:-.04em;color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tg-diary button>span {border-left:1px solid var(--line);padding-left:17px}
+.mobile-appearance[data-theme=studio] .tg-diary button>span em {background:var(--muted)}
+.mobile-appearance[data-theme=studio] .tg-diary strong {font-size:16px;margin:6px 0}
+.mobile-appearance[data-theme=studio] .tg-heading {background:var(--panel-light);box-shadow:var(--rim);color:var(--ink);padding:18px}
+.mobile-appearance[data-theme=studio] .tg-heading h1 {padding-right:0;font-size:clamp(20px,5.8cqw,26px)}
+.mobile-appearance[data-theme=studio] .tg-page .tg-heading>small {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tg-facts {border-top:1px solid var(--line);color:var(--muted);padding-top:16px;margin-top:16px}
+.mobile-appearance[data-theme=studio] .tg-facts div+div {border-color:var(--line)}
+.mobile-appearance[data-theme=studio] .tg-facts b {font-size:25px;font-weight:540;color:var(--ink);margin-bottom:5px}
+.mobile-appearance[data-theme=studio] .tg-insights section {gap:13px;padding-bottom:23px}
+.mobile-appearance[data-theme=studio] .tg-insights section:nth-child(-n+2)::after {border-left:1px solid var(--line);left:12px;top:35px}
+.mobile-appearance[data-theme=studio] .tg-insights p,
+.mobile-appearance[data-theme=studio] .tg-responses article p {color:#42434a;line-height:1.78}
+.mobile-appearance[data-theme=studio] .tg-responses section {background:var(--nova-panel);border-radius:16px}
+.mobile-appearance[data-theme=studio] .tg-responses h3 {color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tg-doubts article>b {background:none;color:var(--ochre);font-size:20px}
+.mobile-appearance[data-theme=studio] .tg-doubts article small {font-size:12px}
+.mobile-appearance[data-theme=studio] .tg-interactions strong {white-space:nowrap}
+
+/* 答卷复核：分值、作答与讲评 */
+.mobile-appearance[data-theme=studio] .tg-index button {border-radius:10px}
+.mobile-appearance[data-theme=studio] .tg-index button[aria-current=step] {outline-color:currentColor}
+.mobile-appearance[data-theme=studio] .tg-paper [data-result=true],
+.mobile-appearance[data-theme=studio] .tg-questions li[data-answer=right] {color:var(--blue);background:var(--sky)}
+.mobile-appearance[data-theme=studio] .tg-paper [data-result=false],
+.mobile-appearance[data-theme=studio] .tg-questions li[data-answer=wrong] {color:#ae4137;background:#fff0ec}
+.mobile-appearance[data-theme=studio] .tg-paper [data-result=null] {color:var(--ochre);background:var(--apricot)}
+.mobile-appearance[data-theme=studio] .tg-script-heading {background:var(--panel-light);color:var(--ink);box-shadow:var(--rim)}
+.mobile-appearance[data-theme=studio] .tg-script-heading>strong {font-size:34px;font-weight:520;letter-spacing:-.04em;color:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tg-script-heading p {color:#505156;border-top:1px solid var(--line)}
+.mobile-appearance[data-theme=studio] .tg-questions article h3 {line-height:1.75;font-size:16px;margin:13px 0}
+.mobile-appearance[data-theme=studio] .tg-questions li i {border-color:#d1d2db}
+.mobile-appearance[data-theme=studio] .tg-questions li[data-answer] i {background:#ffffffc2;border-color:currentColor}
+.mobile-appearance[data-theme=studio] .tg-written section {background:var(--nova-panel);padding:15px}
+.mobile-appearance[data-theme=studio] .tg-written section+section {background:var(--sky)}
+.mobile-appearance[data-theme=studio] .tg-written section b {color:var(--muted)}
+.mobile-appearance[data-theme=studio] .tg-written p {line-height:1.82;font-size:15px;overflow-wrap:anywhere}
+.mobile-appearance[data-theme=studio] .tg-stepper,
+.mobile-appearance[data-theme=studio] .tg-checkbar>div>input,
+.mobile-appearance[data-theme=studio] .tg-checkbar>div>button:first-child {background:var(--surface);color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tg-checkbar>div>input {font-size:14px}
+.mobile-appearance[data-theme=studio] .tg-checkbar>div>input:focus {outline:1px solid #6c7183}
+
+.mobile-appearance[data-theme=studio] :is(.tg-checkbar,.tg-recap-foot) {
+  background:linear-gradient(180deg,#ffffffed,#f8f8fbd9);border-top:1px solid #ececf0;
+  backdrop-filter:saturate(125%) blur(18px);-webkit-backdrop-filter:saturate(125%) blur(18px)
+}
+.mobile-appearance[data-theme=studio] .tf-chart figure strong {color:#454650}
+.mobile-appearance[data-theme=studio] .tf-chart figure button[aria-pressed=true] strong {color:var(--ochre)}
+.mobile-appearance[data-theme=studio] .tg-questions li i {font:500 13px/1 Arial}
+.mobile-appearance[data-theme=studio] .tg-script-heading h2 {line-height:1.5}
+.mobile-appearance[data-theme=studio] .tf-quiz-fields :is(input,textarea),.mobile-appearance[data-theme=studio] .tf-lead input {caret-color:var(--ink)}
+
+/* 原有表单由 Tailwind 生成，兼容编辑、选中、筛选和禁用态 */
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) [class~="text-[#372e29]"] {color:var(--ink)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) [class~="text-[#554a41]"] {color:#454652}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is([class~="text-[#776d64]"],[class~="text-[#8a8176]"]) {color:var(--muted)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is([class~="text-[#aa4e22]"],[class~="text-[#784115]"]) {color:var(--ochre)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) [class~="text-[#38648c]"] {color:var(--blue)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) [class~="text-[#b4482c]"] {color:#ae4137}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is([class~="bg-[#f5f4f8]"],[class~="bg-[#f6f2eb]"],[class~="bg-[#FAFAFC]"]) {background:var(--surface)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is([class~="bg-[#fff0d6]"],[class~="bg-[#fff0d7]"],[class~="bg-[#fff7e9]"]) {background:var(--apricot)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) [class~="bg-[#e2f0ff]"] {background:var(--sky)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) [class~="bg-[#fcfcfb]"] {background:var(--paper)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) [class~="bg-[#493629]"] {background:#232328}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is([class~="bg-[#ffce60]"],[class~="bg-[#ffc04b]"]) {background:var(--primary);color:white;--line-icon:white}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is([class~="border-[#efe9de]"],[class~="border-[#f0eeec]"],[class~="border-[#f6f2eb]"],[class~="divide-[#efe9de]"]>*) {border-color:var(--line)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is([class~="border-[#cfcbe0]"],[class~="border-[#e2d7c6]"]) {border-color:#d3d4dc}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) [class~="ring-[#d99847]"] {--tw-ring-color:#a6815f}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) button.bg-white {background:var(--ink);color:var(--nova-bg);--line-icon:var(--nova-bg)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is(textarea,input).bg-white {background:var(--nova-bg);color:var(--ink)}
+.mobile-appearance[data-theme=studio] :where(.tf-page,.tf-drawer,.tg-page) :is(textarea,input):focus {color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tf-drawer [role=switch][aria-checked=false] {background:#d4d5da}
+.mobile-appearance[data-theme=studio] .tf-drawer [role=switch]>span {background:white;box-shadow:0 1px 3px #0002}
+.mobile-appearance[data-theme=studio] .tf-doc .tf-more {margin-right:0}
+.mobile-appearance[data-theme=studio] .tf-pending .tf-callout p {color:#78421a}
+.mobile-appearance[data-theme=studio] .tg-stepper input {color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tf-config button[aria-label^=增加] {background:#ececf0;color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-config-scroll [class~="divide-[#efe9de]"]>* {border-color:var(--line)}
+.mobile-appearance[data-theme=studio] .tf-questions article>p {font-size:16px;line-height:1.7}
+.mobile-appearance[data-theme=studio] .tf-draft .tf-lead input {color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tf-draft .tf-questions textarea {min-height:96px;line-height:1.72}
+.mobile-appearance[data-theme=studio] .tf-library .tf-shelves button span {width:100%;max-width:75px}
+.mobile-appearance[data-theme=studio] .tf-library .tf-shelves small {font-size:11px;top:0;left:calc(50% + 15px)}
+.mobile-appearance[data-theme=studio] .tf-page .muse-sub-header button[class~="bg-[#ffce60]"] {background:none;color:var(--ink);--line-icon:var(--ink);padding-right:1px}
+.mobile-appearance[data-theme=studio] .tf-queue-info h2,
+.mobile-appearance[data-theme=studio] .tf-work strong,
+.mobile-appearance[data-theme=studio] .tf-directory>button>b,
+.mobile-appearance[data-theme=studio] .tg-diary strong,
+.mobile-appearance[data-theme=studio] .tg-script-heading h2 {text-wrap:balance}
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-choose button {white-space:normal;padding:6px 4px;min-height:41px;gap:3px}
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-choose button span {text-wrap:balance;overflow-wrap:anywhere;line-height:1.45}
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-choose button:has(svg) {--line-icon:var(--blue);box-shadow:inset 0 0 0 1px #a9c9ff24}
+@media(max-width:374px) {
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-choose {grid-template-columns:repeat(2,minmax(0,1fr))}
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-choose button {font-size:12px}
+}
+.mobile-appearance[data-theme=studio] .tf-drawer .tf-quiz-fields input {color:var(--ink)}
+.mobile-appearance[data-theme=studio] .tf-config .tf-quiz-fields :is(input,textarea):focus {color:var(--ochre)}
+
+@container(max-width:352px) {
+.mobile-appearance[data-theme=studio] .tf-stack,
+.mobile-appearance[data-theme=studio] .tf-pulse {padding:15px 13px}
+.mobile-appearance[data-theme=studio] .tf-stack strong {font-size:13px}
+.mobile-appearance[data-theme=studio] .tf-hub .tf-hero {padding:17px var(--edge);min-height:204px}
+.mobile-appearance[data-theme=studio] .tf-work {gap:12px}
+.mobile-appearance[data-theme=studio] .tf-queue .tf-pending {padding:14px}
+.mobile-appearance[data-theme=studio] .tg-grade>div {column-gap:6px}
+.mobile-appearance[data-theme=studio] .tg-grade small,
+.mobile-appearance[data-theme=studio] .tg-grade figure button span {font-size:11px}
+.mobile-appearance[data-theme=studio] .tg-grade>div>button {font-size:12px}
+.mobile-appearance[data-theme=studio] .tg-diary button>span {padding-left:12px}
+.mobile-appearance[data-theme=studio] .tg-facts {font-size:11px}
+.mobile-appearance[data-theme=studio] .tg-checkbar>div>input {font-size:12px}
+}
+

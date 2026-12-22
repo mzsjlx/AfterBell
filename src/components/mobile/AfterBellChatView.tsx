@@ -1,6 +1,11 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import {
-  ArrowLeft,
+  ChevronLeft,
+  Pin,
+  BellOff,
+  Ellipsis,
+  ArrowUp,
+  Megaphone,
   Bell,
   BookOpen,
   Check,
@@ -8,14 +13,14 @@ import {
   FileText,
   Image as ImageIcon,
   MessageSquareText,
-  MoreHorizontal,
   Plus,
   Search,
   Send,
   Trash2,
-  Users,
+  UsersRound,
   X,
 } from 'lucide-react';
+import './letter-chat.css';
 import { PhoneStatusBar } from '../shared/MobileLayout';
 import { STUDENT_ASSET_BASE } from '../student/StudentDuskAssets';
 
@@ -45,6 +50,8 @@ interface AfterBellChatViewProps {
   onBack: () => void;
   onSend: (text: string) => void;
   onClearHistory?: () => void;
+  preferences?: { pinned: boolean; muted: boolean };
+  onPreferencesChange?: (prefs: { pinned: boolean; muted: boolean }) => void;
 }
 
 function parseRichNotice(text: string): { tag: string; body: string } | null {
@@ -60,583 +67,560 @@ function parseGroupPeerSender(text: string, isGroup: boolean): { senderName?: st
   return { senderName: m[1], content: m[2] };
 }
 
+// The original messaging API sends text. These actions create editable drafts.
 const TEACHER_QUICK_REPLIES = [
-  '收到，我课后在资料区补充一道同类型例题。',
-  '这道题先把独立源置零，保留受控源再外加测试激励。',
-  '辛苦按时提交本周作业，有卡壳随时联系我。',
-  '明早课前 5 分钟我们统一把这一步再推导一遍。',
+  '收到，我课后会补充一道同类例题。',
+  '先把思路写下来，我们一起看看卡在哪一步。',
+  '记得按时交作业，有疑问随时来问我。',
+  '下节课我们再用五分钟讲讲这道题。',
 ];
-
 const STUDENT_QUICK_REPLIES = [
   '收到老师，我马上对照课件核对一遍！',
-  '老师，请问这一步的关联参考方向怎么取更稳妥？',
-  '谢谢老师指导，已经顺畅推出来了。',
-  '好的，明天实验课前我把预习表格整理好。',
+  '老师，这一步可以再讲讲吗？',
+  '谢谢老师，我明白啦！',
+  '好的，我会提前整理好预习笔记。',
 ];
+const TEACHER_TOOLS = [
+  { icon: FileText, label: '发送课件', text: '【课件分享】' },
+  { icon: Bell, label: '作业提醒', text: '【作业提醒】' },
+  { icon: BookOpen, label: '课堂通知', text: '【课堂通知】' },
+  { icon: ImageIcon, label: '解题图示', text: '【解题图示】' },
+];
+const STUDENT_TOOLS = [
+  { icon: ImageIcon, label: '发送手写稿', text: '【作业草稿】' },
+  { icon: BookOpen, label: '分享笔记', text: '【课堂笔记】' },
+  { icon: FileText, label: '求助例题', text: '【答疑请教】' },
+  { icon: Bell, label: '请假报备', text: '【课堂报备】' },
+];
+
+type DetailPage = 'thread' | 'info' | 'search' | 'members' | 'notices';
+function highlight(text: string, query: string) {
+  const start = text.toLowerCase().indexOf(query.toLowerCase());
+  if (!query || start < 0) return text;
+  return (
+    <>
+      {text.slice(0, start)}
+      <mark>{text.slice(start, start + query.length)}</mark>
+      {text.slice(start + query.length)}
+    </>
+  );
+}
+
+function Badge({ name, size = 40 }: { name: string; size?: number }) {
+  return (
+    <span
+      className="lt-badge"
+      data-tone={name.charCodeAt(0) % 3}
+      style={{ width: size, height: size }}
+      aria-hidden
+    >
+      {name.slice(-1)}
+    </span>
+  );
+}
 
 export const AfterBellChatView: React.FC<AfterBellChatViewProps> = ({
   role,
   framed = false,
   thread,
-  groupMemberNames = ['林清晏', '沈知行', '周书瑶', '许嘉宁', '谢明川', '周予安', '唐知夏', '徐景行'],
+  groupMemberNames = [],
   onBack,
   onSend,
   onClearHistory,
+  preferences,
+  onPreferencesChange,
 }) => {
   const [draft, setDraft] = useState('');
   const [drawerMode, setDrawerMode] = useState<'none' | 'plus' | 'quick'>('none');
-  const [infoOpen, setInfoOpen] = useState(false);
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [searchQ, setSearchQ] = useState('');
-  const [pinned, setPinned] = useState(false);
-  const [muted, setMuted] = useState(false);
+  const [page, setPage] = useState<DetailPage>('thread');
+  const [prior, setPrior] = useState<'thread' | 'info'>('thread');
+  const [query, setQuery] = useState('');
+  const [localPrefs, setLocalPrefs] = useState(preferences ?? { pinned: false, muted: false });
   const [confirmClear, setConfirmClear] = useState(false);
-  const [localCleared, setLocalCleared] = useState(false);
+  const [hidden, setHidden] = useState<Set<string>>(new Set());
+  const [highlightId, setHighlightId] = useState('');
+  const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
-
-  const visibleMessages = useMemo(() => {
-    if (localCleared) return [];
-    return thread.messages;
-  }, [thread.messages, localCleared]);
+  const focusRef = useRef<HTMLElement>(null);
+  const lastScroll = useRef<number | null>(null);
+  const visibleMessages = useMemo(
+    () => thread.messages.filter((m) => !hidden.has(m.id)),
+    [thread.messages, hidden],
+  );
+  const notices = useMemo(
+    () => visibleMessages.filter((m) => parseRichNotice(parseGroupPeerSender(m.text, thread.isGroup).content)),
+    [visibleMessages, thread.isGroup],
+  );
+  const { pinned, muted } = preferences ?? localPrefs;
+  const updatePref = (key: 'pinned' | 'muted') => {
+    const next = { pinned, muted };
+    next[key] = !next[key];
+    setLocalPrefs(next);
+    onPreferencesChange?.(next);
+  };
 
   useEffect(() => {
-    setLocalCleared(false);
-    setInfoOpen(false);
+    setHidden(new Set());
+    setPage('thread');
+    setQuery('');
     setDrawerMode('none');
+    setConfirmClear(false);
+    setDraft('');
+    setHighlightId('');
+    lastScroll.current = null;
   }, [thread.id]);
 
   useEffect(() => {
-    if (!infoOpen && listRef.current) {
-      listRef.current.scrollTop = listRef.current.scrollHeight;
+    if (page !== 'thread') return;
+    if (highlightId && focusRef.current) {
+      focusRef.current.scrollIntoView({ block: 'center' });
+      const timer = setTimeout(() => setHighlightId(''), 1900);
+      return () => clearTimeout(timer);
     }
-  }, [visibleMessages.length, infoOpen, drawerMode]);
+    const list = listRef.current;
+    if (list) {
+      list.scrollTop = lastScroll.current ?? list.scrollHeight;
+      lastScroll.current = null;
+    }
+  }, [visibleMessages.length, page, drawerMode]);
+
+  const openPage = (next: DetailPage) => {
+    if (page === 'thread') lastScroll.current = listRef.current?.scrollTop ?? null;
+    if (page === 'thread' || page === 'info') setPrior(page);
+    setQuery('');
+    setDrawerMode('none');
+    setHighlightId('');
+    setPage(next);
+  };
+
+  const jumpTo = (id: string) => {
+    setHighlightId(id);
+    setPage('thread');
+    lastScroll.current = null;
+  };
 
   const myAvatar =
-    role === 'teacher'
-      ? `${STUDENT_ASSET_BASE}/avatar-zhou.png`
-      : `${STUDENT_ASSET_BASE}/avatar-lin.png`;
-
+    role === 'teacher' ? `${STUDENT_ASSET_BASE}/avatar-zhou.png` : `${STUDENT_ASSET_BASE}/avatar-lin.png`;
   const quickReplies = role === 'teacher' ? TEACHER_QUICK_REPLIES : STUDENT_QUICK_REPLIES;
-
+  const tools = role === 'teacher' ? TEACHER_TOOLS : STUDENT_TOOLS;
+  const ready = Boolean(draft.trim()) && !tools.some((tool) => draft.trim() === tool.text);
   const submitText = (raw?: string) => {
     const val = (raw ?? draft).trim();
-    if (!val) return;
-    setLocalCleared(false);
+    if (!val || (raw === undefined && !ready)) return;
     onSend(val);
     if (raw === undefined) setDraft('');
     setDrawerMode('none');
   };
 
-  const renderPeerAvatar = (size = 36, overrideChar?: string) => {
-    if (!overrideChar && thread.avatarKind === 'photo' && thread.avatarSrc) {
+  const avatar = (size = 36, overrideChar?: string) => {
+    if (!overrideChar && thread.avatarKind === 'photo' && thread.avatarSrc)
       return (
-        <img
-          src={thread.avatarSrc}
-          alt={thread.name}
-          style={{ width: size, height: size }}
-          className="rounded-full object-cover shrink-0 select-none ring-1 ring-black/[0.04]"
-          draggable={false}
-        />
+        <img className="lt-face" src={thread.avatarSrc} alt="" width={size} height={size} draggable={false} />
       );
-    }
-    if (!overrideChar && thread.avatarKind === 'group_purple') {
+    if (!overrideChar && thread.isGroup) {
+      const GroupIcon =
+        thread.avatarKind === 'group_peach' || thread.avatarKind === 'group_amber' ? UsersRound : BookOpen;
       return (
-        <div
+        <span
+          className="lt-group"
+          data-gold={thread.avatarKind !== 'group_purple'}
           style={{ width: size, height: size }}
-          className="rounded-[12px] bg-[#E8E6FA] text-[#6B5CE0] flex items-center justify-center shrink-0"
         >
-          <Users size={Math.round(size * 0.48)} strokeWidth={1.8} />
-        </div>
+          <GroupIcon size={Math.round(size * 0.49)} />
+        </span>
       );
     }
-    if (!overrideChar && (thread.avatarKind === 'group_amber' || thread.avatarKind === 'group_peach')) {
-      return (
-        <div
-          style={{ width: size, height: size }}
-          className="rounded-[12px] bg-[#FBECE2] text-[#D27B43] flex items-center justify-center shrink-0"
-        >
-          <Users size={Math.round(size * 0.48)} strokeWidth={1.8} />
-        </div>
-      );
-    }
-    const ch = (overrideChar || thread.initialChar || thread.name.slice(-1)).slice(-1);
-    return (
-      <div
-        style={{ width: size, height: size }}
-        className="rounded-full bg-[#EFEAF9] text-[#5F4CC4] text-[13px] font-semibold flex items-center justify-center shrink-0"
-      >
-        {ch}
-      </div>
-    );
+    return <Badge name={overrideChar || thread.initialChar || thread.name} size={size} />;
   };
-
-  const searchHits = useMemo(() => {
-    const q = searchQ.trim().toLowerCase();
-    if (!q) return [];
-    return visibleMessages.filter((m) => m.text.toLowerCase().includes(q));
-  }, [searchQ, visibleMessages]);
-
-  /* ==================== L2: 聊天详情 / 群设置 ==================== */
-  if (infoOpen) {
-    return (
-      <div className="absolute inset-0 z-40 bg-[#F6F6F9] flex flex-col">
-        {framed && <PhoneStatusBar tone="dark" />}
-        <header className="px-4 py-2.5 bg-white border-b border-[#EFEFF4] flex items-center justify-between shrink-0">
-          <button
-            type="button"
-            aria-label="返回聊天"
-            onClick={() => {
-              setInfoOpen(false);
-              setSearchOpen(false);
-              setConfirmClear(false);
-            }}
-            className="w-9 h-9 -ml-1 rounded-full flex items-center justify-center text-[#181722] active:bg-[#F3F2F7] cursor-pointer"
-          >
-            <ArrowLeft size={19} strokeWidth={1.9} />
-          </button>
-          <h2 className="text-[16px] font-semibold text-[#181722]">
-            {thread.isGroup ? '群聊详情' : '聊天详情'}
-          </h2>
-          <span className="w-9" />
-        </header>
-
-        <div className="flex-1 overflow-y-auto no-scrollbar px-4 py-4 space-y-3.5">
-          {/* 成员概览 */}
-          <section className="rounded-[16px] bg-white px-4 py-4">
-            {thread.isGroup ? (
-              <>
-                <div className="grid grid-cols-5 gap-y-3.5 gap-x-2">
-                  {groupMemberNames.slice(0, 9).map((nm) => (
-                    <div key={nm} className="flex flex-col items-center gap-1.5">
-                      <div className="w-11 h-11 rounded-full bg-[#F2F0FA] text-[#5A49B8] text-[14px] font-semibold flex items-center justify-center">
-                        {nm.slice(-1)}
-                      </div>
-                      <span className="text-[11px] text-[#5C596B] truncate max-w-[54px]">{nm}</span>
-                    </div>
-                  ))}
-                  <div className="flex flex-col items-center gap-1.5">
-                    <div className="w-11 h-11 rounded-full border border-dashed border-[#D6D4E0] text-[#8A8798] flex items-center justify-center">
-                      <Plus size={16} />
-                    </div>
-                    <span className="text-[11px] text-[#8A8798]">更多</span>
-                  </div>
-                </div>
-                <div className="mt-3.5 pt-3 border-t border-[#F2F1F6] flex items-center justify-between text-[13px] text-[#6F6C80]">
-                  <span>群组名称</span>
-                  <span className="text-[#181722] font-medium truncate max-w-[200px]">{thread.name}</span>
-                </div>
-              </>
-            ) : (
-              <div className="flex items-center gap-3.5">
-                {renderPeerAvatar(52)}
-                <div className="min-w-0">
-                  <div className="text-[16px] font-semibold text-[#181722]">{thread.name}</div>
-                  <div className="text-[12.5px] text-[#7F7C90] mt-0.5">{thread.roleLabel}</div>
-                </div>
-              </div>
-            )}
-          </section>
-
-          {/* 查找聊天记录 */}
-          <section className="rounded-[16px] bg-white overflow-hidden">
-            <button
-              type="button"
-              onClick={() => setSearchOpen((v) => !v)}
-              className="w-full px-4 py-3.5 flex items-center justify-between text-left active:bg-[#FAFAFC] cursor-pointer"
-            >
-              <span className="text-[14.5px] text-[#181722]">查找聊天记录</span>
-              <ChevronRight size={16} className="text-[#AEABB9]" />
-            </button>
-            {searchOpen && (
-              <div className="px-4 pb-3.5 pt-1 border-t border-[#F4F3F8] space-y-2.5">
-                <div className="h-9 px-3 rounded-[10px] bg-[#F5F5F8] flex items-center gap-2">
-                  <Search size={14} className="text-[#8E8B9B]" />
-                  <input
-                    value={searchQ}
-                    onChange={(e) => setSearchQ(e.target.value)}
-                    placeholder="输入关键词检索历史消息…"
-                    className="flex-1 bg-transparent text-[13px] text-[#181722] outline-none placeholder:text-[#9C99AA]"
-                    autoFocus
-                  />
-                  {searchQ && (
-                    <button type="button" onClick={() => setSearchQ('')} className="text-[#8E8B9B] cursor-pointer">
-                      <X size={13} />
-                    </button>
-                  )}
-                </div>
-                {searchQ.trim() && (
-                  <div className="space-y-1.5 max-h-[180px] overflow-y-auto no-scrollbar">
-                    {searchHits.length === 0 ? (
-                      <div className="py-3 text-center text-[12px] text-[#9A97A8]">未找到相关记录</div>
-                    ) : (
-                      searchHits.map((m) => (
-                        <div key={m.id} className="py-2 border-b border-[#F4F3F8] last:border-b-0">
-                          <div className="flex items-center justify-between text-[11px] text-[#8F8C9E]">
-                            <span>{m.sender === 'me' ? '我' : thread.name}</span>
-                            <span className="tabular-nums">{m.time}</span>
-                          </div>
-                          <p className="text-[12.5px] text-[#262432] mt-0.5 leading-relaxed">{m.text}</p>
-                        </div>
-                      ))
-                    )}
-                  </div>
-                )}
-              </div>
-            )}
-          </section>
-
-          {/* 置顶与免打扰 */}
-          <section className="rounded-[16px] bg-white divide-y divide-[#F3F2F7]">
-            <div className="px-4 py-3.5 flex items-center justify-between">
-              <span className="text-[14.5px] text-[#181722]">置顶聊天</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={pinned}
-                onClick={() => setPinned((v) => !v)}
-                className={`w-[44px] h-[26px] rounded-full p-[2px] transition-colors cursor-pointer ${
-                  pinned ? 'bg-[#6355D8]' : 'bg-[#DFDEE6]'
-                }`}
-              >
-                <span
-                  className={`block w-[22px] h-[22px] rounded-full bg-white shadow-xs transition-transform ${
-                    pinned ? 'translate-x-[18px]' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-            <div className="px-4 py-3.5 flex items-center justify-between">
-              <span className="text-[14.5px] text-[#181722]">消息免打扰</span>
-              <button
-                type="button"
-                role="switch"
-                aria-checked={muted}
-                onClick={() => setMuted((v) => !v)}
-                className={`w-[44px] h-[26px] rounded-full p-[2px] transition-colors cursor-pointer ${
-                  muted ? 'bg-[#6355D8]' : 'bg-[#DFDEE6]'
-                }`}
-              >
-                <span
-                  className={`block w-[22px] h-[22px] rounded-full bg-white shadow-xs transition-transform ${
-                    muted ? 'translate-x-[18px]' : 'translate-x-0'
-                  }`}
-                />
-              </button>
-            </div>
-          </section>
-
-          {/* 清空聊天记录 */}
-          <section className="rounded-[16px] bg-white overflow-hidden">
-            {!confirmClear ? (
-              <button
-                type="button"
-                onClick={() => setConfirmClear(true)}
-                className="w-full px-4 py-3.5 text-center text-[14.5px] text-[#D94E4E] active:bg-[#FDF6F6] cursor-pointer"
-              >
-                清空聊天记录
-              </button>
-            ) : (
-              <div className="px-4 py-3.5 flex items-center justify-between gap-2">
-                <span className="text-[13px] text-[#5C596B]">确认清空本地会话内容？</span>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setConfirmClear(false)}
-                    className="h-8 px-3 rounded-full bg-[#F3F2F7] text-[12px] text-[#5C596B] cursor-pointer"
-                  >
-                    取消
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setLocalCleared(true);
-                      setConfirmClear(false);
-                      onClearHistory?.();
-                      setInfoOpen(false);
-                    }}
-                    className="h-8 px-3 rounded-full bg-[#D94E4E] text-white text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer"
-                  >
-                    <Trash2 size={12} />
-                    <span>清空</span>
-                  </button>
-                </div>
-              </div>
-            )}
-          </section>
-        </div>
-      </div>
-    );
-  }
-
-  /* ==================== L1: 旗舰级 IM 聊天室 ==================== */
+  const find = query.trim().toLowerCase();
+  const hits = (page === 'notices' ? notices : visibleMessages)
+    .filter((m) => m.text.toLowerCase().includes(find))
+    .reverse();
+  const names = groupMemberNames.filter((n) => n.toLowerCase().includes(find));
+  const pageTitle = {
+    info: thread.isGroup ? '群聊详情' : '聊天详情',
+    members: '群成员',
+    search: '查找聊天记录',
+    notices: '通知与分享',
+    thread: thread.name,
+  };
+  const group = thread.isGroup;
+  const isDetail = page !== 'thread';
+  const back = () => {
+    if (!isDetail) return onBack();
+    setConfirmClear(false);
+    setQuery('');
+    setPage(page === 'info' ? 'thread' : prior);
+  };
   return (
-    <div className="absolute inset-0 z-40 bg-[#F5F5F8] flex flex-col">
+    <div className="lt-room absolute inset-0 z-40 flex flex-col" data-page={page}>
       {framed && <PhoneStatusBar tone="dark" />}
-
-      {/* 顶部微毛玻璃导航栏 */}
-      <header className="px-3.5 py-2.5 bg-[#FAFAFC]/95 backdrop-blur-md border-b border-[#ECEBF2] flex items-center justify-between gap-2 shrink-0">
+      <header className="lt-top">
         <button
           type="button"
-          aria-label="返回消息列表"
-          onClick={onBack}
-          className="w-9 h-9 rounded-full flex items-center justify-center text-[#181722] active:bg-[#EFEFF5] cursor-pointer shrink-0"
+          aria-label={
+            !isDetail ? '返回消息列表' : page === 'info' || prior === 'thread' ? '返回聊天' : '返回详情'
+          }
+          onClick={back}
         >
-          <ArrowLeft size={20} strokeWidth={1.9} />
+          <ChevronLeft size={24} />
         </button>
-
-        <button
-          type="button"
-          onClick={() => setInfoOpen(true)}
-          className="min-w-0 flex-1 text-center cursor-pointer"
-        >
-          <div className="text-[16px] font-semibold text-[#161520] truncate leading-tight">
-            {thread.name}
-          </div>
-          <div className="text-[11px] text-[#8E8B9D] truncate mt-0.5">
-            {muted ? '已开启免打扰 · ' : ''}
-            {thread.roleLabel}
-          </div>
-        </button>
-
-        <button
-          type="button"
-          aria-label="聊天详情"
-          onClick={() => setInfoOpen(true)}
-          className="w-9 h-9 rounded-full flex items-center justify-center text-[#181722] active:bg-[#EFEFF5] cursor-pointer shrink-0"
-        >
-          <MoreHorizontal size={20} strokeWidth={1.9} />
-        </button>
+        {isDetail ? (
+          <h2>{pageTitle[page]}</h2>
+        ) : (
+          <>
+            <button className="lt-title" type="button" onClick={() => openPage('info')}>
+              {avatar(40)}
+              <span>
+                <strong>
+                  {thread.name}
+                  {pinned && <Pin size={12} />}
+                  {muted && <BellOff size={12} />}
+                </strong>
+                <small>{thread.roleLabel}</small>
+              </span>
+            </button>
+            <button type="button" aria-label="查找聊天记录" onClick={() => openPage('search')}>
+              <Search size={20} />
+            </button>
+            <button type="button" aria-label="聊天详情" onClick={() => openPage('info')}>
+              <Ellipsis size={23} />
+            </button>
+          </>
+        )}
       </header>
 
-      {/* 对话消息流 */}
-      <div
-        ref={listRef}
-        onClick={() => drawerMode !== 'none' && setDrawerMode('none')}
-        className="flex-1 min-h-0 overflow-y-auto no-scrollbar px-4 py-4 space-y-4"
-      >
-        {visibleMessages.length === 0 ? (
-          <div className="py-16 text-center text-[12.5px] text-[#9B98A9]">
-            暂无消息记录，发一句话开启会话
-          </div>
-        ) : (
-          visibleMessages.map((m, idx) => {
-            const prev = idx > 0 ? visibleMessages[idx - 1] : null;
-            const showTimeDivider = !prev || prev.time !== m.time;
-            const isMe = m.sender === 'me';
-            const isLastMy = isMe && idx === visibleMessages.length - 1;
-            const rich = parseRichNotice(m.text);
-            const parsedGroup = !isMe ? parseGroupPeerSender(m.text, thread.isGroup) : { content: m.text };
+      {page === 'info' && (
+        <main className="lt-panel no-scrollbar">
+          <section className="lt-id">
+            {avatar(60)}
+            <h3>{thread.name}</h3>
+            <p>{thread.roleLabel}</p>
+          </section>
 
-            return (
-              <React.Fragment key={m.id}>
-                {showTimeDivider && (
-                  <div className="flex justify-center pt-1">
-                    <span className="px-2.5 py-0.5 rounded-full text-[11px] text-[#9A97A8] tabular-nums">
-                      {m.time}
-                    </span>
-                  </div>
-                )}
+          {group && (
+            <section className="lt-sheet">
+              <button type="button" className="lt-row" onClick={() => openPage('members')}>
+                群成员<em>{groupMemberNames.length}</em>
+                <ChevronRight size={17} />
+              </button>
+              <button
+                type="button"
+                className="lt-members"
+                aria-label="查看群成员"
+                onClick={() => openPage('members')}
+              >
+                {groupMemberNames.slice(0, 5).map((name, i) => (
+                  <span key={name + i}>
+                    <Badge name={name} />
+                    <small>{name}</small>
+                  </span>
+                ))}
+              </button>
+            </section>
+          )}
 
-                <div className={`flex items-start gap-2.5 ${isMe ? 'justify-end' : 'justify-start'}`}>
-                  {!isMe && renderPeerAvatar(36, parsedGroup.senderName)}
-
-                  <div className={`max-w-[74%] flex flex-col ${isMe ? 'items-end' : 'items-start'}`}>
-                    {!isMe && parsedGroup.senderName && (
-                      <span className="text-[11px] text-[#8E8B9E] ml-1 mb-1">
-                        {parsedGroup.senderName}
-                      </span>
-                    )}
-
-                    {rich ? (
-                      <div className="w-full min-w-[216px] rounded-[16px] bg-white shadow-[0_2px_10px_-4px_rgba(24,22,44,0.08)] overflow-hidden border border-[#ECEBF3]">
-                        <div className="px-3.5 py-2.5 border-b border-[#F3F2F7] flex items-center gap-2">
-                          <span className="w-1.5 h-3.5 rounded-full bg-[#6355D8] shrink-0" />
-                          <span className="text-[12.5px] font-semibold text-[#181722] truncate">
-                            {rich.tag}
-                          </span>
-                        </div>
-                        <div className="px-3.5 py-3 text-[13.5px] leading-[1.6] text-[#2A2838] whitespace-pre-wrap">
-                          {rich.body}
-                        </div>
-                        <div className="px-3.5 py-2 bg-[#FAFAFC] border-t border-[#F3F2F7] flex items-center justify-between text-[11px] text-[#8B889A]">
-                          <span>铃后课堂同步</span>
-                          <span className="text-[#6355D8] font-medium">已送达</span>
-                        </div>
-                      </div>
-                    ) : (
-                      <div
-                        className={`px-3.5 py-2.5 text-[14.5px] leading-[1.58] whitespace-pre-wrap break-words ${
-                          isMe
-                            ? 'rounded-[18px] rounded-tr-[5px] bg-[#6355D8] text-white shadow-[0_2px_8px_-3px_rgba(99,85,216,0.35)]'
-                            : 'rounded-[18px] rounded-tl-[5px] bg-white text-[#1B1A26] shadow-[0_1px_4px_-1px_rgba(20,18,36,0.06)]'
-                        }`}
-                      >
-                        {parsedGroup.content}
-                      </div>
-                    )}
-
-                    {isLastMy && (
-                      <span className="mt-1 mr-1 text-[10.5px] text-[#A29FB0] inline-flex items-center gap-0.5">
-                        <Check size={10.5} strokeWidth={2.2} />
-                        <span>已读</span>
-                      </span>
-                    )}
-                  </div>
-
-                  {isMe && (
-                    <img
-                      src={myAvatar}
-                      alt="我"
-                      className="w-9 h-9 rounded-full object-cover shrink-0 select-none ring-1 ring-black/[0.04]"
-                      draggable={false}
-                    />
-                  )}
-                </div>
-              </React.Fragment>
-            );
-          })
-        )}
-      </div>
-
-      {/* 底部输入栏 */}
-      <div className="bg-[#FAFAFC] border-t border-[#ECEBF2] shrink-0">
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            submitText();
-          }}
-          className="px-3 py-2.5 flex items-center gap-2"
-        >
-          <button
-            type="button"
-            aria-label="快捷短语"
-            onClick={() => setDrawerMode((m) => (m === 'quick' ? 'none' : 'quick'))}
-            className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-              drawerMode === 'quick'
-                ? 'bg-[#ECE8FA] text-[#5B4BD1]'
-                : 'text-[#525063] active:bg-[#EFEFF4]'
-            }`}
-          >
-            <MessageSquareText size={19} strokeWidth={1.8} />
-          </button>
-
-          <input
-            value={draft}
-            onChange={(e) => setDraft(e.target.value)}
-            onFocus={() => setDrawerMode('none')}
-            placeholder={`发消息给 ${thread.name}…`}
-            className="flex-1 min-w-0 h-[38px] px-4 rounded-full bg-white border border-[#E7E6EF] focus:border-[#6355D8] text-[14px] text-[#181722] placeholder:text-[#A09DAE] outline-none transition-colors"
-          />
-
-          {draft.trim() ? (
-            <button
-              type="submit"
-              aria-label="发送消息"
-              className="h-[36px] px-4 rounded-full bg-[#181722] text-white text-[13px] font-medium inline-flex items-center gap-1 cursor-pointer shrink-0 active:scale-95 transition-transform"
-            >
-              <Send size={13.5} />
-              <span>发送</span>
+          <section className="lt-sheet">
+            <button type="button" className="lt-row" onClick={() => openPage('search')}>
+              <Search />
+              查找聊天记录
+              <ChevronRight />
             </button>
-          ) : (
+            {(group || notices.length > 0) && (
+              <button type="button" className="lt-row" onClick={() => openPage('notices')}>
+                <Megaphone />
+                通知与分享<em>{notices.length}</em>
+                <ChevronRight />
+              </button>
+            )}
+          </section>
+          <section className="lt-sheet">
             <button
               type="button"
-              aria-label="更多功能"
-              onClick={() => setDrawerMode((m) => (m === 'plus' ? 'none' : 'plus'))}
-              className={`w-9 h-9 rounded-full flex items-center justify-center transition-colors cursor-pointer shrink-0 ${
-                drawerMode === 'plus'
-                  ? 'bg-[#181722] text-white'
-                  : 'text-[#525063] active:bg-[#EFEFF4]'
-              }`}
+              className="lt-row"
+              role="switch"
+              aria-checked={pinned}
+              onClick={() => updatePref('pinned')}
             >
-              <Plus size={20} strokeWidth={1.9} />
+              <Pin />
+              置顶聊天
+              <i />
             </button>
-          )}
-        </form>
-
-        {/* 快捷回复抽屉 */}
-        {drawerMode === 'quick' && (
-          <div className="px-4 pb-4 pt-1 border-t border-[#EFEFF5] bg-white space-y-1.5">
-            <div className="text-[11.5px] text-[#918EA0] pb-1">轻点直接发送常用回复</div>
-            {quickReplies.map((q) => (
-              <button
-                key={q}
-                type="button"
-                onClick={() => submitText(q)}
-                className="w-full py-2.5 text-left text-[13.5px] text-[#222030] border-b border-[#F4F3F8] last:border-b-0 active:text-[#6355D8] cursor-pointer"
-              >
-                {q}
+            <button
+              type="button"
+              className="lt-row"
+              role="switch"
+              aria-checked={muted}
+              onClick={() => updatePref('muted')}
+            >
+              <BellOff />
+              消息免打扰
+              <i />
+            </button>
+          </section>
+          <button type="button" className="lt-clear" onClick={() => setConfirmClear(true)}>
+            清空聊天记录
+          </button>
+        </main>
+      )}
+      {confirmClear && (
+        <div className="lt-shade" onClick={() => setConfirmClear(false)}>
+          <div
+            className="lt-confirm"
+            role="alertdialog"
+            aria-modal="true"
+            aria-label="确认清空聊天记录"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <Trash2 size={24} />
+            <h3>清空聊天记录？</h3>
+            <p>仅清空本次会话里的记录，不影响对方。</p>
+            <div>
+              <button type="button" autoFocus onClick={() => setConfirmClear(false)}>
+                取消
               </button>
-            ))}
+              <button
+                type="button"
+                onClick={() => {
+                  setHidden(new Set(thread.messages.map((m) => m.id)));
+                  onClearHistory?.();
+                  setConfirmClear(false);
+                  setPage('thread');
+                }}
+              >
+                清空
+              </button>
+            </div>
           </div>
-        )}
+        </div>
+      )}
 
-        {/* "+" 扩展工具抽屉 */}
-        {drawerMode === 'plus' && (
-          <div className="px-5 py-4 border-t border-[#EFEFF5] bg-white grid grid-cols-4 gap-3">
-            {(role === 'teacher'
-              ? [
-                  {
-                    icon: FileText,
-                    label: '发送课件',
-                    text: '【课件分享】《第 5 讲 · 一阶暂态三要素法精讲课件》已同步至课程资料，课后可对照例题复习。',
-                  },
-                  {
-                    icon: Bell,
-                    label: '作业提醒',
-                    text: '【作业提醒】《一阶暂态三要素法课后巩固》将于 2026-12-22 23:59 截止，请抽空完成提交。',
-                  },
-                  {
-                    icon: BookOpen,
-                    label: '课堂通知',
-                    text: '【课堂通知】下节课前 5 分钟将针对含受控源等效电阻易错点进行板书复讲，请提前带好笔记本。',
-                  },
-                  {
-                    icon: ImageIcon,
-                    label: '解题图示',
-                    text: '【课件分享】已附上换路 t=0+ 等效恒压源与 t→∞ 稳态开路对比示意图。',
-                  },
-                ]
-              : [
-                  {
-                    icon: ImageIcon,
-                    label: '发送手写稿',
-                    text: '【作业草稿】老师，我把手写的戴维南外加测试电源推导步骤拍图发您看看，麻烦指点一下符号方向。',
-                  },
-                  {
-                    icon: BookOpen,
-                    label: '分享笔记',
-                    text: '【课堂笔记】我整理了一阶 RC 电路三要素法速查笔记，分享给一起复习！',
-                  },
-                  {
-                    icon: FileText,
-                    label: '求助例题',
-                    text: '【答疑请教】老师，第 4 讲含受控源无独立源网络那道题，端口电流方向我还是有点不确定。',
-                  },
-                  {
-                    icon: Bell,
-                    label: '请假报备',
-                    text: '【课堂报备】周老师您好，我因参加学院学科竞赛答辩，申请 2026-12-22 上午电路原理课请假一次，课后会及时补看小结与作业。',
-                  },
-                ]
-            ).map((tool) => {
-              const Icon = tool.icon;
+      {(page === 'search' || page === 'members' || page === 'notices') && (
+        <main key={page} className="lt-panel lt-search no-scrollbar">
+          <label className="lt-query">
+            <Search size={18} />
+            <input
+              type="search"
+              value={query}
+              autoFocus={page !== 'notices'}
+              autoComplete="off"
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={
+                page === 'members' ? '搜索成员姓名' : page === 'notices' ? '搜索通知与分享' : '搜索消息内容'
+              }
+            />
+            {query && (
+              <button type="button" aria-label="清除关键词" onClick={() => setQuery('')}>
+                <X size={16} />
+              </button>
+            )}
+          </label>
+          <p className="lt-count">
+            {find ? '找到' : '共'} {page === 'members' ? names.length + ' 位成员' : hits.length + ' 条消息'}
+          </p>
+          {page === 'members' ? (
+            <section className="lt-sheet">
+              {names.map((nm, i) => (
+                <div className="lt-row" key={nm + i}>
+                  <Badge name={nm} size={36} />
+                  <span>{highlight(nm, find)}</span>
+                </div>
+              ))}
+            </section>
+          ) : (
+            <section className="lt-sheet">
+              {hits.map((m) => {
+                const speaker = m.sender === 'me' ? '我' : parseGroupPeerSender(m.text, group).senderName;
+                return (
+                  <button type="button" className="lt-hit" key={m.id} onClick={() => jumpTo(m.id)}>
+                    {m.sender === 'me' ? (
+                      <img className="lt-face" src={myAvatar} alt="我" width={36} height={36} />
+                    ) : (
+                      avatar(36, speaker)
+                    )}
+                    <span>
+                      <strong>
+                        {speaker || thread.name}
+                        <time>{m.time}</time>
+                      </strong>
+                      <span>{highlight(m.text, find)}</span>
+                    </span>
+                  </button>
+                );
+              })}
+            </section>
+          )}
+          {(page === 'members' ? !names.length : !hits.length) && (
+            <div className="lt-empty">
+              <span aria-hidden className="letter-pet pose-mail" />
+              {page === 'members'
+                ? find
+                  ? '未找到该成员'
+                  : '暂无成员信息'
+                : find
+                  ? '未找到相关记录'
+                  : '暂无记录'}
+            </div>
+          )}
+        </main>
+      )}
+
+      {!isDetail && (
+        <>
+          <div
+            ref={listRef}
+            className="lt-river no-scrollbar"
+            role="log"
+            aria-label="对话消息"
+            onClick={() => setDrawerMode('none')}
+          >
+            {visibleMessages.length === 0 && (
+              <div className="lt-empty">
+                <span aria-hidden className="letter-pet pose-mail" />
+                还没有消息，打个招呼吧
+              </div>
+            )}
+            {visibleMessages.map((m, idx) => {
+              const prev = visibleMessages[idx - 1];
+              const me = m.sender === 'me';
+              const parsed = !me ? parseGroupPeerSender(m.text, group) : { content: m.text };
+              const rich = parseRichNotice(parsed.content);
+              const isLast = me && idx === visibleMessages.length - 1;
+              const Icon = rich?.tag.includes('提醒') ? Bell : rich?.tag.includes('通知') ? Megaphone : FileText;
               return (
-                <button
-                  key={tool.label}
-                  type="button"
-                  onClick={() => submitText(tool.text)}
-                  className="flex flex-col items-center gap-1.5 cursor-pointer group"
+                <article
+                  key={m.id}
+                  data-me={me}
+                  data-found={highlightId === m.id}
+                  ref={highlightId === m.id ? focusRef : undefined}
                 >
-                  <div className="w-[52px] h-[52px] rounded-[16px] bg-[#F5F4F9] group-active:scale-95 flex items-center justify-center text-[#3A374C] transition-transform">
-                    <Icon size={21} strokeWidth={1.7} />
-                  </div>
-                  <span className="text-[11.5px] text-[#666376]">{tool.label}</span>
-                </button>
+                  {m.time !== prev?.time && <time>{m.time}</time>}
+                  {rich ? (
+                    <button
+                      type="button"
+                      className="lt-card"
+                      data-kind={Icon === FileText ? 'file' : 'notice'}
+                      title="查看通知与分享"
+                      onClick={() => openPage('notices')}
+                    >
+                      <strong>
+                        <Icon size={16} />
+                        {rich.tag}
+                      </strong>
+                      <span
+                        className={Icon === FileText ? 'letter-pet pose-headset' : 'letter-pet pose-mail'}
+                        aria-hidden
+                      />
+                      <p>{rich.body}</p>
+                      <small>
+                        {me ? '我' : parsed.senderName || thread.name}
+                        <ChevronRight size={15} />
+                      </small>
+                    </button>
+                  ) : (
+                    <div className="lt-line">
+                      {me ? (
+                        <img className="lt-face" src={myAvatar} alt="我" width={34} height={34} />
+                      ) : (
+                        avatar(34, parsed.senderName)
+                      )}
+                      <div>
+                        {parsed.senderName && <span>{parsed.senderName}</span>}
+                        <p className="lt-bubble">{parsed.content}</p>
+                      </div>
+                    </div>
+                  )}
+                  {isLast && (
+                    <small className="lt-read">
+                      <Check size={12} />
+                      已发送
+                    </small>
+                  )}
+                </article>
               );
             })}
           </div>
-        )}
-      </div>
+          <footer className="lt-dock">
+            <form
+              onSubmit={(e) => {
+                e.preventDefault();
+                submitText();
+              }}
+            >
+              <button
+                type="button"
+                aria-label="快捷短语"
+                aria-expanded={drawerMode === 'quick'}
+                onClick={() => setDrawerMode((d) => (d === 'quick' ? 'none' : 'quick'))}
+              >
+                <MessageSquareText size={22} />
+              </button>
+              <input
+                ref={inputRef}
+                value={draft}
+                onChange={(e) => setDraft(e.target.value)}
+                onFocus={() => setDrawerMode('none')}
+                enterKeyHint="send"
+                aria-label="输入消息"
+                placeholder={group ? '发一条群消息…' : '发消息给 ' + thread.name + '…'}
+              />
+              {draft.trim() ? (
+                <button
+                  type="submit"
+                  className="lt-send"
+                  aria-label="发送消息"
+                  disabled={!ready}
+                  style={{ opacity: ready ? 1 : 0.45 }}
+                >
+                  <ArrowUp size={21} />
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  aria-label="更多功能"
+                  aria-expanded={drawerMode === 'plus'}
+                  onClick={() => setDrawerMode((d) => (d === 'plus' ? 'none' : 'plus'))}
+                >
+                  {drawerMode === 'plus' ? <X size={22} /> : <Plus size={23} />}
+                </button>
+              )}
+            </form>
+            {drawerMode === 'quick' && (
+              <div className="lt-quick no-scrollbar">
+                <h4>
+                  快捷回复<small>轻点发送</small>
+                </h4>
+                {quickReplies.map((q) => (
+                  <button type="button" key={q} onClick={() => submitText(q)}>
+                    {q}
+                    <Send size={15} />
+                  </button>
+                ))}
+              </div>
+            )}
+            {drawerMode === 'plus' && (
+              <div className="lt-tools">
+                {tools.map(({ icon: Icon, label, text }) => (
+                  <button
+                    type="button"
+                    key={label}
+                    onClick={() => {
+                      setDraft(text);
+                      setDrawerMode('none');
+                      inputRef.current?.focus();
+                    }}
+                  >
+                    <span>
+                      <Icon size={23} />
+                    </span>
+                    {label}
+                  </button>
+                ))}
+              </div>
+            )}
+          </footer>
+        </>
+      )}
     </div>
   );
 };

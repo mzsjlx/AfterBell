@@ -1,6 +1,28 @@
-import React, { useEffect, useMemo, useRef, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { QuestionDiagram } from './QuestionDiagram';
+import './study-sheets.css';
+import './study-sun.css';
+import './study-paper.css';
+import { usePreferences } from '../../preferences';
+import { ExtensionNotebook, countExtensions } from './ExtensionNotebook';
 import {
+  ArrowRight as StudyNext,
+  ArrowUpRight as Further,
+  CalendarDays as DayMark,
+  LayoutGrid as Bookshelf,
+  Clock3,
+  CheckCircle2 as Tick,
+  Layers2,
+  FileText as PaperText,
+  PencilLine,
+  ChartNoAxesCombined as StudyTrend,
+  NotebookPen,
+  Timer,
+  Camera,
+  Grid2X2,
+  List as RowList,
+  LibraryBig,
+  BookOpenCheck as SunBook,
+  NotepadText as SunNote,
   Bookmark,
   BookOpen,
   Check,
@@ -9,6 +31,8 @@ import {
   SlidersHorizontal,
   X,
 } from 'lucide-react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   AppState,
   LiveClassActions,
@@ -28,51 +52,22 @@ import { BunnyIcon } from '../assistant/Bunny';
 import { softPress } from '../shared/SoftPress';
 import {
   MuseCarouselItem,
-  MuseFeatureCard,
+  SunLinks,
+  SunLine,
   MuseHomeTopBar,
   MusePeekCarousel,
   MuseSubpageHeader,
 } from './MobileHomeChrome';
 import { getDisplayExt, MuseFileTypeIcon } from './MuseFileIcon';
+import { SoftBellIcon, SoftCalendarIcon, SoftPlayIcon } from './MuseIcons';
 import {
-  SoftBellIcon,
-  SoftBookIcon,
-  SoftCalendarIcon,
-  SoftCameraIcon,
-  SoftChartIcon,
-  SoftCheckIcon,
-  SoftChevronIcon,
-  SoftCloseIcon,
-  SoftFolderIcon,
-  SoftGridIcon,
-  SoftInfoIcon,
-  SoftListIcon,
-  SoftPlayIcon,
-  SoftSheetCirclesIcon,
-  SoftTaskIcon,
-} from './MuseIcons';
-import {
-  AfterBellArcGauge,
   AfterBellBunnySprite,
-  AfterBellCollisionBubbles,
-  AfterBellEmptyState,
   AfterBellExpandableImage,
-  AfterBellFolderStack,
-  AfterBellParallaxStage,
-  AfterBellSegmentedTabs,
   AfterBellSoundBars,
-  AfterBellTrendCurve,
   SPRING_ELASTIC,
-  SPRING_GENTLE,
-  SPRING_SNAPPY,
   TrendPoint,
 } from './AfterBellMotionUI';
-import { AfterBellChapterMaterials } from './AfterBellChapterMaterials';
-import {
-  StudentLiveClassView,
-  StudentLiveIslandBanner,
-  StudentLiveTool,
-} from './StudentLiveClassView';
+import { StudentLiveClassView, StudentLiveIslandBanner, StudentLiveTool } from './StudentLiveClassView';
 import {
   StudentLessonSummaryDetailView,
   StudentLessonSummaryListView,
@@ -105,6 +100,62 @@ interface StudentCourseMeta {
   chapter: string;
   progress: number;
   isPrimaryCircuitCourse: boolean;
+}
+
+// 主课由运营设置及学生所在班级提供。其余条目沿用项目既有课表，未接入预览课程。
+export function getStudentCourses(state: AppState, student: StudentProfile): StudentCourseMeta[] {
+  const studentClass = state.classes.find((c) => c.id === student.classId) || state.classes[0];
+  const vals = Object.values(student.mastery);
+  const avgMastery = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 0;
+  const nextLesson = studentClass?.nextLesson?.split(/\s*·\s*/) ?? [];
+  const lessonTime = nextLesson[0]?.match(/\b\d{1,2}:\d{2}\b/)?.[0];
+  const primaryChapter =
+    (nextLesson.length > 1 ? nextLesson.slice(1) : lessonTime ? [] : nextLesson).join(' · ') ||
+    state.opsConfig.courseTitle;
+  const primaryRoom = studentClass?.room || '地点待定';
+  const primarySchedule = lessonTime ? nextLesson[0] : '时间待定';
+  return [
+    {
+      id: 'course-circuits',
+      title: state.opsConfig.courseTitle,
+      teacher: state.opsConfig.teacherName,
+      time: primarySchedule,
+      room: primaryRoom,
+      chapter: primaryChapter,
+      progress: avgMastery,
+      isPrimaryCircuitCourse: true,
+    },
+    {
+      id: 'course-signals',
+      title: '信号与系统',
+      teacher: '林致远',
+      time: '2026-12-21 08:00 - 09:40',
+      room: '教学楼 B201',
+      chapter: '第 5 章 拉普拉斯变换',
+      progress: 72,
+      isPrimaryCircuitCourse: false,
+    },
+    {
+      id: 'course-digital',
+      title: '数字电子技术',
+      teacher: '陈志华',
+      time: '2026-12-21 14:00 - 15:40',
+      room: '教学楼 C108',
+      chapter: '第 4 章 时序逻辑与触发器',
+      progress: 81,
+      isPrimaryCircuitCourse: false,
+    },
+    {
+      id: 'course-lab',
+      title: '电路综合实验',
+      teacher: '苏婉清',
+      time: '2026-12-22 14:00 - 16:30',
+      room: '实验楼 B204',
+      chapter: '实验四 RC 阶跃响应',
+      progress: 85,
+      isPrimaryCircuitCourse: false,
+    },
+  ];
 }
 
 interface StudentHomeFlowProps {
@@ -156,7 +207,8 @@ function isQuestionAnswered(
   const val = answers?.[q.id];
   if (q.kind === 'choice') return typeof val === 'number';
   const hasText = typeof val === 'string' && val.trim().length > 0;
-  const hasImg = q.kind === 'short' && Array.isArray(attachments?.[q.id]) && attachments![q.id].length > 0;
+  const hasImg =
+    q.kind === 'short' && Array.isArray(attachments?.[q.id]) && attachments![q.id].length > 0;
   return hasText || hasImg;
 }
 
@@ -195,11 +247,8 @@ export function resolveStudentPkgStatus(
       comment: '答卷已提交，主观题与推导过程正在等待老师批阅确认。',
     };
   }
-  const score = sub ? sub.teacherScore ?? sub.aiScore : 90;
-  const comment =
-    sub?.teacherComment ||
-    sub?.aiNote ||
-    '已完成批阅，点击题号可逐题核对对错与标准解析。';
+  const score = sub ? (sub.teacherScore ?? sub.aiScore) : 90;
+  const comment = sub?.teacherComment || sub?.aiNote || '已完成批阅，点击题号可逐题核对对错与标准解析。';
   return { stage: 'graded', sub, finalScore: score, comment };
 }
 
@@ -225,7 +274,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
   const [slideIdx, setSlideIdx] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [materialSheet, setMaterialSheet] = useState<ResourceFile | null>(null);
-  // 学生端课程资料书架状态（微信读书 + 语雀风格，彻底区别于教师端！）
+  // 学生的课程资料书架状态
   const [stuMatTab, setStuMatTab] = useState<'all' | 'slides' | 'practice' | 'saved'>('all');
   const [stuMatQuery, setStuMatQuery] = useState('');
   const [stuBookmarkedIds, setStuBookmarkedIds] = useState<Record<string, boolean>>({
@@ -260,7 +309,9 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
   const [solvingIndex, setSolvingIndex] = useState(0);
   const [sheetCardOpen, setSheetCardOpen] = useState(false);
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
-  const [activeExtQIdx, setActiveExtQIdx] = useState(0);
+  const { theme } = usePreferences();
+  const circuits = state.opsConfig.courseTitle === '电路原理';
+  const [extensionCursors, setExtensionCursors] = useState<Record<string, [number, number]>>({});
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   const [pageDragX, setPageDragX] = useState(0);
@@ -275,73 +326,19 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
     active: boolean;
   } | null>(null);
 
-  const [pickedWeakKpIds, setPickedWeakKpIds] = useState<string[]>(() =>
-    student.wrongKpIds.length > 0 ? [student.wrongKpIds[0]] : []
-  );
-
   const studentClass = useMemo(
     () => state.classes.find((c) => c.id === student.classId) || state.classes[0],
     [state.classes, student.classId]
   );
 
   const classmates = useMemo(
-    () =>
-      state.students.filter(
-        (s) => s.classId === (state.liveSession?.classId || studentClass?.id)
-      ),
+    () => state.students.filter((s) => s.classId === (state.liveSession?.classId || studentClass?.id)),
     [state.students, state.liveSession?.classId, studentClass?.id]
   );
 
-  const avgMastery = useMemo(() => {
-    const vals = Object.values(student.mastery);
-    return vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 78;
-  }, [student.mastery]);
-
-  const courses: StudentCourseMeta[] = useMemo(
-    () => [
-      {
-        id: 'course-circuits',
-        title: state.opsConfig.courseTitle,
-        teacher: state.opsConfig.teacherName,
-        time: '2026-12-20 14:00 - 15:40',
-        room: '教三 402',
-        chapter: '第 6 章 一阶暂态三要素法',
-        progress: avgMastery,
-        isPrimaryCircuitCourse: true,
-      },
-      {
-        id: 'course-signals',
-        title: '信号与系统',
-        teacher: '林致远',
-        time: '2026-12-21 08:00 - 09:40',
-        room: '教学楼 B201',
-        chapter: '第 5 章 拉普拉斯变换',
-        progress: 72,
-        isPrimaryCircuitCourse: false,
-      },
-      {
-        id: 'course-digital',
-        title: '数字电子技术',
-        teacher: '陈志华',
-        time: '2026-12-21 14:00 - 15:40',
-        room: '教学楼 C108',
-        chapter: '第 4 章 时序逻辑与触发器',
-        progress: 81,
-        isPrimaryCircuitCourse: false,
-      },
-      {
-        id: 'course-lab',
-        title: '电路综合实验',
-        teacher: '苏婉清',
-        time: '2026-12-22 14:00 - 16:30',
-        room: '实验楼 B204',
-        chapter: '实验四 RC 阶跃响应',
-        progress: 85,
-        isPrimaryCircuitCourse: false,
-      },
-    ],
-    [state.opsConfig.courseTitle, state.opsConfig.teacherName, avgMastery]
-  );
+  const courses = useMemo(() => getStudentCourses(state, student), [state, student]);
+  const { chapter: primaryChapter, room: primaryRoom } = courses[0];
+  const primaryTime = courses[0].time.match(/\b\d{1,2}:\d{2}\b/)?.[0] || '待定';
 
   const myPackages: TaskPackage[] = useMemo(() => {
     const list = state.taskPackages || [];
@@ -397,11 +394,11 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
     () => [
       {
         id: 'stu-slide-1',
-        tag: '今日课程',
-        badge: '14:00',
+        tag: '下节课程',
+        badge: primaryTime,
         title: state.opsConfig.courseTitle,
-        subtitle: `第 6 章 一阶暂态三要素法 · ${state.opsConfig.teacherName}`,
-        meta: `${studentClass?.name || '电气 2401 班'} · ${classmates.length} 人`,
+        subtitle: primaryChapter.replace(/^第\s*\d+\s*[讲章]\s*·?\s*/, '') + ' · ' + primaryRoom,
+        meta: `${studentClass?.name || '我的班级'} · ${classmates.length} 人`,
         tone: 'lavender',
         bunnyPose: 'greet',
         onClick: () => {
@@ -412,8 +409,8 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         id: 'stu-slide-2',
         tag: '学习任务',
         badge: pendingPackages.length > 0 ? `${pendingPackages.length} 份未完成` : '已完成',
-        title: '我的作业与批改',
-        subtitle: pendingPackages[0] ? pendingPackages[0].title : '点击查看已批改答卷与错题解析',
+        title: '我的作业',
+        subtitle: pendingPackages[0] ? pendingPackages[0].title : '回顾作业与错题',
         meta: `已批改 ${gradedPackages.length} 份`,
         tone: 'warm',
         bunnyPose: 'curious',
@@ -423,7 +420,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         id: 'stu-slide-3',
         tag: '课堂档案',
         badge: `${myRecaps.length} 讲`,
-        title: '往期课堂小结',
+        title: '课堂小结',
         subtitle: myRecaps[0] ? myRecaps[0].lessonTitle : '回看每节课核心要点、课件与课后巩固',
         meta: state.opsConfig.courseTitle,
         tone: 'sky',
@@ -434,8 +431,8 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         id: 'stu-slide-4',
         tag: '平时成绩',
         badge: `${computeStudentGradeBreakdown(student).finalRegularScore} 分`,
-        title: '平时分与学情档案',
-        subtitle: '课堂 20% · 作业 35% · 测试 20% · 考试 25%',
+        title: '平时成绩',
+        subtitle: '课堂表现与作业成绩',
         meta: `出勤 ${computeStudentGradeBreakdown(student).attendanceLabel}`,
         tone: 'sage',
         bunnyPose: 'smile',
@@ -450,18 +447,22 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       myRecaps,
       student,
       studentClass?.name,
+      primaryChapter,
+      primaryRoom,
+      primaryTime,
       classmates.length,
     ]
   );
 
   // ==================== L1: STUDENT HOME ====================
   const homeScreen = view.level === 'home' && !fromProfile && (
-    <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative">
+    <main className="sun-home sun-student flex-1 min-h-0 overflow-y-auto no-scrollbar relative">
       <div className="min-h-full flex flex-col pb-4 relative">
         <MuseHomeTopBar
           framed={framed}
           avatarSrc={`${STUDENT_ASSET_BASE}/avatar-lin.png`}
           avatarAlt={`${student.name} 头像`}
+          onCourses={() => onPushView({ level: 'courses' })}
           onAvatarClick={onOpenProfile}
           searchValue={searchQuery}
           searchPlaceholder="搜索课程、往期小结或作业"
@@ -506,135 +507,305 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
             },
           ]}
         />
+        <MusePeekCarousel
+          items={carouselItems}
+          index={slideIdx}
+          onSelect={setSlideIdx}
+          live={state.liveSession?.active}
+          enter={() => onPushView({ level: 'live_class' })}
+        />
+        <div className="sun-pages">
+          <AnimatePresence>
+            {state.liveSession?.active && (
+              <StudentLiveIslandBanner
+                liveSession={state.liveSession}
+                student={student}
+                onEnter={(tool) => onPushView({ level: 'live_class', initialTool: tool })}
+              />
+            )}
+          </AnimatePresence>
 
-        <AnimatePresence>
-          {state.liveSession?.active && (
-            <StudentLiveIslandBanner
-              liveSession={state.liveSession}
-              student={student}
-              onEnter={(tool) => onPushView({ level: 'live_class', initialTool: tool })}
-            />
-          )}
-        </AnimatePresence>
-
-        <MusePeekCarousel items={carouselItems} index={slideIdx} onSelect={setSlideIdx} />
-
-        {!state.liveSession?.active && (
-          <motion.button
-            type="button"
-            whileTap={{ scale: 0.98 }}
-            onClick={() => onPushView({ level: 'live_class' })}
-            className="mx-4 mb-3 rounded-[20px] bg-white/88 backdrop-blur-md border border-[#eae6f2] px-4 py-3 text-left flex items-center justify-between gap-3 cursor-pointer shadow-[0_8px_20px_-16px_rgba(48,38,88,0.18),inset_0_1px_0_rgba(255,255,255,0.95)]"
-          >
-            <div className="flex items-center gap-3 min-w-0">
-              <span className="w-8.5 h-8.5 rounded-full bg-[#f2eefc] text-[#6e5ae6] grid place-items-center shrink-0">
-                <SoftPlayIcon size={13} />
-              </span>
-              <div className="min-w-0">
-                <div className="text-[14.5px] font-semibold text-[#1d1b24] truncate">
-                  {state.opsConfig.courseTitle} · 实时课堂
-                </div>
-                <div className="text-[12px] text-[#8a8596] truncate">
-                  签到 · 互动抢答 · 随堂快答 · 本堂小结
-                </div>
-              </div>
+          <SunLinks
+            items={[
+              ['我的课程', () => onPushView({ level: 'courses' })],
+              ['我的作业', () => openGlobalHomework()],
+              ['往期小结', () => onPushView({ level: 'lesson_summaries' })],
+              ['我的学情', () => onPushView({ level: 'course_analytics', courseId: 'course-circuits' })],
+            ]}
+          />
+          <section className="sun-today">
+            <div>
+              <h2>学习动态</h2>
+              <button onClick={() => openGlobalHomework()}>
+                全部作业
+                <ChevronRight size={14} />
+              </button>
             </div>
-            <span className="h-8 px-3.5 rounded-full bg-[#23202a] text-white text-[12.5px] font-medium inline-flex items-center shrink-0">
-              进入课堂
-            </span>
-          </motion.button>
-        )}
-
-        <section className="muse-two-grid" aria-label="学生核心入口">
-          <MuseFeatureCard
-            title="我的课程"
-            subtitle={`共 ${courses.length} 门课程`}
-            pillText={`往期小结 ${myRecaps.length} 讲`}
-            icon={<SoftBookIcon size={22} strokeWidth={1.9} />}
-            glowColor="#dcd2f7"
-            iconBg="#f1ecfc"
-            iconColor="#6750b8"
-            onClick={() => onPushView({ level: 'courses' })}
-          />
-
-          <MuseFeatureCard
-            title="我的作业"
-            subtitle="未完成 · 待批改 · 已批改"
-            pillText={
-              pendingPackages.length > 0
-                ? `${pendingPackages.length} 份未完成`
-                : `已批改 ${gradedPackages.length} 份`
-            }
-            icon={<SoftTaskIcon size={22} strokeWidth={1.9} />}
-            glowColor="#f4dfc9"
-            iconBg="#faf1e6"
-            iconColor="#b36d31"
-            highlightDot={pendingPackages.length > 0}
-            onClick={() => openGlobalHomework()}
-          />
-        </section>
+            {!myPackages.length && <p className="st-empty">暂无作业</p>}
+            {[
+              ...new Set(
+                [pendingPackages[0], ungradedPackages[0], gradedPackages[0], ...myPackages].filter(
+                  Boolean
+                )
+              ),
+            ]
+              .slice(0, 3)
+              .map((p, i) => {
+                const stage = resolveStudentPkgStatus(p, student.id);
+                return (
+                  <SunLine
+                    key={p.id}
+                    title={p.title}
+                    sub={
+                      p.category +
+                      ' · ' +
+                      (stage.stage === 'pending'
+                        ? p.deadline + ' 截止'
+                        : stage.sub?.submittedAt || p.submittedAt || '已提交')
+                    }
+                    info={
+                      stage.stage === 'pending'
+                        ? '去完成'
+                        : stage.stage === 'graded'
+                          ? stage.finalScore + ' 分'
+                          : '待批改'
+                    }
+                    note={stage.stage === 'pending'}
+                    icon={i === 0 ? <NotebookPen /> : i === 1 ? <SunNote /> : <SunBook />}
+                    onClick={() => openTaskDetail(p.id)}
+                  />
+                );
+              })}
+          </section>
+        </div>
       </div>
     </main>
   );
 
   // ==================== L2: 我的课程 ====================
+  const [byTime, setByTime] = useState(false);
+  const [listMode, setListMode] = useState(false);
+  const [recentRead, setRecentRead] = useState<string[]>([]);
+  const [focusedLesson, setFocusedLesson] = useState(false);
+  const dayOf = (course: StudentCourseMeta) => course.time.split(' ')[0];
+  // Printed covers identify each volume without prescribing a discipline.
+  const cover = (index: number) =>
+    theme === 'studio' ? (
+      <svg viewBox="0 0 80 100" fill="none" aria-hidden="true" className="shore-volume">
+        {index === 0 ? (
+          <>
+            <path fill="#484f94" d="M0 0h80v100H0z" />
+            <circle cx="46" cy="41" r="23" fill="#f1b055" />
+            <path fill="#ffedc7" d="M0 95Q4 36 83 43L78 72L46 100H0Z" />
+            <path fill="#b84630" d="M6 100Q30 50 80 59V100Z" />
+            <path
+              stroke="#fff0ce"
+              strokeWidth="1.3"
+              d="M26 100Q46 69 80 70M37 100Q56 79 80 80M49 100Q63 88 80 89"
+            />
+          </>
+        ) : index === 1 ? (
+          <>
+            <path fill="#f4c56a" d="M0 0h80v100H0z" />
+            <circle cx="41" cy="54" r="29" fill="#f7eee0" />
+            <path d="M17 100Q70 65 74 18Q32 24 17 100" fill="#be442d" />
+            <path d="M9 100Q14 56 73 55Q60 87 9 100" fill="#2e335a" />
+          </>
+        ) : index === 2 ? (
+          <>
+            <path fill="#e3def3" d="M0 0h80v100H0z" />
+            <path d="M13 100V40a19 19 0 0 1 38 0v60Z" fill="#5758a0" />
+            <path d="M33 100V56a19 19 0 0 1 38 0v44Z" fill="#ffefa8" />
+            <path d="M33 100V72a19 19 0 0 1 38 0v28Z" fill="#e5896f" />
+            <circle cx="49" cy="43" r="8" fill="#fffceb" />
+          </>
+        ) : (
+          <>
+            <path fill="#cd644e" d="M0 0h80v100H0z" />
+            <circle cx="48" cy="42" r="24" fill="#ffbc53" />
+            <path d="M0 47Q53 47 53 100H0Z" fill="#ffe3bf" />
+            <path d="M80 54Q31 54 31 100H80Z" fill="#343665" />
+          </>
+        )}
+        <path d="M0 0h4v100H0Z" fill="#251732" opacity=".17" />
+        <path stroke="#fffcf0" opacity=".4" d="M5 0v100" />
+      </svg>
+    ) : (
+      <svg viewBox="0 0 120 90" fill="none" aria-hidden="true" className="st-cover-art">
+        {index === 0 && circuits ? (
+          <>
+            <g stroke="#9c5526" strokeWidth="1.9" strokeLinecap="round" strokeLinejoin="round">
+              <path d="M16 48h107M39 12v72" opacity=".32" />
+              <path d="M13 74h110M13 22h110M75 12v72M111 12v72" strokeDasharray="1 4" opacity=".35" />
+              <path d="M17 48C26 13 43 13 53 48S80 83 89 48S116 13 125 48" strokeWidth="3.2" />
+              <path
+                d="M17 65C26 61 34 36 50 36S70 65 88 65S105 36 121 36"
+                opacity=".58"
+                strokeDasharray="4 4"
+              />
+              <circle cx="53" cy="48" r="4" fill="#fffdf5" />
+              <circle cx="89" cy="48" r="4" fill="#fffdf5" />
+            </g>
+          </>
+        ) : index === 0 ? (
+          <>
+            <circle cx="94" cy="36" r="16" fill="#ffc161" />
+            <path d="M0 68Q26 36 53 52T120 57V90H0" fill="#eb935a" />
+            <path d="M0 76Q28 82 65 66T120 59V90H0" fill="#bf6537" />
+            <path
+              d="M23 27q7-4 12 2 3-8 11-9M48 37q6-4 10 0 0-6 8-9"
+              stroke="#714630"
+              strokeWidth="2.3"
+              strokeLinecap="round"
+            />
+          </>
+        ) : index === 1 ? (
+          <>
+            <path d="M18 77h97M35 87V5" stroke="#fff" strokeWidth="2" />
+            <path d="M7 8q22 92 52 61t53-52v60H11" fill="#75a6d6" />
+            <path d="M7 8q22 92 52 61t53-52" stroke="#385e89" strokeWidth="3" />
+            <circle cx="86" cy="42" r="7" fill="#ffd468" stroke="white" strokeWidth="2" />
+          </>
+        ) : index === 2 ? (
+          <>
+            <path d="M0 72q28-10 55 8t65-16v26H0" fill="#f8a67b" />
+            <path
+              d="M18 61H38V29H59V61H80V29H101V61H120"
+              strokeWidth="4"
+              strokeLinejoin="round"
+              strokeLinecap="round"
+              stroke="#b05344"
+            />
+            <path
+              d="M19 44H119M19 77H119"
+              strokeWidth="1.2"
+              strokeDasharray="3 5"
+              stroke="#b05344"
+              opacity=".42"
+            />
+            <path d="M87 18h14M87 24h10" stroke="#fff" strokeWidth="3" strokeLinecap="round" />
+          </>
+        ) : (
+          <>
+            <circle cx="85" cy="39" r="31" fill="#ffb565" />
+            <path d="M25 87V46a20 20 0 1 1 40 0v41" stroke="#5a799e" strokeWidth="14" />
+            <path d="M0 86 112 57 120 93H0Z" fill="#d8774c" />
+            <circle cx="33" cy="66" r="12" fill="#fff8ee" />
+          </>
+        )}
+      </svg>
+    );
+  const noItems = (msg: string) => (
+    <div className="st-empty">
+      <AfterBellBunnySprite pose="curious" size={104} />
+      <p>{msg}</p>
+    </div>
+  );
   const coursesScreen = view.level === 'courses' && (
-    <div className="muse-subpage">
+    <div className="muse-subpage st-page">
       <MuseSubpageHeader
         framed={framed}
         title="我的课程"
         onBack={() => onPopView()}
+        rightSlot={
+          <button
+            className="st-round"
+            aria-label={byTime ? '切换课程书架' : '切换每周课表'}
+            onClick={() => setByTime(!byTime)}
+          >
+            {byTime ? <Bookshelf size={19} /> : <DayMark size={19} />}
+          </button>
+        }
       />
-
-      <div className="flex-1 overflow-y-auto no-scrollbar">
+      <div className="st-scroll">
         {state.liveSession?.active && (
-          <div className="pt-1 pb-2">
-            <StudentLiveIslandBanner
-              liveSession={state.liveSession}
-              student={student}
-              onEnter={(tool) => onPushView({ level: 'live_class', initialTool: tool })}
-            />
-          </div>
+          <StudentLiveIslandBanner
+            liveSession={state.liveSession}
+            student={student}
+            onEnter={(tool) => onPushView({ level: 'live_class', initialTool: tool })}
+          />
         )}
-        {courses.map((course, idx) => {
-          const isCourseLive = idx === 0 && !!state.liveSession?.active;
-          return (
-            <button
-              key={course.id}
-              type="button"
-              onClick={(e) => {
-                softPress(e.currentTarget, 0.35);
-                setMaterialSheet(null);
-                onPushView({ level: 'course_detail', courseId: course.id });
-              }}
-              className="w-full px-5 py-5 border-b border-[#eceae8] flex items-center justify-between text-left hover:bg-[#f6f5f4] transition-colors cursor-pointer"
-            >
-              <div className="min-w-0">
-                <div className="flex items-center gap-2">
-                  <span className="text-[17px] font-medium text-[#1d1b20] truncate">{course.title}</span>
-                  {isCourseLive && (
-                    <span className="inline-flex items-center gap-1 h-5.5 px-2 rounded-full bg-[#f1ecfc] text-[11.5px] font-medium text-[#6e5ae6] shrink-0">
-                      <AfterBellSoundBars color="#6e5ae6" active size="sm" />
-                      <span>授课中</span>
-                    </span>
-                  )}
-                </div>
-                <div className="text-[13.5px] text-[#8d8992] mt-1">
-                  {course.teacher} · {course.room}
-                </div>
-              </div>
-              <span className="inline-flex items-center gap-1.5 text-[15px] text-[#7a7680] shrink-0 tabular-nums">
-                <span>{course.progress}%</span>
-                <SoftChevronIcon size={17} className="text-[#b5b1ba]" />
-              </span>
-            </button>
-          );
-        })}
+        <div className="st-inset">
+          <div className="st-section">
+            <h2>
+              {byTime ? '每周课表' : '本学期'}
+              <sup>{courses.length} 门</sup>
+            </h2>
+            <small>{state.opsConfig.semester}</small>
+          </div>
+          <motion.div
+            key={String(byTime)}
+            initial={{ opacity: 0, y: 6 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.22 }}
+            className={byTime ? 'st-calendar' : 'st-books'}
+          >
+            {(byTime ? [...courses].sort((a, b) => a.time.localeCompare(b.time)) : courses).map(
+              (course, idx, orderedCourses) => {
+                const coverIdx = courses.indexOf(course);
+                const isCourseLive = course.isPrimaryCircuitCourse && !!state.liveSession?.active;
+                const [day, begin = '', , end = ''] = course.time.split(' ');
+                return (
+                  <React.Fragment key={course.id}>
+                    {byTime && (!idx || day !== dayOf(orderedCourses[idx - 1])) && <h3>{day}</h3>}
+                    <button
+                      className={'st-book st-coat' + coverIdx}
+                      onClick={(e) => {
+                        softPress(e.currentTarget, 0.35);
+                        setMaterialSheet(null);
+                        setFocusedLesson(false);
+                        onPushView({ level: 'course_detail', courseId: course.id });
+                      }}
+                    >
+                      {byTime && (
+                        <span className="st-clock">
+                          <strong>{begin}</strong>
+                          {end}
+                        </span>
+                      )}
+                      <div className="st-jacket">
+                        <div className="st-spine" />
+                        {cover(coverIdx)}
+                        <div className="st-label">
+                          <span>{course.teacher}</span>
+                          <strong
+                            style={
+                              theme === 'sunny' && course.title.length >= 6
+                                ? { fontSize: 'clamp(15px,calc(6cqw - 4px),21px)', textWrap: 'balance' }
+                                : undefined
+                            }
+                          >
+                            {course.title}
+                          </strong>
+                        </div>
+                        {isCourseLive && (
+                          <small>
+                            <AfterBellSoundBars active size="sm" color="#b25624" /> 授课中
+                          </small>
+                        )}
+                      </div>
+                      <div className="st-schedule">
+                        <b>{byTime ? course.title : day.replace(/^\d{4}-/, '') + ' ' + begin}</b>
+                        <span>{course.room}</span>
+                      </div>
+                      <div className="st-complete">
+                        <i>
+                          <b style={{ width: course.progress + '%' }} />
+                        </i>
+                        {course.progress}%
+                      </div>
+                    </button>
+                  </React.Fragment>
+                );
+              }
+            )}
+          </motion.div>
+        </div>
       </div>
     </div>
   );
 
-  // ==================== L3: 学生课程主页（精简无重复 2×2：往期小结 · 课程资料 · 本课练习 · 平时分与学情） ====================
+  // 课程主页
   const activeCourse =
     view.level === 'course_detail' ||
     view.level === 'course_materials' ||
@@ -664,346 +835,356 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       ).length;
       const courseRecapCount = activeCourse.isPrimaryCircuitCourse ? myRecaps.length : 0;
 
-      const courseTiles = [
-        {
-          key: 'summaries',
-          title: '往期小结',
-          badge: courseRecapCount > 0 ? `${courseRecapCount} 讲` : undefined,
-          badgeAccent: false,
-          icon: <SoftCalendarIcon size={20} />,
-          iconBg: '#eef3fa',
-          iconColor: '#3f629e',
-          glow: 'rgba(84, 128, 198, 0.16)',
-          onClick: () => onPushView({ level: 'lesson_summaries', courseId: activeCourse.id }),
-        },
-        {
-          key: 'materials',
-          title: '课程资料',
-          badge: courseScopedResources.length > 0 ? `${courseScopedResources.length} 份` : '暂无',
-          badgeAccent: false,
-          icon: <SoftFolderIcon size={20} />,
-          iconBg: '#fbf0e5',
-          iconColor: '#b96d34',
-          glow: 'rgba(222, 148, 92, 0.16)',
-          onClick: () => onPushView({ level: 'course_materials', courseId: activeCourse.id }),
-        },
-        {
-          key: 'course_tasks',
-          title: '本课练习',
-          badge:
-            coursePendingCount > 0
-              ? `${coursePendingCount} 待做`
-              : courseScopedPackages.length > 0
-              ? `${courseScopedPackages.length} 套`
-              : undefined,
-          badgeAccent: coursePendingCount > 0,
-          icon: <SoftTaskIcon size={20} />,
-          iconBg: '#f2eefb',
-          iconColor: '#5c49ab',
-          glow: 'rgba(116, 98, 214, 0.16)',
-          onClick: () => onPushView({ level: 'course_tasks', courseId: activeCourse.id }),
-        },
-        {
-          key: 'analytics',
-          title: '平时分与学情',
-          badge: activeCourse.isPrimaryCircuitCourse ? `${gb.finalRegularScore} 分` : `${activeCourse.progress}%`,
-          badgeAccent: false,
-          icon: <SoftChartIcon size={20} />,
-          iconBg: '#eef4f2',
-          iconColor: '#3d7263',
-          glow: 'rgba(84, 152, 134, 0.15)',
-          onClick: () => onPushView({ level: 'course_analytics', courseId: activeCourse.id }),
-        },
-      ];
-
+      const coverIdx = courses.indexOf(activeCourse);
+      const chapter = (isLiveNow && state.liveSession?.lessonTitle) || activeCourse.chapter;
+      const sections = chapter.replace(/^(第\s*\d+\s*[讲章])\s+(?!·)/, '$1 · ').split(/\s*·\s*/);
+      const courseId = activeCourse.id;
+      const pending = courseScopedPackages.filter(
+        (p) => resolveStudentPkgStatus(p, student.id).stage === 'pending'
+      );
+      const task = pending[0] || courseScopedPackages[0];
+      const lesson = activeCourse.isPrimaryCircuitCourse ? myRecaps[0] : undefined;
       return (
-        <div className="muse-subpage">
+        <div className="muse-subpage st-page st-course">
           <MuseSubpageHeader
             framed={framed}
             title={activeCourse.title}
-            subtitle={`${studentClass?.name || '电气 2401 班'} · ${classmates.length} 人`}
             onBack={() => onPopView()}
+            subtitle={
+              studentClass?.name ? studentClass.name + ' · ' + classmates.length + ' 人' : undefined
+            }
           />
-
-          <div className="flex-1 overflow-y-auto px-4 pt-3 pb-6 space-y-3.5 no-scrollbar">
-            <AfterBellParallaxStage bunnyPose={isLiveNow ? 'calm' : 'greet'}>
-              <div className="pr-14">
-                {isLiveNow && (
-                  <span className="inline-flex items-center gap-1.5 h-6.5 px-2.5 rounded-full bg-white/18 backdrop-blur-md border border-white/25 text-[11.5px] font-medium text-[#ffdfc7] mb-1">
-                    <AfterBellSoundBars color="#ffdfc7" size="sm" />
-                    <span>授课中</span>
-                  </span>
-                )}
-                <h2 className="text-[21px] font-semibold tracking-tight leading-[1.32]">
-                  {isLiveNow ? state.liveSession!.lessonTitle : activeCourse.chapter}
-                </h2>
-              </div>
-
-              <div className="mt-2 flex items-center gap-2 text-[13.5px] text-white/76">
-                <span>{activeCourse.teacher}</span>
-                <span className="opacity-45">·</span>
-                <span>{isLiveNow ? state.liveSession!.room : activeCourse.room}</span>
-              </div>
-
-              <motion.button
-                type="button"
-                whileTap={{ scale: 0.97 }}
-                transition={SPRING_SNAPPY}
-                onClick={() => onPushView({ level: 'live_class' })}
-                className="mt-4.5 w-full h-11.5 rounded-full bg-white text-[#231f2e] text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)] cursor-pointer"
-              >
+          <div className="st-scroll st-inset">
+            <section className={'st-sky st-scene' + coverIdx}>
+              <div>
                 {isLiveNow ? (
-                  <>
-                    <AfterBellSoundBars color="#6e5ae6" size="sm" />
-                    <span>进入实时课堂</span>
-                  </>
+                  <b>
+                    <AfterBellSoundBars active size="sm" color="#a24514" /> 授课中
+                  </b>
                 ) : (
-                  <>
-                    <SoftPlayIcon size={15} />
-                    <span>进入课堂</span>
-                  </>
+                  <b>{sections.length > 1 ? sections[0] : activeCourse.title}</b>
                 )}
-              </motion.button>
-            </AfterBellParallaxStage>
-
-            <section className="grid grid-cols-2 gap-3">
-              {courseTiles.map((item, idx) => (
-                <motion.button
-                  key={item.key}
-                  type="button"
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ ...SPRING_GENTLE, delay: 0.03 * (idx + 1) }}
-                  whileTap={{ scale: 0.96 }}
-                  onClick={item.onClick}
-                  className="relative overflow-hidden rounded-[23px] bg-white border border-[#eae6f2] p-4.5 min-h-[118px] flex flex-col justify-between text-left cursor-pointer shadow-[0_10px_24px_-20px_rgba(48,38,88,0.2)]"
+                <h1>{sections.length > 1 ? sections.slice(1).join(' · ') : chapter}</h1>
+                <p>
+                  {activeCourse.teacher} · {isLiveNow ? state.liveSession!.room : activeCourse.room}
+                </p>
+                <button
+                  onClick={() =>
+                    activeCourse.isPrimaryCircuitCourse
+                      ? onPushView({ level: 'live_class' })
+                      : setFocusedLesson(true)
+                  }
                 >
-                  <span
-                    aria-hidden="true"
-                    className="pointer-events-none absolute -right-5 -bottom-5 w-18 h-18 rounded-full blur-xl"
-                    style={{ background: item.glow }}
-                  />
-                  <div className="flex items-start justify-between gap-2">
-                    <span
-                      className="w-10.5 h-10.5 rounded-[14px] grid place-items-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
-                      style={{ background: item.iconBg, color: item.iconColor }}
-                    >
-                      {item.icon}
-                    </span>
-                    {item.badge && (
-                      <span
-                        className={`h-5.5 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center tabular-nums ${
-                          item.badgeAccent
-                            ? 'bg-[#6855b5] text-white shadow-[0_4px_10px_-4px_rgba(104,85,181,0.5)]'
-                            : 'bg-[#f4f3f7] text-[#6e697a]'
-                        }`}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-                  </div>
-                  <div className="relative z-10 text-[16px] font-semibold text-[#1d1b24] tracking-tight">
-                    {item.title}
-                  </div>
-                </motion.button>
-              ))}
+                  <SoftPlayIcon size={14} />
+                  {isLiveNow ? '进入实时课堂' : '进入课堂'}
+                </button>
+              </div>
             </section>
+            <div className="st-date">
+              <DayMark size={16} />
+              {activeCourse.time}
+              <div className="st-complete">
+                <i>
+                  <b style={{ width: activeCourse.progress + '%' }} />
+                </i>
+                {activeCourse.progress}%
+              </div>
+            </div>
+            <div className="st-section">
+              <h2>
+                本课练习
+                <sup>
+                  {coursePendingCount > 0
+                    ? coursePendingCount + ' 待做'
+                    : courseScopedPackages.length + ' 份'}
+                </sup>
+              </h2>
+              <button onClick={() => onPushView({ level: 'course_tasks', courseId })}>
+                全部练习
+                <ChevronRight size={15} />
+              </button>
+            </div>
+            <button
+              className="st-reminder"
+              onClick={() =>
+                task ? openTaskDetail(task.id) : onPushView({ level: 'course_tasks', courseId })
+              }
+            >
+              <i>
+                <NotebookPen size={23} />
+              </i>
+              <div>
+                <strong>{task?.title || '暂无练习'}</strong>
+                {task && (
+                  <small>
+                    {task.questions.length} 题 · {pending.length ? task.deadline + ' 截止' : '查看作答'}
+                  </small>
+                )}
+              </div>
+              <span>
+                <StudyNext size={19} />
+              </span>
+            </button>
+            <div className="st-section">
+              <h2>学习档案</h2>
+            </div>
+            <div className="st-vault">
+              <button onClick={() => onPushView({ level: 'course_materials', courseId })}>
+                <i>
+                  <LibraryBig size={21} />
+                </i>
+                <div>
+                  <strong>课程资料</strong>
+                  <small>{courseScopedResources[0]?.name || '暂无资料'}</small>
+                </div>
+                <span>{courseScopedResources.length} 份</span>
+                <ChevronRight size={16} />
+              </button>
+              <button onClick={() => onPushView({ level: 'lesson_summaries', courseId })}>
+                <i>
+                  <BookOpen size={21} />
+                </i>
+                <div>
+                  <strong>往期小结</strong>
+                  <small>{courseRecapCount && lesson ? lesson.lessonTitle : '暂无小结'}</small>
+                </div>
+                <span>{courseRecapCount} 讲</span>
+                <ChevronRight size={16} />
+              </button>
+              <button onClick={() => onPushView({ level: 'course_analytics', courseId })}>
+                <i>
+                  <StudyTrend size={21} />
+                </i>
+                <div>
+                  <strong>平时分与学情</strong>
+                  {activeCourse.isPrimaryCircuitCourse && <small>出勤 {gb.attendanceLabel}</small>}
+                </div>
+                <span>
+                  {activeCourse.isPrimaryCircuitCourse
+                    ? gb.finalRegularScore + ' 分'
+                    : activeCourse.progress + '%'}
+                </span>
+                <ChevronRight size={16} />
+              </button>
+            </div>
+          </div>
+          {focusedLesson && (
+            <div className="muse-sheet-backdrop" onClick={() => setFocusedLesson(false)}>
+              <div className="muse-sheet-panel st-course-sheet" onClick={(e) => e.stopPropagation()}>
+                <i className="muse-sheet-handle" />
+                <AfterBellBunnySprite size={100} pose="calm" />
+                <h2>{activeCourse.title} · 暂未开课</h2>
+                <p>
+                  {activeCourse.time} · {activeCourse.room}
+                </p>
+                <button
+                  className="muse-pill-dark"
+                  onClick={() => {
+                    setFocusedLesson(false);
+                    onPushView({ level: 'live_class' });
+                  }}
+                >
+                  进入{state.opsConfig.courseTitle}课堂
+                </button>
+                <button className="muse-soft-btn" onClick={() => setFocusedLesson(false)}>
+                  返回课程
+                </button>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    })();
+
+  const openStuMat = (r: ResourceFile) => {
+    setRecentRead((list) => [r.id, ...list.filter((x) => x !== r.id)]);
+    setStuReadIds((prev) => ({ ...prev, [r.id]: true }));
+    setMaterialSheet(r);
+  };
+
+  // 资料书架
+  const courseMaterialsScreen =
+    view.level === 'course_materials' &&
+    activeCourse &&
+    (() => {
+      const q = stuMatQuery.trim().toLowerCase();
+      const filteredMats = courseScopedResources.filter((r) => {
+        const grp = r.materialGroup || '课堂课件';
+        if (stuMatTab === 'slides' && !(grp === '课堂课件' || grp === '平时补充' || grp === '拓展阅读'))
+          return false;
+        if (stuMatTab === 'practice' && !(grp === '习题试卷' || grp === '参考答案' || grp === '实验指导'))
+          return false;
+        if (stuMatTab === 'saved' && !stuBookmarkedIds[r.id]) return false;
+        if (q && !`${r.name} ${r.lessonTitle || ''} ${r.chapter}`.toLowerCase().includes(q)) return false;
+        return true;
+      });
+
+      const groupedByChapter = (() => {
+        const map = new Map<string, ResourceFile[]>();
+        filteredMats.forEach((r) => {
+          const key = r.lessonTitle || r.chapter || '拓展阅读';
+          const arr = map.get(key) || [];
+          arr.push(r);
+          map.set(key, arr);
+        });
+        return Array.from(map.entries()).map(([chapter, items]) => ({ chapter, items }));
+      })();
+
+      const readTotal = courseScopedResources.filter((r) => stuReadIds[r.id]).length;
+      const recentItems = [...courseScopedResources]
+        .sort((a, b) => {
+          const rank = (id: string) =>
+            recentRead.includes(id) ? recentRead.indexOf(id) : stuReadIds[id] ? 1000 : 1001;
+          return rank(a.id) - rank(b.id);
+        })
+        .slice(0, 2);
+
+      const toggleStuBookmark = (id: string) => {
+        setStuBookmarkedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+      };
+
+      return (
+        <div className="muse-subpage st-page">
+          <MuseSubpageHeader
+            framed={framed}
+            title="课程资料"
+            subtitle={activeCourse.title}
+            onBack={() => onPopView()}
+            rightSlot={
+              <button
+                className="st-round"
+                aria-label={listMode ? '显示继续学习' : '精简列表'}
+                onClick={() => setListMode(!listMode)}
+              >
+                {listMode ? <Bookshelf size={19} /> : <RowList size={20} />}
+              </button>
+            }
+          />
+          <div className="st-scroll">
+            <div className="st-search">
+              <Search size={17} />
+              <input
+                value={stuMatQuery}
+                onChange={(e) => setStuMatQuery(e.target.value)}
+                placeholder="搜索课件、例题或章节"
+              />
+              {stuMatQuery && (
+                <button aria-label="清空搜索" onClick={() => setStuMatQuery('')}>
+                  <X size={16} />
+                </button>
+              )}
+            </div>
+            {!listMode && !q && stuMatTab === 'all' && recentItems.length > 0 && (
+              <div className="st-shelf st-inset">
+                <div className="st-section">
+                  <h2>继续学习</h2>
+                  <span>
+                    已读 {readTotal}/{courseScopedResources.length} 份
+                  </span>
+                </div>
+                <div className="st-recent">
+                  {recentItems.map((r, rank) => {
+                    const idx = courseScopedResources.indexOf(r) % 4;
+                    const art = /相量|谐振|正弦/.test(r.name)
+                      ? 'phase'
+                      : /暂态|微分/.test(r.name)
+                        ? 'transient'
+                        : 'network';
+                    return (
+                      <button
+                        key={r.id}
+                        data-art={art}
+                        className={'st-jacket st-coat' + idx}
+                        onClick={() => openStuMat(r)}
+                      >
+                        <div className="st-spine" />{' '}
+                        {theme === 'studio' ? (
+                          cover(rank === 0 ? 0 : 2)
+                        ) : circuits && art === 'network' ? (
+                          <svg className="st-cover-art" viewBox="0 0 120 90" fill="none" aria-hidden>
+                            <g stroke="currentColor" strokeLinecap="round" strokeWidth="2.7">
+                              <path d="M36 44V24H52M84 24H107M36 70V81H107M107 24V33M107 65V81" />
+                              <circle cx="36" cy="57" r="13" />
+                              <rect x="52" y="17" width="32" height="14" />
+                              <rect x="100" y="33" width="14" height="32" />
+                              <path d="M32 53h8m-4 4v-8m-4 14h8" strokeWidth="2" />
+                            </g>
+                          </svg>
+                        ) : (
+                          cover(circuits ? (art === 'phase' ? 0 : 1) : idx)
+                        )}
+                        <div className="st-label">
+                          <span>
+                            {getDisplayExt(r.fileType, r.attachmentName)} · {compactSize(r.sizeLabel)}
+                          </span>
+                          <strong>{r.name}</strong>
+                        </div>
+                        <small>
+                          {stuReadIds[r.id] ? '继续阅读' : '开始阅读'} <StudyNext size={14} />
+                        </small>
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            )}
+            <nav className="st-tabs st-inset">
+              {(
+                [
+                  { key: 'all', label: '全部资料' },
+                  { key: 'slides', label: '课件讲义' },
+                  { key: 'practice', label: '习题参考' },
+                  { key: 'saved', label: '已收藏' },
+                ] as const
+              ).map((t) => (
+                <button
+                  key={t.key}
+                  aria-pressed={stuMatTab === t.key}
+                  onClick={() => setStuMatTab(t.key)}
+                >
+                  {t.label}
+                </button>
+              ))}
+            </nav>
+            <div className="st-inset">
+              {groupedByChapter.length === 0
+                ? noItems(q ? '未找到相关资料' : stuMatTab === 'saved' ? '暂未收藏资料' : '暂无课程资料')
+                : groupedByChapter.map((grp) => (
+                    <section key={grp.chapter} className="st-mats">
+                      <h3>{grp.chapter}</h3>
+                      {grp.items.map((r) => (
+                        <div key={r.id}>
+                          <button onClick={() => openStuMat(r)}>
+                            <MuseFileTypeIcon
+                              fileType={r.fileType}
+                              attachmentName={r.attachmentName}
+                              size={33}
+                            />
+                            <div>
+                              <strong>{r.name}</strong>
+                              <small>
+                                {getDisplayExt(r.fileType, r.attachmentName)} · {compactSize(r.sizeLabel)}{' '}
+                                · {stuReadIds[r.id] ? '已学习' : '未读'}
+                              </small>
+                            </div>
+                          </button>
+                          <button
+                            aria-label="收藏资料"
+                            aria-pressed={!!stuBookmarkedIds[r.id]}
+                            onClick={() => toggleStuBookmark(r.id)}
+                          >
+                            <Bookmark size={19} fill={stuBookmarkedIds[r.id] ? 'currentColor' : 'none'} />
+                          </button>
+                        </div>
+                      ))}
+                    </section>
+                  ))}
+            </div>
           </div>
         </div>
       );
     })();
 
-  // ==================== L4A: 学生课程资料（微信读书 + 语雀 知识书架，彻底区别于教师网盘！） ====================
-  const courseMaterialsScreen = view.level === 'course_materials' && activeCourse && (() => {
-    const q = stuMatQuery.trim().toLowerCase();
-    const filteredMats = courseScopedResources.filter((r) => {
-      const grp = r.materialGroup || '课堂课件';
-      if (stuMatTab === 'slides' && !(grp === '课堂课件' || grp === '平时补充' || grp === '拓展阅读')) return false;
-      if (stuMatTab === 'practice' && !(grp === '习题试卷' || grp === '参考答案' || grp === '实验指导')) return false;
-      if (stuMatTab === 'saved' && !stuBookmarkedIds[r.id]) return false;
-      if (q && !`${r.name} ${r.lessonTitle || ''} ${r.chapter}`.toLowerCase().includes(q)) return false;
-      return true;
-    });
-
-    const groupedByChapter = (() => {
-      const map = new Map<string, ResourceFile[]>();
-      filteredMats.forEach((r) => {
-        const key = r.lessonTitle || r.chapter || '拓展阅读';
-        const arr = map.get(key) || [];
-        arr.push(r);
-        map.set(key, arr);
-      });
-      return Array.from(map.entries()).map(([chapter, items]) => ({ chapter, items }));
-    })();
-
-    const readTotal = courseScopedResources.filter((r) => stuReadIds[r.id]).length;
-    const recentItems = courseScopedResources.slice(0, 2);
-
-    const openStuMat = (r: ResourceFile) => {
-      setStuReadIds((prev) => ({ ...prev, [r.id]: true }));
-      setMaterialSheet(r);
-    };
-
-    const toggleStuBookmark = (id: string) => {
-      setStuBookmarkedIds((prev) => ({ ...prev, [id]: !prev[id] }));
-    };
-
-    return (
-      <div className="muse-subpage bg-white">
-        <MuseSubpageHeader
-          framed={framed}
-          title="课程资料"
-          subtitle={activeCourse.title}
-          onBack={() => onPopView()}
-        />
-
-        <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
-          {/* 搜索栏 + 学习进度极简条 */}
-          <div className="px-5 pt-2 pb-3 space-y-3">
-            <div className="h-9.5 px-3.5 rounded-full bg-[#F5F4F8] flex items-center gap-2">
-              <Search size={14} className="text-[#9693A5] shrink-0" />
-              <input
-                value={stuMatQuery}
-                onChange={(e) => setStuMatQuery(e.target.value)}
-                placeholder="搜索课件、例题或章节关键词…"
-                className="flex-1 bg-transparent text-[13px] text-[#161520] placeholder:text-[#9E9BAC] outline-none"
-              />
-              {stuMatQuery && (
-                <button type="button" onClick={() => setStuMatQuery('')} className="text-[#9693A5] cursor-pointer">
-                  <X size={13} />
-                </button>
-              )}
-            </div>
-
-            {/* 最近学习双卡（微信读书书架感，完全不同于教师端文件管理！） */}
-            {!stuMatQuery && stuMatTab === 'all' && recentItems.length > 0 && (
-              <div className="space-y-2 pt-0.5">
-                <div className="flex items-center justify-between text-[12px] text-[#8E8B9E] tabular-nums">
-                  <span>继续学习</span>
-                  <span>
-                    已读 {readTotal}/{courseScopedResources.length} 份
-                  </span>
-                </div>
-                <div className="grid grid-cols-2 gap-2.5">
-                  {recentItems.map((r, i) => (
-                    <button
-                      key={r.id}
-                      type="button"
-                      onClick={() => openStuMat(r)}
-                      className="rounded-[16px] bg-[#FAFAFC] border border-[#F0EFF5] p-3 text-left space-y-2.5 active:scale-[0.98] transition-transform cursor-pointer"
-                    >
-                      <div className="flex items-center justify-between">
-                        <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={30} />
-                        <span className="text-[11px] text-[#8E8B9E] tabular-nums">
-                          {i === 0 ? '读至 75%' : '读至 40%'}
-                        </span>
-                      </div>
-                      <div className="text-[13px] font-semibold text-[#161520] line-clamp-2 leading-snug min-h-[36px]">
-                        {r.name}
-                      </div>
-                      <div className="h-[3px] w-full rounded-full bg-[#ECEAF4] overflow-hidden">
-                        <div
-                          className="h-full rounded-full bg-[#6355D8]"
-                          style={{ width: i === 0 ? '75%' : '40%' }}
-                        />
-                      </div>
-                    </button>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
-
-          {/* 极简下划线分类切换 */}
-          <nav className="px-5 border-b border-[#F1F0F6] flex items-center gap-6 overflow-x-auto no-scrollbar">
-            {(
-              [
-                { key: 'all', label: '全部资料' },
-                { key: 'slides', label: '课件讲义' },
-                { key: 'practice', label: '习题参考' },
-                { key: 'saved', label: '已收藏' },
-              ] as const
-            ).map((t) => {
-              const active = stuMatTab === t.key;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setStuMatTab(t.key)}
-                  className={`relative py-2.5 text-[13.5px] shrink-0 cursor-pointer ${
-                    active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
-                  }`}
-                >
-                  {t.label}
-                  {active && (
-                    <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#161520]" />
-                  )}
-                </button>
-              );
-            })}
-          </nav>
-
-          {/* 语雀式结构化章节目录树 */}
-          <div className="px-5 pt-3 space-y-5">
-            {groupedByChapter.length === 0 ? (
-              <div className="py-14 text-center text-[13.5px] text-[#9A97A8]">暂无对应课程资料</div>
-            ) : (
-              groupedByChapter.map((grp) => (
-                <section key={grp.chapter}>
-                  <div className="text-[12.5px] font-semibold text-[#8E8B9E] pb-1.5 flex items-center gap-1.5">
-                    <BookOpen size={13} className="text-[#9E9BAC]" />
-                    <span className="truncate">{grp.chapter}</span>
-                  </div>
-                  <div className="divide-y divide-[#F3F2F7] border-t border-[#F3F2F7]">
-                    {grp.items.map((r) => {
-                      const saved = !!stuBookmarkedIds[r.id];
-                      const read = !!stuReadIds[r.id];
-                      return (
-                        <div
-                          key={r.id}
-                          onClick={() => openStuMat(r)}
-                          className="py-3.5 flex items-center gap-3 cursor-pointer active:bg-[#FAFAFC]"
-                        >
-                          <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={36} />
-                          <div className="flex-1 min-w-0">
-                            <div className="text-[14.5px] font-medium text-[#161520] truncate">{r.name}</div>
-                            <div className="mt-0.5 text-[12px] text-[#9491A3] flex items-center gap-1.5 tabular-nums">
-                              <span>{getDisplayExt(r.fileType, r.attachmentName)}</span>
-                              <span>·</span>
-                              <span>{r.sizeLabel.replace(/\s+/g, '')}</span>
-                              <span>·</span>
-                              <span className={read ? 'text-[#3C8D70]' : 'text-[#9E9BAC]'}>
-                                {read ? '已学习' : '未读'}
-                              </span>
-                            </div>
-                          </div>
-                          <button
-                            type="button"
-                            aria-label="收藏资料"
-                            onClick={(e) => {
-                              e.stopPropagation();
-                              toggleStuBookmark(r.id);
-                            }}
-                            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
-                              saved ? 'text-[#6355D8]' : 'text-[#C4C1D0]'
-                            }`}
-                          >
-                            <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
-                          </button>
-                        </div>
-                      );
-                    })}
-                  </div>
-                </section>
-              ))
-            )}
-          </div>
-        </div>
-      </div>
-    );
-  })();
-
-  // ==================== L4B: 课程内专属「本课练习」（区分课后巩固 vs 资料练习，点返回必回课程主页！） ====================
   const courseTasksScreen =
     view.level === 'course_tasks' &&
     activeCourse &&
@@ -1014,95 +1195,88 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       );
       const shownTasks = courseTaskOrigin === 'lesson_post' ? postTasks : matTasks;
 
+      const completed = shownTasks.filter(
+        (p) => resolveStudentPkgStatus(p, student.id).stage !== 'pending'
+      ).length;
       return (
-        <div className="muse-subpage">
+        <div className="muse-subpage st-page">
           <MuseSubpageHeader
             framed={framed}
-            title={`${activeCourse.title} · 课程练习`}
-            subtitle={
-              courseTaskOrigin === 'lesson_post'
-                ? '随每节课下发的课后巩固训练'
-                : '基于老师上传课件生成的资料练习'
-            }
+            title="课程练习"
+            subtitle={activeCourse.title}
             onBack={() => onPopView()}
           />
-
-          <div className="px-4 pt-1 pb-2.5 shrink-0">
-            <AfterBellSegmentedTabs
-              id="student-course-task-origin"
-              value={courseTaskOrigin}
-              onChange={setCourseTaskOrigin}
-              items={[
-                {
-                  key: 'lesson_post',
-                  label: `课后巩固${postTasks.length > 0 ? ` ${postTasks.length}` : ''}`,
-                  dot: postTasks.some((p) => resolveStudentPkgStatus(p, student.id).stage === 'pending'),
-                },
-                {
-                  key: 'material_self',
-                  label: `资料练习${matTasks.length > 0 ? ` ${matTasks.length}` : ''}`,
-                  dot: matTasks.some((p) => resolveStudentPkgStatus(p, student.id).stage === 'pending'),
-                },
-              ]}
-            />
-          </div>
-
-          <div className="flex-1 overflow-y-auto border-t border-[#eceae8] divide-y divide-[#eceae8] no-scrollbar">
-            {shownTasks.map((pkg) => {
-              const stInfo = resolveStudentPkgStatus(pkg, student.id);
-              const subHint =
-                courseTaskOrigin === 'lesson_post'
-                  ? pkg.lessonTitle || '随堂课后巩固'
-                  : pkg.sourceMaterialName
-                  ? `资料：${pkg.sourceMaterialName}`
-                  : '课程资料专项';
-
-              return (
-                <button
-                  key={pkg.id}
-                  type="button"
-                  onClick={() => openTaskDetail(pkg.id)}
-                  className="w-full px-5 py-4 text-left hover:bg-[#f7f6fa] transition-colors cursor-pointer space-y-1.5"
-                >
-                  <div className="flex items-center justify-between gap-2 text-[12px]">
-                    <span className="text-[#7c7689] truncate">{subHint}</span>
-                    {stInfo.stage === 'graded' ? (
-                      <span className="h-5.5 px-2.5 rounded-full bg-[#efeaf9] text-[#6855b5] font-semibold inline-flex items-center shrink-0 tabular-nums">
-                        已批改 {stInfo.finalScore} 分
-                      </span>
-                    ) : stInfo.stage === 'ungraded' ? (
-                      <span className="h-5.5 px-2.5 rounded-full bg-[#fbf0e6] text-[#a85928] font-semibold inline-flex items-center shrink-0">
-                        待批改
-                      </span>
-                    ) : (
-                      <span className="text-[#8a8596] shrink-0 tabular-nums">
-                        {pkg.deadline} 截止
-                      </span>
-                    )}
+          <nav className="st-tabs st-inset st-wide">
+            {(['lesson_post', 'material_self'] as const).map((key) => (
+              <button
+                key={key}
+                aria-pressed={courseTaskOrigin === key}
+                onClick={() => setCourseTaskOrigin(key)}
+              >
+                {key === 'lesson_post' ? '课后巩固' : '资料练习'}{' '}
+                <span>{key === 'lesson_post' ? postTasks.length : matTasks.length}</span>
+                {(key === 'lesson_post' ? postTasks : matTasks).some(
+                  (p) => resolveStudentPkgStatus(p, student.id).stage === 'pending'
+                ) && <i />}
+              </button>
+            ))}
+          </nav>
+          <div className="st-scroll st-inset">
+            {shownTasks.length === 0 ? (
+              noItems(courseTaskOrigin === 'lesson_post' ? '暂无课后巩固题' : '暂无资料练习题')
+            ) : (
+              <>
+                <div className="st-section">
+                  <h2>练习进度</h2>
+                  <span>
+                    已交 {completed} / {shownTasks.length}
+                  </span>
+                </div>
+                {theme === 'studio' && (
+                  <div className="shore-progress" aria-hidden="true">
+                    {shownTasks.map((pkg) => (
+                      <i key={pkg.id} data-step={resolveStudentPkgStatus(pkg, student.id).stage} />
+                    ))}
                   </div>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-[16px] font-semibold text-[#1d1b24] leading-snug">
-                      {pkg.title}
-                    </div>
-                    <SoftChevronIcon size={16} className="text-[#bab5c4] shrink-0" />
-                  </div>
-                </button>
-              );
-            })}
-
-            {shownTasks.length === 0 && (
-              <div className="py-10 px-4">
-                <AfterBellEmptyState
-                  title={
-                    courseTaskOrigin === 'lesson_post'
-                      ? '本课程暂无课后巩固题'
-                      : '本课程暂无资料练习题'
-                  }
-                  subtitle="老师下发题目后将按归属课次或关联课件自动出现在此处"
-                  pose="calm"
-                />
-              </div>
+                )}
+                <div className="st-checkline">
+                  {shownTasks.map((pkg, idx) => {
+                    const status = resolveStudentPkgStatus(pkg, student.id);
+                    const caption =
+                      courseTaskOrigin === 'lesson_post' ? pkg.lessonTitle : pkg.sourceMaterialName;
+                    return (
+                      <button
+                        key={pkg.id}
+                        className={'st-chapter ' + status.stage}
+                        onClick={() => openTaskDetail(pkg.id)}
+                      >
+                        <i>
+                          {status.stage === 'pending' ? (
+                            String(idx + 1).padStart(2, '0')
+                          ) : (
+                            <Check size={17} />
+                          )}
+                        </i>
+                        <div>
+                          <small>{caption || getStudentOriginLabel(pkg.taskOrigin)}</small>
+                          <strong>{pkg.title}</strong>
+                          <p>
+                            {pkg.category} · {pkg.questions.length} 题
+                          </p>
+                          <b>
+                            {status.stage === 'pending'
+                              ? pkg.deadline + ' 截止'
+                              : status.stage === 'graded'
+                                ? '已批改 · ' + status.finalScore + ' 分'
+                                : '待批改'}
+                          </b>
+                        </div>
+                        <ChevronRight size={16} />
+                      </button>
+                    );
+                  })}
+                </div>
+              </>
             )}
           </div>
         </div>
@@ -1119,12 +1293,8 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
           ? courses.find((c) => c.id === view.courseId)?.title || state.opsConfig.courseTitle
           : state.opsConfig.courseTitle
       }
-      classNameLabel={studentClass?.name || '电气 2401 班'}
-      recaps={
-        view.courseId && view.courseId !== 'course-circuits'
-          ? []
-          : myRecaps
-      }
+      classNameLabel={studentClass?.name || '我的班级'}
+      recaps={view.courseId && view.courseId !== 'course-circuits' ? [] : myRecaps}
       resources={state.resources}
       packages={myPackages}
       onBack={() => onPopView()}
@@ -1135,25 +1305,22 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
   );
 
   const activeRecapDetail =
-    view.level === 'lesson_summary_detail'
-      ? myRecaps.find((r) => r.id === view.recapId) || null
-      : null;
+    view.level === 'lesson_summary_detail' ? myRecaps.find((r) => r.id === view.recapId) || null : null;
 
-  const lessonSummaryDetailScreen =
-    view.level === 'lesson_summary_detail' && activeRecapDetail && (
-      <StudentLessonSummaryDetailView
-        framed={framed}
-        student={student}
-        recap={activeRecapDetail}
-        resources={state.resources}
-        packages={myPackages}
-        onBack={() => onPopView()}
-        onToggleSaveNote={(recapId) => liveActions?.toggleRecapTakeawaySaved?.(recapId)}
-        onOpenTaskDetail={(packageId) => openTaskDetail(packageId)}
-        onOpenMaterialSheet={(mat) => setMaterialSheet(mat)}
-        onAskAssistant={onAskAssistant}
-      />
-    );
+  const lessonSummaryDetailScreen = view.level === 'lesson_summary_detail' && activeRecapDetail && (
+    <StudentLessonSummaryDetailView
+      framed={framed}
+      student={student}
+      recap={activeRecapDetail}
+      resources={state.resources}
+      packages={myPackages}
+      onBack={() => onPopView()}
+      onToggleSaveNote={(recapId) => liveActions?.toggleRecapTakeawaySaved?.(recapId)}
+      onOpenTaskDetail={(packageId) => openTaskDetail(packageId)}
+      onOpenMaterialSheet={openStuMat}
+      onAskAssistant={onAskAssistant}
+    />
+  );
 
   // ==================== L4C: 学生个人平时分构成与学情 ====================
   const [stuTrendIdx, setStuTrendIdx] = useState(5);
@@ -1169,7 +1336,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
     [student.predictedGrade, student.taskCompletionRate]
   );
 
-  // ==================== L4D: 学生「平时分与学情」（Copilot + Wise 极简成长仪表，零卡片套叠） ====================
+  // 平时分与学情
   const courseAnalyticsScreen =
     view.level === 'course_analytics' &&
     activeCourse &&
@@ -1181,209 +1348,187 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         .sort((a, b) => a.val - b.val);
       const weakKps = myKps.filter((x) => x.val < 80);
 
+      const scale = [
+        ['课堂', gb.classroomScore, 20],
+        ['作业', gb.homeworkScore, 35],
+        ['测试', gb.testScore, 20],
+        ['考试', gb.examScore, 25],
+      ] as const;
+      const minVal = Math.min(...stuTrendPoints.map((x) => x.score)) - 4;
+      const range = Math.max(7, Math.max(...stuTrendPoints.map((x) => x.score)) - minVal);
       return (
-        <div className="muse-subpage bg-white">
+        <div className="muse-subpage st-page">
           <MuseSubpageHeader
             framed={framed}
             title="平时分与学情"
             subtitle={activeCourse.title}
             onBack={() => onPopView()}
           />
-
-          <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
-            {/* 顶部主分数 + 四维发丝条（零卡片套叠、零双圆环重复） */}
-            <section className="px-5 pt-4 pb-6 border-b border-[#F1F0F6] space-y-5">
-              <div className="flex items-end justify-between">
-                <div>
-                  <div className="text-[12.5px] text-[#8E8B9E]">综合平时分</div>
-                  <div className="mt-1 flex items-baseline gap-2">
-                    <span className="text-[40px] font-semibold tracking-tight text-[#15141E] tabular-nums leading-none">
-                      {gb.finalRegularScore}
-                    </span>
-                    {gb.classroomBonus > 0 && (
-                      <span className="text-[12.5px] font-medium text-[#6355D8] tabular-nums">
-                        含互动 +{gb.classroomBonus}
-                      </span>
-                    )}
-                  </div>
+          <div className="st-scroll st-inset">
+            {!activeCourse.isPrimaryCircuitCourse ? (
+              <>
+                <div className="st-section">
+                  <h2>学习进度</h2>
+                  <span>{activeCourse.progress}%</span>
                 </div>
-                <div className="text-right text-[12px] text-[#8E8B9E] tabular-nums">
-                  <div>出勤 {gb.attendanceLabel}</div>
-                  <div className="mt-0.5">任务完成 {student.taskCompletionRate}%</div>
+                <div className="st-complete">
+                  <i>
+                    <b style={{ width: activeCourse.progress + '%' }} />
+                  </i>
                 </div>
-              </div>
-
-              <div className="grid grid-cols-4 gap-2.5 pt-1">
-                {[
-                  { label: '课堂', score: gb.classroomScore, pct: '20%' },
-                  { label: '作业', score: gb.homeworkScore, pct: '35%' },
-                  { label: '测试', score: gb.testScore, pct: '20%' },
-                  { label: '考试', score: gb.examScore, pct: '25%' },
-                ].map((d) => (
-                  <div key={d.label} className="space-y-1.5 min-w-0">
-                    <div className="flex items-baseline justify-between gap-1 tabular-nums">
-                      <span className="text-[11.5px] text-[#8E8B9E] shrink-0">{d.label}</span>
-                      <span className="text-[13.5px] font-semibold text-[#161520]">{d.score}</span>
-                    </div>
-                    <div className="h-[3.5px] w-full rounded-full bg-[#F1F0F6] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#181722]"
-                        style={{ width: `${Math.min(100, d.score)}%` }}
-                      />
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </section>
-
-            {/* Wise 极简个人走势圆角柱图（动态量程对比） */}
-            <section className="px-5 py-5 border-b border-[#F1F0F6]">
-              <div className="flex items-baseline justify-between mb-4">
-                <span className="text-[13.5px] font-semibold text-[#161520]">近期成绩走势</span>
-                <span className="text-[12.5px] text-[#6355D8] font-medium tabular-nums">
-                  {curPt.label} · {curPt.score} 分
-                </span>
-              </div>
-              {(() => {
-                const minS = Math.min(...stuTrendPoints.map((x) => x.score)) - 5;
-                const maxS = Math.max(...stuTrendPoints.map((x) => x.score)) + 1;
-                const span = Math.max(6, maxS - minS);
-                return (
-                  <div className="h-[118px] grid grid-cols-6 gap-3 items-end">
-                    {stuTrendPoints.map((pt, idx) => {
-                      const active = idx === stuTrendIdx;
-                      const barPx = Math.round(24 + ((pt.score - minS) / span) * 60);
-                      return (
-                        <button
-                          key={pt.label}
-                          type="button"
-                          onClick={() => setStuTrendIdx(idx)}
-                          className="h-full flex flex-col items-center justify-end gap-1.5 cursor-pointer"
-                        >
-                          <span
-                            className={`text-[11px] tabular-nums ${
-                              active ? 'text-[#6355D8] font-semibold opacity-100' : 'opacity-0'
-                            }`}
-                          >
-                            {pt.score}
-                          </span>
-                          <div
-                            className={`w-full rounded-[9px] transition-all duration-300 ${
-                              active ? 'bg-[#6355D8]' : 'bg-[#ECEAF5]'
-                            }`}
-                            style={{ height: `${barPx}px` }}
+                {noItems('暂无平时分记录')}
+              </>
+            ) : (
+              <>
+                <section className="st-results">
+                  <div className="st-score">
+                    {theme !== 'studio' && (
+                      <svg viewBox="0 0 140 140" aria-hidden="true">
+                        {scale.map(([key, , pct], i) => (
+                          <circle
+                            key={key}
+                            cx="70"
+                            cy="70"
+                            r="61"
+                            fill="none"
+                            pathLength="100"
+                            strokeWidth={11}
+                            strokeLinecap="round"
+                            strokeDasharray={pct - 3.8 + ' ' + (100 - pct + 3.8)}
+                            strokeDashoffset={-[1.9, 21.9, 56.9, 76.9][i]}
+                            transform="rotate(-90 70 70)"
                           />
-                          <span
-                            className={`text-[11px] tabular-nums ${
-                              active ? 'text-[#161520] font-semibold' : 'text-[#9A97A8]'
-                            }`}
-                          >
-                            {pt.label}
-                          </span>
-                        </button>
-                      );
-                    })}
-                  </div>
-                );
-              })()}
-            </section>
-
-            {/* 极简下划线三栏：章节掌握 | 薄弱提分 | 成长记录 */}
-            <nav className="px-5 border-b border-[#F1F0F6] grid grid-cols-3">
-              {(
-                [
-                  { key: 'mastery', label: '章节掌握' },
-                  { key: 'weak', label: `待巩固 (${weakKps.length})` },
-                  { key: 'logs', label: '表现记录' },
-                ] as const
-              ).map((t) => {
-                const active = analyticsTab === t.key;
-                return (
-                  <button
-                    key={t.key}
-                    type="button"
-                    onClick={() => setAnalyticsTab(t.key)}
-                    className={`relative py-3 text-[13.5px] cursor-pointer tabular-nums ${
-                      active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
-                    }`}
-                  >
-                    {t.label}
-                    {active && (
-                      <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-7 h-[2px] rounded-full bg-[#161520]" />
+                        ))}
+                      </svg>
                     )}
-                  </button>
-                );
-              })}
-            </nav>
-
-            {analyticsTab === 'mastery' && (
-              <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
-                {myKps.map(({ kp, val }) => (
-                  <div key={kp.id} className="py-3.5 space-y-2">
-                    <div className="flex items-center justify-between text-[14px]">
-                      <span className="font-medium text-[#161520]">{kp.shortLabel}</span>
-                      <div className="flex items-center gap-3">
-                        <span className="font-semibold text-[#161520] tabular-nums">{val}%</span>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            onAskAssistant(`帮我针对「${kp.title}」出一道巩固题并分步讲解`)
-                          }
-                          className="text-[12.5px] font-medium text-[#6355D8] cursor-pointer"
-                        >
-                          去练习
-                        </button>
-                      </div>
-                    </div>
-                    <div className="h-[4px] w-full rounded-full bg-[#F1F0F6] overflow-hidden">
-                      <div
-                        className="h-full rounded-full bg-[#6355D8]"
-                        style={{ width: `${val}%` }}
-                      />
-                    </div>
+                    <small>综合平时分</small>
+                    <strong>{gb.finalRegularScore}</strong>
+                    {gb.classroomBonus > 0 && <span>含互动 +{gb.classroomBonus}</span>}
                   </div>
-                ))}
-              </section>
-            )}
-
-            {analyticsTab === 'weak' && (
-              <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
-                {weakKps.length === 0 ? (
-                  <div className="py-12 text-center text-[13px] text-[#9A97A8]">各章节均已达标</div>
-                ) : (
-                  weakKps.map(({ kp, val }) => (
-                    <div key={kp.id} className="py-3.5 flex items-center justify-between gap-3">
-                      <div className="min-w-0">
-                        <div className="text-[14.5px] font-medium text-[#161520]">{kp.shortLabel}</div>
-                        <div className="text-[12px] text-[#8E8B9E] truncate mt-0.5">{kp.commonPitfall}</div>
+                  <ul>
+                    {scale.map(([label, score, weight]) => (
+                      <li key={label}>
+                        <i />
+                        {label}
+                        <small>{weight}%</small>
+                        <strong>{score}</strong>
+                      </li>
+                    ))}
+                  </ul>
+                </section>
+                {theme === 'studio' && (
+                  <div aria-hidden="true" className="shore-bands">
+                    {scale.map(([name, , weight]) => (
+                      <i key={name} style={{ flex: weight }} />
+                    ))}
+                  </div>
+                )}
+                <div className="st-facts">
+                  <span>
+                    出勤 <b>{gb.attendanceLabel}</b>
+                  </span>
+                  <span>
+                    任务完成 <b>{student.taskCompletionRate}%</b>
+                  </span>
+                </div>
+                <div className="st-section">
+                  <h2>成绩趋势（估算）</h2>
+                  <span>
+                    {curPt.label} · <b>{curPt.score} 分</b>
+                  </span>
+                </div>
+                <div className="st-histogram">
+                  {stuTrendPoints.map((pt, idx) => (
+                    <button
+                      key={pt.label}
+                      aria-pressed={idx === stuTrendIdx}
+                      onClick={() => setStuTrendIdx(idx)}
+                    >
+                      <b>{pt.score}</b>
+                      <i style={{ height: 20 + Math.round(((pt.score - minVal) / range) * 72) }} />
+                      {pt.label}
+                    </button>
+                  ))}
+                </div>
+                <nav className="st-tabs">
+                  {(
+                    [
+                      { key: 'mastery', label: '章节掌握' },
+                      { key: 'weak', label: '待巩固 ' + weakKps.length },
+                      { key: 'logs', label: '表现记录' },
+                    ] as const
+                  ).map((t) => (
+                    <button
+                      key={t.key}
+                      aria-pressed={analyticsTab === t.key}
+                      onClick={() => setAnalyticsTab(t.key)}
+                    >
+                      {t.label}
+                    </button>
+                  ))}
+                </nav>
+                {analyticsTab === 'mastery' &&
+                  myKps.map(({ kp, val }) => (
+                    <div key={kp.id} className="st-mastery">
+                      <strong>{kp.shortLabel}</strong>
+                      <div className="st-complete">
+                        <i>
+                          <b
+                            style={{
+                              width: val + '%',
+                              background:
+                                val >= 80 ? 'var(--shore-blue,#7c9bc1)' : 'var(--shore-gold,#ffbb5d)',
+                            }}
+                          />
+                        </i>
+                        {val}%
                       </div>
                       <button
-                        type="button"
                         onClick={() =>
-                          onAskAssistant(`我目前「${kp.title}」掌握度为 ${val}%，请用直观例子帮我补齐易错点`)
+                          onAskAssistant('帮我针对「' + kp.title + '」出一道巩固题并分步讲解')
                         }
-                        className="h-8 px-3.5 rounded-full bg-[#181722] text-white text-[12px] font-medium shrink-0 cursor-pointer"
                       >
-                        专项突破
+                        去练习
+                        <Further size={13} />
                       </button>
                     </div>
-                  ))
-                )}
-              </section>
-            )}
-
-            {analyticsTab === 'logs' && (
-              <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
-                {student.evidenceLogs.slice(0, 8).map((ev) => (
-                  <div key={ev.id} className="py-3.5 space-y-1">
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="text-[14.5px] font-medium text-[#161520]">{ev.title}</span>
-                      <span className="text-[11.5px] text-[#9A97A8] shrink-0 tabular-nums">{ev.date}</span>
-                    </div>
-                    <p className="text-[12.5px] text-[#7D7A8E] leading-[1.55]">{ev.excerpt}</p>
-                  </div>
-                ))}
-              </section>
+                  ))}
+                {analyticsTab === 'weak' &&
+                  (weakKps.length
+                    ? weakKps.map(({ kp, val }) => (
+                        <div className="st-log" key={kp.id}>
+                          <h3>
+                            {kp.shortLabel} · {val}%{' '}
+                            <button
+                              onClick={() =>
+                                onAskAssistant(
+                                  '我目前「' +
+                                    kp.title +
+                                    '」掌握度为 ' +
+                                    val +
+                                    '%，请用直观例子帮我补齐易错点'
+                                )
+                              }
+                            >
+                              专项突破
+                              <Further size={15} />
+                            </button>
+                          </h3>
+                          <p>{kp.commonPitfall}</p>
+                        </div>
+                      ))
+                    : noItems('各章节均已达标'))}
+                {analyticsTab === 'logs' &&
+                  student.evidenceLogs.slice(0, 8).map((ev) => (
+                    <article key={ev.id} className="st-log">
+                      <h3>
+                        {ev.title}
+                        <small>{ev.date}</small>
+                      </h3>
+                      <p>{ev.excerpt}</p>
+                    </article>
+                  ))}
+              </>
             )}
           </div>
         </div>
@@ -1398,8 +1543,8 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         statusTab === 'pending'
           ? pendingPackages
           : statusTab === 'ungraded'
-          ? ungradedPackages
-          : gradedPackages;
+            ? ungradedPackages
+            : gradedPackages;
 
       const filtered = baseList.filter((p) => {
         const pOrigin: TaskOrigin = p.taskOrigin || 'material_self';
@@ -1410,166 +1555,191 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
 
       const activeFilters = (originFilter !== 'all' ? 1 : 0) + (categoryFilter !== '全部' ? 1 : 0);
 
+      const ordered = filtered
+        .map((pkg, i) => ({ pkg, i }))
+        .sort(({ pkg: a, i: x }, { pkg: b, i: y }) => {
+          const start = Date.parse(a.deadline.replace(' ', 'T')),
+            end = Date.parse(b.deadline.replace(' ', 'T'));
+          return statusTab === 'pending' && Number.isFinite(start) && Number.isFinite(end)
+            ? start - end
+            : x - y;
+        });
       return (
-        <div className="muse-subpage bg-white">
+        <div className="muse-subpage st-page">
           <MuseSubpageHeader
             framed={framed}
             title="我的作业"
             onBack={() => onPopView()}
             rightSlot={
-              <button
-                type="button"
-                onClick={() => setHwFilterSheetOpen(true)}
-                className={`h-8 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1 cursor-pointer ${
-                  activeFilters > 0 ? 'bg-[#181722] text-white' : 'bg-[#F5F4F8] text-[#282638]'
-                }`}
-              >
-                <SlidersHorizontal size={12.5} />
-                <span>筛选{activeFilters > 0 ? ` (${activeFilters})` : ''}</span>
+              <button className="st-filter" onClick={() => setHwFilterSheetOpen(true)}>
+                <SlidersHorizontal size={16} />
+                筛选{activeFilters > 0 && <b>{activeFilters}</b>}
               </button>
             }
           />
-
-          {/* 单行下划线状态切换：待完成 | 待批改 | 已批改 */}
-          <nav className="px-5 border-b border-[#F1F0F6] grid grid-cols-3 shrink-0">
+          <nav className="st-tabs st-inset">
             {(
               [
-                { key: 'pending', label: `待完成 ${pendingPackages.length}` },
-                { key: 'ungraded', label: `待批改 ${ungradedPackages.length}` },
-                { key: 'graded', label: `已批改 ${gradedPackages.length}` },
+                { key: 'pending', label: '待完成', count: pendingPackages.length },
+                { key: 'ungraded', label: '待批改', count: ungradedPackages.length },
+                { key: 'graded', label: '已批改', count: gradedPackages.length },
               ] as const
-            ).map((t) => {
-              const active = statusTab === t.key;
-              return (
-                <button
-                  key={t.key}
-                  type="button"
-                  onClick={() => setStatusTab(t.key)}
-                  className={`relative py-3 text-[13.5px] cursor-pointer tabular-nums ${
-                    active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
-                  }`}
-                >
-                  {t.label}
-                  {active && (
-                    <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-7 h-[2px] rounded-full bg-[#161520]" />
-                  )}
-                </button>
-              );
-            })}
+            ).map((t) => (
+              <button key={t.key} aria-pressed={statusTab === t.key} onClick={() => setStatusTab(t.key)}>
+                {t.label} <span>{t.count}</span>
+              </button>
+            ))}
           </nav>
-
-          {/* 纯净发丝线任务列表（每行 2 层视觉，零彩色胶囊轰炸） */}
-          <div className="flex-1 overflow-y-auto no-scrollbar px-5 pb-10 divide-y divide-[#F2F1F7]">
-            {filtered.map((pkg) => {
-              const stInfo = resolveStudentPkgStatus(pkg, student.id);
-              const originLabel = getStudentOriginLabel(pkg.taskOrigin);
-
-              return (
-                <button
-                  key={pkg.id}
-                  type="button"
-                  onClick={() => openTaskDetail(pkg.id)}
-                  className="w-full py-4 text-left flex items-center justify-between gap-3 active:bg-[#FAFAFC] cursor-pointer transition-colors"
-                >
-                  <div className="min-w-0 flex-1 space-y-1">
-                    <div className="text-[12px] text-[#8E8B9E] tabular-nums">
-                      {originLabel} · {pkg.category} · {pkg.deadline} 截止
-                    </div>
-                    <div className="text-[15.5px] font-semibold text-[#161520] truncate leading-snug">
-                      {pkg.title}
-                    </div>
-                  </div>
-
-                  <div className="flex items-center gap-2 shrink-0">
-                    {stInfo.stage === 'graded' ? (
-                      <span className="text-[17px] font-semibold text-[#6355D8] tabular-nums">
-                        {stInfo.finalScore}
-                      </span>
-                    ) : stInfo.stage === 'ungraded' ? (
-                      <span className="text-[12.5px] text-[#C67434] font-medium">批阅中</span>
-                    ) : null}
-                    <ChevronRight size={15.5} className="text-[#C2BFCE]" />
-                  </div>
-                </button>
-              );
-            })}
-
-            {filtered.length === 0 && (
-              <div className="py-16 text-center text-[13.5px] text-[#9A97A8]">当前列表暂无作业任务</div>
+          <div className="st-scroll st-inset">
+            {activeFilters > 0 && (
+              <div className="st-activefilters">
+                {originFilter !== 'all' && (
+                  <button onClick={() => setOriginFilter('all')}>
+                    {getStudentOriginLabel(originFilter)}
+                    <X size={13} />
+                  </button>
+                )}
+                {categoryFilter !== '全部' && (
+                  <button onClick={() => setCategoryFilter('全部')}>
+                    {categoryFilter}
+                    <X size={13} />
+                  </button>
+                )}
+              </div>
+            )}
+            {ordered.length === 0 ? (
+              noItems(
+                activeFilters
+                  ? '没有匹配的作业'
+                  : statusTab === 'pending'
+                    ? '已完成所有任务'
+                    : statusTab === 'graded'
+                      ? '暂无已批改作业'
+                      : '暂无待批改作业'
+              )
+            ) : (
+              <motion.div
+                key={statusTab}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.22 }}
+              >
+                {ordered.map(({ pkg }, i) => {
+                  const stInfo = resolveStudentPkgStatus(pkg, student.id);
+                  const stage = stInfo.stage;
+                  const done = pkg.questions.filter((q) =>
+                    isQuestionAnswered(q, pkg.studentAnswers || {}, pkg.studentAttachments)
+                  ).length;
+                  if (i === 0 && stage === 'pending')
+                    return (
+                      <button key={pkg.id} className="st-priority" onClick={() => openTaskDetail(pkg.id)}>
+                        {theme === 'studio' && /^\d{4}-\d{2}-\d{2}/.test(pkg.deadline) && (
+                          <time className="shore-date" aria-hidden="true">
+                            {Number(pkg.deadline.slice(5, 7))} 月
+                            <strong>{pkg.deadline.slice(8, 10)}</strong>
+                          </time>
+                        )}
+                        <small>
+                          <Clock3 size={15} />
+                          {pkg.deadline} 截止
+                        </small>
+                        <h2>{pkg.title}</h2>
+                        <p>
+                          {getStudentOriginLabel(pkg.taskOrigin)} · {pkg.category} ·{' '}
+                          {pkg.questions.length} 题
+                        </p>
+                        <div>
+                          <b>
+                            {done ? '继续做题' : '去完成'}
+                            <StudyNext size={15} />
+                          </b>
+                        </div>
+                      </button>
+                    );
+                  return (
+                    <button
+                      key={pkg.id}
+                      onClick={() => openTaskDetail(pkg.id)}
+                      className={'st-work ' + stage}
+                    >
+                      <i>
+                        {pkg.category === '考试' ? (
+                          <Layers2 />
+                        ) : pkg.category === '测试' ? (
+                          <Timer />
+                        ) : (
+                          <PencilLine />
+                        )}
+                      </i>
+                      <div>
+                        <small>
+                          {getStudentOriginLabel(pkg.taskOrigin)} · {pkg.category} ·{' '}
+                          {pkg.questions.length} 题
+                        </small>
+                        <strong>{pkg.title}</strong>
+                        <small>{pkg.deadline} 截止</small>
+                      </div>
+                      {stage === 'graded' ? (
+                        <b>{stInfo.finalScore} 分</b>
+                      ) : stage === 'ungraded' ? (
+                        <b>批阅中</b>
+                      ) : null}
+                      <ChevronRight size={16} />
+                    </button>
+                  );
+                })}
+              </motion.div>
             )}
           </div>
-
-          {/* 整合筛选抽屉 */}
           {hwFilterSheetOpen && (
             <div className="muse-sheet-backdrop z-50" onClick={() => setHwFilterSheetOpen(false)}>
-              <div className="muse-sheet-panel space-y-5" onClick={(e) => e.stopPropagation()}>
+              <div className="muse-sheet-panel exam-sift" onClick={(e) => e.stopPropagation()}>
                 <div className="muse-sheet-handle" />
-                <div className="flex items-center justify-between">
-                  <span className="text-[16px] font-semibold text-[#161520]">筛选作业</span>
+                <header>
+                  <h2>筛选作业</h2>
                   <button
-                    type="button"
                     onClick={() => {
                       setOriginFilter('all');
                       setCategoryFilter('全部');
                     }}
-                    className="text-[13px] text-[#6355D8] cursor-pointer"
                   >
                     重置
                   </button>
+                </header>
+                <h3>任务来源</h3>
+                <div className="exam-origins">
+                  {(
+                    [
+                      { key: 'all', label: '全部来源', Icon: Layers2 },
+                      { key: 'lesson_post', label: '课后巩固', Icon: NotebookPen },
+                      { key: 'material_self', label: '资料练习', Icon: PaperText },
+                    ] as const
+                  ).map(({ key, label, Icon }) => (
+                    <button
+                      key={key}
+                      aria-pressed={originFilter === key}
+                      onClick={() => setOriginFilter(key)}
+                    >
+                      <Icon size={20} />
+                      {label}
+                      {originFilter === key && <Check size={13} />}
+                    </button>
+                  ))}
                 </div>
-
-                <div className="space-y-2">
-                  <div className="text-[12.5px] text-[#8E8B9E]">任务来源</div>
-                  <div className="flex flex-wrap gap-2">
-                    {(
-                      [
-                        { key: 'all', label: '全部来源' },
-                        { key: 'lesson_post', label: '课后巩固' },
-                        { key: 'material_self', label: '资料练习' },
-                      ] as const
-                    ).map((org) => (
-                      <button
-                        key={org.key}
-                        type="button"
-                        onClick={() => setOriginFilter(org.key)}
-                        className={`h-8.5 px-3.5 rounded-full text-[13px] cursor-pointer ${
-                          originFilter === org.key
-                            ? 'bg-[#181722] text-white font-medium'
-                            : 'bg-[#F5F4F8] text-[#4E4A62]'
-                        }`}
-                      >
-                        {org.label}
-                      </button>
-                    ))}
-                  </div>
+                <h3>任务类型</h3>
+                <div className="exam-kinds">
+                  {(['全部', '作业', '测试', '考试'] as const).map((cat) => (
+                    <button
+                      key={cat}
+                      aria-pressed={categoryFilter === cat}
+                      onClick={() => setCategoryFilter(cat)}
+                    >
+                      {cat}
+                    </button>
+                  ))}
                 </div>
-
-                <div className="space-y-2">
-                  <div className="text-[12.5px] text-[#8E8B9E]">任务类型</div>
-                  <div className="flex flex-wrap gap-2">
-                    {(['全部', '作业', '测试', '考试'] as const).map((cat) => (
-                      <button
-                        key={cat}
-                        type="button"
-                        onClick={() => setCategoryFilter(cat)}
-                        className={`h-8.5 px-4 rounded-full text-[13px] cursor-pointer ${
-                          categoryFilter === cat
-                            ? 'bg-[#181722] text-white font-medium'
-                            : 'bg-[#F5F4F8] text-[#4E4A62]'
-                        }`}
-                      >
-                        {cat}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-
-                <button
-                  type="button"
-                  onClick={() => setHwFilterSheetOpen(false)}
-                  className="w-full h-11 rounded-full bg-[#181722] text-white text-[14px] font-medium cursor-pointer"
-                >
-                  完成
+                <button className="muse-pill-dark" onClick={() => setHwFilterSheetOpen(false)}>
+                  查看 {filtered.length} 项作业
                 </button>
               </div>
             </div>
@@ -1578,7 +1748,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       );
     })();
 
-  // ==================== 作业/考卷信息 + 圆圈答题卡（一整个纯纸面细线连贯排版，按返回精准退回来源页！） ====================
+  // 试卷详情及答题卡
   const taskDetailScreen =
     view.level === 'task_detail' &&
     activePackage &&
@@ -1620,117 +1790,119 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         activePackage.category === '考试'
           ? '考卷信息'
           : activePackage.category === '测试'
-          ? '测试信息'
-          : '作业信息';
+            ? '测试信息'
+            : '作业信息';
 
       return (
-        <div className="muse-subpage bg-white">
-          <MuseSubpageHeader
-            framed={framed}
-            title={infoLabel}
-            onBack={() => onPopView()}
-          />
+        <div className="muse-subpage st-page exam-page">
+          <MuseSubpageHeader framed={framed} title={infoLabel} onBack={() => onPopView()} />
 
-          <div className="flex-1 overflow-y-auto no-scrollbar">
-            {/* 纯白编辑式考卷封面 */}
-            <section className="px-5 pt-4 pb-5 border-b border-[#F1F0F6] space-y-3">
-              <div className="flex items-baseline justify-between gap-3">
-                <span className="text-[12.5px] text-[#8E8B9E] tabular-nums">
-                  {getStudentOriginLabel(activePackage.taskOrigin)} · {activePackage.category} · {activePackage.questions.length} 题
-                </span>
-                {isGraded && stInfo.finalScore !== null && (
-                  <span className="text-[26px] font-semibold text-[#6355D8] tabular-nums leading-none">
-                    {stInfo.finalScore}
-                    <span className="text-[12px] font-normal text-[#8E8B9E] ml-0.5">分</span>
-                  </span>
-                )}
-                {isUngraded && (
-                  <span className="text-[12.5px] font-medium text-[#C67434]">等待老师批改</span>
-                )}
+          <div className="st-scroll st-inset">
+            <section className={'exam-cover ' + stInfo.stage}>
+              <div className="exam-badge">
+                {getStudentOriginLabel(activePackage.taskOrigin)}　·　{activePackage.category}　·
+                {activePackage.questions.length} 题
               </div>
-
-              <h1 className="text-[20px] font-semibold text-[#161520] leading-snug">
-                {activePackage.title}
+              <h1>
+                {theme === 'studio'
+                  ? activePackage.title
+                  : activePackage.title
+                      .replace(/^(.{5,8})(课后巩固)$/u, '$1\n$2')
+                      .split('\n')
+                      .map((line, i) => (
+                        <React.Fragment key={i}>
+                          {i > 0 && <br />}
+                          {line}
+                        </React.Fragment>
+                      ))}
               </h1>
-
-              {isGraded && (
-                <div className="pl-3 relative space-y-1">
-                  <span className="absolute left-0 top-1 bottom-1 w-[2.5px] rounded-full bg-[#6355D8]" />
-                  <p className="text-[13.5px] leading-[1.6] text-[#454254]">{stInfo.comment}</p>
-                  {(rightCount > 0 || wrongCount > 0) && (
-                    <div className="text-[12px] text-[#8E8B9E] tabular-nums">
-                      客观题答对 {rightCount} 题 · 答错 {wrongCount} 题
-                    </div>
+              <p>{activePackage.courseName || state.opsConfig.courseTitle}</p>
+              {isGraded && stInfo.finalScore !== null ? (
+                <span className="exam-mark">
+                  <b>{stInfo.finalScore}</b>分
+                </span>
+              ) : (
+                <div className={'letter-pet ' + (isUngraded ? 'pose-mail' : 'pose-headset')} />
+              )}
+              <div className="exam-date">
+                <span>
+                  <Clock3 size={15} />
+                  {activePackage.deadline} 截止
+                </span>
+                <span>
+                  <Timer size={15} />
+                  {activePackage.durationLabel || '不限时'}
+                </span>
+              </div>
+            </section>
+            {activePackage.notice && (
+              <div className="exam-note">
+                <NotebookPen size={17} />
+                <p>{activePackage.notice}</p>
+              </div>
+            )}
+            {isUngraded && (
+              <div className="exam-received">
+                <i>
+                  <Check size={14} />
+                </i>
+                已提交
+                <span />
+                <i>2</i>等待老师批改
+                <span />
+                <i>3</i>查看成绩
+              </div>
+            )}
+            {isGraded && (
+              <section className="exam-letter">
+                <h3>
+                  <PencilLine size={17} />
+                  批改反馈
+                </h3>
+                <p>{stInfo.comment}</p>
+                {(rightCount > 0 || wrongCount > 0) && (
+                  <small>
+                    客观题　答对 {rightCount} 题　·　答错 {wrongCount} 题
+                  </small>
+                )}
+              </section>
+            )}
+            <section className="exam-map">
+              <div className="st-section">
+                <h2>{isGraded ? '批改答题卡' : '答题卡'}</h2>
+                <div className="exam-key">
+                  {isGraded ? (
+                    <>
+                      <span>正确</span>
+                      <span>错误</span>
+                      <span>主观</span>
+                    </>
+                  ) : (
+                    <>
+                      <strong>
+                        {answeredTotal} / {activePackage.questions.length} 已答
+                      </strong>
+                    </>
                   )}
                 </div>
-              )}
-            </section>
-
-            {/* 极简三行发丝线考卷规格 */}
-            <section className="px-5 divide-y divide-[#F3F2F7] border-b border-[#F1F0F6] text-[14px]">
-              <div className="py-3 flex items-center justify-between">
-                <span className="text-[#8E8B9E]">课程</span>
-                <span className="font-medium text-[#161520]">
-                  {activePackage.courseName || state.opsConfig.courseTitle}
-                </span>
               </div>
-              <div className="py-3 flex items-center justify-between">
-                <span className="text-[#8E8B9E]">截止</span>
-                <span className="font-medium text-[#161520] tabular-nums">{activePackage.deadline}</span>
-              </div>
-              <div className="py-3 flex items-center justify-between">
-                <span className="text-[#8E8B9E]">时长</span>
-                <span className="font-medium text-[#161520]">{activePackage.durationLabel || '不限时'}</span>
-              </div>
-              {activePackage.notice && (
-                <div className="py-3 text-[13px] text-[#6E6B7E] leading-[1.6]">
-                  {activePackage.notice}
+              {!isGraded && (
+                <div className="exam-meter">
+                  <div
+                    style={{
+                      width: (answeredTotal * 100) / Math.max(1, activePackage.questions.length) + '%',
+                    }}
+                  />
                 </div>
               )}
-            </section>
-
-            {/* 极简圆形答题卡 */}
-            <section className="px-5 py-5 space-y-5">
-              <div className="flex items-center justify-between gap-2">
-                <div className="text-[14.5px] font-semibold text-[#161520] tabular-nums">
-                  {isGraded ? '批改答题卡' : `答题卡 ${answeredTotal}/${activePackage.questions.length}`}
-                </div>
-                {isGraded ? (
-                  <div className="flex items-center gap-3 text-[11.5px] text-[#8E8B9E]">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#3C8D70]" />
-                      对
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#D9534F]" />
-                      错
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#6355D8]" />
-                      主观
-                    </span>
-                  </div>
-                ) : (
-                  <div className="flex items-center gap-3 text-[11.5px] text-[#8E8B9E]">
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full bg-[#181722]" />
-                      已答
-                    </span>
-                    <span className="inline-flex items-center gap-1">
-                      <span className="w-2 h-2 rounded-full border border-[#CFCBD9]" />
-                      未答
-                    </span>
-                  </div>
-                )}
-              </div>
 
               {grouped.map((group) => (
-                <div key={group.kind} className="space-y-2.5">
-                  <div className="flex items-center justify-between text-[13px]">
-                    <span className="text-[#4E4A62] font-medium">{group.label}</span>
-                    <span className="text-[#A09DAE] tabular-nums">{group.items.length} 题</span>
-                  </div>
-                  <div className="flex flex-wrap gap-3">
+                <div key={group.kind} className="exam-line">
+                  <h3>
+                    {group.label}
+                    <small>{group.items.length} 题</small>
+                  </h3>
+                  <div>
                     {group.items.map(({ q, index }) => {
                       const done = isQuestionAnswered(
                         q,
@@ -1739,14 +1911,15 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                       );
                       const objRes = isGraded ? checkObjectiveCorrect(q, effectiveAnswers[q.id]) : null;
 
-                      let circleCls = done
-                        ? 'bg-[#181722] text-white'
-                        : 'border border-[#DDD9E6] text-[#5C596D] bg-white';
-                      if (isGraded) {
-                        if (objRes === true) circleCls = 'bg-[#EEF8F4] text-[#2B7A5D] border border-[#BDE4D5]';
-                        else if (objRes === false) circleCls = 'bg-[#FDF1F0] text-[#C94844] border border-[#F2C3C1]';
-                        else circleCls = 'bg-[#F3F0FC] text-[#5B4BC8] border border-[#D8CFF5]';
-                      }
+                      const mark = isGraded
+                        ? objRes === true
+                          ? 'yes'
+                          : objRes === false
+                            ? 'no'
+                            : 'short'
+                        : done
+                          ? 'filled'
+                          : 'empty';
 
                       return (
                         <button
@@ -1765,9 +1938,11 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                               setStartConfirmOpen(true);
                             }
                           }}
-                          className={`w-10 h-10 rounded-full text-[14px] font-semibold grid place-items-center cursor-pointer active:scale-90 transition-transform tabular-nums ${circleCls}`}
+                          className={'exam-number ' + mark}
+                          aria-label={'第 ' + (index + 1) + ' 题'}
                         >
                           {index + 1}
+                          {isGraded && objRes !== null && <sup>{objRes ? '✓' : '×'}</sup>}
                         </button>
                       );
                     })}
@@ -1777,7 +1952,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
             </section>
           </div>
 
-          <div className="px-5 py-3.5 border-t border-[#F1F0F6] bg-white shrink-0">
+          <div className="exam-footer px-5 py-3.5 border-t border-[#F1F0F6] bg-white shrink-0">
             {stInfo.stage === 'pending' ? (
               <button
                 type="button"
@@ -1785,7 +1960,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                   setPendingStartIndex(0);
                   setStartConfirmOpen(true);
                 }}
-                className="w-full h-11.5 rounded-full bg-[#181722] text-white text-[15px] font-medium cursor-pointer"
+                className="muse-pill-dark w-full"
               >
                 开始做题
               </button>
@@ -1794,25 +1969,29 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                 <button
                   type="button"
                   onClick={() => {
-                    setSolvingIndex(0);
+                    setSolvingIndex(
+                      isGraded
+                        ? Math.max(
+                            0,
+                            activePackage.questions.findIndex(
+                              (q) => checkObjectiveCorrect(q, effectiveAnswers[q.id]) === false
+                            )
+                          )
+                        : 0
+                    );
                     onPushView({ level: 'task_solving', packageId: activePackage.id, readOnly: true });
                   }}
-                  className={
-                    activePackage.enableExtension
-                      ? 'flex-1 h-11 rounded-full bg-[#F5F4F8] text-[#181722] text-[14px] font-medium cursor-pointer'
-                      : 'w-full h-11 rounded-full bg-[#181722] text-white text-[14.5px] font-medium cursor-pointer'
-                  }
+                  className="muse-pill-dark flex-1"
                 >
-                  {isGraded ? '查看错题与解析' : '查看作答'}
+                  {isGraded ? (wrongCount ? '查看错题与解析' : '查看答案与解析') : '查看作答'}
                 </button>
                 {activePackage.enableExtension && (
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveExtQIdx(0);
                       onPushView({ level: 'task_extensions', packageId: activePackage.id });
                     }}
-                    className="flex-1 h-11 rounded-full bg-[#181722] text-white text-[14px] font-medium cursor-pointer"
+                    className="muse-soft-btn flex-1"
                   >
                     拓展问答
                   </button>
@@ -1824,10 +2003,14 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
           {startConfirmOpen && (
             <div className="muse-dialog-backdrop" onClick={() => setStartConfirmOpen(false)}>
               <div className="muse-dialog-card" onClick={(e) => e.stopPropagation()}>
-                <h3 className="text-[18px] font-semibold text-[#1d1b20]">开始做题</h3>
-                <p className="mt-2 text-[14.5px] text-[#5e5a66] leading-[1.6]">
-                  {activePackage.courseName || state.opsConfig.courseTitle} · {activePackage.title}，共{' '}
-                  {activePackage.questions.length} 题，时长 {activePackage.durationLabel || '不限时'}。
+                <div
+                  className="letter-pet pose-headset"
+                  style={{ width: 82, margin: '-50px auto 6px' }}
+                />
+                <h3 className="text-center font-bold text-[19px]">开始做题</h3>
+                <p className="text-center mt-2 text-[14px] text-[#715e4b]">
+                  {activePackage.title} · {activePackage.questions.length} 题 ·{' '}
+                  {activePackage.durationLabel || '不限时'}
                 </p>
                 <div className="mt-6 flex items-center gap-2.5">
                   <button
@@ -1888,20 +2071,27 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         else undoneIndices.push(idx + 1);
       });
 
-      const handleFilePicked = (e: React.ChangeEvent<HTMLInputElement>) => {
+      const handleFilePicked = async (e: React.ChangeEvent<HTMLInputElement>) => {
         if (!currentQ) return;
         const files = Array.from(e.target.files || []);
         if (files.length === 0) return;
-        files.forEach((file) => {
-          const reader = new FileReader();
-          reader.onload = () => {
-            if (typeof reader.result === 'string') {
-              onSaveTaskAttachment?.(activePackage.id, currentQ.id, [...currentImgs, reader.result]);
-            }
-          };
-          reader.readAsDataURL(file);
-        });
         e.target.value = '';
+        // 一次回写整批图片，避免多个 FileReader 竞争，导致只留下最后一张。
+        const images = await Promise.all(
+          files.map(
+            (file) =>
+              new Promise<string | null>((resolve) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve(typeof reader.result === 'string' ? reader.result : null);
+                reader.onerror = reader.onabort = () => resolve(null);
+                reader.readAsDataURL(file);
+              })
+          )
+        );
+        const successful = images.filter((image): image is string => !!image);
+        if (successful.length) {
+          onSaveTaskAttachment?.(activePackage.id, currentQ.id, [...currentImgs, ...successful]);
+        }
       };
 
       const handleAttachSamplePhoto = () => {
@@ -1919,8 +2109,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       };
 
       const onSheetPointerDown = (e: React.PointerEvent<HTMLDivElement>) => {
-        const tag = (e.target as HTMLElement)?.tagName;
-        if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'BUTTON') return;
+        if ((e.target as Element).closest('input,textarea,button')) return;
         pageGestureRef.current = {
           startX: e.clientX,
           startY: e.clientY,
@@ -1975,7 +2164,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       };
 
       return (
-        <div className="muse-subpage bg-white">
+        <div className="muse-subpage st-page solve-page">
           <MuseSubpageHeader
             framed={framed}
             title={isGradedReview ? `解析 · ${stInfo.finalScore} 分` : activePackage.category}
@@ -1990,37 +2179,37 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                   type="button"
                   aria-label="答题卡"
                   onClick={() => setSheetCardOpen(true)}
-                  className="w-8 h-8 rounded-full bg-[#F5F4F8] text-[#282638] grid place-items-center cursor-pointer"
+                  className="w-10 h-10 grid place-items-center cursor-pointer"
                 >
-                  <SoftSheetCirclesIcon size={16} />
+                  <Grid2X2 size={20} strokeWidth={1.75} />
                 </button>
               </div>
             }
           />
 
-          {/* 彻底替换粗紫色横条（Image 38）：改用 Brilliant / Stories 级 2px 极细分段步进条，支持直接点击跳题 */}
-          <div className="px-5 pt-1 pb-2 flex items-center gap-1.5 shrink-0">
+          {/* 进度条支持直接跳题 */}
+          <div className="solve-track">
             {activePackage.questions.map((q, i) => {
               const active = i === safeIdx;
               const answered = isQuestionAnswered(q, answers, attachments);
               const obj = isGradedReview ? checkObjectiveCorrect(q, answers[q.id]) : null;
-              let segColor = 'bg-[#EFEFF5]';
-              if (isGradedReview) {
-                if (active) segColor = 'bg-[#181722]';
-                else if (obj === true) segColor = 'bg-[#8FD0B7]';
-                else if (obj === false) segColor = 'bg-[#ECA39E]';
-                else segColor = 'bg-[#C4B8EE]';
-              } else {
-                if (active) segColor = 'bg-[#181722]';
-                else if (answered) segColor = 'bg-[#B9B3CC]';
-              }
+              const status = isGradedReview
+                ? obj === true
+                  ? 'yes'
+                  : obj === false
+                    ? 'no'
+                    : 'short'
+                : answered
+                  ? 'yes'
+                  : 'empty';
               return (
                 <button
                   key={q.id}
                   type="button"
                   aria-label={`跳至第 ${i + 1} 题`}
                   onClick={() => setSolvingIndex(i)}
-                  className={`flex-1 h-[2.5px] rounded-full transition-colors cursor-pointer ${segColor}`}
+                  className={status}
+                  aria-current={active ? 'step' : undefined}
                 />
               );
             })}
@@ -2040,34 +2229,34 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
               scaleY: pageStretch.sy,
             }}
             transition={pageGestureRef.current?.active ? { duration: 0.03 } : SPRING_ELASTIC}
-            className="flex-1 overflow-y-auto px-5 pt-5 pb-6 flex flex-col justify-between no-scrollbar"
+            className="st-scroll st-inset solve-sheet"
           >
             {currentQ && (
-              <div className="space-y-6">
-                <div>
-                  <div className="flex items-center justify-between text-[12.5px]">
-                    <span className="text-[#8E8B9E]">{KIND_LABEL[currentQ.kind]}</span>
+              <div className="solve-work">
+                <div className="solve-head">
+                  <div className="solve-no">
+                    <b>{String(safeIdx + 1).padStart(2, '0')}</b>
+                    <span>{KIND_LABEL[currentQ.kind]}</span>
                     {isGradedReview && currentObjRight === true && (
-                      <span className="text-[#3C8D70] font-medium inline-flex items-center gap-1">
+                      <span className="text-[#3a6996] font-medium inline-flex items-center gap-1">
                         <Check size={13} strokeWidth={2.4} />
                         <span>回答正确</span>
                       </span>
                     )}
                     {isGradedReview && currentObjRight === false && (
-                      <span className="text-[#D9534F] font-medium">回答有误</span>
+                      <span className="text-[#b64137] font-medium">回答有误</span>
                     )}
                     {isGradedReview && currentObjRight === null && (
-                      <span className="text-[#6355D8] font-medium">主观题已阅</span>
+                      <span className="text-[#925022] font-medium">主观题已阅</span>
                     )}
                   </div>
 
-                  <p className="mt-2.5 text-[17.5px] font-medium text-[#161520] leading-[1.7]">
-                    {safeIdx + 1}. {currentQ.prompt}
-                  </p>
+                  <p>{currentQ.prompt}</p>
+                  <QuestionDiagram prompt={currentQ.prompt} />
                 </div>
 
                 {currentQ.kind === 'choice' && currentQ.options && (
-                  <div className="pt-2 space-y-2">
+                  <div className="solve-list">
                     {currentQ.options.map((opt, optIdx) => {
                       const selected = currentVal === optIdx;
                       return (
@@ -2077,10 +2266,27 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                           disabled={readOnly}
                           data-selected={selected}
                           onClick={() => onSaveTaskAnswer?.(activePackage.id, currentQ.id, optIdx)}
-                          className="muse-choice-row"
+                          aria-pressed={selected}
+                          data-mark={
+                            isGradedReview
+                              ? optIdx === currentQ.correctIndex
+                                ? 'yes'
+                                : selected
+                                  ? 'no'
+                                  : ''
+                              : ''
+                          }
+                          className="solve-answer"
                         >
-                          <span className="muse-choice-letter">{String.fromCharCode(65 + optIdx)}</span>
-                          <span className="muse-choice-text">{opt}</span>
+                          <i>{String.fromCharCode(65 + optIdx)}</i>
+                          <span>{opt}</span>
+                          {isGradedReview && optIdx === currentQ.correctIndex ? (
+                            <em>正确</em>
+                          ) : isGradedReview && selected ? (
+                            <em>你的选择</em>
+                          ) : selected ? (
+                            <Check size={19} />
+                          ) : null}
                         </button>
                       );
                     })}
@@ -2088,30 +2294,37 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                 )}
 
                 {currentQ.kind === 'blank' && (
-                  <div className="pt-4">
+                  <div className="solve-blank">
+                    <label htmlFor="fillAnswer">
+                      <PencilLine size={17} />
+                      填入答案
+                    </label>
                     <input
                       type="text"
                       disabled={readOnly}
                       value={typeof currentVal === 'string' ? currentVal : ''}
                       onChange={(e) => onSaveTaskAnswer?.(activePackage.id, currentQ.id, e.target.value)}
                       placeholder="请在此输入答案"
-                      className="muse-blank-input text-[16.5px]"
+                      id="fillAnswer"
+                      className="solve-field"
                     />
                   </div>
                 )}
 
                 {currentQ.kind === 'short' && (
-                  <div className="space-y-4">
+                  <div className="space-y-4 solve-short">
+                    <label>
+                      <PencilLine size={17} />
+                      我的作答
+                    </label>
                     <textarea
                       rows={5}
                       disabled={readOnly}
                       value={
-                        typeof currentVal === 'string'
-                          ? currentVal
-                          : stInfo.sub?.shortAnswerText || ''
+                        typeof currentVal === 'string' ? currentVal : stInfo.sub?.shortAnswerText || ''
                       }
                       onChange={(e) => onSaveTaskAnswer?.(activePackage.id, currentQ.id, e.target.value)}
-                      placeholder="输入你的推导过程或解题思路…"
+                      placeholder="写下你的理解…"
                       className="w-full rounded-[18px] bg-[#f4f3f6] p-4 text-[15px] text-[#1d1b20] leading-[1.68] outline-none focus:bg-white focus:ring-1 focus:ring-[#c4b8e8] resize-none"
                     />
 
@@ -2132,13 +2345,13 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                             onClick={() => fileInputRef.current?.click()}
                             className="muse-soft-btn h-10 px-4"
                           >
-                            <SoftCameraIcon size={18} />
+                            <Camera size={18} strokeWidth={1.75} />
                             <span>拍照 / 上传图片</span>
                           </button>
                           <button
                             type="button"
                             onClick={handleAttachSamplePhoto}
-                            className="h-10 px-3.5 rounded-full text-[13px] font-medium text-[#6855b5] bg-[#f1ecfa] cursor-pointer"
+                            className="h-10 px-3.5 rounded-full text-[13px] font-medium text-[#925022] bg-[#ffe5b8] cursor-pointer"
                           >
                             手写解答示例
                           </button>
@@ -2164,15 +2377,13 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                 )}
 
                 {isGradedReview && (
-                  <div className="pt-4 border-t border-[#eceae8] space-y-2 text-[14px]">
+                  <div className="solve-feedback pt-4 border-t border-[#eceae8] space-y-2 text-[14px]">
                     {currentQ.kind === 'choice' && (
                       <div className="flex items-center gap-4 flex-wrap">
                         <span>
                           你的答案：
                           <strong
-                            className={
-                              currentObjRight ? 'text-[#21664e] ml-1' : 'text-[#b84625] ml-1'
-                            }
+                            className={currentObjRight ? 'text-[#3a6996] ml-1' : 'text-[#b84625] ml-1'}
                           >
                             {typeof currentVal === 'number'
                               ? String.fromCharCode(65 + currentVal)
@@ -2181,7 +2392,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                         </span>
                         <span>
                           标准答案：
-                          <strong className="text-[#21664e] ml-1">
+                          <strong className="text-[#3a6996] ml-1">
                             {String.fromCharCode(65 + (currentQ.correctIndex ?? 0))}
                           </strong>
                         </span>
@@ -2193,18 +2404,14 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                         <span>
                           你的填写：
                           <strong
-                            className={
-                              currentObjRight ? 'text-[#21664e] ml-1' : 'text-[#b84625] ml-1'
-                            }
+                            className={currentObjRight ? 'text-[#3a6996] ml-1' : 'text-[#b84625] ml-1'}
                           >
-                            {typeof currentVal === 'string' && currentVal.trim()
-                              ? currentVal
-                              : '未填写'}
+                            {typeof currentVal === 'string' && currentVal.trim() ? currentVal : '未填写'}
                           </strong>
                         </span>
                         <span>
                           标准答案：
-                          <strong className="text-[#21664e] ml-1">
+                          <strong className="text-[#3a6996] ml-1">
                             {currentQ.referenceAnswer || '见解析'}
                           </strong>
                         </span>
@@ -2213,18 +2420,18 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
 
                     {currentQ.kind === 'short' && (
                       <div className="space-y-1">
-                        <div className="text-[12.5px] font-semibold text-[#6855b5]">
+                        <div className="text-[12.5px] font-semibold text-[#925022]">
                           参考答案与评分标准
                         </div>
                         <p className="text-[13.5px] text-[#454052] leading-[1.6]">
-                          {currentQ.referenceAnswer || '按关键方程与物理量符号给分。'}
+                          {currentQ.referenceAnswer || '请结合题干和老师的评语复习。'}
                         </p>
                       </div>
                     )}
 
                     {currentQ.explanation && (
-                      <p className="text-[13.5px] text-[#555064] leading-[1.6]">
-                        解析：{currentQ.explanation}
+                      <p>
+                        <b>解析</b>　{currentQ.explanation}
                       </p>
                     )}
                   </div>
@@ -2233,8 +2440,8 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
             )}
 
             {currentQ && (
-              <div className="pt-8 flex items-center justify-between">
-                <span className="text-[11.5px] text-[#a29cb0]">支持左右拖动题页翻题</span>
+              <div className="solve-coach">
+                <small>{activePackage.title}</small>
                 <button
                   type="button"
                   onClick={(e) => {
@@ -2254,7 +2461,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
             )}
           </motion.div>
 
-          <div className="px-5 py-3.5 border-t border-[#eceae8] bg-[#fcfcfb] flex items-center justify-between gap-2.5 shrink-0">
+          <div className="exam-footer px-5 py-3.5 border-t border-[#eceae8] bg-[#fcfcfb] flex items-center justify-between gap-2.5 shrink-0">
             <button
               type="button"
               disabled={safeIdx === 0}
@@ -2305,18 +2512,16 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
 
           {sheetCardOpen && (
             <div className="muse-sheet-backdrop" onClick={() => setSheetCardOpen(false)}>
-              <div className="muse-sheet-panel space-y-4" onClick={(e) => e.stopPropagation()}>
+              <div className="exam-modal muse-sheet-panel space-y-4" onClick={(e) => e.stopPropagation()}>
                 <div className="muse-sheet-handle" />
                 <div className="flex items-center justify-between">
                   <span className="text-[16px] font-semibold text-[#1d1b20] tabular-nums">
-                    {isGradedReview
-                      ? '批改答题卡'
-                      : `答题卡（${doneIndices.length}/${totalQuestions}）`}
+                    {isGradedReview ? '批改答题卡' : `答题卡（${doneIndices.length}/${totalQuestions}）`}
                   </span>
                   {isGradedReview ? (
                     <div className="flex items-center gap-2.5 text-[12px] text-[#7a7680]">
                       <span className="inline-flex items-center gap-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#2f7a61]" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#497ab2]" />
                         答对
                       </span>
                       <span className="inline-flex items-center gap-1">
@@ -2327,7 +2532,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                   ) : (
                     <div className="flex items-center gap-3 text-[12px] text-[#7a7680]">
                       <span className="inline-flex items-center gap-1">
-                        <span className="w-2.5 h-2.5 rounded-full bg-[#232027]" />
+                        <span className="w-2.5 h-2.5 rounded-full bg-[#386391]" />
                         已作答
                       </span>
                       <span className="inline-flex items-center gap-1">
@@ -2346,22 +2551,22 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
 
                     let style: React.CSSProperties = done
                       ? {
-                          background: '#232027',
+                          background: '#386391',
                           color: '#ffffff',
-                          boxShadow: current ? '0 0 0 3px rgba(104,85,181,0.32)' : undefined,
+                          boxShadow: current ? '0 0 0 3px #ffcf6b' : undefined,
                         }
                       : {
-                          border: current ? '2px solid #6855b5' : '1.5px solid #d4d0db',
-                          color: current ? '#6855b5' : '#5d5966',
+                          border: current ? '2px solid #925022' : '1.5px solid #d4d0db',
+                          color: current ? '#925022' : '#5d5966',
                         };
 
                     if (isGradedReview) {
                       style =
                         objRes === true
-                          ? { background: '#e9f5f0', color: '#21664e', border: '1.5px solid #a9d9c8' }
+                          ? { background: '#e6f1ff', color: '#3a6996', border: '1.5px solid #b1d0f1' }
                           : objRes === false
-                          ? { background: '#fceee9', color: '#b84625', border: '1.5px solid #efb9a8' }
-                          : { background: '#f1ecfc', color: '#5d47b8', border: '1.5px solid #cfc3f2' };
+                            ? { background: '#fceee9', color: '#b84625', border: '1.5px solid #efb9a8' }
+                            : { background: '#fff0cf', color: '#8c5625', border: '1.5px solid #edd0a2' };
                     }
 
                     return (
@@ -2372,7 +2577,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                           setSolvingIndex(idx);
                           setSheetCardOpen(false);
                         }}
-                        className="w-10 h-10 rounded-full text-[14.5px] font-semibold grid place-items-center cursor-pointer tabular-nums"
+                        className="exam-number"
                         style={style}
                       >
                         {idx + 1}
@@ -2399,7 +2604,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
 
           {submitConfirmOpen && (
             <div className="muse-dialog-backdrop" onClick={() => setSubmitConfirmOpen(false)}>
-              <div className="muse-dialog-card" onClick={(e) => e.stopPropagation()}>
+              <div className="muse-dialog-card exam-final" onClick={(e) => e.stopPropagation()}>
                 <h3 className="text-[18px] font-semibold text-[#1d1b20]">提交{activePackage.category}</h3>
 
                 <div className="mt-4 flex flex-wrap gap-2.5">
@@ -2422,21 +2627,19 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                   })}
                 </div>
 
-                <div className="mt-4 space-y-1 text-[13.5px] text-[#5e5a66]">
-                  <div>
-                    已作答：
-                    {doneIndices.length > 0
-                      ? `第 ${doneIndices.join('、')} 题（共 ${doneIndices.length} 题）`
-                      : '暂无'}
-                  </div>
-                  <div>
-                    未作答：
-                    {undoneIndices.length > 0
-                      ? `第 ${undoneIndices.join('、')} 题（共 ${undoneIndices.length} 题）`
-                      : '全部已完成'}
-                  </div>
+                <div className="check-exam">
+                  {undoneIndices.length > 0 ? (
+                    <>
+                      <span>还有 {undoneIndices.length} 题未答</span>
+                      <p>第 {undoneIndices.join('、')} 题</p>
+                    </>
+                  ) : (
+                    <span>
+                      <Tick size={17} />
+                      已完成全部 {doneIndices.length} 题
+                    </span>
+                  )}
                 </div>
-
                 <div className="mt-6 flex items-center gap-2.5">
                   <button
                     type="button"
@@ -2465,63 +2668,45 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       );
     })();
 
-  // ==================== 提交完成页（点返回原路回到进入该题目的页面！） ====================
+  // 提交完成后可回到答卷或进入题目前的页面
   const taskSubmittedScreen =
     view.level === 'task_submitted' &&
     activePackage &&
     (() => {
-      const hasSubjective = activePackage.questions.some((q) => q.kind === 'short');
+      const waitingForReview = resolveStudentPkgStatus(activePackage, student.id).stage === 'ungraded';
       return (
-        <div className="muse-subpage">
-          <MuseSubpageHeader
-            framed={framed}
-            title="已提交"
-            onBack={() => onPopView(2)}
-          />
+        <div className="st-page exam-receipt muse-subpage">
+          <MuseSubpageHeader framed={framed} title="已提交" onBack={() => onPopView(2)} />
 
           <div className="flex-1 overflow-y-auto px-5 pt-8 pb-6 flex flex-col justify-between no-scrollbar">
             <div>
-              <div className="relative w-24 h-24 grid place-items-center">
-                <span
-                  aria-hidden="true"
-                  className="absolute inset-2 rounded-full blur-xl opacity-80"
-                  style={{
-                    background:
-                      'radial-gradient(circle, rgba(196,181,253,0.5) 0%, rgba(253,213,184,0.4) 70%, transparent 100%)',
-                  }}
-                />
-                <AfterBellBunnySprite pose="smile" size={86} />
+              <div className="receipt-scene">
+                <div className="letter-pet pose-medal" />
               </div>
               <h2 className="mt-3 text-[22px] font-semibold text-[#1d1b20]">
-                {hasSubjective ? '已提交，等待老师复核' : '已提交并完成批改'}
+                {waitingForReview ? '已提交，等待老师复核' : '已提交并完成批改'}
               </h2>
               <p className="mt-1.5 text-[14.5px] text-[#7a7680]">
-                {activePackage.title} ·{' '}
-                {hasSubjective
-                  ? '主观题已送达老师「需过目」队列'
-                  : '客观题已自动批阅完成，可随时核对逐题对错'}
+                {activePackage.title} · {waitingForReview ? '待批改' : '已批改'}
               </p>
 
               {activePackage.enableExtension && (
-                <div className="mt-8 pt-6 border-t border-[#eceae8] space-y-3">
+                <div className="receipt-next mt-8 pt-6 border-t border-[#eceae8] space-y-3">
                   <div className="flex items-center justify-between">
                     <span className="text-[16.5px] font-semibold text-[#1d1b20]">拓展问答</span>
-                    <span className="h-6 px-2.5 rounded-full bg-[#f1ecfc] text-[12px] font-semibold text-[#6855b5] inline-flex items-center">
+                    <span className="h-6 px-2.5 rounded-full bg-[#fff0cf] text-[12px] font-semibold text-[#925022] inline-flex items-center">
                       选做
                     </span>
                   </div>
-                  <p className="text-[14.5px] text-[#55515c] leading-[1.65]">
-                    基础题目已经完成了。如果你想再深入一点，每道题还准备了 3 个拓展思考，自由探索，不做也不影响提交。
-                  </p>
+                  <p className="text-[14.5px] text-[#55515c] leading-[1.65]">按兴趣选做，不计入成绩。</p>
                   <button
                     type="button"
                     onClick={() => {
-                      setActiveExtQIdx(0);
                       onReplaceView({ level: 'task_extensions', packageId: activePackage.id });
                     }}
                     className="muse-pill-dark w-full h-11.5 text-[15px] font-medium mt-2"
                   >
-                    探索拓展问答（{activePackage.questions.length * 3} 问）
+                    探索拓展问答（{countExtensions(activePackage)} 问）
                   </button>
                 </div>
               )}
@@ -2536,12 +2721,12 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                 }}
                 className="muse-pill-dark w-full h-11.5 text-[15px] font-medium"
               >
-                {hasSubjective ? '查看已交答卷' : '查看批改对错'}
+                {waitingForReview ? '查看已交答卷' : '查看批改对错'}
               </button>
               <button
                 type="button"
                 onClick={() => {
-                  setStatusTab(hasSubjective ? 'ungraded' : 'graded');
+                  setStatusTab(waitingForReview ? 'ungraded' : 'graded');
                   // 弹出 task_submitted 与 task_detail，直接回到进入这道题之前的原页面！
                   onPopView(2);
                 }}
@@ -2555,120 +2740,24 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       );
     })();
 
-  // ==================== 拓展问答（返回同样遵循栈回退） ====================
-  const taskExtensionsScreen =
-    view.level === 'task_extensions' &&
-    activePackage &&
-    (() => {
-      const safeIdx = Math.min(activeExtQIdx, Math.max(0, activePackage.questions.length - 1));
-      const currentQ = activePackage.questions[safeIdx];
-      const extList = currentQ?.extensions || [
-        '如果改变本题中的关键参数，结论会怎样变化？',
-        '这道题对应的规律在实际电路测量中有哪些常见偏差？',
-        '试着举出一个不能直接套用本题方法的反例。',
-      ];
-      const extAnswers = activePackage.extensionAnswers || {};
-
-      return (
-        <div className="muse-subpage">
-          <MuseSubpageHeader
-            framed={framed}
-            title="拓展问答"
-            subtitle="选做 · 自由探索"
-            onBack={() => onPopView()}
-          />
-
-          <div className="px-5 py-3 border-b border-[#eceae8] flex items-center gap-2 overflow-x-auto no-scrollbar shrink-0">
-            {activePackage.questions.map((q, idx) => (
-              <button
-                key={q.id}
-                type="button"
-                onClick={() => setActiveExtQIdx(idx)}
-                className={`h-8.5 px-4 rounded-full text-[13.5px] shrink-0 transition-colors cursor-pointer tabular-nums ${
-                  idx === safeIdx ? 'bg-[#232027] text-white font-medium' : 'bg-[#f3f2f5] text-[#6d6973]'
-                }`}
-              >
-                第 {idx + 1} 题
-              </button>
-            ))}
-          </div>
-
-          <div className="flex-1 overflow-y-auto no-scrollbar">
-            {currentQ && (
-              <>
-                <div className="px-5 py-4 border-b border-[#eceae8] bg-[#f7f6f8]">
-                  <div className="text-[12.5px] text-[#8d8992]">原题 · {KIND_LABEL[currentQ.kind]}</div>
-                  <p className="mt-1 text-[14.5px] text-[#3f3b46] leading-[1.6]">{currentQ.prompt}</p>
-                </div>
-
-                <div>
-                  {extList.slice(0, 3).map((extPrompt, eIdx) => {
-                    const extKey = `${currentQ.id}-ext-${eIdx}`;
-                    const val = extAnswers[extKey] || '';
-                    return (
-                      <article key={extKey} className="muse-feed-item">
-                        <div className="text-[12.5px] text-[#6855b5] font-semibold mb-1.5">
-                          拓展 {eIdx + 1}
-                        </div>
-                        <p className="text-[15.5px] font-medium text-[#1d1b20] leading-[1.65]">
-                          {extPrompt}
-                        </p>
-
-                        <textarea
-                          rows={2}
-                          value={val}
-                          onChange={(e) => onSaveExtensionAnswer?.(activePackage.id, extKey, e.target.value)}
-                          placeholder="写下你的想法（选填）"
-                          className="mt-3 w-full rounded-[14px] bg-[#f4f3f6] p-3 text-[14px] text-[#1d1b20] leading-[1.55] outline-none focus:bg-white focus:ring-1 focus:ring-[#c4b8e8] resize-none"
-                        />
-
-                        <div className="mt-3 flex justify-end">
-                          <button
-                            type="button"
-                            onClick={(e) => {
-                              softPress(e.currentTarget, 0.7);
-                              onAskAssistant(
-                                `关于原题「${currentQ.prompt}」，我想继续探讨这个拓展问题：${extPrompt}`
-                              );
-                            }}
-                            className="muse-soft-btn"
-                          >
-                            <BunnyIcon size={18} strokeWidth={2} />
-                            <span>和小铃探讨</span>
-                          </button>
-                        </div>
-                      </article>
-                    );
-                  })}
-                </div>
-              </>
-            )}
-          </div>
-
-          <div className="px-5 py-3.5 border-t border-[#eceae8] bg-[#fcfcfb] flex items-center justify-between gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={() => onPopView()}
-              className="muse-soft-btn flex-1 h-11 text-[14.5px]"
-            >
-              完成返回
-            </button>
-            {safeIdx < activePackage.questions.length - 1 && (
-              <button
-                type="button"
-                onClick={() => setActiveExtQIdx(safeIdx + 1)}
-                className="muse-pill-dark flex-1 h-11 text-[14.5px] font-medium"
-              >
-                下一题拓展
-              </button>
-            )}
-          </div>
-        </div>
-      );
-    })();
+  const packageKey = activePackage ? JSON.stringify([student.id, activePackage.id]) : '';
+  const taskExtensionsScreen = view.level === 'task_extensions' && activePackage && (
+    <ExtensionNotebook
+      key={packageKey}
+      framed={framed}
+      pkg={activePackage}
+      cursor={extensionCursors[packageKey] ?? [0, 0]}
+      setCursor={(cursor) => setExtensionCursors((old) => ({ ...old, [packageKey]: cursor }))}
+      labels={KIND_LABEL}
+      onReturn={() => onPopView()}
+      onAsk={onAskAssistant}
+      onSave={onSaveExtensionAnswer}
+    />
+  );
 
   // 计算实时课堂对应的本节课资料与课后巩固
-  const currentLessonTitle = state.liveSession?.lessonTitle || '第 6 章 正弦稳态';
+  const currentLessonTitle =
+    state.liveSession?.lessonTitle || courses[0]?.chapter || state.opsConfig.courseTitle;
   const liveLessonResources = useMemo(() => {
     const exact = state.resources.filter((r) => r.lessonTitle && r.lessonTitle === currentLessonTitle);
     if (exact.length > 0) return exact;
@@ -2678,68 +2767,98 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       : state.resources.slice(0, 2);
   }, [state.resources, currentLessonTitle]);
 
-  const liveLessonTasks = useMemo(
-    () =>
-      myPackages.filter(
-        (p) =>
-          p.taskOrigin === 'lesson_post' &&
-          (p.lessonTitle === currentLessonTitle || p.id === 'tp-hw-transient')
-      ),
-    [myPackages, currentLessonTitle]
-  );
+  const liveLessonTasks = useMemo(() => {
+    const postTasks = myPackages.filter((pkg) => pkg.taskOrigin === 'lesson_post');
+    const exact = postTasks.filter((pkg) => pkg.lessonTitle === currentLessonTitle);
+    if (exact.length) return exact;
+    // 旧课表和任务包中同一课次可能分别使用“章”和“讲”。
+    const lessonNo = (title?: string) => title?.match(/第\s*(\d+)\s*[讲章]/)?.[1];
+    const number = lessonNo(currentLessonTitle);
+    return number ? postTasks.filter((pkg) => lessonNo(pkg.lessonTitle) === number) : [];
+  }, [myPackages, currentLessonTitle]);
 
-  const liveClassScreen =
-    view.level === 'live_class' &&
-    liveActions && (
-      <StudentLiveClassView
-        framed={framed}
-        student={student}
-        studentClass={studentClass}
-        classmates={classmates}
-        courseTitle={state.opsConfig.courseTitle}
-        liveSession={state.liveSession}
-        lessonRecaps={myRecaps}
-        lessonResources={liveLessonResources}
-        lessonTasks={liveLessonTasks}
-        liveActions={liveActions}
-        initialTool={view.initialTool}
-        onAskAssistant={onAskAssistant}
-        onOpenPastSummaries={() => onPushView({ level: 'lesson_summaries', courseId: 'course-circuits' })}
-        onOpenMaterial={(mat) => setMaterialSheet(mat)}
-        onOpenLessonTask={(packageId) => openTaskDetail(packageId)}
-        onBack={() => onPopView()}
-      />
-    );
+  const liveClassScreen = view.level === 'live_class' && liveActions && (
+    <StudentLiveClassView
+      framed={framed}
+      student={student}
+      studentClass={studentClass}
+      classmates={classmates}
+      courseTitle={state.opsConfig.courseTitle}
+      liveSession={state.liveSession}
+      lessonRecaps={myRecaps}
+      lessonResources={liveLessonResources}
+      lessonTasks={liveLessonTasks}
+      liveActions={liveActions}
+      initialTool={view.initialTool}
+      onAskAssistant={onAskAssistant}
+      onOpenPastSummaries={() => onPushView({ level: 'lesson_summaries', courseId: 'course-circuits' })}
+      onOpenMaterial={openStuMat}
+      onOpenLessonTask={(packageId) => openTaskDetail(packageId)}
+      onBack={() => onPopView()}
+    />
+  );
 
   // 通用课程资料预览抽屉（在课程资料、实时课堂、往期小结详情中均可用）
   const sharedMaterialSheet = materialSheet && (
     <div className="muse-sheet-backdrop z-50" onClick={() => setMaterialSheet(null)}>
-      <div className="muse-sheet-panel space-y-4" onClick={(e) => e.stopPropagation()}>
+      <div className="muse-sheet-panel exam-file" onClick={(e) => e.stopPropagation()}>
         <div className="muse-sheet-handle" />
-        <div className="flex items-start gap-3">
-          <MuseFileTypeIcon fileType={materialSheet.fileType} size={36} />
-          <div className="min-w-0 flex-1">
-            <div className="text-[16.5px] font-semibold text-[#1d1b20] leading-snug">
-              {materialSheet.name}
-            </div>
-            <div className="text-[12.5px] text-[#8d8992] mt-1 tabular-nums">
-              {materialSheet.lessonTitle || materialSheet.chapter} · {getDisplayExt(materialSheet.fileType)} ·{' '}
-              {compactSize(materialSheet.sizeLabel)}
-            </div>
+        <div className="exam-file-top">
+          <div className="exam-file-cover">
+            {cover(0)}
+            <b>{getDisplayExt(materialSheet.fileType, materialSheet.attachmentName)}</b>
           </div>
+          <div>
+            <small>{materialSheet.lessonTitle?.split(' · ')[0] || materialSheet.chapter}</small>
+            <h2>{materialSheet.name}</h2>
+            <small>
+              {compactSize(materialSheet.sizeLabel)}　·
+              {getDisplayExt(materialSheet.fileType, materialSheet.attachmentName)}
+            </small>
+          </div>
+          <button
+            aria-label="收藏当前资料"
+            aria-pressed={!!stuBookmarkedIds[materialSheet.id]}
+            onClick={() =>
+              setStuBookmarkedIds((m) => ({ ...m, [materialSheet.id]: !m[materialSheet.id] }))
+            }
+          >
+            <Bookmark size={19} fill={stuBookmarkedIds[materialSheet.id] ? 'currentColor' : 'none'} />
+          </button>
         </div>
-        <p className="text-[14.5px] text-[#48444e] leading-[1.65]">{materialSheet.summary}</p>
+        <p>{materialSheet.summary}</p>
+        {myPackages
+          .filter(
+            (p) =>
+              p.sourceMaterialNames?.includes(materialSheet.name) ||
+              p.sourceMaterialName === materialSheet.name
+          )
+          .slice(0, 2)
+          .map((p) => (
+            <button
+              key={p.id}
+              className="exam-link"
+              onClick={() => {
+                setMaterialSheet(null);
+                openTaskDetail(p.id);
+              }}
+            >
+              <NotebookPen size={18} />
+              <span>{p.title}</span>
+              <small>{p.questions.length} 题</small>
+              <ChevronRight size={16} />
+            </button>
+          ))}
         <button
-          type="button"
+          className="muse-pill-dark"
           onClick={() => {
             const name = materialSheet.name;
             setMaterialSheet(null);
             onAskAssistant(`帮我讲讲《${name}》的重点内容`);
           }}
-          className="muse-pill-dark w-full h-11.5 text-[15px] font-medium inline-flex items-center justify-center gap-2"
         >
           <BunnyIcon size={20} strokeWidth={2} />
-          <span>让小铃导读这份资料</span>
+          让小铃导读这份资料
         </button>
       </div>
     </div>
