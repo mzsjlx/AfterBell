@@ -1,6 +1,24 @@
 import React, { useMemo, useRef, useState } from 'react';
+import { formatDefaultDeadline, formatYMD } from '../../utils/dateFormat';
 import { motion } from 'framer-motion';
-import { RefreshCw } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ClipboardCheck,
+  FileCheck2,
+  FileEdit,
+  FlaskConical,
+  FolderKanban,
+  FolderOpen,
+  History,
+  Layers,
+  MoreHorizontal,
+  NotebookPen,
+  Plus,
+  RefreshCw,
+  Search,
+  X,
+} from 'lucide-react';
 import {
   AppState,
   ClassGroup,
@@ -13,6 +31,8 @@ import {
   TaskPackage,
   TaskQuestion,
   TaskQuestionKind,
+  TEACHER_MATERIAL_GROUPS,
+  TeacherMaterialGroup,
 } from '../../types';
 import { generateTaskPackageFromMaterial } from '../../services/aiService';
 import { LOCAL_TEACHER, sharedWith, storeAttachment } from '../../services/materialLibrary';
@@ -182,7 +202,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
 
   const [taskCategory, setTaskCategory] = useState<TaskCategory>('作业');
   const [taskTitle, setTaskTitle] = useState('');
-  const [taskDeadline, setTaskDeadline] = useState('周日 23:59');
+  const [taskDeadline, setTaskDeadline] = useState(() => formatDefaultDeadline(3));
   const [taskDuration, setTaskDuration] = useState('不限时');
   const [choiceCount, setChoiceCount] = useState<string>('3');
   const [blankCount, setBlankCount] = useState<string>('1');
@@ -202,6 +222,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   const [pickedLocalFile, setPickedLocalFile] = useState<File | null>(null);
   const [newMatName, setNewMatName] = useState('');
   const [newMatType, setNewMatType] = useState<ResourceFileType>('PPT');
+  const [newMatGroup, setNewMatGroup] = useState<TeacherMaterialGroup>('课堂课件');
   const [newMatChapter, setNewMatChapter] = useState('第 6 章');
   const [newMatLessonTitle, setNewMatLessonTitle] = useState('第 6 讲 · 一阶暂态与正弦稳态');
   const [newMatClassIds, setNewMatClassIds] = useState<string[]>(() =>
@@ -209,10 +230,12 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   );
   const uploadInputRef = useRef<HTMLInputElement>(null);
 
-  // L2 我的资料状态
-  const [matViewMode, setMatViewMode] = useState<'list' | 'grid'>('list');
-  const [matSortDesc, setMatSortDesc] = useState(true);
-  const [selectedMatId, setSelectedMatId] = useState<string | null>(() => state.resources[0]?.id ?? null);
+  // L2 我的资料状态（阿里云盘 + 夸克网盘 8 大真实教学分类 + 腾讯文档批量管理）
+  const [matCategoryFilter, setMatCategoryFilter] = useState<'全部' | TeacherMaterialGroup>('全部');
+  const [matSearch, setMatSearch] = useState('');
+  const [matBatchMode, setMatBatchMode] = useState(false);
+  const [matBatchIds, setMatBatchIds] = useState<string[]>([]);
+  const [, setSelectedMatId] = useState<string | null>(() => state.resources[0]?.id ?? null);
 
   const allPackages = state.taskPackages || [];
   const lessonRecaps = state.lessonRecaps || [];
@@ -333,7 +356,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     setAppendPickerOpen(false);
     setTaskCategory('作业');
     setTaskTitle(buildDefaultTitle(mats, '作业', origin));
-    setTaskDeadline('周日 23:59');
+    setTaskDeadline(formatDefaultDeadline(3));
     setTaskDuration(defaultDurationForCategory('作业'));
     setChoiceCount('3');
     setBlankCount('1');
@@ -395,7 +418,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       taskOrigin: quizOrigin,
       lessonTitle: quizLessonTitle || undefined,
       title: taskTitle.trim() || buildDefaultTitle(quizSheetMaterials, taskCategory, quizOrigin),
-      deadline: taskDeadline.trim() || '周日 23:59',
+      deadline: taskDeadline.trim() || formatDefaultDeadline(3),
       durationLabel: taskDuration.trim() || defaultDurationForCategory(taskCategory),
       choiceCount: cNum,
       blankCount: bNum,
@@ -517,7 +540,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
         tag: state.opsConfig.courseTitle,
         badge: c1?.room || '教三 402',
         title: c1?.name || '电气 2401 班',
-        subtitle: c1?.nextLesson || '周四 08:00 · 第 6 章 正弦稳态',
+        subtitle: c1?.nextLesson || '2026-12-22 08:00 · 第 6 章 正弦稳态',
         meta: `${n1} 人`,
         tone: 'lavender',
         bunnyPose: 'greet',
@@ -528,7 +551,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
         tag: state.opsConfig.courseTitle,
         badge: c2?.room || '教三 308',
         title: c2?.name || '自动化 2402 班',
-        subtitle: c2?.nextLesson || '周四 10:15 · 第 6 章 换路定则',
+        subtitle: c2?.nextLesson || '2026-12-22 10:15 · 第 6 章 换路定则',
         meta: `${n2} 人`,
         tone: 'warm',
         bunnyPose: 'calm',
@@ -539,7 +562,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
         tag: state.opsConfig.courseTitle,
         badge: c3?.room || '实验楼 B204',
         title: c3?.name || '测控 2401 班',
-        subtitle: c3?.nextLesson || '周五 14:00 · 串联谐振实验',
+        subtitle: c3?.nextLesson || '2026-12-23 14:00 · 串联谐振实验',
         meta: `${n3} 人`,
         tone: 'sage',
         bunnyPose: 'curious',
@@ -597,10 +620,11 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
         : '1.8MB',
       kpId: kp.id,
       chapter: newMatChapter.trim() || '第 6 章',
-      lessonTitle: newMatLessonTitle.trim() || '第 6 讲 · 一阶暂态与正弦稳态',
+      lessonTitle: newMatGroup === '课堂课件' ? newMatLessonTitle.trim() || '第 6 讲 · 一阶暂态与正弦稳态' : newMatGroup,
+      materialGroup: newMatGroup,
       source: '本校',
       uploaderName: state.opsConfig.teacherName,
-      uploadedAt: '刚刚',
+      uploadedAt: formatYMD(),
       summary: `${newMatLessonTitle.trim() || newMatChapter}配套课程资料（由 ${state.opsConfig.teacherName} 老师上传）。`,
       publishedToPlaza: false,
       mountedToAI: true,
@@ -697,32 +721,67 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
           </button>
         )}
 
-        <section className="muse-two-grid" aria-label="教师核心入口">
-          <MuseFeatureCard
-            title="我的课程"
-            subtitle={`${state.opsConfig.courseTitle} · ${state.classes.length} 个班级`}
-            pillText={`共 ${totalStudents} 人`}
-            icon={<SoftBookIcon size={22} strokeWidth={1.9} />}
-            glowColor="#dcd2f7"
-            iconBg="#f1ecfc"
-            iconColor="#6750b8"
-            onClick={() => onPushView({ level: 'courses' })}
-          />
+        {(() => {
+          const pendingGlobalCount = allPackages.reduce(
+            (sum, p) => sum + (p.classSubmissions || []).filter((s) => s.reviewStatus === 'needs_teacher').length,
+            0
+          );
+          return (
+            <section className="muse-two-grid" style={{ gap: 10 }} aria-label="教师一级工作区">
+              <MuseFeatureCard
+                compact
+                title="我的课程"
+                subtitle={`${state.opsConfig.courseTitle} · ${state.classes.length} 个班`}
+                pillText={`共 ${totalStudents} 人`}
+                icon={<SoftBookIcon size={19} strokeWidth={1.9} />}
+                glowColor="#dcd2f7"
+                iconBg="#f1ecfc"
+                iconColor="#6750b8"
+                onClick={() => onPushView({ level: 'courses' })}
+              />
 
-          <MuseFeatureCard
-            title="我的资料"
-            subtitle="上传每节课资料 · 出题"
-            pillText={`${state.resources.length} 份文件`}
-            icon={<SoftFolderIcon size={22} strokeWidth={1.9} />}
-            glowColor="#f4dfc9"
-            iconBg="#faf1e6"
-            iconColor="#b36d31"
-            onClick={() => {
-              setAddMatOpen(false);
-              onPushView({ level: 'materials' });
-            }}
-          />
-        </section>
+              <MuseFeatureCard
+                compact
+                title="我的资料"
+                subtitle="课件 · 补充 · 试卷"
+                pillText={`${state.resources.length} 份`}
+                icon={<SoftFolderIcon size={19} strokeWidth={1.9} />}
+                glowColor="#f4dfc9"
+                iconBg="#faf1e6"
+                iconColor="#b36d31"
+                onClick={() => {
+                  setAddMatOpen(false);
+                  onPushView({ level: 'materials' });
+                }}
+              />
+
+              <MuseFeatureCard
+                compact
+                title="作业与批阅"
+                subtitle="AI 初审 · 抽查核分"
+                pillText={pendingGlobalCount > 0 ? `${pendingGlobalCount} 待过目` : `${allPackages.length} 份任务`}
+                icon={<ClipboardCheck size={19} strokeWidth={1.85} />}
+                glowColor="#d9ece5"
+                iconBg="#edf7f3"
+                iconColor="#317d63"
+                highlightDot={pendingGlobalCount > 0}
+                onClick={() => onPushView({ level: 'global_review_list' })}
+              />
+
+              <MuseFeatureCard
+                compact
+                title="课堂复盘"
+                subtitle="考勤 · 快问 · 诊断"
+                pillText={`${lessonRecaps.length} 讲档案`}
+                icon={<History size={19} strokeWidth={1.85} />}
+                glowColor="#dce6f8"
+                iconBg="#eef3fc"
+                iconColor="#4567b5"
+                onClick={() => onPushView({ level: 'class_recaps' })}
+              />
+            </section>
+          );
+        })()}
       </div>
     </main>
   );
@@ -820,6 +879,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       <TeacherLessonRecapArchiveView
         framed={framed}
         cls={activeClass}
+        allClasses={state.classes}
         recaps={lessonRecaps}
         selectedRecapId={view.level === 'class_recap_detail' ? view.recapId : null}
         onSelectRecapId={(nextId) => {
@@ -1429,58 +1489,79 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     </div>
   );
 
-  // ==================== L2: 我的资料（按每节课上传课件资料 + 出题过目下发） ====================
+  // ==================== L2: 我的资料（阿里云盘 + 夸克网盘 8 大真实教学分类 + 腾讯文档极简文件流） ====================
   const materialsScreen = view.level === 'materials' && (() => {
-    const ordered = matSortDesc ? state.resources : [...state.resources].reverse();
-    const activeMat = state.resources.find((r) => r.id === selectedMatId) || null;
+    const categoryTiles: {
+      key: '全部' | TeacherMaterialGroup;
+      label: string;
+      icon: React.FC<{ size?: number; strokeWidth?: number; className?: string }>;
+      bg: string;
+      color: string;
+    }[] = [
+      { key: '全部', label: '全部资料', icon: FolderKanban, bg: '#F2F0FA', color: '#5E4DC9' },
+      { key: '课堂课件', label: '课堂课件', icon: FolderOpen, bg: '#EEF4FD', color: '#3E6EC2' },
+      { key: '平时补充', label: '平时补充', icon: NotebookPen, bg: '#FDF3EB', color: '#C67434' },
+      { key: '习题试卷', label: '习题试卷', icon: ClipboardCheck, bg: '#EEF8F4', color: '#338466' },
+      { key: '实验指导', label: '实验指导', icon: FlaskConical, bg: '#F4F0FC', color: '#7850C2' },
+      { key: '拓展阅读', label: '拓展阅读', icon: BookOpen, bg: '#FDF0F4', color: '#BE4D72' },
+      { key: '参考答案', label: '参考答案', icon: FileCheck2, bg: '#EEF6F8', color: '#317E8E' },
+      { key: '私人草稿', label: '私人草稿', icon: FileEdit, bg: '#F4F4F6', color: '#5B5968' },
+    ];
+
+    const q = matSearch.trim().toLowerCase();
+    const filteredMats = state.resources.filter((r) => {
+      const grp = r.materialGroup || '课堂课件';
+      if (matCategoryFilter !== '全部' && grp !== matCategoryFilter) return false;
+      if (q && !`${r.name} ${grp} ${r.lessonTitle || ''} ${r.chapter}`.toLowerCase().includes(q)) {
+        return false;
+      }
+      return true;
+    });
+
+    const toggleBatchPick = (id: string) => {
+      setMatBatchIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
+    };
+
+    const batchSelectedMats = state.resources.filter((r) => matBatchIds.includes(r.id));
 
     return (
-      <div className="muse-subpage">
-        <header className="shrink-0">
-          {framed && <PhoneStatusBar tone="dark" />}
-          <div className={`px-4 flex items-center justify-between gap-2 ${framed ? 'pt-2 pb-2.5' : 'pt-4 pb-2.5'}`}>
-            <div className="flex items-center gap-2.5 min-w-0">
+      <div className="muse-subpage bg-white relative">
+        <MuseSubpageHeader
+          framed={framed}
+          title="我的资料"
+          onBack={() => {
+            setMatBatchMode(false);
+            setMatBatchIds([]);
+            onPopView();
+          }}
+          right={
+            <div className="flex items-center gap-2">
               <button
                 type="button"
-                onClick={(e) => {
-                  softPress(e.currentTarget, 0.9);
-                  onPopView();
+                onClick={() => {
+                  setMatBatchMode((v) => !v);
+                  setMatBatchIds([]);
                 }}
-                aria-label="返回"
-                className="w-8.5 h-8.5 rounded-full bg-white border border-[#eceae8] grid place-items-center text-[#1d1b20] shrink-0 cursor-pointer"
+                className={`h-8 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
+                  matBatchMode ? 'bg-[#6355D8] text-white' : 'bg-[#F5F4F8] text-[#282638]'
+                }`}
               >
-                <SoftBackIcon size={18} strokeWidth={2.2} />
-              </button>
-              <div className="flex items-center gap-1.5 text-[15.5px] truncate">
-                <span className="text-[#6855b5] font-medium">我的资料</span>
-                <span className="text-[#bbb7c0]">/</span>
-                <span className="text-[#1d1b20] font-semibold truncate">{state.opsConfig.courseTitle}</span>
-              </div>
-            </div>
-
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => setMatViewMode((m) => (m === 'list' ? 'grid' : 'list'))}
-                aria-label="切换视图"
-                className="w-8.5 h-8.5 rounded-full bg-white border border-[#ece9f2] grid place-items-center text-[#45414c] cursor-pointer transition-colors"
-              >
-                {matViewMode === 'list' ? <SoftGridIcon size={17} /> : <SoftListIcon size={18} />}
+                {matBatchMode ? '完成' : '多选'}
               </button>
               <button
                 type="button"
                 onClick={() => openUploadMaterialSheet()}
-                className="h-8.5 px-3.5 rounded-full bg-[#23202a] text-white text-[12.5px] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+                className="h-8 px-3 rounded-full bg-[#181722] text-white text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer"
               >
-                <SoftPlusIcon size={14} />
-                <span>上传资料</span>
+                <Plus size={13.5} />
+                <span>上传</span>
               </button>
             </div>
-          </div>
-        </header>
+          }
+        />
 
         {publishBanner && (
-          <div className="mx-4 mb-2 rounded-[14px] bg-[#23202a] text-white px-3.5 py-2 text-[12.5px] font-medium flex items-center justify-between gap-2">
+          <div className="mx-5 mb-2 rounded-[12px] bg-[#181722] text-white px-3.5 py-2 text-[12.5px] flex items-center justify-between gap-2">
             <span className="truncate">{publishBanner}</span>
             <button
               type="button"
@@ -1488,89 +1569,205 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
                 setPublishBanner(null);
                 onPushView({ level: 'global_review_list' });
               }}
-              className="text-[#d2c6fc] font-semibold shrink-0 cursor-pointer"
+              className="text-[#cfc5ff] font-medium shrink-0 cursor-pointer"
             >
-              查看批阅 →
+              查看批阅
             </button>
           </div>
         )}
 
-        {matViewMode === 'list' && (
-          <div className="px-5 py-2 border-b border-[#eceae8] flex items-center justify-between text-[12.5px] font-medium text-[#6c6776] shrink-0">
-            <span>按每节课归档 · 共享班级学生端可见</span>
-            <button
-              type="button"
-              onClick={() => setMatSortDesc((v) => !v)}
-              className="inline-flex items-center gap-1 cursor-pointer text-[#5e5a64]"
-            >
-              <span>时间</span>
-              <SoftSortArrowIcon size={13.5} desc={matSortDesc} />
-            </button>
+        <div className="flex-1 overflow-y-auto no-scrollbar pb-24">
+          {/* 搜索栏 */}
+          <div className="px-5 pt-2 pb-3">
+            <div className="h-9.5 px-3.5 rounded-full bg-[#F5F4F8] flex items-center gap-2">
+              <Search size={14} className="text-[#9693A5] shrink-0" />
+              <input
+                value={matSearch}
+                onChange={(e) => setMatSearch(e.target.value)}
+                placeholder="搜索课件、补充笔记、试卷或草稿…"
+                className="flex-1 min-w-0 bg-transparent text-[13px] text-[#161520] placeholder:text-[#9E9BAC] outline-none"
+              />
+              {matSearch && (
+                <button type="button" onClick={() => setMatSearch('')} className="text-[#9693A5] cursor-pointer">
+                  <X size={13} />
+                </button>
+              )}
+            </div>
           </div>
-        )}
 
-        <div className="flex-1 overflow-y-auto no-scrollbar relative">
-          <AfterBellChapterMaterials
-            resources={ordered}
-            mode={matViewMode === 'list' ? 'chapter' : 'bento'}
-            selectedId={selectedMatId}
-            onSelect={setSelectedMatId}
-            role="teacher"
-            onQuiz={(mat) => {
-              openQuizPopup([mat], '', {
-                origin: 'material_self',
-              });
-            }}
-            onAskBunny={(mat) => onAskAssistant(`帮我梳理《${mat.name}》的核心知识点`)}
-            onOpenInfo={(mat) => setInfoSheetMatId(mat.id)}
-            onToggleMountAI={(mat) => onToggleMountAI(mat.id, !mat.mountedToAI)}
-            onUploadForLesson={(lessonTitle, chapter) =>
-              openUploadMaterialSheet({ presetLesson: lessonTitle, presetChapter: chapter })
-            }
-          />
-        </div>
+          {/* 阿里云盘 / 夸克网盘风格 4×2 轻柔图标分类网格 */}
+          <section className="px-5 pb-4 border-b border-[#F1F0F6] grid grid-cols-4 gap-y-3.5 gap-x-2">
+            {categoryTiles.map((tile) => {
+              const Icon = tile.icon;
+              const active = matCategoryFilter === tile.key;
+              const cnt =
+                tile.key === '全部'
+                  ? state.resources.length
+                  : state.resources.filter((r) => (r.materialGroup || '课堂课件') === tile.key).length;
+              return (
+                <button
+                  key={tile.key}
+                  type="button"
+                  onClick={() => setMatCategoryFilter(tile.key)}
+                  className="flex flex-col items-center gap-1.5 cursor-pointer group"
+                >
+                  <div
+                    className={`w-11 h-11 rounded-[14px] flex items-center justify-center transition-all ${
+                      active ? 'ring-2 ring-[#181722] scale-[1.03]' : 'group-active:scale-95'
+                    }`}
+                    style={{ background: tile.bg, color: tile.color }}
+                  >
+                    <Icon size={19} strokeWidth={1.8} />
+                  </div>
+                  <div className="text-center leading-tight">
+                    <div
+                      className={`text-[12px] whitespace-nowrap ${
+                        active ? 'font-semibold text-[#161520]' : 'text-[#524F62]'
+                      }`}
+                    >
+                      {tile.label}
+                    </div>
+                    <div className="text-[10.5px] text-[#A09DAE] tabular-nums mt-0.5">{cnt}</div>
+                  </div>
+                </button>
+              );
+            })}
+          </section>
 
-        {matViewMode === 'list' && activeMat && (
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30">
-            <motion.div
-              key={activeMat.id}
-              initial={{ y: 14, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={SPRING_SNAPPY}
-              className="pointer-events-auto rounded-full bg-white/88 backdrop-blur-xl border border-white px-3.5 py-2 flex items-center justify-between gap-2 shadow-[0_16px_34px_-12px_rgba(44,32,92,0.24),inset_0_1px_0_rgba(255,255,255,0.95)]"
-            >
-              <div className="flex items-center gap-1.5">
+          {/* 腾讯文档风格极简平铺文件列表 */}
+          <section className="px-5 pt-2">
+            <div className="py-2 flex items-center justify-between text-[12.5px] text-[#8E8B9E]">
+              <span>
+                {matCategoryFilter === '全部' ? '全部文件' : matCategoryFilter}（{filteredMats.length}）
+              </span>
+              {matBatchMode && (
                 <button
                   type="button"
                   onClick={() =>
-                    openQuizPopup([activeMat], '', {
-                      origin: 'material_self',
-                    })
+                    setMatBatchIds(
+                      matBatchIds.length === filteredMats.length ? [] : filteredMats.map((r) => r.id)
+                    )
                   }
-                  className="h-9 px-3.5 rounded-full bg-[#231f2e] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  className="text-[#6355D8] font-medium cursor-pointer"
                 >
-                  <SoftQuizPenIcon size={15} />
-                  <span>出题</span>
+                  {matBatchIds.length === filteredMats.length ? '取消全选' : '全选'}
                 </button>
+              )}
+            </div>
 
+            {filteredMats.length === 0 ? (
+              <div className="py-12 text-center space-y-3">
+                <div className="text-[13.5px] text-[#9A97A8]">该分类下暂无资料</div>
                 <button
                   type="button"
-                  onClick={() => onAskAssistant(`帮我梳理《${activeMat.name}》的核心知识点`)}
-                  className="h-9 px-3.5 rounded-full bg-[#efeaf9] text-[#5e49bd] text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                  onClick={() => {
+                    if (matCategoryFilter !== '全部') setNewMatGroup(matCategoryFilter);
+                    openUploadMaterialSheet();
+                  }}
+                  className="h-9 px-5 rounded-full bg-[#181722] text-white text-[13px] font-medium cursor-pointer"
                 >
-                  <BunnyIcon size={16} strokeWidth={2} />
-                  <span>问小铃</span>
+                  上传到{matCategoryFilter === '全部' ? '资料库' : matCategoryFilter}
                 </button>
               </div>
+            ) : (
+              <div className="divide-y divide-[#F3F2F7]">
+                {filteredMats.map((r) => {
+                  const picked = matBatchIds.includes(r.id);
+                  const sharedCnt = (r.grants || []).filter((g) => g.kind === 'class').length;
+                  return (
+                    <div
+                      key={r.id}
+                      onClick={() => (matBatchMode ? toggleBatchPick(r.id) : setInfoSheetMatId(r.id))}
+                      className="py-3.5 flex items-center gap-3 cursor-pointer active:bg-[#FAFAFC] transition-colors"
+                    >
+                      {matBatchMode && (
+                        <span
+                          className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                            picked ? 'bg-[#6355D8] border-[#6355D8] text-white' : 'border-[#D4D1DF]'
+                          }`}
+                        >
+                          {picked && <Check size={12} strokeWidth={2.5} />}
+                        </span>
+                      )}
 
-              <button
-                type="button"
-                onClick={() => setInfoSheetMatId(activeMat.id)}
-                className="h-8.5 px-3 rounded-full bg-[#f0ecfa] text-[#6855b5] text-[12px] font-semibold cursor-pointer"
-              >
-                共享班级
-              </button>
-            </motion.div>
+                      <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={40} />
+
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[14.5px] font-medium text-[#161520] truncate">
+                          {r.name}
+                        </div>
+                        <div className="mt-0.5 text-[12px] text-[#9491A3] truncate tabular-nums">
+                          {r.materialGroup || '课堂课件'} · {getDisplayExt(r.fileType, r.attachmentName)} · {compactSize(r.sizeLabel)}
+                          {sharedCnt > 0 ? ` · 已共享 ${sharedCnt} 班` : ' · 仅自己可见'}
+                        </div>
+                      </div>
+
+                      {!matBatchMode && (
+                        <div className="flex items-center gap-1.5 shrink-0">
+                          <button
+                            type="button"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              openQuizPopup([r], '', { origin: 'material_self' });
+                            }}
+                            className="h-7 px-3 rounded-full bg-[#F5F4F8] text-[#5B4BC8] text-[12px] font-medium cursor-pointer"
+                          >
+                            出题
+                          </button>
+                          <button
+                            type="button"
+                            aria-label="更多操作"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setInfoSheetMatId(r.id);
+                            }}
+                            className="w-7 h-7 rounded-full flex items-center justify-center text-[#9693A5] cursor-pointer"
+                          >
+                            <MoreHorizontal size={16} />
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+              </div>
+            )}
+          </section>
+        </div>
+
+        {/* 腾讯文档式底部批量操作栏 */}
+        {matBatchMode && (
+          <div className="absolute inset-x-4 bottom-4 z-30">
+            <div className="rounded-full bg-[#181722] text-white pl-5 pr-2 py-2 flex items-center justify-between gap-2 shadow-xl">
+              <span className="text-[13px] tabular-nums">已选 {batchSelectedMats.length} 项</span>
+              <div className="flex items-center gap-1.5">
+                <button
+                  type="button"
+                  disabled={batchSelectedMats.length === 0}
+                  onClick={() => {
+                    onAskAssistant(`结合《${batchSelectedMats.map((m) => m.name).join('、')}》整理教学重点`);
+                    setMatBatchMode(false);
+                    setMatBatchIds([]);
+                  }}
+                  className="h-9 px-3.5 rounded-full bg-white/15 text-white text-[12.5px] font-medium disabled:opacity-40 cursor-pointer"
+                >
+                  问小铃
+                </button>
+                <button
+                  type="button"
+                  disabled={batchSelectedMats.length === 0}
+                  onClick={() => {
+                    openQuizPopup(batchSelectedMats, '', { origin: 'material_self' });
+                    setMatBatchMode(false);
+                    setMatBatchIds([]);
+                  }}
+                  className="h-9 px-4 rounded-full bg-white text-[#181722] text-[12.5px] font-semibold inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer"
+                >
+                  <Layers size={13.5} />
+                  <span>合并出题</span>
+                </button>
+              </div>
+            </div>
           </div>
         )}
       </div>
@@ -1970,48 +2167,75 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
               className="w-full h-10.5 px-3.5 rounded-[14px] bg-[#f3f2f5] text-[14px] outline-none focus:bg-white focus:ring-1 focus:ring-[#c4b8e8]"
             />
 
-            {/* 归属具体课次（每节课的课程资料） */}
+            {/* 资料分类（支持课堂课件 + 平时补充 + 习题试卷 + 实验指导 + 拓展阅读 + 参考答案 + 私人草稿） */}
             <div className="space-y-1.5">
-              <div className="text-[12.5px] font-medium text-[#5e5a66]">归属课次（学生端按此课次展示）</div>
-              <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
-                {PRESET_LESSONS.map((p) => (
+              <div className="text-[12.5px] font-medium text-[#5e5a66]">资料分类</div>
+              <div className="flex flex-wrap gap-1.5">
+                {TEACHER_MATERIAL_GROUPS.map((grp) => (
                   <button
-                    key={p.lessonTitle}
+                    key={grp}
                     type="button"
-                    onClick={() => {
-                      setNewMatLessonTitle(p.lessonTitle);
-                      setNewMatChapter(p.chapter);
-                    }}
-                    className={`h-7.5 px-3 rounded-full text-[11.5px] font-medium shrink-0 cursor-pointer transition-colors ${
-                      newMatLessonTitle === p.lessonTitle
-                        ? 'bg-[#efeaf9] text-[#6855b5] ring-1 ring-[#cfc3f0]'
-                        : 'bg-[#f4f3f7] text-[#6a6578]'
+                    onClick={() => setNewMatGroup(grp)}
+                    className={`h-8 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
+                      newMatGroup === grp
+                        ? 'bg-[#181722] text-white'
+                        : 'bg-[#f4f3f7] text-[#5e5a6a]'
                     }`}
                   >
-                    {p.lessonTitle}
+                    {grp}
                   </button>
                 ))}
               </div>
-              <div className="flex gap-2">
-                <select
-                  value={newMatType}
-                  onChange={(e) => setNewMatType(e.target.value as ResourceFileType)}
-                  className="h-9.5 px-2.5 rounded-[12px] bg-[#f3f2f5] text-[13px] outline-none"
-                >
-                  <option value="PPT">PPTX</option>
-                  <option value="PDF">PDF</option>
-                  <option value="DOC">DOCX</option>
-                  <option value="实践案例">XLSX</option>
-                  <option value="演示视频">MP4</option>
-                </select>
-                <input
-                  type="text"
-                  value={newMatLessonTitle}
-                  onChange={(e) => setNewMatLessonTitle(e.target.value)}
-                  placeholder="课次名称，如：第 6 讲 · 正弦稳态"
-                  className="flex-1 h-9.5 px-3 rounded-[12px] bg-[#f3f2f5] text-[13px] outline-none"
-                />
+            </div>
+
+            {/* 归属课次（仅课堂课件时可选填关联课次） */}
+            {newMatGroup === '课堂课件' && (
+              <div className="space-y-1.5">
+                <div className="text-[12.5px] font-medium text-[#5e5a66]">关联课次</div>
+                <div className="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+                  {PRESET_LESSONS.map((p) => (
+                    <button
+                      key={p.lessonTitle}
+                      type="button"
+                      onClick={() => {
+                        setNewMatLessonTitle(p.lessonTitle);
+                        setNewMatChapter(p.chapter);
+                      }}
+                      className={`h-7.5 px-3 rounded-full text-[11.5px] font-medium shrink-0 cursor-pointer transition-colors ${
+                        newMatLessonTitle === p.lessonTitle
+                          ? 'bg-[#efeaf9] text-[#6855b5] ring-1 ring-[#cfc3f0]'
+                          : 'bg-[#f4f3f7] text-[#6a6578]'
+                      }`}
+                    >
+                      {p.lessonTitle}
+                    </button>
+                  ))}
+                </div>
               </div>
+            )}
+
+            {/* 文件格式（无穿模按钮选择） */}
+            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
+              {(
+                [
+                  { type: 'PPT', label: 'PPTX' },
+                  { type: 'PDF', label: 'PDF' },
+                  { type: 'DOC', label: 'DOCX' },
+                  { type: '实践案例', label: 'XLSX' },
+                  { type: '演示视频', label: 'MP4' },
+                ] as { type: ResourceFileType; label: string }[]
+              ).map((fmt) => (
+                <button
+                  key={fmt.type}
+                  type="button"
+                  onClick={() => setNewMatType(fmt.type)}
+                  className={`h-8 px-3 rounded-full text-[12px] font-medium shrink-0 cursor-pointer ${
+                    newMatType === fmt.type ? 'bg-[#6355D8] text-white' : 'bg-[#f4f3f7] text-[#5e5a6a]'
+                  }`}
+                >
+                  {fmt.label}
+                </button>
+              ))}
             </div>
 
             {/* 同步下发班级 */}

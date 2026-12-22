@@ -1,6 +1,25 @@
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
+  BarChart3,
+  Bell,
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ClipboardCheck,
+  FolderOpen,
+  History,
+  Layers,
+  MoreHorizontal,
+  Play,
+  Plus,
+  Search,
+  SlidersHorizontal,
+  Users,
+  X,
+} from 'lucide-react';
+import {
   AppState,
   ClassGroup,
   LiveClassSession,
@@ -10,41 +29,8 @@ import {
   TaskOrigin,
   TaskPackage,
 } from '../../types';
-import { BunnyIcon } from '../assistant/Bunny';
 import { MuseSubpageHeader } from './MobileHomeChrome';
-import {
-  SoftBellIcon,
-  SoftCalendarIcon,
-  SoftChartIcon,
-  SoftCheckIcon,
-  SoftChevronIcon,
-  SoftFolderIcon,
-  SoftGridIcon,
-  SoftInfoIcon,
-  SoftLayersIcon,
-  SoftListIcon,
-  SoftPlayIcon,
-  SoftPlusIcon,
-  SoftQuizPenIcon,
-  SoftSheetCirclesIcon,
-  SoftTaskIcon,
-  SoftUsersIcon,
-} from './MuseIcons';
-import {
-  AfterBellArcGauge,
-  AfterBellCollisionBubbles,
-  AfterBellEmptyState,
-  AfterBellExpandableImage,
-  AfterBellFolderStack,
-  AfterBellParallaxStage,
-  AfterBellSegmentedTabs,
-  AfterBellSoundBars,
-  AfterBellTrendCurve,
-  SPRING_GENTLE,
-  SPRING_SNAPPY,
-  TrendPoint,
-} from './AfterBellMotionUI';
-import { AfterBellChapterMaterials } from './AfterBellChapterMaterials';
+import { AfterBellExpandableImage, AfterBellParallaxStage, AfterBellSoundBars, SPRING_SNAPPY } from './AfterBellMotionUI';
 import { getDisplayExt, MuseFileTypeIcon } from './MuseFileIcon';
 import { TeacherSubmissionPaperView } from './TeacherClassGradesAndRecaps';
 
@@ -61,10 +47,6 @@ export type TeacherClassSubpage =
   | 'performance'
   | 'members';
 
-function compactSize(sizeLabel: string): string {
-  return sizeLabel.replace(/\s+/g, '');
-}
-
 function parseLessonParts(nextLesson: string): { topic: string; schedule: string } {
   if (nextLesson.includes('·')) {
     const [schedule, ...rest] = nextLesson.split('·');
@@ -73,11 +55,7 @@ function parseLessonParts(nextLesson: string): { topic: string; schedule: string
   return { topic: nextLesson, schedule: '' };
 }
 
-function getOriginLabel(origin?: TaskOrigin): string {
-  return origin === 'lesson_post' ? '课后巩固' : '资料专题';
-}
-
-/* ==================== 1. 班级主页（三层视差舞台卡 + 6 大核心模块独立入口） ==================== */
+/* ==================== 1. 班级主页（去重「表现档案」，精简 4 大独立入口 + 复盘直达） ==================== */
 export const TeacherClassHubView: React.FC<{
   framed: boolean;
   cls: ClassGroup;
@@ -113,93 +91,42 @@ export const TeacherClassHubView: React.FC<{
   const isLiveHere = !!(liveSession?.active && liveSession.classId === cls.id);
   const { topic, schedule } = parseLessonParts(cls.nextLesson);
 
-  const tiles: {
+  const coreEntries: {
     key: TeacherClassSubpage;
     title: string;
-    badge?: string;
-    badgeAccent?: boolean;
-    icon: React.ReactNode;
-    iconBg: string;
-    iconColor: string;
-    glow: string;
+    meta: string;
+    highlight?: boolean;
+    icon: React.FC<{ size?: number; strokeWidth?: number; className?: string }>;
   }[] = [
-    {
-      key: 'analytics',
-      title: '班级数据',
-      icon: <SoftChartIcon size={20} />,
-      iconBg: '#f1ecfc',
-      iconColor: '#6750b8',
-      glow: 'rgba(130, 108, 224, 0.16)',
-    },
-    {
-      key: 'materials',
-      title: '课程资料',
-      badge: materialCount > 0 ? `${materialCount} 份` : '上传',
-      icon: <SoftFolderIcon size={20} />,
-      iconBg: '#fbf0e5',
-      iconColor: '#b96d34',
-      glow: 'rgba(222, 148, 92, 0.17)',
-    },
+    { key: 'analytics', title: '班级数据', meta: `均分 ${cls.avgScore}`, icon: BarChart3 },
+    { key: 'materials', title: '课程资料', meta: `${materialCount} 份`, icon: FolderOpen },
     {
       key: 'review_list',
       title: '作业与批阅',
-      badge: needsTeacherCount > 0 ? `${needsTeacherCount} 待过目` : undefined,
-      badgeAccent: needsTeacherCount > 0,
-      icon: <SoftTaskIcon size={20} />,
-      iconBg: '#f2eefb',
-      iconColor: '#5c49ab',
-      glow: 'rgba(116, 98, 214, 0.16)',
+      meta: needsTeacherCount > 0 ? `${needsTeacherCount} 待过目` : `${packages.length} 项`,
+      highlight: needsTeacherCount > 0,
+      icon: ClipboardCheck,
     },
-    {
-      key: 'recaps',
-      title: '课堂复盘',
-      badge: recapCount > 0 ? `${recapCount} 讲` : undefined,
-      icon: <SoftCalendarIcon size={19} />,
-      iconBg: '#eef3fa',
-      iconColor: '#3f629e',
-      glow: 'rgba(84, 128, 198, 0.15)',
-    },
-    {
-      key: 'performance',
-      title: '表现档案',
-      icon: <SoftSheetCirclesIcon size={19} />,
-      iconBg: '#faf0ec',
-      iconColor: '#b85c3a',
-      glow: 'rgba(208, 118, 84, 0.16)',
-    },
-    {
-      key: 'members',
-      title: '班级成员',
-      badge: `${students.length} 人`,
-      icon: <SoftUsersIcon size={20} />,
-      iconBg: '#eef4f2',
-      iconColor: '#3d7263',
-      glow: 'rgba(84, 152, 134, 0.16)',
-    },
+    { key: 'members', title: '班级成员', meta: `${students.length} 人`, icon: Users },
   ];
 
   return (
-    <div className="muse-subpage">
-      <MuseSubpageHeader
-        framed={framed}
-        title={cls.name}
-        subtitle={`${students.length} 人 · ${cls.room}`}
-        onBack={onBack}
-      />
+    <div className="muse-subpage bg-white">
+      <MuseSubpageHeader framed={framed} title={cls.name} onBack={onBack} />
 
-      <div className="flex-1 overflow-y-auto px-4 pt-3 pb-6 space-y-3.5 no-scrollbar">
+      <div className="flex-1 overflow-y-auto px-5 pt-3 pb-8 space-y-6 no-scrollbar">
         <AfterBellParallaxStage bunnyPose={isLiveHere ? 'calm' : 'greet'}>
           <div className="pr-14">
             {isLiveHere && (
-              <span className="inline-flex items-center gap-1.5 h-6.5 px-2.5 rounded-full bg-white/18 backdrop-blur-md border border-white/25 text-[11.5px] font-medium text-[#ffdfc7] mb-1">
+              <span className="inline-flex items-center gap-1.5 h-6 px-2.5 rounded-full bg-white/18 backdrop-blur-md text-[11.5px] font-medium text-[#ffdfc7] mb-1.5">
                 <AfterBellSoundBars color="#ffdfc7" size="sm" />
                 <span>授课中</span>
               </span>
             )}
-            <h2 className="text-[21px] font-semibold tracking-tight leading-[1.32]">{topic}</h2>
+            <h2 className="text-[20px] font-semibold tracking-tight leading-[1.35]">{topic}</h2>
           </div>
 
-          <div className="mt-2 flex items-center gap-2 text-[13.5px] text-white/78">
+          <div className="mt-2 flex items-center gap-2 text-[13px] text-white/75 tabular-nums">
             {schedule && <span>{schedule}</span>}
             {schedule && <span className="opacity-45">·</span>}
             <span>{cls.room}</span>
@@ -212,70 +139,72 @@ export const TeacherClassHubView: React.FC<{
             whileTap={{ scale: 0.97 }}
             transition={SPRING_SNAPPY}
             onClick={onStartOrResumeClass}
-            className="mt-4.5 w-full h-11.5 rounded-full bg-white text-[#231f2e] text-[15px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.45)] cursor-pointer"
+            className="mt-4.5 w-full h-11 rounded-full bg-white text-[#181722] text-[14.5px] font-semibold inline-flex items-center justify-center gap-2 shadow-[0_10px_24px_-12px_rgba(0,0,0,0.4)] cursor-pointer"
           >
             {isLiveHere ? (
               <>
-                <AfterBellSoundBars color="#6e5ae6" size="sm" />
+                <AfterBellSoundBars color="#6355D8" size="sm" />
                 <span>回到课堂互动</span>
               </>
             ) : (
               <>
-                <SoftPlayIcon size={15} />
+                <Play size={14} fill="currentColor" />
                 <span>开始上课</span>
               </>
             )}
           </motion.button>
         </AfterBellParallaxStage>
 
-        <section className="grid grid-cols-2 gap-2.5">
-          {tiles.map((item, idx) => (
-            <motion.button
-              key={item.key}
-              type="button"
-              initial={{ opacity: 0, y: 10 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ ...SPRING_GENTLE, delay: 0.03 * (idx + 1) }}
-              whileTap={{ scale: 0.96 }}
-              onClick={() => onNavigate(item.key)}
-              className="relative overflow-hidden rounded-[22px] bg-white border border-[#eae6f2] p-4 min-h-[104px] flex flex-col justify-between text-left cursor-pointer shadow-[0_10px_24px_-20px_rgba(48,38,88,0.2)]"
-            >
-              <span
-                aria-hidden="true"
-                className="pointer-events-none absolute -right-5 -bottom-5 w-18 h-18 rounded-full blur-xl"
-                style={{ background: item.glow }}
-              />
-              <div className="flex items-start justify-between gap-2">
-                <span
-                  className="w-10 h-10 rounded-[14px] grid place-items-center shrink-0 shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
-                  style={{ background: item.iconBg, color: item.iconColor }}
-                >
-                  {item.icon}
-                </span>
-                {item.badge && (
+        {/* 4 大无重复教学模块（2×2 极简纯白留白格） */}
+        <section className="grid grid-cols-2 gap-3">
+          {coreEntries.map((item) => {
+            const Icon = item.icon;
+            return (
+              <button
+                key={item.key}
+                type="button"
+                onClick={() => onNavigate(item.key)}
+                className="rounded-[18px] bg-[#FAFAFC] border border-[#F0EFF5] p-4 min-h-[96px] flex flex-col justify-between text-left active:scale-[0.98] transition-transform cursor-pointer"
+              >
+                <div className="flex items-center justify-between">
+                  <Icon size={20} strokeWidth={1.7} className="text-[#282538]" />
                   <span
-                    className={`h-5.5 px-2.5 rounded-full text-[11px] font-semibold inline-flex items-center tabular-nums ${
-                      item.badgeAccent
-                        ? 'bg-[#6855b5] text-white shadow-[0_4px_10px_-4px_rgba(104,85,181,0.5)]'
-                        : 'bg-[#f4f3f7] text-[#6e697a]'
+                    className={`text-[12px] tabular-nums ${
+                      item.highlight ? 'text-[#6355D8] font-semibold' : 'text-[#928FA2]'
                     }`}
                   >
-                    {item.badge}
+                    {item.meta}
                   </span>
-                )}
-              </div>
-              <div className="relative z-10 text-[15.5px] font-semibold text-[#1d1b24] tracking-tight">
-                {item.title}
-              </div>
-            </motion.button>
-          ))}
+                </div>
+                <div className="text-[15px] font-semibold text-[#161520]">{item.title}</div>
+              </button>
+            );
+          })}
+        </section>
+
+        {/* 课堂复盘独立入口条 */}
+        <section className="border-t border-[#F1F0F6] pt-1">
+          <button
+            type="button"
+            onClick={() => onNavigate('recaps')}
+            className="w-full py-3.5 flex items-center justify-between text-left active:bg-[#FAFAFC] cursor-pointer"
+          >
+            <span className="inline-flex items-center gap-3 text-[15px] font-medium text-[#161520]">
+              <History size={18.5} strokeWidth={1.7} className="text-[#4E4A62]" />
+              <span>本班课堂复盘</span>
+            </span>
+            <span className="inline-flex items-center gap-1 text-[13px] text-[#8E8B9E] tabular-nums">
+              <span>{recapCount} 讲</span>
+              <ChevronRight size={15} className="text-[#B8B5C4]" />
+            </span>
+          </button>
         </section>
       </div>
     </div>
   );
 };
 
-/* ==================== 2. 班级数据独立页 ==================== */
+/* ==================== 2. 班级数据独立页（Copilot Money + Wise 极简柱状走势 + 发丝线分析） ==================== */
 export const TeacherClassAnalyticsView: React.FC<{
   framed: boolean;
   state: AppState;
@@ -294,248 +223,238 @@ export const TeacherClassAnalyticsView: React.FC<{
     : cls.homeworkRate;
   const totalSubmissions = packages.reduce((sum, p) => sum + (p.classSubmissions?.length || 0), 0);
 
-  const trendPoints: TrendPoint[] = useMemo(
+  const bars = useMemo(
     () => [
-      { label: '第1讲', score: Math.max(66, avgScore - 9), rate: Math.max(72, avgCompletion - 10) },
-      { label: '第2讲', score: Math.max(68, avgScore - 6), rate: Math.max(74, avgCompletion - 7) },
-      { label: '第3讲', score: Math.max(70, avgScore - 7), rate: Math.max(78, avgCompletion - 5) },
-      { label: '第4讲', score: Math.max(72, avgScore - 3), rate: Math.max(80, avgCompletion - 3) },
-      { label: '第5讲', score: Math.max(74, avgScore - 1), rate: Math.max(82, avgCompletion - 1) },
-      { label: '本讲', score: avgScore, rate: avgCompletion },
+      { label: '第1讲', score: Math.max(66, avgScore - 9) },
+      { label: '第2讲', score: Math.max(68, avgScore - 6) },
+      { label: '第3讲', score: Math.max(70, avgScore - 7) },
+      { label: '第4讲', score: Math.max(72, avgScore - 3) },
+      { label: '第5讲', score: Math.max(74, avgScore - 1) },
+      { label: '本讲', score: avgScore },
     ],
-    [avgScore, avgCompletion]
+    [avgScore]
   );
 
-  const [selectedIdx, setSelectedIdx] = useState(5);
-  const activePoint = trendPoints[selectedIdx] || trendPoints[trendPoints.length - 1];
+  const [selectedBarIdx, setSelectedBarIdx] = useState(bars.length - 1);
+  const [sectionTab, setSectionTab] = useState<'mastery' | 'watch' | 'doubts'>('mastery');
 
   const kpMastery = useMemo(() => {
     return state.knowledgePoints
       .map((kp) => {
-        const scores = students.map((s) => s.mastery[kp.id] ?? 75);
-        const avg = scores.length ? Math.round(scores.reduce((a, b) => a + b, 0) / scores.length) : 75;
-        const wrongCount = students.filter((s) => s.wrongKpIds.includes(kp.id)).length;
-        return { kp, avg, wrongCount };
+        const vals = students.map((s) => s.mastery[kp.id] ?? 75);
+        const avg = vals.length ? Math.round(vals.reduce((a, b) => a + b, 0) / vals.length) : 78;
+        const weakCount = students.filter((s) => (s.mastery[kp.id] ?? 75) < 72).length;
+        return { kp, avg, weakCount };
       })
       .sort((a, b) => a.avg - b.avg);
   }, [state.knowledgePoints, students]);
 
-  const classQuestions = useMemo(
-    () =>
-      state.questions
-        .filter((q) => q.classId === cls.id)
-        .sort((a, b) => b.upvotes - a.upvotes)
-        .slice(0, 4),
-    [state.questions, cls.id]
-  );
-
   const watchStudents = useMemo(
-    () => [...students].sort((a, b) => a.predictedGrade - b.predictedGrade).slice(0, 5),
+    () => [...students].sort((a, b) => a.predictedGrade - b.predictedGrade).slice(0, 6),
     [students]
   );
 
-  return (
-    <div className="muse-subpage">
-      <MuseSubpageHeader
-        framed={framed}
-        title="班级数据"
-        subtitle={`${cls.name} · ${students.length} 人`}
-        onBack={onBack}
-      />
+  const classQuestions = useMemo(
+    () => state.questions.filter((q) => q.classId === cls.id).slice(0, 5),
+    [state.questions, cls.id]
+  );
 
-      <div className="flex-1 overflow-y-auto px-4 pt-2 pb-6 space-y-4 no-scrollbar">
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={SPRING_GENTLE}
-          className="rounded-[26px] bg-white border border-[#eae6f2] p-5 shadow-[0_12px_28px_-22px_rgba(52,40,96,0.16)]"
-        >
-          <div className="flex items-start justify-between gap-2 mb-2">
+  const focusedBar = bars[selectedBarIdx] || bars[bars.length - 1];
+  const delta = focusedBar.score - bars[0].score;
+
+  return (
+    <div className="muse-subpage bg-white">
+      <MuseSubpageHeader framed={framed} title="班级数据" subtitle={cls.name} onBack={onBack} />
+
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
+        {/* 单一主视觉舞台：大字号均分 + Wise 极简圆角柱图 */}
+        <section className="px-5 pt-4 pb-6 border-b border-[#F1F0F6]">
+          <div className="flex items-baseline justify-between">
             <div>
-              <div className="text-[12px] font-medium text-[#8d8898]">{activePoint.label}走势</div>
+              <div className="text-[12.5px] text-[#8E8B9E]">{focusedBar.label} · 平时均分</div>
               <div className="mt-1 flex items-baseline gap-2">
-                <motion.span
-                  key={activePoint.score}
-                  initial={{ y: -4, opacity: 0.4 }}
-                  animate={{ y: 0, opacity: 1 }}
-                  transition={SPRING_SNAPPY}
-                  className="text-[32px] font-bold tracking-tight leading-none bg-clip-text text-transparent tabular-nums"
-                  style={{
-                    backgroundImage: 'linear-gradient(135deg, #1d192b 0%, #6855b5 75%, #c97a53 100%)',
-                  }}
-                >
-                  {activePoint.score}
-                </motion.span>
-                <span className="text-[13px] text-[#7b7688] tabular-nums">
-                  分 · 提交 {activePoint.rate}%
+                <span className="text-[38px] font-semibold tracking-tight text-[#15141E] tabular-nums leading-none">
+                  {focusedBar.score}
+                </span>
+                <span className="text-[13px] font-medium text-[#3C8D70] tabular-nums">
+                  {delta >= 0 ? `+${delta}` : delta} 较首讲
                 </span>
               </div>
             </div>
-            <span className="h-7 px-3 rounded-full bg-[#f3effc] text-[12px] font-semibold text-[#6855b5] inline-flex items-center tabular-nums">
-              已交 {totalSubmissions} 份
-            </span>
           </div>
 
-          <AfterBellTrendCurve
-            points={trendPoints}
-            selectedIndex={selectedIdx}
-            onSelect={setSelectedIdx}
-          />
-        </motion.section>
-
-        <motion.section
-          initial={{ opacity: 0, y: 12 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ ...SPRING_GENTLE, delay: 0.05 }}
-          className="grid grid-cols-2 gap-3"
-        >
-          <div className="relative overflow-hidden rounded-[24px] bg-white/82 backdrop-blur-lg border border-white py-4 px-3 flex flex-col items-center justify-center shadow-[0_10px_24px_-18px_rgba(68,52,136,0.18),inset_0_1px_0_rgba(255,255,255,0.95)]">
-            <AfterBellArcGauge
-              value={avgScore}
-              unit="分"
-              label="平时总评均分"
-              accent="#6e5ae6"
-              track="#efeaf9"
-            />
-          </div>
-          <div className="relative overflow-hidden rounded-[24px] bg-white/82 backdrop-blur-lg border border-white py-4 px-3 flex flex-col items-center justify-center shadow-[0_10px_24px_-18px_rgba(168,96,56,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]">
-            <AfterBellArcGauge
-              value={avgCompletion}
-              unit="%"
-              label="作业完成率"
-              accent="#d98562"
-              track="#faeee8"
-            />
-          </div>
-        </motion.section>
-
-        <AfterBellFolderStack
-          folders={[
-            {
-              key: 'mastery',
-              code: '01',
-              label: '掌握度',
-              badge: `${kpMastery.length}项`,
-              tint: '#f3effc',
-              content: (
-                <div className="space-y-4">
-                  {kpMastery.map(({ kp, avg, wrongCount }, idx) => (
-                    <div key={kp.id} className="space-y-1.5">
-                      <div className="flex items-center justify-between gap-2 text-[14px]">
-                        <span className="font-medium text-[#1d1b24] truncate">
-                          {kp.shortLabel}
-                          {wrongCount > 0 && (
-                            <span className="text-[12px] font-normal text-[#9690a3] ml-1.5 tabular-nums">
-                              {wrongCount} 人薄弱
-                            </span>
-                          )}
-                        </span>
-                        <div className="flex items-center gap-2.5 shrink-0">
-                          <span className="text-[#4a4556] font-semibold tabular-nums">{avg}%</span>
-                          <button
-                            type="button"
-                            onClick={() => onGoQuizForKp(kp.id)}
-                            className="h-6.5 px-2.5 rounded-full bg-[#f2eefc] text-[12px] text-[#6855b5] font-semibold cursor-pointer"
-                          >
-                            出题
-                          </button>
-                        </div>
-                      </div>
-                      <div className="h-2 rounded-full bg-[#f2eff8] overflow-hidden">
-                        <motion.div
-                          className="h-full rounded-full"
-                          initial={{ width: 0 }}
-                          animate={{ width: `${avg}%` }}
-                          transition={{ duration: 0.65, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
-                          style={{
-                            background:
-                              avg < 75
-                                ? 'linear-gradient(90deg, #6e5ae6 0%, #9f8ef2 100%)'
-                                : 'linear-gradient(90deg, #a699e8 0%, #cbbef6 100%)',
-                          }}
-                        />
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ),
-            },
-            {
-              key: 'watch',
-              code: '02',
-              label: '重点关注',
-              badge: `${watchStudents.length}人`,
-              tint: '#fbf1e8',
-              content: (
-                <div className="divide-y divide-[#f2eff6]">
-                  {watchStudents.map((st) => (
-                    <div key={st.id} className="py-3 first:pt-0 last:pb-0 space-y-1.5">
-                      <div className="flex items-center justify-between">
-                        <div className="flex items-center gap-2.5">
-                          <span className="w-7.5 h-7.5 rounded-full bg-[#f2eefb] text-[#6855b5] text-[12.5px] font-semibold grid place-items-center">
-                            {st.name.slice(-1)}
-                          </span>
-                          <span className="text-[15px] font-semibold text-[#1d1b24]">{st.name}</span>
-                          <span className="text-[12px] text-[#8d8898] tabular-nums">{st.studentNo}</span>
-                        </div>
-                        <span className="h-6 px-2.5 rounded-full bg-[#fdf0e6] text-[#b45722] text-[12px] font-semibold inline-flex items-center tabular-nums">
-                          {st.predictedGrade} 分
-                        </span>
-                      </div>
-                      <p className="text-[13px] text-[#656072] leading-[1.58]">{st.aiDiagnosis}</p>
-                    </div>
-                  ))}
-                </div>
-              ),
-            },
-            {
-              key: 'questions',
-              code: '03',
-              label: '高频提问',
-              badge: `${classQuestions.length}条`,
-              tint: '#edf3f8',
-              content:
-                classQuestions.length === 0 ? (
-                  <AfterBellEmptyState title="本班暂无积压高频提问" pose="smile" />
-                ) : (
-                  <div className="space-y-3.5">
-                    <div className="divide-y divide-[#f2eff6]">
-                      {classQuestions.map((q) => (
-                        <div key={q.id} className="py-2.5 first:pt-0 last:pb-0 flex items-center justify-between gap-3">
-                          <span className="text-[14px] text-[#282433] leading-snug">{q.clusterTitle}</span>
-                          <span className="h-6 px-2 rounded-full bg-[#f4f2f8] text-[11.5px] font-medium text-[#6e697d] inline-flex items-center shrink-0 tabular-nums">
-                            {q.upvotes} 人
-                          </span>
-                        </div>
-                      ))}
-                    </div>
-                    <motion.button
+          {/* Wise 极简圆角交互柱图（动态量程对比，比例舒展） */}
+          {(() => {
+            const minS = Math.min(...bars.map((x) => x.score)) - 5;
+            const maxS = Math.max(...bars.map((x) => x.score)) + 1;
+            const span = Math.max(6, maxS - minS);
+            return (
+              <div className="mt-5 h-[132px] grid grid-cols-6 gap-3 items-end">
+                {bars.map((b, idx) => {
+                  const active = idx === selectedBarIdx;
+                  const barPx = Math.round(28 + ((b.score - minS) / span) * 68);
+                  return (
+                    <button
+                      key={b.label}
                       type="button"
-                      whileTap={{ scale: 0.97 }}
-                      onClick={() =>
-                        onAskAssistant(
-                          `结合${cls.name}的薄弱知识点（${kpMastery
-                            .slice(0, 2)
-                            .map((k) => k.kp.title)
-                            .join('、')}）和高频提问，帮我生成下节课 10 分钟复讲提纲`
-                        )
-                      }
-                      className="muse-soft-btn w-full h-10.5"
+                      onClick={() => setSelectedBarIdx(idx)}
+                      className="h-full flex flex-col items-center justify-end gap-1.5 cursor-pointer group"
                     >
-                      <BunnyIcon size={18} strokeWidth={2} />
-                      <span>让小铃生成下节复讲提纲</span>
-                    </motion.button>
+                      <span
+                        className={`text-[11px] tabular-nums transition-opacity ${
+                          active ? 'text-[#6355D8] font-semibold opacity-100' : 'text-[#9E9BAC] opacity-0 group-hover:opacity-100'
+                        }`}
+                      >
+                        {b.score}
+                      </span>
+                      <div
+                        className={`w-full rounded-[10px] transition-all duration-300 ${
+                          active ? 'bg-[#6355D8]' : 'bg-[#ECEAF5] group-hover:bg-[#DDD9EE]'
+                        }`}
+                        style={{ height: `${barPx}px` }}
+                      />
+                      <span
+                        className={`text-[11.5px] tabular-nums ${
+                          active ? 'text-[#15141E] font-semibold' : 'text-[#9A97A8]'
+                        }`}
+                      >
+                        {b.label}
+                      </span>
+                    </button>
+                  );
+                })}
+              </div>
+            );
+          })()}
+        </section>
+
+        {/* 3 列发丝线基础指标条（零大圆环、零套盒） */}
+        <section className="px-5 py-4 grid grid-cols-3 text-center border-b border-[#F1F0F6] divide-x divide-[#F1F0F6] tabular-nums">
+          <div>
+            <div className="text-[19px] font-semibold text-[#161520]">{avgCompletion}%</div>
+            <div className="text-[11.5px] text-[#8E8B9E] mt-0.5">作业完成率</div>
+          </div>
+          <div>
+            <div className="text-[19px] font-semibold text-[#161520]">{students.length}</div>
+            <div className="text-[11.5px] text-[#8E8B9E] mt-0.5">在班人数</div>
+          </div>
+          <div>
+            <div className="text-[19px] font-semibold text-[#161520]">{totalSubmissions}</div>
+            <div className="text-[11.5px] text-[#8E8B9E] mt-0.5">累计已交</div>
+          </div>
+        </section>
+
+        {/* 下划线分段：章节掌握 | 重点关注 | 高频提问 */}
+        <nav className="px-5 border-b border-[#F1F0F6] grid grid-cols-3">
+          {(
+            [
+              { key: 'mastery', label: '章节掌握' },
+              { key: 'watch', label: '重点关注' },
+              { key: 'doubts', label: '高频提问' },
+            ] as const
+          ).map((t) => {
+            const active = sectionTab === t.key;
+            return (
+              <button
+                key={t.key}
+                type="button"
+                onClick={() => setSectionTab(t.key)}
+                className={`relative py-3 text-[13.5px] cursor-pointer ${
+                  active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
+                }`}
+              >
+                {t.label}
+                {active && (
+                  <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-7 h-[2px] rounded-full bg-[#161520]" />
+                )}
+              </button>
+            );
+          })}
+        </nav>
+
+        {sectionTab === 'mastery' && (
+          <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
+            {kpMastery.map(({ kp, avg, weakCount }) => (
+              <div key={kp.id} className="py-3.5 space-y-2">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="min-w-0">
+                    <span className="text-[14.5px] font-medium text-[#161520]">{kp.shortLabel}</span>
+                    {weakCount > 0 && (
+                      <span className="ml-2 text-[12px] text-[#9A97A8] tabular-nums">{weakCount} 人薄弱</span>
+                    )}
                   </div>
-                ),
-            },
-          ]}
-        />
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="text-[14px] font-semibold text-[#161520] tabular-nums">{avg}%</span>
+                    <button
+                      type="button"
+                      onClick={() => onGoQuizForKp(kp.id)}
+                      className="text-[12.5px] font-medium text-[#6355D8] cursor-pointer"
+                    >
+                      出题
+                    </button>
+                  </div>
+                </div>
+                <div className="h-[4px] w-full rounded-full bg-[#F1F0F6] overflow-hidden">
+                  <div
+                    className="h-full rounded-full bg-[#6355D8]"
+                    style={{ width: `${avg}%` }}
+                  />
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {sectionTab === 'watch' && (
+          <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
+            {watchStudents.map((st) => (
+              <div key={st.id} className="py-3.5 flex items-center justify-between gap-3">
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-[#F5F4F8] text-[#4E4A62] text-[13px] font-semibold flex items-center justify-center shrink-0">
+                    {st.name.slice(-1)}
+                  </div>
+                  <div className="min-w-0">
+                    <div className="text-[14.5px] font-medium text-[#161520]">{st.name}</div>
+                    <div className="text-[12px] text-[#8E8B9E] truncate">{st.aiDiagnosis}</div>
+                  </div>
+                </div>
+                <div className="flex items-center gap-3 shrink-0">
+                  <span className="text-[15px] font-semibold text-[#161520] tabular-nums">{st.predictedGrade}</span>
+                  <button
+                    type="button"
+                    onClick={() => onAskAssistant(`帮我分析 ${st.name} 的薄弱环节并制定跟进建议`)}
+                    className="text-[12.5px] text-[#6355D8] font-medium cursor-pointer"
+                  >
+                    诊断
+                  </button>
+                </div>
+              </div>
+            ))}
+          </section>
+        )}
+
+        {sectionTab === 'doubts' && (
+          <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
+            {classQuestions.length === 0 ? (
+              <div className="py-12 text-center text-[13px] text-[#9A97A8]">本班暂无集中高频提问</div>
+            ) : (
+              classQuestions.map((q) => (
+                <div key={q.id} className="py-3.5 space-y-1">
+                  <div className="text-[14.5px] font-medium text-[#161520] leading-snug">{q.clusterTitle}</div>
+                  <div className="text-[12px] text-[#8E8B9E] tabular-nums">
+                    {q.questionType} · {q.upvotes} 人同问
+                  </div>
+                </div>
+              ))
+            )}
+          </section>
+        )}
       </div>
     </div>
   );
 };
 
-/* ==================== 3. 资料与多资料合并出题 ==================== */
+/* ==================== 3. 班级「课程资料」（与「我的资料」彻底区分：Google Classroom 教学同步流） ==================== */
 export const TeacherClassMaterialsView: React.FC<{
   framed: boolean;
   cls: ClassGroup;
@@ -553,152 +472,210 @@ export const TeacherClassMaterialsView: React.FC<{
   onOpenAddMaterial,
   onOpenQuizForMaterials,
   onOpenInfoMaterial,
-  onAskAssistant,
 }) => {
+  const [groupMode, setGroupMode] = useState<'lesson' | 'category'>('lesson');
   const [mergeMode, setMergeMode] = useState(false);
-  const [layoutMode, setLayoutMode] = useState<'chapter' | 'bento'>('chapter');
-  const [focusedId, setFocusedId] = useState<string | null>(() => resources[0]?.id ?? null);
   const [selectedIds, setSelectedIds] = useState<string[]>([]);
+  const [collapsedKeys, setCollapsedKeys] = useState<Record<string, boolean>>({});
 
   const toggleSelect = (id: string) => {
     setSelectedIds((prev) => (prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]));
   };
 
-  const selectedResources = resources.filter((r) => selectedIds.includes(r.id));
-  const focusedMat = resources.find((r) => r.id === focusedId) || null;
+  const groups = useMemo(() => {
+    const map = new Map<string, ResourceFile[]>();
+    resources.forEach((r) => {
+      const k =
+        groupMode === 'lesson'
+          ? r.lessonTitle || r.chapter || '平时补充资料'
+          : r.materialGroup || '课堂课件';
+      const arr = map.get(k) || [];
+      arr.push(r);
+      map.set(k, arr);
+    });
+    return Array.from(map.entries()).map(([title, items]) => ({ title, items }));
+  }, [resources, groupMode]);
 
-  const bubbleItems = useMemo(
-    () =>
-      resources.slice(0, 6).map((r, i) => ({
-        id: r.id,
-        label: r.name.slice(0, 6),
-        sub: getDisplayExt(r.fileType),
-        weight: i % 3 === 0 ? 0.85 : i % 3 === 1 ? 0.5 : 0.25,
-      })),
-    [resources]
+  const selectedResources = useMemo(
+    () => resources.filter((r) => selectedIds.includes(r.id)),
+    [resources, selectedIds]
   );
 
   return (
-    <div className="muse-subpage">
+    <div className="muse-subpage bg-white relative">
       <MuseSubpageHeader
         framed={framed}
         title="课程资料"
-        subtitle={`${cls.name} · 按课次同步学生端`}
+        subtitle={cls.name}
         onBack={onBack}
-        rightSlot={
-          <div className="flex items-center gap-1.5">
-            {!mergeMode && (
-              <button
-                type="button"
-                aria-label={layoutMode === 'chapter' ? '切换双列展格' : '切换课次吸顶流'}
-                onClick={() => setLayoutMode((m) => (m === 'chapter' ? 'bento' : 'chapter'))}
-                className="w-8.5 h-8.5 rounded-full bg-white border border-[#ece9f2] grid place-items-center text-[#3a3546] cursor-pointer"
-              >
-                {layoutMode === 'chapter' ? <SoftGridIcon size={16} /> : <SoftListIcon size={17} />}
-              </button>
-            )}
+        right={
+          <div className="flex items-center gap-2">
             <button
               type="button"
               onClick={() => {
                 setMergeMode((v) => !v);
                 setSelectedIds([]);
               }}
-              className={`h-8.5 px-3 rounded-full text-[12.5px] font-medium cursor-pointer transition-colors whitespace-nowrap ${
-                mergeMode ? 'bg-[#6855b5] text-white' : 'bg-[#f3f1f8] text-[#2c2838]'
+              className={`h-8 px-3 rounded-full text-[12px] font-medium cursor-pointer transition-colors ${
+                mergeMode ? 'bg-[#6355D8] text-white' : 'bg-[#F5F4F8] text-[#282638]'
               }`}
             >
-              {mergeMode ? '取消合并' : '合并出题'}
+              {mergeMode ? '取消多选' : '合并出题'}
             </button>
             <button
               type="button"
               onClick={() => onOpenAddMaterial()}
-              className="h-8.5 px-3 rounded-full bg-[#23202a] text-white text-[12.5px] font-medium inline-flex items-center gap-1 cursor-pointer whitespace-nowrap"
+              aria-label="上传本班资料"
+              className="w-8 h-8 rounded-full bg-[#181722] text-white flex items-center justify-center cursor-pointer"
             >
-              <SoftPlusIcon size={14} />
-              <span>上传资料</span>
+              <Plus size={16} />
             </button>
           </div>
         }
       />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar relative">
-        {mergeMode ? (
-          <div className="px-4 pt-2 pb-28 space-y-3.5">
-            <AfterBellCollisionBubbles
-              items={bubbleItems}
-              selectedIds={selectedIds}
-              onToggle={toggleSelect}
-              hint="点选或拖动资料圆泡碰撞组合 · 也可点下方列表"
-            />
+      {/* 极简视图切换：按课次进度 | 按资料类别 */}
+      <div className="px-5 border-b border-[#F1F0F6] flex items-center justify-between shrink-0">
+        <div className="flex items-center gap-6">
+          {(
+            [
+              { key: 'lesson', label: '按课次进度' },
+              { key: 'category', label: '按资料类别' },
+            ] as const
+          ).map((m) => {
+            const active = groupMode === m.key;
+            return (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => setGroupMode(m.key)}
+                className={`relative py-2.5 text-[13.5px] cursor-pointer ${
+                  active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
+                }`}
+              >
+                {m.label}
+                {active && (
+                  <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#161520]" />
+                )}
+              </button>
+            );
+          })}
+        </div>
+        <span className="text-[12px] text-[#9A97A8] tabular-nums">已同步 {resources.length} 份</span>
+      </div>
 
-            <div className="rounded-[22px] bg-white border border-[#eae6f2] divide-y divide-[#f2eff6] overflow-hidden">
-              {resources.map((res) => {
-                const orderNum = selectedIds.indexOf(res.id) + 1;
-                const isPicked = orderNum > 0;
-                return (
-                  <button
-                    key={res.id}
-                    type="button"
-                    onClick={() => toggleSelect(res.id)}
-                    className={`w-full px-4 py-3.5 flex items-center gap-3 text-left transition-colors cursor-pointer ${
-                      isPicked ? 'bg-[#f4f0fc]' : 'hover:bg-[#f8f7fb]'
-                    }`}
-                  >
-                    <span
-                      className="w-6.5 h-6.5 rounded-full text-[12px] font-semibold grid place-items-center shrink-0 transition-all tabular-nums"
-                      style={
-                        isPicked
-                          ? { background: '#6855b5', color: '#ffffff' }
-                          : { border: '1.5px solid #d4d0db', color: 'transparent' }
-                      }
-                    >
-                      {isPicked ? orderNum : ''}
-                    </span>
-                    <MuseFileTypeIcon fileType={res.fileType} size={30} />
-                    <div className="min-w-0 flex-1">
-                      <div className="text-[14.5px] font-medium text-[#1d1b24] truncate">{res.name}</div>
-                      <div className="text-[12px] text-[#8d8898]">
-                        {res.chapter} · {getDisplayExt(res.fileType)} · {compactSize(res.sizeLabel)}
-                      </div>
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
+      {/* 折叠式清爽教学目录流（零臃肿两栏数字、零重复「+上传本讲」） */}
+      <div className="flex-1 overflow-y-auto no-scrollbar px-5 pt-2 pb-24 space-y-5">
+        {groups.length === 0 ? (
+          <div className="py-16 text-center space-y-3">
+            <div className="text-[13.5px] text-[#9A97A8]">本班尚未同步课程资料</div>
+            <button
+              type="button"
+              onClick={() => onOpenAddMaterial()}
+              className="h-9 px-5 rounded-full bg-[#181722] text-white text-[13px] font-medium cursor-pointer"
+            >
+              上传第一份资料
+            </button>
           </div>
         ) : (
-          <AfterBellChapterMaterials
-            resources={resources}
-            mode={layoutMode}
-            selectedId={focusedId}
-            onSelect={setFocusedId}
-            role="teacher"
-            onQuiz={(res) => onOpenQuizForMaterials([res])}
-            onAskBunny={(res) => onAskAssistant(`结合《${res.name}》为${cls.name}梳理课后复习建议`)}
-            onOpenInfo={onOpenInfoMaterial}
-            onUploadForLesson={(lessonTitle, chapter) => onOpenAddMaterial(lessonTitle, chapter)}
-          />
+          groups.map((grp) => {
+            const collapsed = !!collapsedKeys[grp.title];
+            return (
+              <section key={grp.title}>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setCollapsedKeys((prev) => ({ ...prev, [grp.title]: !prev[grp.title] }))
+                  }
+                  className="w-full py-2 flex items-center justify-between text-left cursor-pointer"
+                >
+                  <span className="text-[13px] font-semibold text-[#6E6B7E] truncate pr-2">
+                    {grp.title}
+                  </span>
+                  <span className="inline-flex items-center gap-1 text-[12px] text-[#A09DAE] shrink-0 tabular-nums">
+                    <span>{grp.items.length}</span>
+                    <ChevronDown
+                      size={14}
+                      className={`transition-transform ${collapsed ? '-rotate-90' : ''}`}
+                    />
+                  </span>
+                </button>
+
+                {!collapsed && (
+                  <div className="divide-y divide-[#F3F2F7] border-t border-[#F3F2F7]">
+                    {grp.items.map((r, rIdx) => {
+                      const picked = selectedIds.includes(r.id);
+                      const readCount = Math.min(cls.studentCount, Math.max(18, cls.studentCount - ((rIdx * 3 + 2) % 9)));
+                      return (
+                        <div
+                          key={r.id}
+                          onClick={() => (mergeMode ? toggleSelect(r.id) : onOpenInfoMaterial(r))}
+                          className="py-3.5 flex items-center gap-3 cursor-pointer active:bg-[#FAFAFC]"
+                        >
+                          {mergeMode && (
+                            <span
+                              className={`w-5 h-5 rounded-full border flex items-center justify-center shrink-0 transition-colors ${
+                                picked
+                                  ? 'bg-[#6355D8] border-[#6355D8] text-white'
+                                  : 'border-[#D4D1DF]'
+                              }`}
+                            >
+                              {picked && <Check size={12} strokeWidth={2.5} />}
+                            </span>
+                          )}
+
+                          <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={38} />
+
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[14.5px] font-medium text-[#161520] truncate">
+                              {r.name}
+                            </div>
+                            <div className="mt-0.5 text-[12px] text-[#9693A5] tabular-nums">
+                              {getDisplayExt(r.fileType, r.attachmentName)} · {r.sizeLabel.replace(/\s+/g, '')} · {readCount}/{cls.studentCount} 已看
+                            </div>
+                          </div>
+
+                          {!mergeMode && (
+                            <div className="flex items-center gap-2 shrink-0">
+                              <button
+                                type="button"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenQuizForMaterials([r]);
+                                }}
+                                className="h-7 px-3 rounded-full bg-[#F5F4F8] text-[#5B4BC8] text-[12px] font-medium cursor-pointer"
+                              >
+                                出题
+                              </button>
+                              <button
+                                type="button"
+                                aria-label="资料操作"
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  onOpenInfoMaterial(r);
+                                }}
+                                className="w-7 h-7 rounded-full flex items-center justify-center text-[#9693A5] cursor-pointer"
+                              >
+                                <MoreHorizontal size={16} />
+                              </button>
+                            </div>
+                          )}
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </section>
+            );
+          })
         )}
       </div>
 
-      {mergeMode ? (
-        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30">
-          <motion.div
-            initial={{ y: 18, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={SPRING_SNAPPY}
-            className="pointer-events-auto rounded-full bg-white/86 backdrop-blur-xl border border-white pl-4 pr-2.5 py-2 flex items-center justify-between gap-3 shadow-[0_16px_34px_-12px_rgba(44,32,92,0.26),inset_0_1px_0_rgba(255,255,255,0.95)]"
-          >
-            <div className="min-w-0">
-              <div className="text-[13.5px] font-semibold text-[#1d1b24]">
-                已选 {selectedResources.length} 份资料
-              </div>
-              {selectedResources.length > 0 && (
-                <div className="text-[11px] text-[#857f94] truncate max-w-[165px]">
-                  {selectedResources.map((r) => r.name).join('、')}
-                </div>
-              )}
-            </div>
+      {/* 多资料合并出题浮动栏 */}
+      {mergeMode && (
+        <div className="absolute inset-x-4 bottom-4 z-30">
+          <div className="rounded-full bg-[#181722] text-white pl-5 pr-2 py-2 flex items-center justify-between gap-3 shadow-xl">
+            <span className="text-[13.5px] tabular-nums">已选 {selectedResources.length} 份资料</span>
             <button
               type="button"
               disabled={selectedResources.length === 0}
@@ -707,68 +684,19 @@ export const TeacherClassMaterialsView: React.FC<{
                 setMergeMode(false);
                 setSelectedIds([]);
               }}
-              className="muse-pill-dark h-10 px-4.5 text-[13.5px] font-semibold inline-flex items-center gap-1.5 shrink-0"
+              className="h-9 px-4 rounded-full bg-white text-[#181722] text-[13px] font-semibold inline-flex items-center gap-1.5 disabled:opacity-40 cursor-pointer"
             >
-              <SoftLayersIcon size={15} />
-              <span>生成综合题</span>
+              <Layers size={14} />
+              <span>合并出题</span>
             </button>
-          </motion.div>
-        </div>
-      ) : (
-        layoutMode === 'chapter' &&
-        focusedMat && (
-          <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30">
-            <motion.div
-              key={focusedMat.id}
-              initial={{ y: 14, opacity: 0 }}
-              animate={{ y: 0, opacity: 1 }}
-              transition={SPRING_SNAPPY}
-              className="pointer-events-auto rounded-full bg-white/86 backdrop-blur-xl border border-white px-3 py-2 flex items-center justify-between gap-2 shadow-[0_16px_34px_-12px_rgba(44,32,92,0.24),inset_0_1px_0_rgba(255,255,255,0.95)]"
-            >
-              <div className="flex items-center gap-1.5 min-w-0 pl-1.5">
-                <MuseFileTypeIcon fileType={focusedMat.fileType} size={24} />
-                <span className="text-[13px] font-semibold text-[#1d1b24] truncate max-w-[122px]">
-                  {focusedMat.name}
-                </span>
-              </div>
-
-              <div className="flex items-center gap-1.5 shrink-0">
-                <button
-                  type="button"
-                  onClick={() =>
-                    onAskAssistant(`结合《${focusedMat.name}》为${cls.name}梳理课后复习建议`)
-                  }
-                  className="h-9 px-3 rounded-full bg-[#f1ecfc] text-[#5e49bd] text-[12.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <BunnyIcon size={16} strokeWidth={2} />
-                  <span>小铃</span>
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onOpenQuizForMaterials([focusedMat])}
-                  className="h-9 px-3.5 rounded-full bg-[#231f2e] text-white text-[12.5px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <SoftQuizPenIcon size={15} />
-                  <span>出题</span>
-                </button>
-                <button
-                  type="button"
-                  aria-label="资料详情"
-                  onClick={() => onOpenInfoMaterial(focusedMat)}
-                  className="w-8.5 h-8.5 rounded-full bg-[#f4f3f8] text-[#585366] grid place-items-center cursor-pointer"
-                >
-                  <SoftInfoIcon size={16} />
-                </button>
-              </div>
-            </motion.div>
           </div>
-        )
+        </div>
       )}
     </div>
   );
 };
 
-/* ==================== 4. 作业与批阅列表（标注某某班级 + 区分「课后巩固」与「资料专题」 + 零废话） ==================== */
+/* ==================== 4. 作业与批阅列表（去三层胶囊噪音，Things 3 极简发丝线清单） ==================== */
 export const TeacherClassReviewListView: React.FC<{
   framed: boolean;
   cls?: ClassGroup | null;
@@ -793,6 +721,7 @@ export const TeacherClassReviewListView: React.FC<{
   const [originFilter, setOriginFilter] = useState<'all' | TaskOrigin>('all');
   const [catFilter, setCatFilter] = useState<'全部' | TaskCategory>('全部');
   const [classFilter, setClassFilter] = useState<string>('all');
+  const [filterSheetOpen, setFilterSheetOpen] = useState(false);
 
   const classMap = useMemo(() => new Map(allClasses.map((c) => [c.id, c])), [allClasses]);
 
@@ -804,162 +733,201 @@ export const TeacherClassReviewListView: React.FC<{
       if (!cls && classFilter !== 'all' && p.classId !== classFilter) return false;
       return true;
     });
-  }, [packages, originFilter, catFilter, cls, classFilter]);
+  }, [packages, originFilter, catFilter, classFilter, cls]);
+
+  const activeFilterCount = (catFilter !== '全部' ? 1 : 0) + (!cls && classFilter !== 'all' ? 1 : 0);
 
   return (
-    <div className="muse-subpage">
+    <div className="muse-subpage bg-white">
       <MuseSubpageHeader
         framed={framed}
         title="作业与批阅"
-        subtitle={cls ? cls.name : '全部授课班级'}
+        subtitle={cls ? cls.name : undefined}
         onBack={onBack}
+        right={
+          <button
+            type="button"
+            onClick={() => setFilterSheetOpen(true)}
+            className={`h-8 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1 cursor-pointer ${
+              activeFilterCount > 0 ? 'bg-[#181722] text-white' : 'bg-[#F5F4F8] text-[#282638]'
+            }`}
+          >
+            <SlidersHorizontal size={12.5} />
+            <span>筛选{activeFilterCount > 0 ? ` (${activeFilterCount})` : ''}</span>
+          </button>
+        }
       />
 
-      {/* 第一层：课后出题 vs 老师上传资料出题 分开 */}
-      <div className="px-4 pt-1.5 pb-2 shrink-0 space-y-2">
-        <AfterBellSegmentedTabs
-          id="teacher-review-origin"
-          value={originFilter}
-          onChange={setOriginFilter}
-          items={[
+      {/* 单层极简下划线 Tab：全部 | 课后巩固 | 资料专题 */}
+      <div className="px-5 border-b border-[#F1F0F6] flex items-center gap-6 shrink-0">
+        {(
+          [
             { key: 'all', label: '全部任务' },
             { key: 'lesson_post', label: '课后巩固' },
             { key: 'material_self', label: '资料专题' },
-          ]}
-        />
-
-        {/* 第二层：班级筛选（全局模式） + 类型胶囊 */}
-        <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-          {!cls && allClasses.length > 0 && (
-            <>
-              <button
-                type="button"
-                onClick={() => setClassFilter('all')}
-                className={`h-7 px-3 rounded-full text-[12px] font-medium shrink-0 cursor-pointer transition-colors ${
-                  classFilter === 'all'
-                    ? 'bg-[#23202a] text-white'
-                    : 'bg-[#f3f2f6] text-[#6d6878]'
-                }`}
-              >
-                全部班级
-              </button>
-              {allClasses.map((c) => (
-                <button
-                  key={c.id}
-                  type="button"
-                  onClick={() => setClassFilter(c.id)}
-                  className={`h-7 px-3 rounded-full text-[12px] font-medium shrink-0 cursor-pointer transition-colors ${
-                    classFilter === c.id
-                      ? 'bg-[#6855b5] text-white'
-                      : 'bg-[#f3f2f6] text-[#6d6878]'
-                  }`}
-                >
-                  {c.name}
-                </button>
-              ))}
-              <span className="w-[1px] h-4 bg-[#e4e1ea] mx-0.5 shrink-0" />
-            </>
-          )}
-
-          {(['全部', '作业', '测试', '考试'] as const).map((cat) => (
-            <button
-              key={cat}
-              type="button"
-              onClick={() => setCatFilter(cat)}
-              className={`h-7 px-3 rounded-full text-[12px] font-medium shrink-0 cursor-pointer transition-colors ${
-                catFilter === cat
-                  ? 'bg-[#efeaf9] text-[#6855b5] font-semibold'
-                  : 'bg-transparent text-[#7c7788]'
-              }`}
-            >
-              {cat}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* 纯纸面 1px 横线流列表（明确标注班级名称 + 来源，去除选择X·填空Y废话） */}
-      <div className="flex-1 overflow-y-auto border-t border-[#eceae8] divide-y divide-[#eceae8] no-scrollbar">
-        {filtered.map((pkg) => {
-          const subs = pkg.classSubmissions || [];
-          const uncertainCount = subs.filter((s) => s.reviewStatus === 'needs_teacher').length;
-          const pkgClassName =
-            pkg.className || cls?.name || classMap.get(pkg.classId)?.name || '电气 2401 班';
-          const classRosterCount = cls
-            ? students.length
-            : allStudents.filter((s) => s.classId === pkg.classId).length || 35;
-          const originLabel = getOriginLabel(pkg.taskOrigin);
-          const isPostLesson = pkg.taskOrigin === 'lesson_post';
-
+          ] as const
+        ).map((t) => {
+          const active = originFilter === t.key;
           return (
             <button
-              key={pkg.id}
+              key={t.key}
               type="button"
-              onClick={() => onOpenPackageReview(pkg.id, pkg.classId)}
-              className="w-full px-5 py-4 text-left hover:bg-[#f7f6f9] transition-colors cursor-pointer space-y-2"
+              onClick={() => setOriginFilter(t.key)}
+              className={`relative py-2.5 text-[14px] cursor-pointer ${
+                active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
+              }`}
             >
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5 flex-wrap">
-                  <span className="h-5.5 px-2.5 rounded-full bg-[#23202a] text-white text-[11.5px] font-semibold inline-flex items-center">
-                    {pkgClassName}
-                  </span>
-                  <span
-                    className={`h-5.5 px-2 rounded-full text-[11.5px] font-medium inline-flex items-center ${
-                      isPostLesson
-                        ? 'bg-[#eef4f1] text-[#2f6e59]'
-                        : 'bg-[#f2eefc] text-[#6855b5]'
-                    }`}
-                  >
-                    {originLabel}
-                  </span>
-                  <span className="text-[12px] font-medium text-[#7b7688]">{pkg.category}</span>
-                </div>
-
-                <span
-                  className={`h-6 px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center shrink-0 tabular-nums ${
-                    uncertainCount > 0
-                      ? 'bg-[#6855b5] text-white'
-                      : 'bg-[#f3f2f6] text-[#6e697a]'
-                  }`}
-                >
-                  {uncertainCount > 0 ? `${uncertainCount} 待过目` : '已批完'}
-                </span>
-              </div>
-
-              <div className="text-[16.5px] font-semibold text-[#1d1b24] leading-snug">
-                {pkg.title}
-              </div>
-
-              <div className="flex items-center justify-between text-[13px] text-[#8a8596] tabular-nums">
-                <span>
-                  已交 {subs.length}/{classRosterCount} 人
-                </span>
-                <span className="inline-flex items-center gap-1">
-                  <span>{pkg.deadline} 截止</span>
-                  <SoftChevronIcon size={15} className="text-[#b8b3c2]" />
-                </span>
-              </div>
+              {t.label}
+              {active && (
+                <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#161520]" />
+              )}
             </button>
           );
         })}
+      </div>
 
-        {filtered.length === 0 && (
-          <div className="py-6">
-            <AfterBellEmptyState
-              title="当前分类下暂无任务"
-              subtitle="可从课后复盘或资料库生成新题目并发放到班级"
-              pose="curious"
-              actionLabel="去资料库出题"
-              onAction={onGoCreateTask}
-            />
+      {/* 纯净发丝线任务列表（彻底告别黑/绿/紫三连药丸轰炸） */}
+      <div className="flex-1 overflow-y-auto no-scrollbar px-5 pb-10 divide-y divide-[#F2F1F7]">
+        {filtered.length === 0 ? (
+          <div className="py-16 text-center space-y-3">
+            <div className="text-[13.5px] text-[#9A97A8]">当前筛选下暂无任务</div>
+            <button
+              type="button"
+              onClick={onGoCreateTask}
+              className="h-9 px-5 rounded-full bg-[#181722] text-white text-[13px] font-medium cursor-pointer"
+            >
+              去资料库出题
+            </button>
           </div>
+        ) : (
+          filtered.map((pkg) => {
+            const subs = pkg.classSubmissions || [];
+            const needsCount = subs.filter((s) => s.reviewStatus === 'needs_teacher').length;
+            const targetClass = classMap.get(pkg.classId);
+            const classTotal =
+              allStudents.length > 0
+                ? allStudents.filter((s) => s.classId === pkg.classId).length || targetClass?.studentCount || students.length
+                : students.length;
+            const classTitle = pkg.className || targetClass?.name || cls?.name || '电气 2401 班';
+
+            return (
+              <button
+                key={pkg.id}
+                type="button"
+                onClick={() => onOpenPackageReview(pkg.id, pkg.classId)}
+                className="w-full py-4 text-left flex items-center justify-between gap-3 active:bg-[#FAFAFC] cursor-pointer transition-colors"
+              >
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center gap-2 text-[12px] text-[#8E8B9E] tabular-nums">
+                    <span>{classTitle}</span>
+                    <span>·</span>
+                    <span>{pkg.category}</span>
+                    <span>·</span>
+                    <span>{pkg.deadline} 截止</span>
+                  </div>
+
+                  <div className="text-[15.5px] font-semibold text-[#161520] truncate leading-snug">
+                    {pkg.title}
+                  </div>
+
+                  <div className="flex items-center gap-3 text-[12.5px] tabular-nums">
+                    <span className="text-[#7D7A8E]">
+                      已交 {subs.length}/{Math.max(subs.length, classTotal)}
+                    </span>
+                    {needsCount > 0 ? (
+                      <span className="text-[#6355D8] font-semibold inline-flex items-center gap-1">
+                        <span className="w-1.5 h-1.5 rounded-full bg-[#6355D8]" />
+                        {needsCount} 份待过目
+                      </span>
+                    ) : (
+                      <span className="text-[#3C8D70]">已批完</span>
+                    )}
+                  </div>
+                </div>
+
+                <ChevronRight size={15.5} className="text-[#C2BFCE] shrink-0" />
+              </button>
+            );
+          })
         )}
       </div>
+
+      {/* 筛选抽屉（班级 + 类型整合，界面零杂乱） */}
+      {filterSheetOpen && (
+        <div className="muse-sheet-backdrop z-50" onClick={() => setFilterSheetOpen(false)}>
+          <div className="muse-sheet-panel space-y-5" onClick={(e) => e.stopPropagation()}>
+            <div className="muse-sheet-handle" />
+            <div className="flex items-center justify-between">
+              <span className="text-[16px] font-semibold text-[#161520]">筛选任务</span>
+              <button
+                type="button"
+                onClick={() => {
+                  setCatFilter('全部');
+                  setClassFilter('all');
+                }}
+                className="text-[13px] text-[#6355D8] cursor-pointer"
+              >
+                重置
+              </button>
+            </div>
+
+            {!cls && allClasses.length > 0 && (
+              <div className="space-y-2">
+                <div className="text-[12.5px] text-[#8E8B9E]">授课班级</div>
+                <div className="flex flex-wrap gap-2">
+                  {[{ id: 'all', name: '全部班级' }, ...allClasses].map((c) => (
+                    <button
+                      key={c.id}
+                      type="button"
+                      onClick={() => setClassFilter(c.id)}
+                      className={`h-8.5 px-3.5 rounded-full text-[13px] cursor-pointer ${
+                        classFilter === c.id
+                          ? 'bg-[#181722] text-white font-medium'
+                          : 'bg-[#F5F4F8] text-[#4E4A62]'
+                      }`}
+                    >
+                      {c.name}
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+
+            <div className="space-y-2">
+              <div className="text-[12.5px] text-[#8E8B9E]">任务类型</div>
+              <div className="flex flex-wrap gap-2">
+                {(['全部', '作业', '测试', '考试'] as const).map((cat) => (
+                  <button
+                    key={cat}
+                    type="button"
+                    onClick={() => setCatFilter(cat)}
+                    className={`h-8.5 px-4 rounded-full text-[13px] cursor-pointer ${
+                      catFilter === cat
+                        ? 'bg-[#181722] text-white font-medium'
+                        : 'bg-[#F5F4F8] text-[#4E4A62]'
+                    }`}
+                  >
+                    {cat}
+                  </button>
+                ))}
+              </div>
+            </div>
+
+            <button
+              type="button"
+              onClick={() => setFilterSheetOpen(false)}
+              className="w-full h-11 rounded-full bg-[#181722] text-white text-[14px] font-medium cursor-pointer"
+            >
+              确认筛选
+            </button>
+          </div>
+        </div>
+      )}
     </div>
   );
 };
 
-/* ==================== 5. 单份作业提交与答卷抽查批阅详情（Image 7 & Image 8 完整闭环） ==================== */
+/* ==================== 5. 单份作业提交与批阅详情（Google Classroom 三分段队列，适配 35–100+ 人） ==================== */
 export const TeacherPackageReviewDetailView: React.FC<{
   framed: boolean;
   cls: ClassGroup;
@@ -987,28 +955,30 @@ export const TeacherPackageReviewDetailView: React.FC<{
   onBatchConfirmAI,
   onTriggerNudge,
 }) => {
-  const [inspectingSubId, setInspectingSubId] = useState<string | null>(null);
-  const [showAiPassed, setShowAiPassed] = useState(true);
-  const [nudgedIds, setNudgedIds] = useState<string[]>([]);
-  const [nudgeToast, setNudgeToast] = useState<string | null>(null);
-
   const subs = pkg.classSubmissions || [];
-  const uncertainSubs = subs.filter((s) => s.reviewStatus === 'needs_teacher');
-  const autoPassedSubs = subs.filter((s) => s.reviewStatus !== 'needs_teacher');
-  const submittedStudentIds = new Set(subs.map((s) => s.studentId));
-  const missingStudents = students.filter((s) => !submittedStudentIds.has(s.id));
+  const needsTeacher = useMemo(() => subs.filter((s) => s.reviewStatus === 'needs_teacher'), [subs]);
+  const reviewedSubs = useMemo(() => subs.filter((s) => s.reviewStatus !== 'needs_teacher'), [subs]);
+  const submittedIds = useMemo(() => new Set(subs.map((s) => s.studentId)), [subs]);
+  const unsubmitted = useMemo(() => students.filter((s) => !submittedIds.has(s.id)), [students, submittedIds]);
+
+  const [tab, setTab] = useState<'pending' | 'graded' | 'missing'>(() =>
+    needsTeacher.length > 0 ? 'pending' : 'graded'
+  );
+  const [inspectingSubId, setInspectingSubId] = useState<string | null>(null);
+  const [query, setQuery] = useState('');
+  const [nudgedIds, setNudgedIds] = useState<Record<string, boolean>>({});
+  const [toast, setToast] = useState<string | null>(null);
 
   const inspectingSub = useMemo(
-    () => (inspectingSubId ? subs.find((s) => s.id === inspectingSubId) || null : null),
-    [inspectingSubId, subs]
+    () => subs.find((s) => s.id === inspectingSubId) || null,
+    [subs, inspectingSubId]
   );
 
   const showToast = (msg: string) => {
-    setNudgeToast(msg);
-    window.setTimeout(() => setNudgeToast(null), 2400);
+    setToast(msg);
+    window.setTimeout(() => setToast((cur) => (cur === msg ? null : cur)), 2000);
   };
 
-  // 点击任意一位已交同学（无论是需老师过目还是展开抽查），先打开完整逐题答卷页！
   if (inspectingSub) {
     return (
       <TeacherSubmissionPaperView
@@ -1016,269 +986,293 @@ export const TeacherPackageReviewDetailView: React.FC<{
         pkg={pkg}
         sub={inspectingSub}
         onClose={() => setInspectingSubId(null)}
-        onConfirmReview={(status, score, comment) => {
-          onReviewSubmission(pkg.id, inspectingSub.id, status, score, comment);
-          setInspectingSubId(null);
-        }}
+        onConfirmReview={(status, score, comment) =>
+          onReviewSubmission(pkg.id, inspectingSub.id, status, score, comment)
+        }
       />
     );
   }
 
-  const pkgClassName = pkg.className || cls.name;
-  const originLabel = getOriginLabel(pkg.taskOrigin);
+  const qLower = query.trim().toLowerCase();
+  const visibleGraded = qLower
+    ? reviewedSubs.filter(
+        (s) => s.studentName.toLowerCase().includes(qLower) || s.studentNo.toLowerCase().includes(qLower)
+      )
+    : reviewedSubs;
+  const visibleMissing = qLower
+    ? unsubmitted.filter(
+        (s) => s.name.toLowerCase().includes(qLower) || s.studentNo.toLowerCase().includes(qLower)
+      )
+    : unsubmitted;
 
   return (
-    <div className="muse-subpage">
+    <div className="muse-subpage bg-white relative">
+      {toast && (
+        <div className="fixed top-14 inset-x-8 z-50 mx-auto max-w-[260px] rounded-full bg-[#181722] text-white px-4 py-2 text-[12.5px] text-center shadow-lg">
+          {toast}
+        </div>
+      )}
+
       <MuseSubpageHeader
         framed={framed}
         title="提交与批阅"
-        subtitle={pkgClassName}
+        subtitle={pkg.className || cls.name}
         onBack={onBack}
-        rightSlot={
+        right={
           <button
             type="button"
             onClick={onOpenQuestionsPreview}
-            className="h-8.5 px-3.5 rounded-full bg-[#f3f2f5] text-[13px] font-medium text-[#2c2932] cursor-pointer"
+            className="h-8 px-3 rounded-full bg-[#F5F4F8] text-[#181722] text-[12.5px] font-medium inline-flex items-center gap-1 cursor-pointer"
           >
-            原题
+            <BookOpen size={13} />
+            <span>原题</span>
           </button>
         }
       />
 
-      {nudgeToast && (
-        <div className="mx-5 mb-2 rounded-[14px] bg-[#23202a] text-white px-3.5 py-2 text-[12.5px] font-medium flex items-center justify-between">
-          <span>{nudgeToast}</span>
-          <SoftCheckIcon size={14} className="text-[#c6b8f7] shrink-0" />
+      {/* 极简任务摘要眉栏 */}
+      <section className="px-5 pt-3 pb-4 border-b border-[#F1F0F6] shrink-0">
+        <h2 className="text-[17px] font-semibold text-[#161520] leading-snug">{pkg.title}</h2>
+        <div className="mt-1.5 flex items-center justify-between text-[12.5px] text-[#8E8B9E] tabular-nums">
+          <span>
+            {pkg.category} · {pkg.deadline} 截止
+          </span>
+          <span>
+            已交 {subs.length}/{students.length}
+          </span>
         </div>
-      )}
+      </section>
 
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        {/* 纯纸面通栏头部（去除卡片套卡片，标注班级与来源） */}
-        <section className="px-5 pt-2 pb-4 border-b border-[#eceae8] space-y-2.5">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5 flex-wrap">
-              <span className="h-5.5 px-2.5 rounded-full bg-[#23202a] text-white text-[11.5px] font-semibold inline-flex items-center">
-                {pkgClassName}
-              </span>
-              <span className="h-5.5 px-2 rounded-full bg-[#f2eefc] text-[#6855b5] text-[11.5px] font-medium inline-flex items-center">
-                {originLabel}
-              </span>
-              <span className="text-[12px] text-[#7c7689]">{pkg.category}</span>
-            </div>
-            <span className="text-[12.5px] text-[#8a8596]">{pkg.deadline} 截止</span>
-          </div>
-
-          <h2 className="text-[18.5px] font-semibold text-[#1d1b24] leading-snug">{pkg.title}</h2>
-
-          <div className="flex items-center justify-between text-[13px] text-[#6b6678] tabular-nums">
-            <span>
-              已交 <strong className="text-[#1d1b24]">{subs.length}</strong>/{students.length} 人 · AI 已审{' '}
-              {autoPassedSubs.length} 份
-            </span>
-            <span className={uncertainSubs.length > 0 ? 'text-[#6855b5] font-semibold' : 'text-[#8a8596]'}>
-              {uncertainSubs.length > 0 ? `${uncertainSubs.length} 份待过目` : '已全部批完'}
-            </span>
-          </div>
-
-          {uncertainSubs.length > 0 && (
+      {/* Google Classroom 式三分段队列：待过目 | 已批改 | 未提交（35 人以上绝不堆在同一屏） */}
+      <nav className="px-5 border-b border-[#F1F0F6] grid grid-cols-3 shrink-0">
+        {(
+          [
+            { key: 'pending', label: `待过目 ${needsTeacher.length}` },
+            { key: 'graded', label: `已批改 ${reviewedSubs.length}` },
+            { key: 'missing', label: `未提交 ${unsubmitted.length}` },
+          ] as const
+        ).map((t) => {
+          const active = tab === t.key;
+          return (
             <button
+              key={t.key}
               type="button"
-              onClick={() => onBatchConfirmAI(pkg.id)}
-              className="muse-soft-btn w-full h-9.5 text-[13px]"
+              onClick={() => {
+                setTab(t.key);
+                setQuery('');
+              }}
+              className={`relative py-3 text-[13.5px] cursor-pointer tabular-nums ${
+                active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
+              }`}
             >
-              一键全部采纳 AI 初审分数
+              {t.label}
+              {active && (
+                <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-7 h-[2px] rounded-full bg-[#161520]" />
+              )}
             </button>
+          );
+        })}
+      </nav>
+
+      {/* 分段 1: 待老师过目 */}
+      {tab === 'pending' && (
+        <div className="flex-1 overflow-y-auto no-scrollbar px-5 pt-4 pb-10 space-y-4">
+          {needsTeacher.length > 0 && (
+            <div className="flex items-center justify-between text-[12.5px]">
+              <span className="text-[#8E8B9E]">AI 识别存疑答卷</span>
+              <button
+                type="button"
+                onClick={() => {
+                  onBatchConfirmAI(pkg.id);
+                  showToast('已全部采纳 AI 初审分数');
+                }}
+                className="text-[#6355D8] font-medium cursor-pointer"
+              >
+                全部采纳 AI 预评
+              </button>
+            </div>
           )}
-        </section>
 
-        {/* 1. 需老师过目 */}
-        <section className="border-b border-[#eceae8]">
-          <div className="px-5 pt-4 pb-2 flex items-center justify-between">
-            <h3 className="text-[15px] font-semibold text-[#1d1b20] tabular-nums">
-              需老师过目（{uncertainSubs.length}）
-            </h3>
-            <span className="text-[12px] text-[#8d8992]">轻点查看完整答卷后核分</span>
-          </div>
-
-          {uncertainSubs.length === 0 ? (
-            <AfterBellEmptyState
-              title="存疑简答题已全部过目"
-              subtitle="你仍可在下方展开抽查任意同学的完整答卷"
-              pose="smile"
-            />
+          {needsTeacher.length === 0 ? (
+            <div className="py-16 text-center text-[13.5px] text-[#9A97A8]">全部答卷已过目完成</div>
           ) : (
-            <div className="divide-y divide-[#eceae8]">
-              {uncertainSubs.map((sub) => (
-                <article key={sub.id} className="px-5 py-4 space-y-2.5">
-                  <button
-                    type="button"
-                    onClick={() => setInspectingSubId(sub.id)}
-                    className="w-full flex items-baseline justify-between text-left cursor-pointer"
-                  >
+            <div className="divide-y divide-[#F2F1F7]">
+              {needsTeacher.map((sub) => (
+                <article key={sub.id} className="py-4 first:pt-1 space-y-3">
+                  <div className="flex items-center justify-between gap-2">
                     <div>
-                      <span className="text-[16px] font-semibold text-[#1d1b20]">{sub.studentName}</span>
-                      <span className="text-[12.5px] text-[#8d8992] ml-2 tabular-nums">
+                      <div className="text-[15px] font-semibold text-[#161520]">{sub.studentName}</div>
+                      <div className="text-[12px] text-[#8E8B9E] tabular-nums">
                         {sub.studentNo} · {sub.submittedAt}
-                      </span>
+                      </div>
                     </div>
-                    <span className="h-6 px-2.5 rounded-full bg-[#efeafc] text-[12.5px] font-semibold text-[#5f48c2] inline-flex items-center tabular-nums">
-                      AI 预评 {sub.aiScore} 分
+                    <span className="text-[16px] font-semibold text-[#6355D8] tabular-nums">
+                      AI {sub.aiScore} 分
                     </span>
-                  </button>
+                  </div>
 
                   {sub.uncertainReason && (
-                    <div className="rounded-[13px] bg-[#f5f3fa] px-3.5 py-2 text-[13px] text-[#4e3f87] leading-[1.55]">
-                      {sub.uncertainReason}
+                    <div className="pl-3 relative">
+                      <span className="absolute left-0 top-1 bottom-1 w-[2.5px] rounded-full bg-[#D6783C]" />
+                      <p className="text-[13px] leading-[1.6] text-[#4E4A62]">{sub.uncertainReason}</p>
                     </div>
-                  )}
-
-                  {sub.shortAnswerText && (
-                    <p className="text-[14px] text-[#3d3944] leading-[1.58] line-clamp-2">
-                      简答摘要：{sub.shortAnswerText}
-                    </p>
                   )}
 
                   {sub.attachmentImages && sub.attachmentImages.length > 0 && (
-                    <div className="flex gap-2.5 overflow-x-auto no-scrollbar">
-                      {sub.attachmentImages.map((src, i) => (
+                    <div className="flex items-center gap-2 overflow-x-auto no-scrollbar">
+                      {sub.attachmentImages.map((img, i) => (
                         <AfterBellExpandableImage
                           key={i}
-                          layoutId={`teacher-review-img-${sub.id}-${i}`}
-                          src={src}
-                          alt={`${sub.studentName} 手写解题拍照`}
-                          thumbClassName="w-32 aspect-[4/3]"
+                          layoutId={`review-pending-img-${sub.id}-${i}`}
+                          src={img}
+                          alt="手写答卷"
+                          thumbClassName="w-[100px] h-[72px] rounded-[12px] object-cover border border-[#ECEBF2]"
                         />
                       ))}
                     </div>
                   )}
 
-                  <div className="pt-1 flex items-center gap-2.5">
+                  <div className="flex items-center gap-2.5 pt-1">
                     <button
                       type="button"
                       onClick={() => setInspectingSubId(sub.id)}
-                      className="muse-pill-dark flex-1 h-10 text-[13.5px] font-medium inline-flex items-center justify-center gap-1.5"
+                      className="flex-1 h-9.5 rounded-full bg-[#181722] text-white text-[13px] font-medium cursor-pointer"
                     >
-                      <span>查看答卷与改分</span>
+                      查看完整答卷
                     </button>
                     <button
                       type="button"
-                      onClick={() => onReviewSubmission(pkg.id, sub.id, 'teacher_confirmed', sub.aiScore)}
-                      className="muse-soft-btn h-10 px-3.5 text-[13.5px] tabular-nums"
+                      onClick={() => {
+                        onReviewSubmission(pkg.id, sub.id, 'teacher_confirmed', sub.aiScore);
+                        showToast(`已采纳 ${sub.studentName} ${sub.aiScore} 分`);
+                      }}
+                      className="h-9.5 px-4 rounded-full bg-[#F5F4F8] text-[#282638] text-[13px] font-medium cursor-pointer tabular-nums"
                     >
-                      直接采纳 {sub.aiScore} 分
+                      采纳 {sub.aiScore} 分
                     </button>
                   </div>
                 </article>
               ))}
             </div>
           )}
-        </section>
+        </div>
+      )}
 
-        {/* 2. AI 已自动批阅 -> 点击任意学生首先展示该同学完整逐题作答情况（解决 Image 7） */}
-        <section className="border-b border-[#eceae8]">
-          <button
-            type="button"
-            onClick={() => setShowAiPassed((v) => !v)}
-            className="w-full px-5 py-3.5 flex items-center justify-between text-left cursor-pointer"
-          >
-            <span className="text-[15px] font-semibold text-[#1d1b20] tabular-nums">
-              已批改答卷（{autoPassedSubs.length}）
-            </span>
-            <span className="text-[13px] text-[#6855b5] font-medium">
-              {showAiPassed ? '收起列表' : '展开抽查答卷'}
-            </span>
-          </button>
+      {/* 分段 2: 已批改（支持大班搜索，单行纯净排布） */}
+      {tab === 'graded' && (
+        <div className="flex-1 overflow-y-auto no-scrollbar px-5 pt-3 pb-10">
+          <div className="h-9 px-3.5 rounded-full bg-[#F5F4F8] flex items-center gap-2 mb-2">
+            <Search size={13.5} className="text-[#9693A5] shrink-0" />
+            <input
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              placeholder={`搜索已批改 ${reviewedSubs.length} 份答卷…`}
+              className="flex-1 bg-transparent text-[13px] text-[#161520] placeholder:text-[#9E9BAC] outline-none"
+            />
+          </div>
 
-          {showAiPassed && (
-            <div className="divide-y divide-[#f2f0f2] border-t border-[#f2f0f2]">
-              {autoPassedSubs.map((sub) => (
-                <button
-                  key={sub.id}
-                  type="button"
-                  onClick={() => setInspectingSubId(sub.id)}
-                  className="w-full px-5 py-3.5 flex items-center justify-between text-left hover:bg-[#f7f6f9] cursor-pointer transition-colors"
-                >
-                  <div className="min-w-0 pr-3">
-                    <div className="flex items-center gap-2">
-                      <span className="text-[15px] font-medium text-[#1d1b20]">{sub.studentName}</span>
-                      <span className="text-[12px] text-[#9b96a6] tabular-nums">{sub.studentNo}</span>
-                    </div>
-                    <div className="text-[12.5px] text-[#8d8992] truncate mt-0.5">{sub.aiNote}</div>
+          <div className="divide-y divide-[#F3F2F7]">
+            {visibleGraded.map((sub) => (
+              <button
+                key={sub.id}
+                type="button"
+                onClick={() => setInspectingSubId(sub.id)}
+                className="w-full py-3.5 flex items-center justify-between gap-3 text-left active:bg-[#FAFAFC] cursor-pointer"
+              >
+                <div className="flex items-center gap-3 min-w-0">
+                  <div className="w-9 h-9 rounded-full bg-[#F4F3F8] text-[#4E4A62] text-[13px] font-semibold flex items-center justify-center shrink-0">
+                    {sub.studentName.slice(-1)}
                   </div>
-                  <div className="flex items-center gap-2 shrink-0">
-                    <div className="text-right tabular-nums">
-                      <div className="text-[15px] font-semibold text-[#1d1b20]">
-                        {sub.teacherScore ?? sub.aiScore} 分
-                      </div>
-                      <div className="text-[11.5px] text-[#6855b5]">
-                        {sub.reviewStatus === 'needs_revision'
-                          ? '已退回 · 看答卷'
-                          : sub.reviewStatus === 'teacher_confirmed'
-                          ? '已复核 · 看答卷'
-                          : '查看答卷'}
-                      </div>
-                    </div>
-                    <SoftChevronIcon size={15} className="text-[#bab5c4]" />
+                  <div className="min-w-0">
+                    <div className="text-[14.5px] font-medium text-[#161520]">{sub.studentName}</div>
+                    <div className="text-[12px] text-[#9693A5] tabular-nums">{sub.studentNo}</div>
                   </div>
-                </button>
-              ))}
-            </div>
-          )}
-        </section>
+                </div>
+                <div className="flex items-center gap-2 shrink-0">
+                  <span className="text-[16px] font-semibold text-[#161520] tabular-nums">
+                    {sub.teacherScore ?? sub.aiScore}
+                  </span>
+                  <ChevronRight size={15} className="text-[#C2BFCE]" />
+                </div>
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
 
-        {/* 3. 未提交名单 -> 点击提醒真实投递到学生端「消息」（解决 Image 8） */}
-        {missingStudents.length > 0 && (
-          <section className="px-5 py-4 space-y-2.5">
-            <div className="flex items-center justify-between">
-              <h3 className="text-[15px] font-semibold text-[#1d1b20] tabular-nums">
-                未提交（{missingStudents.length}）
-              </h3>
-              {missingStudents.some((s) => !nudgedIds.includes(s.id)) && (
-                <button
-                  type="button"
-                  onClick={() => {
-                    const pending = missingStudents.filter((s) => !nudgedIds.includes(s.id));
-                    pending.forEach((st) => onTriggerNudge(st.id, pkg.title));
-                    setNudgedIds((prev) => Array.from(new Set([...prev, ...pending.map((p) => p.id)])));
-                    showToast(`已向 ${pending.length} 名未交同学推送消息提醒`);
-                  }}
-                  className="h-7.5 px-3 rounded-full bg-[#efeaf9] text-[#6855b5] text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer"
-                >
-                  <SoftBellIcon size={13} />
-                  <span>一键提醒全部</span>
-                </button>
-              )}
+      {/* 分段 3: 未提交（支持一键全班提醒，同步学生消息中心） */}
+      {tab === 'missing' && (
+        <div className="flex-1 overflow-y-auto no-scrollbar px-5 pt-3 pb-10">
+          <div className="flex items-center gap-2 mb-2">
+            <div className="flex-1 h-9 px-3.5 rounded-full bg-[#F5F4F8] flex items-center gap-2">
+              <Search size={13.5} className="text-[#9693A5] shrink-0" />
+              <input
+                value={query}
+                onChange={(e) => setQuery(e.target.value)}
+                placeholder={`搜索未交 ${unsubmitted.length} 人`}
+                className="flex-1 bg-transparent text-[13px] text-[#161520] placeholder:text-[#9E9BAC] outline-none"
+              />
             </div>
+            {unsubmitted.length > 0 && (
+              <button
+                type="button"
+                onClick={() => {
+                  const next: Record<string, boolean> = { ...nudgedIds };
+                  unsubmitted.forEach((st) => {
+                    onTriggerNudge(st.id, pkg.title);
+                    next[st.id] = true;
+                  });
+                  setNudgedIds(next);
+                  showToast(`已向 ${unsubmitted.length} 位同学发送提醒`);
+                }}
+                className="h-9 px-3.5 rounded-full bg-[#181722] text-white text-[12.5px] font-medium shrink-0 cursor-pointer"
+              >
+                全部提醒
+              </button>
+            )}
+          </div>
 
-            <div className="divide-y divide-[#f2f0f2]">
-              {missingStudents.map((st) => {
-                const reminded = nudgedIds.includes(st.id);
+          <div className="divide-y divide-[#F3F2F7]">
+            {visibleMissing.length === 0 ? (
+              <div className="py-12 text-center text-[13px] text-[#9A97A8]">全班同学均已按时提交</div>
+            ) : (
+              visibleMissing.map((st) => {
+                const done = !!nudgedIds[st.id];
                 return (
-                  <div key={st.id} className="py-3 flex items-center justify-between">
-                    <div>
-                      <div className="text-[15px] font-medium text-[#1d1b20]">{st.name}</div>
-                      <div className="text-[12.5px] text-[#8d8992] tabular-nums">{st.studentNo}</div>
+                  <div key={st.id} className="py-3.5 flex items-center justify-between gap-3">
+                    <div className="flex items-center gap-3 min-w-0">
+                      <div className="w-9 h-9 rounded-full bg-[#F4F3F8] text-[#4E4A62] text-[13px] font-semibold flex items-center justify-center shrink-0">
+                        {st.name.slice(-1)}
+                      </div>
+                      <div className="min-w-0">
+                        <div className="text-[14.5px] font-medium text-[#161520]">{st.name}</div>
+                        <div className="text-[12px] text-[#9693A5] tabular-nums">{st.studentNo}</div>
+                      </div>
                     </div>
                     <button
                       type="button"
+                      disabled={done}
                       onClick={() => {
                         onTriggerNudge(st.id, pkg.title);
-                        setNudgedIds((prev) => Array.from(new Set([...prev, st.id])));
-                        showToast(`已向 ${st.name} 发送提醒（学生端「消息」实时可见）`);
+                        setNudgedIds((prev) => ({ ...prev, [st.id]: true }));
+                        showToast(`已提醒 ${st.name}`);
                       }}
-                      className={`h-8 px-3.5 rounded-full text-[13px] font-medium cursor-pointer transition-colors ${
-                        reminded ? 'bg-[#efeaf9] text-[#6855b5]' : 'bg-[#f3f2f5] text-[#48444e]'
+                      className={`h-8 px-3.5 rounded-full text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer ${
+                        done
+                          ? 'bg-[#EEF8F4] text-[#3C8D70]'
+                          : 'bg-[#F5F4F8] text-[#181722]'
                       }`}
                     >
-                      {reminded ? '已发消息提醒' : '提醒提交'}
+                      <Bell size={12} />
+                      <span>{done ? '已提醒' : '提醒'}</span>
                     </button>
                   </div>
                 );
-              })}
-            </div>
-          </section>
-        )}
-      </div>
+              })
+            )}
+          </div>
+        </div>
+      )}
     </div>
   );
 };

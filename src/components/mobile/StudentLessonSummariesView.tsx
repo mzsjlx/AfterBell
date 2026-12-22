@@ -1,52 +1,60 @@
 import React, { useMemo, useState } from 'react';
-import { motion } from 'framer-motion';
+import { Bookmark, ChevronRight } from 'lucide-react';
 import {
   LessonRecapRecord,
   ResourceFile,
   StudentProfile,
   TaskPackage,
 } from '../../types';
-import { BunnyIcon } from '../assistant/Bunny';
 import { MuseSubpageHeader } from './MobileHomeChrome';
 import { getDisplayExt, MuseFileTypeIcon } from './MuseFileIcon';
-import {
-  SoftCheckIcon,
-  SoftChevronIcon,
-  SoftFolderIcon,
-  SoftTaskIcon,
-} from './MuseIcons';
-import { AfterBellEmptyState, SPRING_SNAPPY } from './AfterBellMotionUI';
+import { splitDateLabelForColumn } from '../../utils/dateFormat';
 
 function compactSize(sizeLabel: string): string {
   return sizeLabel.replace(/\s+/g, '');
 }
 
+/** 严格只产出面向学生的纯学科知识要点，绝不泄漏任何教师出勤或同频统计！ */
 function deriveTakeawaysForLesson(recap: LessonRecapRecord): string[] {
-  if (recap.lessonTitle.includes('暂态') || recap.lessonTitle.includes('换路')) {
+  const title = recap.lessonTitle;
+  if (title.includes('正弦') || title.includes('相量') || title.includes('谐振')) {
     return [
-      '换路瞬间仅电容端电压与电感电流保持连续，其余支路电流电压须按换路后等效电路重新求解。',
-      '一阶电路三要素法：先由换路前稳态求初值，再求新激励下稳态终值，最后将独立源置零求等效电阻与时间常数。',
-      '零状态阶跃响应上升至稳态值 63.2% 的时刻对应 1 个时间常数，工程上经过 5 个时间常数视作进入新稳态。',
+      '正弦稳态电路采用相量法将微积分方程转化为复代数方程，列式前须先标明关联参考方向。',
+      '纯电感电压超前电流 90°，纯电容电流超前电压 90°；纯储能元件在一个周期内平均有功功率为零。',
+      '串联谐振时感抗与容抗数值相等、相位相反，电感与电容端压有效值均放大为电源电压的 Q 倍。',
     ];
   }
-  if (recap.lessonTitle.includes('戴维南') || recap.lessonTitle.includes('受控源')) {
+  if (title.includes('暂态') || title.includes('换路')) {
+    return [
+      '换路瞬间仅电容端电压与电感电流保持连续，其余支路电流电压须按换路后等效电路重新求解。',
+      '一阶电路三要素法：先由换路前稳态求初值，再求新激励下稳态终值，最后独立源置零求等效电阻与时间常数。',
+      '零状态阶跃响应上升至稳态值 63.2% 的时刻对应 1 个时间常数 τ，工程上经 5τ 视作进入新稳态。',
+    ];
+  }
+  if (title.includes('戴维南') || title.includes('受控源')) {
     return [
       '求端口开路电压时，网络内全部独立源与受控源均须完整保留，断开外接负载求端口电位差。',
       '求含受控源网络等效电阻时，仅独立源置零（电压源短路、电流源开路），受控源表征内部耦合不可置零。',
-      '端口外加测试电源求端口电压电流比时，须严格核对关联或非关联参考方向符号。',
+      '端口外加测试电源求伏安比时，须严格核对关联参考方向与控制量支路方程。',
+    ];
+  }
+  if (title.includes('实验') || title.includes('示波器')) {
+    return [
+      '双通道示波器探头地线共地，测量回路电流时应将小采样电阻置于接地端一侧避免短路。',
+      '标定 RC 充电时间常数 τ 时，可先测稳态幅值再移动光标对齐 63.2% 处读取对应横轴时间。',
+      '分析理论与实测偏差时需计入信号源 50Ω 输出内阻与电容标称容差。',
     ];
   }
   return [
-    `紧扣《${recap.lessonTitle}》核心方程与参考方向约定，列式前先标注节点或回路正方向。`,
-    recap.aiRecap?.highlights || '结合课堂推导与典型例题，先化简无源支路再代入边界条件。',
-    recap.aiRecap?.painPoints || '注意排查受控源控制量支路及换路前后拓扑切换易错点。',
+    `紧扣《${title}》核心电路方程与关联参考方向约定，列式前先标注独立节点与回路方向。`,
+    '含无伴电压源时优先采用超节点消元，并补充受控源控制量辅助方程。',
+    '结合本节配套讲义与课后巩固练习，复查边界条件与单位换算。',
   ];
 }
 
 function matchMaterialsForRecap(recap: LessonRecapRecord, resources: ResourceFile[]): ResourceFile[] {
   const exact = resources.filter((r) => r.lessonTitle && r.lessonTitle === recap.lessonTitle);
   if (exact.length > 0) return exact;
-
   const numMatch = recap.lessonTitle.match(/第\s*(\d+)\s*[讲章]/);
   const num = numMatch ? numMatch[1] : '';
   return resources.filter((r) => {
@@ -71,7 +79,7 @@ function matchTasksForRecap(recap: LessonRecapRecord, packages: TaskPackage[]): 
   });
 }
 
-/* ==================== 二级独立界面：往期课堂小结列表 ==================== */
+/* ==================== 二级独立界面：学生端「往期课堂小结」（Day One + Bear 学习手账风） ==================== */
 export const StudentLessonSummaryListView: React.FC<{
   framed: boolean;
   student: StudentProfile;
@@ -86,7 +94,6 @@ export const StudentLessonSummaryListView: React.FC<{
   framed,
   student,
   courseTitle,
-  classNameLabel,
   recaps,
   resources,
   packages,
@@ -111,115 +118,80 @@ export const StudentLessonSummaryListView: React.FC<{
   );
 
   return (
-    <div className="muse-subpage">
-      <MuseSubpageHeader
-        framed={framed}
-        title="往期课堂小结"
-        subtitle={`${courseTitle} · ${classNameLabel}`}
-        onBack={onBack}
-      />
+    <div className="muse-subpage bg-white">
+      <MuseSubpageHeader framed={framed} title="课堂小结" subtitle={courseTitle} onBack={onBack} />
 
-      <div className="px-5 py-2.5 border-b border-[#eceae8] flex items-center justify-between text-[12.5px] shrink-0">
-        <span className="text-[#7c7689] tabular-nums">
-          共归档 <strong className="text-[#1d1b24]">{myRecaps.length}</strong> 讲课堂小结
-        </span>
-        <div className="flex items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setFilterSavedOnly(false)}
-            className={`h-7 px-3 rounded-full font-medium cursor-pointer transition-colors ${
-              !filterSavedOnly ? 'bg-[#23202a] text-white' : 'bg-[#f3f2f6] text-[#6d6878]'
-            }`}
-          >
-            全部课次
-          </button>
-          <button
-            type="button"
-            onClick={() => setFilterSavedOnly(true)}
-            className={`h-7 px-3 rounded-full font-medium cursor-pointer transition-colors tabular-nums ${
-              filterSavedOnly ? 'bg-[#6855b5] text-white' : 'bg-[#f3f2f6] text-[#6d6878]'
-            }`}
-          >
-            已存笔记{savedCount > 0 ? ` (${savedCount})` : ''}
-          </button>
-        </div>
+      {/* 极简下划线 2 分段：全部课次 | 已收藏笔记 */}
+      <div className="px-5 border-b border-[#F1F0F6] flex items-center gap-6 shrink-0">
+        <button
+          type="button"
+          onClick={() => setFilterSavedOnly(false)}
+          className={`relative py-2.5 text-[14px] cursor-pointer tabular-nums ${
+            !filterSavedOnly ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
+          }`}
+        >
+          全部 ({myRecaps.length})
+          {!filterSavedOnly && (
+            <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#161520]" />
+          )}
+        </button>
+        <button
+          type="button"
+          onClick={() => setFilterSavedOnly(true)}
+          className={`relative py-2.5 text-[14px] cursor-pointer tabular-nums ${
+            filterSavedOnly ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
+          }`}
+        >
+          已收藏 ({savedCount})
+          {filterSavedOnly && (
+            <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#161520]" />
+          )}
+        </button>
       </div>
 
-      <div className="flex-1 overflow-y-auto divide-y divide-[#eceae8] no-scrollbar">
+      {/* Day One 极简手账行列表（零繁杂标签堆叠，清爽耐读） */}
+      <div className="flex-1 overflow-y-auto no-scrollbar px-5 pb-10 divide-y divide-[#F2F1F7]">
         {visibleRecaps.length === 0 ? (
-          <div className="py-10 px-4">
-            <AfterBellEmptyState
-              title={filterSavedOnly ? '暂无已收入笔记的小结' : '暂无往期课堂小结'}
-              subtitle={
-                filterSavedOnly
-                  ? '点进任意一讲小结点击「收入我的笔记」，即可在此集中复习'
-                  : '每次下课后，本堂核心要点、当堂资料与课后巩固都会自动归档于此'
-              }
-              pose="calm"
-            />
+          <div className="py-16 text-center text-[13.5px] text-[#9A97A8]">
+            {filterSavedOnly ? '尚未收藏任何课堂笔记' : '暂无已归档课堂小结'}
           </div>
         ) : (
           visibleRecaps.map((rc) => {
+            const lessonMats = matchMaterialsForRecap(rc, resources);
+            const lessonTasks = matchTasksForRecap(rc, packages);
             const myBonus = rc.interactionRecords
               .filter((ir) => ir.studentId === student.id)
               .reduce((s, x) => s + x.bonusPoints, 0);
-            const lessonMats = matchMaterialsForRecap(rc, resources);
-            const lessonTasks = matchTasksForRecap(rc, packages);
-            const takeaways = deriveTakeawaysForLesson(rc);
+            const { dateLine, timeLine } = splitDateLabelForColumn(rc.dateLabel);
 
             return (
-              <motion.button
+              <button
                 key={rc.id}
                 type="button"
-                whileTap={{ scale: 0.99 }}
-                transition={SPRING_SNAPPY}
                 onClick={() => onSelectRecap(rc.id)}
-                className="w-full px-5 py-4.5 text-left hover:bg-[#f7f6fa] transition-colors cursor-pointer space-y-2"
+                className="w-full py-4 flex items-center gap-3 text-left active:bg-[#FAFAFC] cursor-pointer transition-colors"
               >
-                <div className="flex items-center justify-between gap-2 text-[12px]">
-                  <div className="flex items-center gap-1.5 flex-wrap">
-                    <span className="h-5.5 px-2.5 rounded-full bg-[#eef4f1] text-[#2f6e59] font-semibold inline-flex items-center">
-                      已出勤
+                <div className="w-[76px] shrink-0 tabular-nums">
+                  <div className="text-[12px] font-semibold text-[#161520] whitespace-nowrap">{dateLine}</div>
+                  <div className="text-[11px] text-[#9A97A8] mt-0.5">{timeLine}</div>
+                </div>
+
+                <div className="flex-1 min-w-0">
+                  <div className="flex items-center gap-1.5">
+                    <span className="text-[15px] font-semibold text-[#161520] truncate">
+                      {rc.lessonTitle}
                     </span>
-                    {myBonus > 0 && (
-                      <span className="h-5.5 px-2 rounded-full bg-[#f2eefc] text-[#6855b5] font-semibold inline-flex items-center tabular-nums">
-                        互动 +{myBonus} 分
-                      </span>
-                    )}
                     {rc.studentTakeawaySaved && (
-                      <span className="h-5.5 px-2 rounded-full bg-[#fbf0e6] text-[#a85928] font-medium inline-flex items-center">
-                        已存笔记
-                      </span>
+                      <Bookmark size={12.5} fill="#6355D8" className="text-[#6355D8] shrink-0" />
                     )}
                   </div>
-                  <span className="text-[#8d8898] shrink-0">
-                    {rc.dateLabel} · {rc.room}
-                  </span>
+                  <div className="mt-1 text-[12px] text-[#8E8B9E] truncate tabular-nums">
+                    已出勤{myBonus > 0 ? ` · 互动 +${myBonus}` : ''} · 资料 {lessonMats.length} · 巩固 {lessonTasks.length}
+                  </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-2">
-                  <h2 className="text-[16.5px] font-semibold text-[#1d1b24] leading-snug">
-                    {rc.lessonTitle}
-                  </h2>
-                  <SoftChevronIcon size={16} className="text-[#b8b3c2] shrink-0" />
-                </div>
-
-                <p className="text-[13px] text-[#5e596c] line-clamp-2 leading-[1.58]">
-                  要点：{takeaways[0]}
-                </p>
-
-                <div className="pt-1 flex items-center gap-3 text-[12px] text-[#847e92] tabular-nums">
-                  <span>本节资料 {lessonMats.length} 份</span>
-                  <span>·</span>
-                  <span>课后巩固 {lessonTasks.length} 套</span>
-                  {rc.doubtsSummary.length > 0 && (
-                    <>
-                      <span>·</span>
-                      <span>课堂答疑 {rc.doubtsSummary.length} 条</span>
-                    </>
-                  )}
-                </div>
-              </motion.button>
+                <ChevronRight size={15} className="text-[#C2BFCE] shrink-0" />
+              </button>
             );
           })
         )}
@@ -228,7 +200,7 @@ export const StudentLessonSummaryListView: React.FC<{
   );
 };
 
-/* ==================== 三级独立界面：单堂课小结详情（要点 + 老师上传的本节课件 + 本节课后巩固直达） ==================== */
+/* ==================== 三级独立界面：学生端「单堂课小结详情」（Bear 极简学习笔记风） ==================== */
 export const StudentLessonSummaryDetailView: React.FC<{
   framed: boolean;
   student: StudentProfile;
@@ -252,216 +224,138 @@ export const StudentLessonSummaryDetailView: React.FC<{
   onOpenMaterialSheet,
   onAskAssistant,
 }) => {
-  const myInteractions = recap.interactionRecords.filter((ir) => ir.studentId === student.id);
-  const myBonus = myInteractions.reduce((s, x) => s + x.bonusPoints, 0);
-  const myPollAns = recap.pollSummary?.studentResponses.find((sr) => sr.studentId === student.id);
+  const myBonus = recap.interactionRecords
+    .filter((ir) => ir.studentId === student.id)
+    .reduce((s, x) => s + x.bonusPoints, 0);
 
   const takeaways = useMemo(() => deriveTakeawaysForLesson(recap), [recap]);
   const lessonMaterials = useMemo(() => matchMaterialsForRecap(recap, resources), [recap, resources]);
   const lessonTasks = useMemo(() => matchTasksForRecap(recap, packages), [recap, packages]);
 
   return (
-    <div className="muse-subpage">
+    <div className="muse-subpage bg-white">
       <MuseSubpageHeader
         framed={framed}
-        title="课堂小结详情"
-        subtitle={`${recap.dateLabel} · ${recap.room}`}
+        title="小结详情"
         onBack={onBack}
+        right={
+          <button
+            type="button"
+            onClick={() => onToggleSaveNote(recap.id)}
+            className={`h-8 px-3 rounded-full text-[12px] font-medium inline-flex items-center gap-1 cursor-pointer ${
+              recap.studentTakeawaySaved
+                ? 'bg-[#EFEBF9] text-[#5B4BC8]'
+                : 'bg-[#F5F4F8] text-[#282638]'
+            }`}
+          >
+            <Bookmark size={12.5} fill={recap.studentTakeawaySaved ? 'currentColor' : 'none'} />
+            <span>{recap.studentTakeawaySaved ? '已收藏' : '收藏'}</span>
+          </button>
+        }
       />
 
-      <div className="flex-1 overflow-y-auto no-scrollbar">
-        {/* 1. 课次标题与我的本堂足迹（纯纸面 1px 横线，零大框套小框） */}
-        <section className="px-5 pt-2 pb-4 border-b border-[#eceae8] space-y-3">
-          <div>
-            <h1 className="text-[19px] font-semibold text-[#1d1b24] leading-snug">
-              {recap.lessonTitle}
-            </h1>
-            <div className="mt-1 text-[12.5px] text-[#8a8596]">
-              {recap.courseName} · {recap.className} · 授课 {recap.durationLabel}
-            </div>
+      <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
+        {/* 标题与个人出勤状态 */}
+        <section className="px-5 pt-4 pb-4 border-b border-[#F1F0F6]">
+          <h1 className="text-[19px] font-semibold text-[#161520] leading-snug">
+            {recap.lessonTitle}
+          </h1>
+          <div className="mt-1.5 text-[12.5px] text-[#8E8B9E] tabular-nums">
+            {recap.dateLabel} · {recap.room} · 已出勤{myBonus > 0 ? ` · 互动 +${myBonus} 分` : ''}
           </div>
-
-          <div className="pt-2 border-t border-[#f1eff5] grid grid-cols-3 text-center divide-x divide-[#f1eff5] tabular-nums">
-            <div>
-              <div className="text-[16px] font-semibold text-[#2f6e59]">已出勤</div>
-              <div className="text-[11.5px] text-[#8a8596] mt-0.5">本堂考勤</div>
-            </div>
-            <div>
-              <div className="text-[16px] font-semibold text-[#6855b5]">
-                {myBonus > 0 ? `+${myBonus} 分` : '0 分'}
-              </div>
-              <div className="text-[11.5px] text-[#8a8596] mt-0.5">课堂加分</div>
-            </div>
-            <div>
-              <div className="text-[16px] font-semibold text-[#1d1b24] truncate px-1">
-                {myPollAns ? '已参与' : '未发起'}
-              </div>
-              <div className="text-[11.5px] text-[#8a8596] mt-0.5">随堂快答</div>
-            </div>
-          </div>
-
-          {myPollAns && recap.pollSummary && (
-            <div className="rounded-[14px] bg-[#f7f6fb] px-3.5 py-2.5 text-[12.5px] text-[#555064] space-y-0.5">
-              <div className="text-[#8a8596]">随堂快答：{recap.pollSummary.question}</div>
-              <div>
-                我的提交：<strong className="text-[#1d1b24]">{myPollAns.answerLabel}</strong>
-              </div>
-            </div>
-          )}
         </section>
 
-        {/* 2. 小铃 AI 核心三要点小结 */}
-        <section className="px-5 py-4 border-b border-[#eceae8] space-y-3">
-          <div className="flex items-center justify-between gap-2">
-            <div className="flex items-center gap-1.5">
-              <BunnyIcon size={18} strokeWidth={2} />
-              <h2 className="text-[15.5px] font-semibold text-[#1d1b24]">本讲核心要点</h2>
-            </div>
-            <button
-              type="button"
-              onClick={() => onToggleSaveNote(recap.id)}
-              className={`h-7.5 px-3 rounded-full text-[12px] font-semibold inline-flex items-center gap-1 cursor-pointer transition-colors ${
-                recap.studentTakeawaySaved
-                  ? 'bg-[#efeaf9] text-[#6855b5]'
-                  : 'bg-[#23202a] text-white'
-              }`}
-            >
-              {recap.studentTakeawaySaved && <SoftCheckIcon size={12} />}
-              <span>{recap.studentTakeawaySaved ? '已收入笔记' : '收入我的笔记'}</span>
-            </button>
-          </div>
-
-          <ol className="space-y-2.5 text-[14px] text-[#2e2a3b] leading-[1.62]">
+        {/* 纯学科核心要点笔记（彻底修复教师出勤统计文案泄漏问题！） */}
+        <section className="px-5 py-5 border-b border-[#F1F0F6] space-y-4">
+          <div className="text-[13px] font-semibold text-[#8E8B9E]">核心知识要点</div>
+          <ol className="space-y-3.5">
             {takeaways.map((pt, idx) => (
-              <li key={idx} className="flex items-start gap-2">
-                <span className="w-5 h-5 rounded-full bg-[#f2eefc] text-[#6855b5] text-[11.5px] font-semibold grid place-items-center shrink-0 mt-0.5 tabular-nums">
+              <li key={idx} className="flex items-start gap-3">
+                <span className="w-5 h-5 rounded-full bg-[#F2F0FA] text-[#5B4BC8] text-[11.5px] font-semibold flex items-center justify-center shrink-0 mt-0.5 tabular-nums">
                   {idx + 1}
                 </span>
-                <span>{pt}</span>
+                <p className="text-[14.5px] leading-[1.7] text-[#262434]">{pt}</p>
               </li>
             ))}
           </ol>
 
           <button
             type="button"
-            onClick={() =>
-              onAskAssistant(`请围绕《${recap.lessonTitle}》的课堂核心要点，考我一道 1 分钟快检题并分步引导`)
-            }
-            className="muse-soft-btn w-full h-9.5 text-[13px]"
+            onClick={() => onAskAssistant(`围绕《${recap.lessonTitle}》的核心知识点，帮我出 1 道自测巩固题`)}
+            className="w-full h-10 rounded-full bg-[#F5F4F8] text-[#5B4BC8] text-[13.5px] font-medium cursor-pointer"
           >
-            <BunnyIcon size={16} strokeWidth={2} />
-            <span>让小铃结合本讲要点考我一题</span>
+            让小铃结合本讲要点考我一题
           </button>
         </section>
 
-        {/* 3. 老师上传的本节课课程资料 */}
-        <section className="px-5 py-4 border-b border-[#eceae8] space-y-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <SoftFolderIcon size={17} className="text-[#b96d34]" />
-              <h2 className="text-[15px] font-semibold text-[#1d1b24]">本节课课程资料</h2>
-            </div>
-            <span className="text-[12px] text-[#8a8596] tabular-nums">
-              {lessonMaterials.length} 份
-            </span>
+        {/* 本节课件资料 */}
+        <section className="px-5 py-4 border-b border-[#F1F0F6]">
+          <div className="flex items-center justify-between text-[13px] text-[#8E8B9E] mb-1">
+            <span>本节配套课件</span>
+            <span className="tabular-nums">{lessonMaterials.length} 份</span>
           </div>
-
           {lessonMaterials.length === 0 ? (
-            <p className="text-[13px] text-[#8d8898] py-1">老师暂未为本节课单独上传课件资料。</p>
+            <div className="py-4 text-[13px] text-[#9A97A8]">本节暂无上传课件</div>
           ) : (
-            <div className="divide-y divide-[#f1eff5]">
+            <div className="divide-y divide-[#F3F2F7]">
               {lessonMaterials.map((mat) => (
                 <button
                   key={mat.id}
                   type="button"
                   onClick={() => onOpenMaterialSheet(mat)}
-                  className="w-full py-2.5 flex items-center gap-3 text-left hover:bg-[#f8f7fb] rounded-[12px] px-1 -mx-1 transition-colors cursor-pointer"
+                  className="w-full py-3 flex items-center gap-3 text-left active:bg-[#FAFAFC] cursor-pointer"
                 >
-                  <MuseFileTypeIcon fileType={mat.fileType} size={30} />
-                  <div className="min-w-0 flex-1">
-                    <div className="text-[14px] font-medium text-[#1d1b24] truncate">{mat.name}</div>
-                    <div className="text-[11.5px] text-[#8d8898] tabular-nums">
-                      {getDisplayExt(mat.fileType)} · {compactSize(mat.sizeLabel)} · {mat.uploaderName}老师上传
+                  <MuseFileTypeIcon fileType={mat.fileType} attachmentName={mat.attachmentName} size={36} />
+                  <div className="flex-1 min-w-0">
+                    <div className="text-[14.5px] font-medium text-[#161520] truncate">{mat.name}</div>
+                    <div className="text-[11.5px] text-[#9491A3] mt-0.5 tabular-nums">
+                      {getDisplayExt(mat.fileType, mat.attachmentName)} · {compactSize(mat.sizeLabel)}
                     </div>
                   </div>
-                  <SoftChevronIcon size={15} className="text-[#b8b3c2] shrink-0" />
+                  <ChevronRight size={15} className="text-[#C2BFCE] shrink-0" />
                 </button>
               ))}
             </div>
           )}
         </section>
 
-        {/* 4. 本讲配套课后巩固（点击推入栈，返回必回到本小结详情页！） */}
-        <section className="px-5 py-4 border-b border-[#eceae8] space-y-2.5">
-          <div className="flex items-center justify-between">
-            <div className="flex items-center gap-1.5">
-              <SoftTaskIcon size={17} className="text-[#6855b5]" />
-              <h2 className="text-[15px] font-semibold text-[#1d1b24]">本讲课后巩固</h2>
-            </div>
-            <span className="text-[12px] text-[#8a8596] tabular-nums">
-              {lessonTasks.length} 套
-            </span>
-          </div>
-
-          {lessonTasks.length === 0 ? (
-            <p className="text-[13px] text-[#8d8898] py-1">本讲暂无课后巩固练习。</p>
-          ) : (
-            <div className="divide-y divide-[#f1eff5]">
-              {lessonTasks.map((pkg) => {
-                const sub = (pkg.classSubmissions || []).find((s) => s.studentId === student.id);
-                const isSubmitted = Boolean(pkg.submitted || sub);
-                const isGraded = isSubmitted && (!sub || sub.reviewStatus !== 'needs_teacher');
-                const score = sub ? sub.teacherScore ?? sub.aiScore : 90;
-
-                return (
-                  <button
-                    key={pkg.id}
-                    type="button"
-                    onClick={() => onOpenTaskDetail(pkg.id)}
-                    className="w-full py-3 flex items-center justify-between gap-3 text-left hover:bg-[#f8f7fb] rounded-[12px] px-1 -mx-1 transition-colors cursor-pointer"
-                  >
-                    <div className="min-w-0">
-                      <div className="text-[14.5px] font-semibold text-[#1d1b24] truncate">
-                        {pkg.title}
-                      </div>
-                      <div className="text-[12px] text-[#8a8596] mt-0.5 tabular-nums">
-                        {pkg.category} · 共 {pkg.questions.length} 题 · {pkg.deadline} 截止
-                      </div>
+        {/* 本讲课后巩固 */}
+        {lessonTasks.length > 0 && (
+          <section className="px-5 py-4 border-b border-[#F1F0F6]">
+            <div className="text-[13px] text-[#8E8B9E] mb-1">本讲课后巩固</div>
+            <div className="divide-y divide-[#F3F2F7]">
+              {lessonTasks.map((pkg) => (
+                <button
+                  key={pkg.id}
+                  type="button"
+                  onClick={() => onOpenTaskDetail(pkg.id)}
+                  className="w-full py-3 flex items-center justify-between gap-3 text-left active:bg-[#FAFAFC] cursor-pointer"
+                >
+                  <div className="min-w-0">
+                    <div className="text-[14.5px] font-medium text-[#161520] truncate">{pkg.title}</div>
+                    <div className="text-[12px] text-[#8E8B9E] mt-0.5 tabular-nums">
+                      {pkg.questions.length} 题 · {pkg.deadline} 截止
                     </div>
-                    <div className="flex items-center gap-1.5 shrink-0">
-                      {isGraded ? (
-                        <span className="h-6 px-2.5 rounded-full bg-[#efeaf9] text-[#6855b5] text-[12px] font-semibold inline-flex items-center tabular-nums">
-                          {score} 分
-                        </span>
-                      ) : isSubmitted ? (
-                        <span className="h-6 px-2.5 rounded-full bg-[#fbf0e6] text-[#a85928] text-[11.5px] font-semibold inline-flex items-center">
-                          待批改
-                        </span>
-                      ) : (
-                        <span className="h-6 px-2.5 rounded-full bg-[#23202a] text-white text-[11.5px] font-medium inline-flex items-center">
-                          去完成
-                        </span>
-                      )}
-                      <SoftChevronIcon size={15} className="text-[#b8b3c2]" />
-                    </div>
-                  </button>
-                );
-              })}
+                  </div>
+                  <span className="text-[13px] font-medium text-[#6355D8] shrink-0">
+                    {pkg.submitted ? '查看' : '去作答'}
+                  </span>
+                </button>
+              ))}
             </div>
-          )}
-        </section>
+          </section>
+        )}
 
-        {/* 5. 本堂高频提问回顾 */}
+        {/* 本堂高频答疑 */}
         {recap.doubtsSummary.length > 0 && (
-          <section className="px-5 py-4 space-y-2.5">
-            <h2 className="text-[15px] font-semibold text-[#1d1b24]">本堂高频答疑</h2>
-            <div className="divide-y divide-[#f1eff5]">
+          <section className="px-5 py-4">
+            <div className="text-[13px] text-[#8E8B9E] mb-1">本堂高频答疑</div>
+            <div className="divide-y divide-[#F3F2F7]">
               {recap.doubtsSummary.map((d) => (
-                <div key={d.id} className="py-2.5 space-y-1">
-                  <div className="text-[13.5px] text-[#1d1b24] leading-[1.58]">{d.text}</div>
-                  <div className="text-[12px] text-[#8a8596] tabular-nums">
-                    {d.studentName} 提问 · {d.upvotes} 人同问 ·{' '}
-                    <span className="text-[#6855b5]">{d.resolved ? '老师课堂已讲透' : '课后跟进'}</span>
+                <div key={d.id} className="py-3 space-y-1">
+                  <div className="text-[14px] font-medium text-[#161520] leading-[1.55]">{d.text}</div>
+                  <div className="text-[11.5px] text-[#9491A3] tabular-nums">
+                    {d.upvotes} 人同问 · {d.resolved ? '课堂已讲' : '课后跟进'}
                   </div>
                 </div>
               ))}

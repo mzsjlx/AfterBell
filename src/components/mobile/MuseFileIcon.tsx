@@ -1,7 +1,9 @@
 import React from 'react';
 import { ResourceFileType } from '../../types';
 
-export function getDisplayExt(fileType: ResourceFileType): string {
+export function getDisplayExt(fileType: ResourceFileType, attachmentName?: string): string {
+  const ext = attachmentName?.match(/\.([a-z0-9]{1,8})$/i)?.[1]?.toUpperCase();
+  if (ext) return ext;
   switch (fileType) {
     case 'PPT':
       return 'PPTX';
@@ -19,7 +21,11 @@ export function getDisplayExt(fileType: ResourceFileType): string {
   }
 }
 
-export const MuseFileTypeIcon: React.FC<{ fileType: ResourceFileType; size?: number }> = ({
+export const MuseFileTypeIcon: React.FC<{
+  fileType: ResourceFileType;
+  attachmentName?: string;
+  size?: number;
+}> = ({
   fileType,
   size = 32,
 }) => {

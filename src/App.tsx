@@ -8,6 +8,7 @@ import {
   INITIAL_LESSON_RECAPS,
 } from './data/rosterGenerator';
 import { changeGrant, inMyLibrary, LOCAL_TEACHER, migrateMaterials, sharedWith } from './services/materialLibrary';
+import { formatYMD, formatYMDHM, normalizeAppStateDates } from './utils/dateFormat';
 import {
   AppState,
   LessonRecapRecord,
@@ -133,38 +134,61 @@ function loadState(): AppState {
           };
         }
 
-        const mergedRecaps =
-          Array.isArray(parsed.lessonRecaps) && parsed.lessonRecaps.length > 0
+        const mergedRecaps = (() => {
+          const saved = Array.isArray(parsed.lessonRecaps) && parsed.lessonRecaps.length > 0
             ? parsed.lessonRecaps
-            : INITIAL_LESSON_RECAPS;
+            : [];
+          const byId = new Map<string, LessonRecapRecord>();
+          INITIAL_LESSON_RECAPS.forEach((seed) => byId.set(seed.id, seed));
+          saved.forEach((r) => {
+            const seed = byId.get(r.id);
+            byId.set(r.id, {
+              ...seed,
+              ...r,
+              lessonType: r.lessonType || seed?.lessonType || (/实验/.test(r.lessonTitle) ? '实验课' : /复习/.test(r.lessonTitle) ? '复习课' : /习题|等效/.test(r.lessonTitle) ? '习题课' : '新授课'),
+              materialCount: r.materialCount ?? seed?.materialCount ?? 1,
+            });
+          });
+          // Preserve custom live recaps first, then seed recaps
+          const savedIds = new Set(saved.map((x) => x.id));
+          const ordered = [
+            ...saved.map((x) => byId.get(x.id)!),
+            ...INITIAL_LESSON_RECAPS.filter((x) => !savedIds.has(x.id)),
+          ];
+          return ordered.length > 0 ? ordered : INITIAL_LESSON_RECAPS;
+        })();
 
-        return migrateMaterials({
-          ...INITIAL_STATE,
-          ...parsed,
-          classes: roster.classes,
-          students: roster.students,
-          plazaPosts: mergedPosts,
-          taskPackages: enrichedPackages,
-          lessonRecaps: mergedRecaps,
-          liveSession: upgradedLive,
-        } as AppState);
+        return normalizeAppStateDates(
+          migrateMaterials({
+            ...INITIAL_STATE,
+            ...parsed,
+            classes: roster.classes,
+            students: roster.students,
+            plazaPosts: mergedPosts,
+            taskPackages: enrichedPackages,
+            lessonRecaps: mergedRecaps,
+            liveSession: upgradedLive,
+          } as AppState)
+        );
       }
     }
   } catch {
     // ignore
   }
   const freshRoster = ensureRealisticClassRoster(INITIAL_STATE.classes, INITIAL_STATE.students);
-  return migrateMaterials({
-    ...INITIAL_STATE,
-    classes: freshRoster.classes,
-    students: freshRoster.students,
-    taskPackages: enrichTaskPackagesForLargeClasses(
-      INITIAL_STATE.taskPackages,
-      freshRoster.classes,
-      freshRoster.students
-    ),
-    lessonRecaps: INITIAL_LESSON_RECAPS,
-  });
+  return normalizeAppStateDates(
+    migrateMaterials({
+      ...INITIAL_STATE,
+      classes: freshRoster.classes,
+      students: freshRoster.students,
+      taskPackages: enrichTaskPackagesForLargeClasses(
+        INITIAL_STATE.taskPackages,
+        freshRoster.classes,
+        freshRoster.students
+      ),
+      lessonRecaps: INITIAL_LESSON_RECAPS,
+    })
+  );
 }
 
 const AppContent: React.FC = () => {
@@ -354,7 +378,7 @@ const AppContent: React.FC = () => {
               ? {
                   ...t,
                   unreplied: false,
-                  messages: [...t.messages, { id: `tm-nudge-${Date.now()}`, sender: 'teacher' as const, text: msgText, time: `今天 ${now}` }],
+                  messages: [...t.messages, { id: `tm-nudge-${Date.now()}`, sender: 'teacher' as const, text: msgText, time: formatYMDHM() }],
                 }
               : t
           )
@@ -367,7 +391,7 @@ const AppContent: React.FC = () => {
               peerRole: 'student' as const,
               unread: 0,
               unreplied: false,
-              messages: [{ id: `tm-nudge-${Date.now()}`, sender: 'teacher' as const, text: msgText, time: `今天 ${now}` }],
+              messages: [{ id: `tm-nudge-${Date.now()}`, sender: 'teacher' as const, text: msgText, time: formatYMDHM() }],
             },
             ...prev.teacherInbox,
           ];
@@ -393,7 +417,7 @@ const AppContent: React.FC = () => {
               channel: 'homework' as const,
               title: `${prev.opsConfig.teacherName}老师发来提醒：${taskLabel}`,
               summary: msgText,
-              time: `今天 ${now}`,
+              time: formatYMDHM(),
               unread: true,
             },
             ...prev.systemNotices,
@@ -410,7 +434,7 @@ const AppContent: React.FC = () => {
                 evidenceLogs: [
                   {
                     id: `ev-${Date.now()}`,
-                    date: `今天 ${now}`,
+                    date: formatYMDHM(),
                     sourceType: '催办',
                     title: `老师发送提醒：${taskLabel}`,
                     excerpt: '已通过消息中心推送截止提醒。',
@@ -506,7 +530,7 @@ const AppContent: React.FC = () => {
             studentId: curStudent.id,
             studentName: curStudent.name,
             studentNo: curStudent.studentNo,
-            submittedAt: `今天 ${now}`,
+            submittedAt: formatYMDHM(),
             answers: { ...ans },
             shortAnswerText: shortTexts || undefined,
             attachmentImages: allImgs.length > 0 ? allImgs : undefined,
@@ -526,7 +550,7 @@ const AppContent: React.FC = () => {
           return {
             ...pkg,
             submitted: true,
-            submittedAt: `今天 ${now}`,
+            submittedAt: formatYMDHM(),
             classSubmissions: [newRecord, ...existing],
           };
         }),
@@ -606,7 +630,7 @@ const AppContent: React.FC = () => {
       chapter: kp.chapter,
       source: '本校',
       uploaderName: state.opsConfig.teacherName,
-      uploadedAt: '刚刚',
+      uploadedAt: formatYMD(),
       summary: content.replace(/[#*\n]+/g, ' ').slice(0, 38),
       publishedToPlaza: false,
       mountedToAI: true,
@@ -639,7 +663,7 @@ const AppContent: React.FC = () => {
           content: payload.content,
           chapter: payload.chapter,
           topic: payload.topic,
-          createdAt: '刚刚',
+          createdAt: formatYMDHM(),
           likes: 1,
           likedByMe: true,
           replies: [],
@@ -679,7 +703,7 @@ const AppContent: React.FC = () => {
                   authorName: `${prev.opsConfig.teacherName} 教授`,
                   authorRole: '本校 · 课程负责人',
                   text,
-                  time: `今天 ${now}`,
+                  time: formatYMDHM(),
                 },
               ],
             }
@@ -802,7 +826,7 @@ const AppContent: React.FC = () => {
             status: 'open',
             aiDraftReply: `针对「${kp?.title || '本节'}」核心抓手：${kp?.keyTakeaway || '先标参考方向再列方程'}。`,
             studentConfirmed: 'pending',
-            createdAt: '刚刚',
+            createdAt: formatYMDHM(),
           },
           ...prev.questions,
         ],
@@ -957,33 +981,47 @@ const AppContent: React.FC = () => {
     let pollSummary: LessonRecapRecord['pollSummary'] = undefined;
     if (sess.activePoll) {
       const poll = sess.activePoll;
-      const entries = Object.entries(poll.votes || {});
-      const studentResponses = entries.map(([sid, optId]) => {
-        const st = prev.students.find((s) => s.id === sid);
-        const opt = poll.options.find((o) => o.id === optId);
-        return {
-          studentId: sid,
-          studentName: st?.name || '同学',
-          answerLabel: opt?.label || '',
+      if (poll.kind === 'free_text' || (poll.responses && poll.responses.length > 0)) {
+        const resps = poll.responses || [];
+        pollSummary = {
+          question: poll.question,
+          answeredCount: resps.length,
+          topOptionLabel: `已收 ${resps.length} 份自由作答`,
+          studentResponses: resps.map((r) => ({
+            studentId: r.studentId,
+            studentName: r.studentName,
+            answerLabel: r.text,
+          })),
         };
-      });
-      const counts = poll.options.map((o) => ({
-        label: o.label,
-        cnt: entries.filter(([, v]) => v === o.id).length,
-      }));
-      counts.sort((a, b) => b.cnt - a.cnt);
-      const top = counts[0];
-      pollSummary = {
-        question: poll.question,
-        answeredCount: entries.length,
-        topOptionLabel: top ? `${top.label}（${top.cnt} 人）` : '暂无作答',
-        studentResponses,
-      };
+      } else {
+        const entries = Object.entries(poll.votes || {});
+        const studentResponses = entries.map(([sid, optId]) => {
+          const st = prev.students.find((s) => s.id === sid);
+          const opt = poll.options.find((o) => o.id === optId);
+          return {
+            studentId: sid,
+            studentName: st?.name || '同学',
+            answerLabel: opt?.label || optId || '',
+          };
+        });
+        const counts = poll.options.map((o) => ({
+          label: o.label,
+          cnt: entries.filter(([, v]) => v === o.id).length,
+        }));
+        counts.sort((a, b) => b.cnt - a.cnt);
+        const top = counts[0];
+        pollSummary = {
+          question: poll.question,
+          answeredCount: entries.length,
+          topOptionLabel: top ? `${top.label}（${top.cnt} 人）` : '暂无作答',
+          studentResponses,
+        };
+      }
     }
 
-    const nowTime = new Date().toTimeString().slice(0, 5);
+    const nowStamp = formatYMDHM();
     const aiRecap = sess.aiRecapDraft || {
-      generatedAt: `今天 ${nowTime}`,
+      generatedAt: nowStamp,
       highlights: `本堂实到 ${sess.presentIds.length}/${classStudents.length} 人，课堂同频度 ${paceGoodPct}%；累计完成 ${sess.rollHistory.length} 人次课堂互动加分记录。`,
       painPoints:
         sess.doubts.length > 0
@@ -998,12 +1036,24 @@ const AppContent: React.FC = () => {
       className: sess.className,
       courseName: sess.courseName,
       lessonTitle: sess.lessonTitle,
-      dateLabel: `今天 ${nowTime}`,
+      lessonType: /实验/.test(sess.lessonTitle)
+        ? '实验课'
+        : /复习/.test(sess.lessonTitle)
+        ? '复习课'
+        : /习题/.test(sess.lessonTitle)
+        ? '习题课'
+        : '新授课',
+      dateLabel: nowStamp,
       durationLabel: `${Math.min(45, elapsedMin)} 分钟`,
       room: sess.room,
       presentCount: sess.presentIds.length,
       totalCount: classStudents.length,
       paceGoodPct,
+      materialCount: prev.resources.filter(
+        (r) =>
+          (r.lessonTitle && sess.lessonTitle && r.lessonTitle.includes(sess.lessonTitle.slice(0, 4))) ||
+          r.grants?.some((g) => g.kind === 'class' && g.target === sess.classId)
+      ).length,
       interactionRecords: sess.rollHistory.map((r) => ({
         studentId: r.studentId,
         studentName: r.studentName,
@@ -1111,7 +1161,7 @@ const AppContent: React.FC = () => {
       return saved;
     },
     generateAIRecap: (recapId?: string) => {
-      const nowTime = new Date().toTimeString().slice(0, 5);
+      const nowStamp = formatYMDHM();
       setState((prev) => {
         if (recapId) {
           return {
@@ -1121,7 +1171,7 @@ const AppContent: React.FC = () => {
               return {
                 ...r,
                 aiRecap: {
-                  generatedAt: `今天 ${nowTime}`,
+                  generatedAt: nowStamp,
                   highlights: `本堂到课 ${r.presentCount}/${r.totalCount} 人，同频度 ${r.paceGoodPct}%；${
                     r.interactionRecords.length > 0
                       ? `${r.interactionRecords.map((x) => x.studentName).slice(0, 3).join('、')}等同学积极抢答获加分`
@@ -1145,7 +1195,7 @@ const AppContent: React.FC = () => {
         const pct = goodCount + slowCount > 0 ? Math.round((goodCount / (goodCount + slowCount)) * 100) : 88;
         const pollCnt = sess.activePoll ? Object.keys(sess.activePoll.votes).length : 0;
         const draft = {
-          generatedAt: `今天 ${nowTime}`,
+          generatedAt: nowStamp,
           highlights: `本堂实到 ${sess.presentIds.length}/${total} 人，课堂同频度 ${pct}%；已完成 ${sess.rollHistory.length} 人次课堂互动${pollCnt > 0 ? `，快答实时回收 ${pollCnt} 份学生提交` : ''}。`,
           painPoints:
             sess.doubts.length > 0
@@ -1274,29 +1324,81 @@ const AppContent: React.FC = () => {
         };
       });
     },
-    pushPoll: (question: string, options: string[]) => {
+    pushPoll: (question: string, options?: string[]) => {
       const now = new Date().toTimeString().slice(0, 5);
+      const cleanQ = question.trim();
+      if (!cleanQ) return;
       setState((prev) => {
         if (!prev.liveSession) return prev;
-        const opts = options.map((label, idx) => ({ id: `opt-${idx}`, label }));
+        const isChoice = Array.isArray(options) && options.length > 0;
         const peers = prev.students
           .filter((s) => s.classId === prev.liveSession!.classId && s.id !== prev.currentStudentId)
-          .slice(0, 18);
+          .slice(0, 14);
+
+        if (isChoice) {
+          const opts = options!.map((label, idx) => ({ id: `opt-${idx}`, label }));
+          const peerVotes: Record<string, string> = {};
+          peers.forEach((s, idx) => {
+            peerVotes[s.id] = opts[idx % 4 === 0 ? 1 : idx % 7 === 0 ? Math.min(2, opts.length - 1) : 0].id;
+          });
+          return {
+            ...prev,
+            liveSession: {
+              ...prev.liveSession,
+              activePoll: {
+                id: `poll-${Date.now()}`,
+                question: cleanQ,
+                kind: 'choice',
+                options: opts,
+                active: true,
+                sentAt: now,
+                votes: peerVotes,
+                responses: [],
+              },
+            },
+          };
+        }
+
+        const sampleFreeAnswers = [
+          '受控源表征的是电路内部的耦合控制关系，并非外部独立激励，所以求等效电阻时只能将独立源置零，保留受控源并在端口外加测试电源 u_0，通过求解伏安比 u_0/i_0 得到 R_eq。',
+          '独立源置零（电压源短路、电流源开路），受控源必须保留原支路，再外加测试激励求端口比值。',
+          '因为电容储存的电场能量有限，端电压 u_C 不能突变；但在 0+ 换路瞬间回路拓扑改变，电阻支路重新分压，所以电容电流 i_C = C·du_C/dt 可以瞬间跃变。',
+          '外加测试电源法最稳妥，特别遇到无独立源单口网络时，开路电压和短路电流都是 0，只有外加测试源才能算出真实的等效阻值（甚至可能出现负阻）。',
+          '先标清关联参考方向，再保留控制量支路列 KCL/KVL 方程，不然很容易算反负号。',
+          '串联谐振时感抗与容抗数值相等、相位相反，二者压降互相抵消，总阻抗达到最小值 R，电流剧增，所以电感和电容两端的电压有效值都会放大为电源电压的 Q 倍。',
+          '我理解的是：独立源像电池可以拆掉，受控源像内部齿轮联动拆不掉，所以必须带入端口方程一起消元。',
+          '步骤：1）所有独立源置零；2）保留受控源及其控制量支路；3）端口施加测试电压 U_0 或电流 I_0；4）列写节点或网孔方程消去控制量，最终求 R_eq = U_0 / I_0。',
+          '先判断稳态初值 u_C(0-)，由换路定则得 u_C(0+)，把电容画成恒压源代入 0+ 电路就能直接解出初始电流。',
+          '纯电感和纯电容一个周期内前半周期从电源吸能、后半周期把等量能量回馈给电源，所以平均有功功率严格为零，只存在无功功率交换。',
+          '注意控制量支路不要在化简时误合并，保留原支路变量才好代换。',
+          '我觉得用开路电压除以短路电流在有独立源时挺快，但如果出现零比零就必须改用外加测试电源法。',
+          '换路定则只约束电容电压和电感电流连续，其他支路电流和电阻电压都可以突变。',
+          '实验时探头地线共地，采样电阻要放接地端，否则会直接把电容支路短接掉。',
+        ];
+        const responses = peers.map((s, idx) => ({
+          studentId: s.id,
+          studentName: s.name,
+          text: sampleFreeAnswers[idx % sampleFreeAnswers.length],
+          time: now,
+        }));
         const peerVotes: Record<string, string> = {};
-        peers.forEach((s, idx) => {
-          peerVotes[s.id] = opts[idx % 4 === 0 ? 1 : idx % 7 === 0 ? Math.min(2, opts.length - 1) : 0].id;
+        responses.forEach((r) => {
+          peerVotes[r.studentId] = r.text;
         });
+
         return {
           ...prev,
           liveSession: {
             ...prev.liveSession,
             activePoll: {
               id: `poll-${Date.now()}`,
-              question: question.trim(),
-              options: opts,
+              question: cleanQ,
+              kind: 'free_text',
+              options: [],
               active: true,
               sentAt: now,
               votes: peerVotes,
+              responses,
             },
           },
         };
@@ -1318,7 +1420,6 @@ const AppContent: React.FC = () => {
     studentVotePoll: (optionId: string) => {
       setState((prev) => {
         if (!prev.liveSession?.activePoll) return prev;
-        // Put current student's submission first by rebuilding votes object with currentStudentId at front
         const restVotes = { ...prev.liveSession.activePoll.votes };
         delete restVotes[prev.currentStudentId];
         return {
@@ -1331,6 +1432,85 @@ const AppContent: React.FC = () => {
                 [prev.currentStudentId]: optionId,
                 ...restVotes,
               },
+            },
+          },
+        };
+      });
+    },
+    studentSubmitQuickAnswer: (text: string) => {
+      const clean = text.trim();
+      if (!clean) return;
+      const now = new Date().toTimeString().slice(0, 5);
+      setState((prev) => {
+        if (!prev.liveSession?.activePoll) return prev;
+        const me = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
+        const existing = prev.liveSession.activePoll.responses || [];
+        const restResponses = existing.filter((r) => r.studentId !== me.id);
+        const restVotes = { ...prev.liveSession.activePoll.votes };
+        delete restVotes[me.id];
+        return {
+          ...prev,
+          liveSession: {
+            ...prev.liveSession,
+            activePoll: {
+              ...prev.liveSession.activePoll,
+              kind: 'free_text',
+              votes: { [me.id]: clean, ...restVotes },
+              responses: [
+                { studentId: me.id, studentName: me.name, text: clean, time: now },
+                ...restResponses,
+              ],
+            },
+          },
+        };
+      });
+    },
+    awardQuickAnswerBonus: (studentId: string, delta = 1) => {
+      const now = new Date().toTimeString().slice(0, 5);
+      setState((prev) => {
+        if (!prev.liveSession?.activePoll) return prev;
+        const responses = (prev.liveSession.activePoll.responses || []).map((r) => {
+          if (r.studentId !== studentId) return r;
+          const nextBonus = (r.bonusAwarded || 0) > 0 ? 0 : delta;
+          return { ...r, bonusAwarded: nextBonus };
+        });
+        const targetResp = (prev.liveSession.activePoll.responses || []).find((r) => r.studentId === studentId);
+        const diff = (targetResp?.bonusAwarded || 0) > 0 ? -(targetResp?.bonusAwarded || 0) : delta;
+        const nextStudents = prev.students.map((st) => {
+          if (st.id !== studentId) return st;
+          const curGb = computeStudentGradeBreakdown(st);
+          const nextGb = computeStudentGradeBreakdown(st, Math.max(0, curGb.classroomBonus + diff));
+          const evId = `ev-qa-${prev.liveSession?.activePoll?.id}-${studentId}`;
+          const restLogs = st.evidenceLogs.filter((e) => e.id !== evId);
+          return {
+            ...st,
+            points: Math.max(0, st.points + diff * 10),
+            predictedGrade: nextGb.finalRegularScore,
+            gradeBreakdown: nextGb,
+            evidenceLogs:
+              diff > 0
+                ? [
+                    {
+                      id: evId,
+                      date: formatYMDHM(),
+                      sourceType: '课堂' as const,
+                      title: `随堂快答精选 +${diff} 分`,
+                      excerpt: targetResp?.text.slice(0, 36) || '随堂自由快答准确',
+                      bonusDelta: diff,
+                    },
+                    ...restLogs,
+                  ]
+                : restLogs,
+          };
+        });
+        return {
+          ...prev,
+          students: nextStudents,
+          liveSession: {
+            ...prev.liveSession,
+            activePoll: {
+              ...prev.liveSession.activePoll,
+              responses,
             },
           },
         };
@@ -1468,7 +1648,7 @@ const AppContent: React.FC = () => {
                 const nextGb = computeStudentGradeBreakdown(st, totalBonus);
                 const logEntry = {
                   id: `ev-live-${recordId}`,
-                  date: `今天 ${now}`,
+                  date: formatYMDHM(),
                   sourceType: '课堂' as const,
                   title: `课堂互动${nextBonus > 0 ? ` +${nextBonus} 分` : ''}${nextTag ? ` · ${nextTag}` : ''}`,
                   excerpt: `${prev.liveSession?.lessonTitle || '本堂课'}互动表现记录`,

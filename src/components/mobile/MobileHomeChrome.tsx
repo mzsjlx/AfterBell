@@ -389,6 +389,7 @@ interface MuseFeatureCardProps {
   iconBg: string;
   iconColor: string;
   highlightDot?: boolean;
+  compact?: boolean;
   onClick: () => void;
 }
 
@@ -401,6 +402,7 @@ export const MuseFeatureCard: React.FC<MuseFeatureCardProps> = ({
   iconBg,
   iconColor,
   highlightDot,
+  compact = false,
   onClick,
 }) => {
   return (
@@ -410,27 +412,46 @@ export const MuseFeatureCard: React.FC<MuseFeatureCardProps> = ({
       transition={SPRING_SNAPPY}
       onClick={onClick}
       className="muse-big-card"
+      style={compact ? { padding: '14px 14px 13px', minHeight: 132 } : undefined}
     >
       <span className="muse-big-card-glow" style={{ background: glowColor }} aria-hidden="true" />
       <div className="relative z-10 flex items-start justify-between">
         <span
-          className="w-11 h-11 rounded-[16px] grid place-items-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]"
+          className={
+            compact
+              ? 'w-9.5 h-9.5 rounded-[13px] grid place-items-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
+              : 'w-11 h-11 rounded-[16px] grid place-items-center shadow-[inset_0_1px_0_rgba(255,255,255,0.85)]'
+          }
           style={{ background: iconBg, color: iconColor }}
         >
           {icon}
         </span>
-        <span className="relative w-7.5 h-7.5 rounded-full bg-[#f5f3f8]/90 backdrop-blur-sm border border-white grid place-items-center text-[#787183]">
-          <SoftArrowUpRightIcon size={14} strokeWidth={2.1} />
+        <span className="relative w-7 h-7 rounded-full bg-[#f5f3f8]/90 backdrop-blur-sm border border-white grid place-items-center text-[#787183]">
+          <SoftArrowUpRightIcon size={13.5} strokeWidth={2.1} />
           {highlightDot && (
             <span className="absolute -top-0.5 -right-0.5 w-2 h-2 rounded-full bg-[#ef7763] ring-2 ring-white" />
           )}
         </span>
       </div>
 
-      <div className="relative z-10 mt-5">
-        <div className="text-[17.5px] font-semibold tracking-tight text-[#1e1b26]">{title}</div>
-        <div className="mt-1 text-[12px] text-[#837d8c] leading-snug">{subtitle}</div>
-        <div className="mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f4f2f9]/90 backdrop-blur-sm border border-[#ebe6f5] text-[11.5px] font-semibold text-[#564c6d]">
+      <div className={compact ? 'relative z-10 mt-2.5' : 'relative z-10 mt-5'}>
+        <div
+          className={
+            compact
+              ? 'text-[15.5px] font-semibold tracking-tight text-[#1e1b26] leading-tight'
+              : 'text-[17.5px] font-semibold tracking-tight text-[#1e1b26]'
+          }
+        >
+          {title}
+        </div>
+        <div className="mt-0.5 text-[11.5px] text-[#837d8c] leading-snug truncate">{subtitle}</div>
+        <div
+          className={
+            compact
+              ? 'mt-2 inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#f4f2f9]/90 backdrop-blur-sm border border-[#ebe6f5] text-[11px] font-semibold text-[#564c6d] tabular-nums'
+              : 'mt-3 inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-[#f4f2f9]/90 backdrop-blur-sm border border-[#ebe6f5] text-[11.5px] font-semibold text-[#564c6d]'
+          }
+        >
           {pillText}
         </div>
       </div>
@@ -444,6 +465,7 @@ interface MuseSubpageHeaderProps {
   subtitle?: string;
   onBack: () => void;
   rightSlot?: React.ReactNode;
+  right?: React.ReactNode;
 }
 
 export const MuseSubpageHeader: React.FC<MuseSubpageHeaderProps> = ({
@@ -452,7 +474,9 @@ export const MuseSubpageHeader: React.FC<MuseSubpageHeaderProps> = ({
   subtitle,
   onBack,
   rightSlot,
+  right,
 }) => {
+  const trailing = rightSlot ?? right;
   return (
     <header className="shrink-0 relative z-10">
       {framed && <PhoneStatusBar tone="dark" />}
@@ -474,7 +498,7 @@ export const MuseSubpageHeader: React.FC<MuseSubpageHeaderProps> = ({
           {subtitle && <div className="text-[12px] text-[#8e8a93] truncate">{subtitle}</div>}
         </div>
 
-        <div className="min-w-[38px] flex justify-end">{rightSlot ?? <span className="w-[38px]" />}</div>
+        <div className="min-w-[38px] flex justify-end">{trailing ?? <span className="w-[38px]" />}</div>
       </div>
     </header>
   );

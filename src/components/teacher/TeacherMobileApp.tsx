@@ -1,21 +1,21 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import {
-  ArrowLeft,
   Check,
   ChevronRight,
   Copy,
-  Globe,
-  Headphones,
-  Info,
   Menu,
-  Palette,
   PlusCircle,
   Search,
-  Send,
   Settings,
   Users,
   X,
 } from 'lucide-react';
+import { AfterBellChatView } from '../mobile/AfterBellChatView';
+import {
+  AfterBellSettingsViews,
+  ServiceRoute,
+  STANDARD_GENERAL_SERVICE_ENTRIES,
+} from '../mobile/AfterBellSettingsViews';
 import {
   AppState,
   LiveClassActions,
@@ -118,10 +118,10 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
   // 保证从「我的」点进任何二级/三级界面，点返回时层层原路回到「我的」，绝不串回「首页」！
   const [homeStack, setHomeStack] = useState<TeacherHomeView[]>([{ level: 'home' }]);
   const [profileStack, setProfileStack] = useState<TeacherHomeView[]>([]);
+  const [serviceStack, setServiceStack] = useState<ServiceRoute[]>([]);
 
   const [selectedClassId] = useState<string>('all');
   const [messagesOpen, setMessagesOpen] = useState(false);
-  const [settingsSheetOpen, setSettingsSheetOpen] = useState(false);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [broadcastClassId, setBroadcastClassId] = useState<string>('cls-ee2401');
   const [broadcastText, setBroadcastText] = useState('');
@@ -129,8 +129,6 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
   // Profile toast & copy state
   const [idCopied, setIdCopied] = useState(false);
   const [profileToast, setProfileToast] = useState<string | null>(null);
-  const [autoAiPregrade, setAutoAiPregrade] = useState(true);
-  const [syncRegularScore, setSyncRegularScore] = useState(true);
 
   const [agentSheetOpen, setAgentSheetOpen] = useState(() =>
     /^#\/?teacher\/mobile\/ai$/.test(window.location.hash)
@@ -152,7 +150,6 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
   const [msgFilterOpen, setMsgFilterOpen] = useState(false);
   const [msgFilter, setMsgFilter] = useState<'all' | 'unread' | 'student' | 'group' | 'colleague'>('all');
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
-  const [convDraft, setConvDraft] = useState('');
 
   // Home stack helpers
   const currentHomeView = homeStack[homeStack.length - 1] || { level: 'home' };
@@ -212,8 +209,8 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
             ? '【课程通知】本周一阶暂态课后巩固与实验讲义已同步，请按时完成。'
             : idx === 1
             ? '宋砚白：周老师，第四章综合例题的推导步骤大家都收到了！'
-            : '周五串联谐振实验分组名单已确认，请提前预习接线注意事项。',
-        time: idx === 0 ? '10:32' : idx === 1 ? '昨天' : '周二',
+            : '2026-12-23 串联谐振实验分组名单已确认，请提前预习接线注意事项。',
+        time: idx === 0 ? '2026-12-20 10:32' : idx === 1 ? '2026-12-19' : '2026-12-18',
         unread: false,
         messages: [
           {
@@ -354,13 +351,13 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
 
   const navigate = (next: TeacherMobileTab) => {
     setAgentSheetOpen(false);
-    setSettingsSheetOpen(false);
     setActiveConvId(null);
     if (next === 'home' && tab === 'home') {
       setHomeStack([{ level: 'home' }]);
     }
     if (next === 'profile' && tab === 'profile') {
       setProfileStack([]);
+      setServiceStack([]);
     }
     setTab(next);
   };
@@ -370,11 +367,10 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
     setReadIds((prev) => ({ ...prev, [convId]: true }));
   };
 
-  const handleSendTeacherConvReply = () => {
-    const txt = convDraft.trim();
+  const handleSendTeacherConvText = (rawText: string) => {
+    const txt = rawText.trim();
     if (!txt || !activeTeacherConv) return;
     const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    setConvDraft('');
 
     if (activeTeacherConv.linkedThreadId) {
       onReplyThread(activeTeacherConv.linkedThreadId, txt);
@@ -457,17 +453,18 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
     },
     {
       key: 'report',
-      label: '平时分导出',
-      onClick: () => pushProfileView({ level: 'class_members', classId: firstClassId }),
+      label: '班级数据',
+      onClick: () => pushProfileView({ level: 'class_analytics', classId: firstClassId }),
     },
     {
       key: 'mistakes',
-      label: '表现档案',
-      onClick: () => pushProfileView({ level: 'class_performance', classId: firstClassId }),
+      label: '班级成员',
+      onClick: () => pushProfileView({ level: 'class_members', classId: firstClassId }),
     },
   ];
 
-  const isRenderingProfileSubpage = tab === 'profile' && currentProfileSubView !== null;
+  const isRenderingServiceSubpage = tab === 'profile' && serviceStack.length > 0;
+  const isRenderingProfileSubpage = tab === 'profile' && currentProfileSubView !== null && !isRenderingServiceSubpage;
 
   const surface = agentSheetOpen
     ? 'mobile-chat-surface'
@@ -552,7 +549,22 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
         />
       )}
 
-      {!agentSheetOpen && tab !== 'home' && !isRenderingProfileSubpage && (
+      {/* ==================== TAB 4 通用服务二三级子页面栈 ==================== */}
+      {!agentSheetOpen && isRenderingServiceSubpage && (
+        <AfterBellSettingsViews
+          role="teacher"
+          framed={framed}
+          userName={state.opsConfig.teacherName}
+          userCode={`T-${state.opsConfig.inviteCode}`}
+          stack={serviceStack}
+          onPush={(next) => setServiceStack((s) => [...s, next])}
+          onPop={() => setServiceStack((s) => s.slice(0, -1))}
+          onSwitchRole={onSwitchRole}
+          onBackToLanding={onBackToLanding}
+        />
+      )}
+
+      {!agentSheetOpen && tab !== 'home' && !isRenderingProfileSubpage && !isRenderingServiceSubpage && (
         <main className="flex-1 min-h-0 overflow-y-auto no-scrollbar relative bg-white" key={tab}>
           {/* ================================================================= */}
           {/* TAB 2: 消息 — 与学生端一致的纯白极简 IM 会话列表                     */}
@@ -723,8 +735,8 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
                   <div className={`px-5 flex justify-end ${framed ? 'pt-0.5' : 'pt-3'}`}>
                     <button
                       type="button"
-                      aria-label="教学与评分设置"
-                      onClick={() => setSettingsSheetOpen(true)}
+                      aria-label="设置"
+                      onClick={() => setServiceStack([{ level: 'settings_hub' }])}
                       className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center text-[#1F1D2B] hover:bg-white/60 cursor-pointer transition-colors"
                     >
                       <Settings size={20.5} strokeWidth={1.65} />
@@ -763,9 +775,6 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
                               <Copy size={13} strokeWidth={1.65} />
                             )}
                           </button>
-                        </div>
-                        <div className="mt-0.5 text-[12.5px] text-[#6D6B7D]">
-                          电气工程学院 · 《{state.opsConfig.courseTitle}》主讲
                         </div>
                       </div>
                     </div>
@@ -889,7 +898,7 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
                 </div>
               </section>
 
-              {/* 通用服务 */}
+              {/* 通用服务（标准大厂 App 二三级设置服务体系） */}
               <section className="px-4.5 pt-3 pb-2">
                 <div className="flex items-center gap-1.5 mb-0.5">
                   <span
@@ -900,66 +909,20 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
                 </div>
 
                 <div>
-                  {[
-                    ...(onSwitchRole
-                      ? [
-                          {
-                            icon: Users,
-                            label: '切换到学生端体验',
-                            meta: '查看学生端同步课堂与资料',
-                            onClick: onSwitchRole,
-                          },
-                        ]
-                      : []),
-                    {
-                      icon: Palette,
-                      label: '评分权重与 AI 助教设置',
-                      meta: '课堂 20% · 作业 35%',
-                      onClick: () => setSettingsSheetOpen(true),
-                    },
-                    {
-                      icon: Headphones,
-                      label: '帮助与意见反馈',
-                      meta: undefined,
-                      onClick: () => {
-                        setPromptInput('我想咨询平时分导出或课堂资料上传：');
-                        setAgentSheetOpen(true);
-                      },
-                    },
-                    ...(onBackToLanding
-                      ? [
-                          {
-                            icon: Globe,
-                            label: '返回铃后产品官网',
-                            meta: undefined,
-                            onClick: onBackToLanding,
-                          },
-                        ]
-                      : [
-                          {
-                            icon: Info,
-                            label: '关于铃后教师端',
-                            meta: 'v4.3',
-                            onClick: () => triggerToast('铃后 AFTERBELL · 高校智慧教学智能体 v4.3'),
-                          },
-                        ]),
-                  ].map((row, idx, arr) => {
+                  {STANDARD_GENERAL_SERVICE_ENTRIES.map((row, idx, arr) => {
                     const Icon = row.icon;
                     return (
                       <button
-                        key={row.label}
+                        key={row.key}
                         type="button"
-                        onClick={row.onClick}
-                        className="w-full py-[10.5px] flex items-center justify-between text-left cursor-pointer hover:bg-[#FAFAFD] rounded-[10px] px-1 -mx-1 transition-colors relative"
+                        onClick={() => setServiceStack([{ level: row.key } as ServiceRoute])}
+                        className="w-full py-[11px] flex items-center justify-between text-left cursor-pointer hover:bg-[#FAFAFD] rounded-[10px] px-1 -mx-1 transition-colors relative"
                       >
-                        <span className="inline-flex items-center gap-3 text-[13.5px] font-normal text-[#1E1D2A]">
-                          <Icon size={19} strokeWidth={1.55} className="text-[#3E3C4C]" />
+                        <span className="inline-flex items-center gap-3 text-[14px] font-normal text-[#1E1D2A]">
+                          <Icon size={18.5} strokeWidth={1.55} className="text-[#3E3C4C]" />
                           <span>{row.label}</span>
                         </span>
-                        <span className="inline-flex items-center gap-1.5 text-[12px] text-[#9691A6]">
-                          {row.meta && <span>{row.meta}</span>}
-                          <ChevronRight size={15.5} strokeWidth={1.6} className="text-[#A4A0B4]" />
-                        </span>
+                        <ChevronRight size={15.5} strokeWidth={1.6} className="text-[#A4A0B4]" />
                         {idx < arr.length - 1 && (
                           <span
                             aria-hidden="true"
@@ -976,93 +939,49 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
         </main>
       )}
 
-      <MobileDock
-        role="教师"
-        items={[
-          { icon: 'home', label: '首页', active: !agentSheetOpen && tab === 'home', onClick: () => navigate('home') },
-          {
-            icon: 'messages',
-            label: '消息',
-            active: !agentSheetOpen && tab === 'messages',
-            unread: unreadConvCount > 0,
-            onClick: () => navigate('messages'),
-          },
-          { icon: 'ai', label: '小铃', active: agentSheetOpen, onClick: () => setAgentSheetOpen(true) },
-          {
-            icon: 'profile',
-            label: '我的',
-            active: !agentSheetOpen && tab === 'profile',
-            unread: pendingTaskReviewCount > 0,
-            onClick: () => navigate('profile'),
-          },
-        ]}
-      />
+      {!isRenderingServiceSubpage && (
+        <MobileDock
+          role="教师"
+          items={[
+            { icon: 'home', label: '首页', active: !agentSheetOpen && tab === 'home', onClick: () => navigate('home') },
+            {
+              icon: 'messages',
+              label: '消息',
+              active: !agentSheetOpen && tab === 'messages',
+              unread: unreadConvCount > 0,
+              onClick: () => navigate('messages'),
+            },
+            { icon: 'ai', label: '小铃', active: agentSheetOpen, onClick: () => setAgentSheetOpen(true) },
+            {
+              icon: 'profile',
+              label: '我的',
+              active: !agentSheetOpen && tab === 'profile',
+              unread: pendingTaskReviewCount > 0,
+              onClick: () => navigate('profile'),
+            },
+          ]}
+        />
+      )}
 
-      {/* ==================== TEACHER LIVE CONVERSATION CHAT DETAIL SHEET ==================== */}
+      {/* ==================== TEACHER FLAGSHIP IM CHAT ROOM + L2 CHAT INFO ==================== */}
       {activeTeacherConv && (
-        <div className="absolute inset-0 z-40 bg-[#FAF8FC] flex flex-col view-enter">
-          {framed && (
-            <div className="bg-white">
-              <PhoneStatusBar tone="dark" />
-            </div>
-          )}
-          <div className="h-[50px] px-4 bg-white border-b border-[#F1EEF7] flex items-center justify-between shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveConvId(null)}
-              className="inline-flex items-center gap-1 text-[13px] text-[#555068] cursor-pointer"
-            >
-              <ArrowLeft size={16} />
-              <span>消息</span>
-            </button>
-            <div className="text-center min-w-0">
-              <div className="text-[14.5px] font-semibold text-[#181624] truncate">{activeTeacherConv.name}</div>
-              <div className="text-[10px] text-[#8A849C] truncate">{activeTeacherConv.roleLabel}</div>
-            </div>
-            <span className="w-10" />
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
-            {activeTeacherConv.messages.map((m) => (
-              <div key={m.id} className={`flex flex-col ${m.sender === 'me' ? 'items-end' : 'items-start'}`}>
-                <div
-                  className={`max-w-[82%] px-3.5 py-2.5 rounded-[16px] text-[13px] leading-relaxed ${
-                    m.sender === 'me'
-                      ? 'bg-[#6E56DF] text-white rounded-br-[5px]'
-                      : 'bg-white border border-[#EFEBF6] text-[#1E1A2D] rounded-bl-[5px] shadow-2xs'
-                  }`}
-                >
-                  {m.text}
-                </div>
-                <span className="text-[10px] text-[#9A94AC] mt-1 px-1 tabular-nums">{m.time}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="p-3 bg-white border-t border-[#F1EEF7] flex items-center gap-2 shrink-0">
-            <input
-              value={convDraft}
-              onChange={(e) => setConvDraft(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  handleSendTeacherConvReply();
-                }
-              }}
-              placeholder={`回复 ${activeTeacherConv.name}…`}
-              className="flex-1 h-9.5 px-3.5 rounded-full bg-[#F5F3FA] text-[13px] text-[#1E1A2D] placeholder:text-[#9690A8] outline-none"
-            />
-            <button
-              type="button"
-              disabled={!convDraft.trim()}
-              onClick={handleSendTeacherConvReply}
-              className="h-9.5 px-4 rounded-full bg-[#6E56DF] text-white text-[12.5px] font-medium inline-flex items-center gap-1 disabled:opacity-40 cursor-pointer shrink-0"
-            >
-              <Send size={13} />
-              <span>发送</span>
-            </button>
-          </div>
-        </div>
+        <AfterBellChatView
+          role="teacher"
+          framed={framed}
+          thread={{
+            id: activeTeacherConv.id,
+            name: activeTeacherConv.name,
+            roleLabel: activeTeacherConv.roleLabel,
+            isGroup: activeTeacherConv.category === 'group',
+            avatarKind: activeTeacherConv.avatarKind,
+            avatarSrc: activeTeacherConv.avatarSrc,
+            initialChar: activeTeacherConv.initialChar,
+            messages: activeTeacherConv.messages,
+          }}
+          groupMemberNames={state.students.slice(0, 9).map((s) => s.name)}
+          onBack={() => setActiveConvId(null)}
+          onSend={handleSendTeacherConvText}
+        />
       )}
 
       {/* ==================== 发布班级群通知弹窗 ==================== */}
@@ -1092,7 +1011,7 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
                   onClick={() => setBroadcastClassId(c.id)}
                   className={`h-8 px-3.5 rounded-full text-[12.5px] font-medium shrink-0 cursor-pointer transition-colors ${
                     broadcastClassId === c.id
-                      ? 'bg-[#6855b5] text-white'
+                      ? 'bg-[#181722] text-white'
                       : 'bg-[#f3f2f6] text-[#5e596c]'
                   }`}
                 >
@@ -1112,76 +1031,6 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
               立即发送通知
             </button>
           </form>
-        </div>
-      )}
-
-      {/* ==================== 评分权重与 AI 助教设置抽屉 ==================== */}
-      {settingsSheetOpen && (
-        <div className="muse-sheet-backdrop z-50" onClick={() => setSettingsSheetOpen(false)}>
-          <div className="muse-sheet-panel space-y-4" onClick={(e) => e.stopPropagation()}>
-            <div className="muse-sheet-handle" />
-            <div className="flex items-center justify-between">
-              <span className="text-[17px] font-semibold text-[#1d1b24]">平时分构成与助教设置</span>
-              <button
-                type="button"
-                onClick={() => setSettingsSheetOpen(false)}
-                className="p-1 text-[#8d8992] cursor-pointer"
-              >
-                <X size={18} />
-              </button>
-            </div>
-
-            <div className="rounded-[16px] bg-[#f7f6fb] p-3.5 space-y-2 text-[13px]">
-              <div className="font-semibold text-[#1d1b24]">当前平时成绩核算权重（总计 100% + 课堂加分）</div>
-              <div className="grid grid-cols-2 gap-2 text-[#555064] tabular-nums">
-                <div>课堂表现与出勤：20%</div>
-                <div>课后作业完成：35%</div>
-                <div>随堂与阶段测试：20%</div>
-                <div>期中综合考核：25%</div>
-              </div>
-              <div className="text-[12px] text-[#6855b5]">
-                课堂抢答与互动加分（+1/+2/+3）自动实时叠加至平时总评。
-              </div>
-            </div>
-
-            <div className="divide-y divide-[#eceae8] text-[14px]">
-              <div className="py-3 flex items-center justify-between">
-                <span>简答与拍照作业 AI 先行初审</span>
-                <button
-                  type="button"
-                  onClick={() => setAutoAiPregrade((v) => !v)}
-                  className={`w-10 h-6 rounded-full p-0.5 transition-colors flex items-center cursor-pointer ${
-                    autoAiPregrade ? 'bg-[#6750b8] justify-end' : 'bg-[#dcd8e2] justify-start'
-                  }`}
-                >
-                  <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
-                </button>
-              </div>
-              <div className="py-3 flex items-center justify-between">
-                <span>课堂互动加分实时同步至成绩单</span>
-                <button
-                  type="button"
-                  onClick={() => setSyncRegularScore((v) => !v)}
-                  className={`w-10 h-6 rounded-full p-0.5 transition-colors flex items-center cursor-pointer ${
-                    syncRegularScore ? 'bg-[#6750b8] justify-end' : 'bg-[#dcd8e2] justify-start'
-                  }`}
-                >
-                  <span className="w-5 h-5 rounded-full bg-white shadow-sm" />
-                </button>
-              </div>
-            </div>
-
-            <button
-              type="button"
-              onClick={() => {
-                setSettingsSheetOpen(false);
-                triggerToast('教学与评分偏好已保存');
-              }}
-              className="muse-pill-dark w-full h-11 text-[14.5px] font-medium"
-            >
-              完成
-            </button>
-          </div>
         </div>
       )}
 

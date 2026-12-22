@@ -6,7 +6,7 @@ import { getDisplayExt, MuseFileTypeIcon } from './MuseFileIcon';
 import { SoftInfoIcon, SoftPlusIcon, SoftQuizPenIcon } from './MuseIcons';
 import { AfterBellEmptyState, SPRING_SNAPPY } from './AfterBellMotionUI';
 
-const FILE_DATES = ['今天 10:24', '今天 09:17', '昨天 16:08', '昨天 14:26', '1月14日', '1月13日', '1月12日'];
+const FILE_DATES = ['2026-12-20', '2026-12-19', '2026-12-18', '2026-12-17', '2026-12-16', '2026-12-14', '2026-12-12'];
 
 function compactSize(sizeLabel: string): string {
   return sizeLabel.replace(/\s+/g, '');

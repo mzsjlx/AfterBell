@@ -1,4 +1,5 @@
 import { AIConfig, AppState, ClassGroup, KnowledgePoint, MicroQuest, QuestionItem, ResourceFile, StudentProfile, Submission, TaskCategory, TaskOrigin, TaskPackage, TaskQuestion } from '../types';
+import { formatDefaultDeadline, formatYMDHM } from '../utils/dateFormat';
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
@@ -714,7 +715,7 @@ export async function generateClassQuestionsFromMaterials(params: {
               isTeacherPublished: true,
               targetClassId: classGroup.id,
               sourceMaterialName: item.sourceMaterialName || mat?.name || '本节课程教材',
-              publishedAt: `今天 ${nowStr}`,
+              publishedAt: formatYMDHM(),
             };
           });
         }
@@ -847,7 +848,7 @@ export async function generateClassQuestionsFromMaterials(params: {
         isTeacherPublished: true,
         targetClassId: classGroup.id,
         sourceMaterialName: mat?.name || `${kp.chapter}教材讲义`,
-        publishedAt: `今天 ${nowStr}`,
+        publishedAt: formatYMDHM(),
       });
     } else {
       const title = `${kp.shortLabel}随堂辨析 ${i + 1}`;
@@ -873,7 +874,7 @@ export async function generateClassQuestionsFromMaterials(params: {
         isTeacherPublished: true,
         targetClassId: classGroup.id,
         sourceMaterialName: mat?.name || `${kp.chapter}课程教材`,
-        publishedAt: `今天 ${nowStr}`,
+        publishedAt: formatYMDHM(),
       });
     }
   }
@@ -983,12 +984,12 @@ export async function generateTaskPackageFromMaterial(params: {
             courseName: courseName || '电路原理',
             classId: classGroup.id,
             className: classGroup.name,
-            deadline: deadline.trim() || '周日 23:59',
+            deadline: deadline.trim() || formatDefaultDeadline(3),
             durationLabel: resolvedDuration,
             notice: resolvedNotice,
             sourceMaterialName: matNames.join('、'),
             sourceMaterialNames: matNames,
-            createdAt: `今天 ${nowStr}`,
+            createdAt: formatYMDHM(),
             enableExtension,
             questions: parsedQuestions,
             classSubmissions: [],
@@ -1195,12 +1196,12 @@ export async function generateTaskPackageFromMaterial(params: {
     courseName: courseName || '电路原理',
     classId: classGroup.id,
     className: classGroup.name,
-    deadline: deadline.trim() || '周日 23:59',
+    deadline: deadline.trim() || formatDefaultDeadline(3),
     durationLabel: resolvedDuration,
     notice: resolvedNotice,
     sourceMaterialName: matNames.join('、'),
     sourceMaterialNames: matNames,
-    createdAt: `今天 ${nowStr}`,
+    createdAt: formatYMDHM(),
     enableExtension,
     questions,
     classSubmissions: [],

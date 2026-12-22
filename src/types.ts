@@ -277,6 +277,18 @@ export type ResourceFileType = 'PDF' | 'PPT' | '实践案例' | '演示视频' |
 
 export const MATERIAL_CATEGORIES = ['课件资料', '教学文档', '实验材料', '试题题库', '教学方案', '其他资料'] as const;
 export type MaterialCategory = (typeof MATERIAL_CATEGORIES)[number];
+
+export const TEACHER_MATERIAL_GROUPS = [
+  '课堂课件',
+  '平时补充',
+  '习题试卷',
+  '实验指导',
+  '拓展阅读',
+  '参考答案',
+  '私人草稿',
+] as const;
+export type TeacherMaterialGroup = (typeof TEACHER_MATERIAL_GROUPS)[number];
+
 export interface MaterialGrant {
   kind: 'class' | 'teacher';
   target: string;
@@ -291,6 +303,8 @@ export interface ResourceFile {
   sizeBytes?: number;
   savedToLibrary?: boolean;
   category?: MaterialCategory;
+  /** 教师资料库细分类别（课堂课件 / 平时补充 / 习题试卷 / 实验指导 / 拓展阅读 / 参考答案 / 私人草稿） */
+  materialGroup?: TeacherMaterialGroup;
   folder?: string;
   tags?: string[];
   grants?: MaterialGrant[];
@@ -497,13 +511,24 @@ export interface LivePollOption {
   label: string;
 }
 
+export interface LiveQuickAnswer {
+  studentId: string;
+  studentName: string;
+  text: string;
+  time: string;
+  bonusAwarded?: number;
+}
+
 export interface LivePoll {
   id: string;
   question: string;
+  /** 'free_text' = 自由填写开放式快问快答（默认）；'choice' = 兼容历史选项型 */
+  kind?: 'free_text' | 'choice';
   options: LivePollOption[];
   active: boolean;
   sentAt: string;
   votes: Record<string, string>;
+  responses?: LiveQuickAnswer[];
 }
 
 export interface LiveClassroomDoubt {
@@ -531,18 +556,22 @@ export interface LiveRollCallRecord {
   bonusPoints?: number;
 }
 
+export type LessonSessionType = '新授课' | '习题课' | '实验课' | '复习课';
+
 export interface LessonRecapRecord {
   id: string;
   classId: string;
   className: string;
   courseName: string;
   lessonTitle: string;
+  lessonType?: LessonSessionType;
   dateLabel: string;
   durationLabel: string;
   room: string;
   presentCount: number;
   totalCount: number;
   paceGoodPct: number;
+  materialCount?: number;
   interactionRecords: {
     studentId: string;
     studentName: string;
@@ -611,9 +640,11 @@ export interface LiveClassActions {
   studentRequestLateCheckin: () => void;
   studentToggleRaiseHand: () => void;
   approveStudentRush: (studentId: string) => void;
-  pushPoll: (question: string, options: string[]) => void;
+  pushPoll: (question: string, options?: string[]) => void;
   closePoll: () => void;
   studentVotePoll: (optionId: string) => void;
+  studentSubmitQuickAnswer?: (text: string) => void;
+  awardQuickAnswerBonus?: (studentId: string, delta?: number) => void;
   studentVotePace: (pace: 'good' | 'slow') => void;
   studentSubmitDoubt: (text: string) => void;
   studentUpvoteDoubt: (doubtId: string) => void;

@@ -2,6 +2,12 @@ import { MobileAssistantHeader, PhoneStatusBar, ProfileSky, useMobileLayout } fr
 import { MobileDock } from '../shared/MobileDock';
 import { AssistantChat } from '../assistant/AssistantChat';
 import { StudentHomeFlow, StudentHomeView } from '../mobile/StudentHomeFlow';
+import { AfterBellChatView } from '../mobile/AfterBellChatView';
+import {
+  AfterBellSettingsViews,
+  ServiceRoute,
+  STANDARD_GENERAL_SERVICE_ENTRIES,
+} from '../mobile/AfterBellSettingsViews';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
@@ -151,7 +157,7 @@ const SCHEDULE_SLIDES: ScheduleSlide[] = [
     id: 'sc-math',
     weekLabel: '第12周',
     title: '高等数学（下）',
-    time: '周三 08:00 - 09:40',
+    time: '2026-12-21 08:00 - 09:40',
     room: '理教 201',
     chapter: '第八章 · 多元函数微分法',
     teacher: '陈致远 教授',
@@ -160,7 +166,7 @@ const SCHEDULE_SLIDES: ScheduleSlide[] = [
     id: 'sc-signals',
     weekLabel: '第12周',
     title: '信号与系统',
-    time: '周四 10:10 - 11:50',
+    time: '2026-12-22 10:10 - 11:50',
     room: '教学楼 A208',
     chapter: '第五章 · 傅里叶变换与频谱分析',
     teacher: '林书衡 副教授',
@@ -169,7 +175,7 @@ const SCHEDULE_SLIDES: ScheduleSlide[] = [
     id: 'sc-physics',
     weekLabel: '第12周',
     title: '大学物理（电磁）',
-    time: '周五 14:00 - 15:40',
+    time: '2026-12-23 14:00 - 15:40',
     room: '教三 306',
     chapter: '第十一章 · 电磁感应与麦克斯韦方程',
     teacher: '赵清和 教授',
@@ -185,7 +191,7 @@ const INITIAL_CONVERSATIONS: RichConversation[] = [
     avatarKind: 'photo',
     avatarSrc: `${STUDENT_ASSET_BASE}/avatar-zhou.png`,
     preview: '记得先画换路瞬间等效图，再求电流。',
-    time: '11:05',
+    time: '2026-12-20 11:05',
     unread: true,
     messages: [
       { id: 'cz-1', sender: 'me', text: '周老师，一阶电路换路瞬间电容的电流为什么可以跃变？', time: '10:58' },
@@ -199,7 +205,7 @@ const INITIAL_CONVERSATIONS: RichConversation[] = [
     category: 'group',
     avatarKind: 'group_purple',
     preview: '下周实验预约已开放，大家注意时间。',
-    time: '10:32',
+    time: '2026-12-20 10:32',
     unread: true,
     messages: [
       { id: 'cg-1', sender: 'peer', text: '【助教提醒】第四章戴维南等效讲义与例题视频已更新至课程资料目录。', time: '09:15' },
@@ -214,10 +220,10 @@ const INITIAL_CONVERSATIONS: RichConversation[] = [
     avatarKind: 'photo',
     avatarSrc: `${STUDENT_ASSET_BASE}/avatar-shen.png`,
     preview: '第四章的课后题你做完了吗？',
-    time: '昨天',
+    time: '2026-12-19',
     unread: false,
     messages: [
-      { id: 'cs-1', sender: 'peer', text: '第四章的课后题你做完了吗？', time: '昨天' },
+      { id: 'cs-1', sender: 'peer', text: '第四章的课后题你做完了吗？', time: '2026-12-19 19:20' },
     ],
   },
   {
@@ -228,11 +234,11 @@ const INITIAL_CONVERSATIONS: RichConversation[] = [
     avatarKind: 'photo',
     avatarSrc: `${STUDENT_ASSET_BASE}/avatar-xu.png`,
     preview: '好的，谢谢！',
-    time: '昨天',
+    time: '2026-12-18',
     unread: false,
     messages: [
-      { id: 'cx-1', sender: 'me', text: '我把示波器测得的 RC 充电时间常数表格发到共享文档里了。', time: '昨天' },
-      { id: 'cx-2', sender: 'peer', text: '好的，谢谢！', time: '昨天' },
+      { id: 'cx-1', sender: 'me', text: '我把示波器测得的 RC 充电时间常数表格发到共享文档里了。', time: '2026-12-18 16:05' },
+      { id: 'cx-2', sender: 'peer', text: '好的，谢谢！', time: '2026-12-18 16:12' },
     ],
   },
   {
@@ -241,17 +247,17 @@ const INITIAL_CONVERSATIONS: RichConversation[] = [
     roleLabel: '实验楼 B204 第 3 小组 · 4 人',
     category: 'group',
     avatarKind: 'group_peach',
-    preview: '明天下午实验室见。',
-    time: '周一',
+    preview: '2026-12-21 下午实验室见。',
+    time: '2026-12-17',
     unread: false,
     messages: [
-      { id: 'cl-1', sender: 'peer', text: '我已经预约好 B204 的 6 号示波器工位，明天带好预习报告。', time: '周一' },
-      { id: 'cl-2', sender: 'peer', text: '明天下午实验室见。', time: '周一' },
+      { id: 'cl-1', sender: 'peer', text: '我已经预约好 B204 的 6 号示波器工位，记得带好预习报告。', time: '2026-12-17 14:15' },
+      { id: 'cl-2', sender: 'peer', text: '2026-12-21 下午实验室见。', time: '2026-12-17 14:18' },
     ],
   },
 ];
 
-const WEEK_OPTIONS = ['第12周 · 周二', '第12周 · 周三', '第12周 · 周四', '第13周 · 预览'];
+const WEEK_OPTIONS = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'];
 const QUESTION_TYPES: ('全部' | QuestionCategory)[] = ['全部', '概念辨析', '计算求解', '实验现象', '考试真题'];
 
 function detectInitialTab(): StudentMobileTab {
@@ -288,6 +294,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
   // 无论点进多少级页面，点返回必按原路回退；从「我的」点进去的子页返回必回到「我的」，绝不跳到「首页」！
   const [homeStack, setHomeStack] = useState<StudentHomeView[]>([{ level: 'home' }]);
   const [profileStack, setProfileStack] = useState<StudentHomeView[]>([]);
+  const [serviceStack, setServiceStack] = useState<ServiceRoute[]>([]);
   const [messagesOpen, setMessagesOpen] = useState(false);
 
   const currentHomeView = homeStack[homeStack.length - 1] || { level: 'home' };
@@ -378,11 +385,13 @@ export const StudentApp: React.FC<StudentAppProps> = ({
   const { phone, shellCls } = useMobileLayout(framed, sheet === 'tutor');
   const navigate = (next: StudentMobileTab) => {
     setSheet(null);
+    setActiveConvId(null);
     if (next === 'home' && tab === 'home') {
       setHomeStack([{ level: 'home' }]);
     }
     if (next === 'profile' && tab === 'profile') {
       setProfileStack([]);
+      setServiceStack([]);
     }
     setTab(next);
   };
@@ -738,8 +747,23 @@ export const StudentApp: React.FC<StudentAppProps> = ({
         />
       )}
 
+      {/* 从「我的」点进去的通用服务二三级子页面栈 */}
+      {sheet !== 'tutor' && tab === 'profile' && serviceStack.length > 0 && (
+        <AfterBellSettingsViews
+          role="student"
+          framed={framed}
+          userName={student.name}
+          userCode={student.studentNo || '20240103'}
+          stack={serviceStack}
+          onPush={(next) => setServiceStack((s) => [...s, next])}
+          onPop={() => setServiceStack((s) => s.slice(0, -1))}
+          onSwitchRole={onSwitchRole}
+          onBackToLanding={onBackToLanding}
+        />
+      )}
+
       {/* 从「我的」点进去的子页面栈：点返回层层回到「我的」，绝不跳到「首页」！ */}
-      {sheet !== 'tutor' && isRenderingProfileSubpage && currentProfileSubView && (
+      {sheet !== 'tutor' && isRenderingProfileSubpage && currentProfileSubView && serviceStack.length === 0 && (
         <StudentHomeFlow
           state={state}
           student={student}
@@ -768,7 +792,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       )}
 
       {/* Main Scrollable Viewport for non-home tabs */}
-      {sheet !== 'tutor' && tab !== 'home' && !isRenderingProfileSubpage && (
+      {sheet !== 'tutor' && tab !== 'home' && !isRenderingProfileSubpage && !(tab === 'profile' && serviceStack.length > 0) && (
       <main className="flex-1 overflow-y-auto no-scrollbar relative" key={tab}>
 
         {/* ================================================================= */}
@@ -1175,8 +1199,8 @@ export const StudentApp: React.FC<StudentAppProps> = ({
                 <div className={`px-5 flex justify-end ${framed ? 'pt-0.5' : 'pt-3'}`}>
                   <button
                     type="button"
-                    aria-label="个性化设置"
-                    onClick={() => setSheet('settings')}
+                    aria-label="设置"
+                    onClick={() => setServiceStack([{ level: 'settings_hub' }])}
                     className="w-7 h-7 -mr-1 rounded-full flex items-center justify-center text-[#1F1D2B] hover:bg-white/60 cursor-pointer transition-colors"
                   >
                     <Settings size={20.5} strokeWidth={1.65} />
@@ -1318,7 +1342,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
               </div>
             </section>
 
-            {/* 通用服务（含切换到教师端体验，双端对称） */}
+            {/* 通用服务（标准大厂 App 二三级设置服务体系） */}
             <section className="px-4.5 pt-3 pb-2">
               <div className="flex items-center gap-1.5 mb-0.5">
                 <span
@@ -1329,30 +1353,17 @@ export const StudentApp: React.FC<StudentAppProps> = ({
               </div>
 
               <div>
-                {[
-                  ...(onSwitchRole
-                    ? [
-                        {
-                          icon: Users,
-                          label: '切换到教师端体验',
-                          onClick: onSwitchRole,
-                        },
-                      ]
-                    : []),
-                  { icon: Palette, label: '个性化设置', onClick: () => setSheet('settings') },
-                  { icon: Headphones, label: '帮助与反馈', onClick: () => { setTutorInput('我想反馈使用建议：'); setSheet('tutor'); } },
-                  { icon: Info, label: '关于铃后', onClick: () => setSheet('about') },
-                ].map((row, idx, arr) => {
+                {STANDARD_GENERAL_SERVICE_ENTRIES.map((row, idx, arr) => {
                   const Icon = row.icon;
                   return (
                     <button
-                      key={row.label}
+                      key={row.key}
                       type="button"
-                      onClick={row.onClick}
-                      className="w-full py-[9.5px] flex items-center justify-between text-left cursor-pointer hover:bg-[#FAFAFD] rounded-[10px] px-1 -mx-1 transition-colors relative"
+                      onClick={() => setServiceStack([{ level: row.key } as ServiceRoute])}
+                      className="w-full py-[11px] flex items-center justify-between text-left cursor-pointer hover:bg-[#FAFAFD] rounded-[10px] px-1 -mx-1 transition-colors relative"
                     >
-                      <span className="inline-flex items-center gap-3 text-[13.5px] font-normal text-[#1E1D2A]">
-                        <Icon size={19} strokeWidth={1.55} className="text-[#3E3C4C]" />
+                      <span className="inline-flex items-center gap-3 text-[14px] font-normal text-[#1E1D2A]">
+                        <Icon size={18.5} strokeWidth={1.55} className="text-[#3E3C4C]" />
                         <span>{row.label}</span>
                       </span>
                       <ChevronRight size={15.5} strokeWidth={1.6} className="text-[#A4A0B4]" />
@@ -1373,73 +1384,54 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       )}
 
       {/* ================================================================= */}
-      <MobileDock role="学生" items={[
-        { icon: 'home', label: '首页', active: sheet !== 'tutor' && tab === 'home', onClick: () => navigate('home') },
-        { icon: 'messages', label: '消息', active: sheet !== 'tutor' && tab === 'messages', unread: unreadBellCount > 0 && tab !== 'profile', onClick: () => navigate('messages') },
-        { icon: 'ai', label: '小铃', active: sheet === 'tutor', onClick: () => setSheet('tutor') },
-        { icon: 'profile', label: '我的', active: sheet !== 'tutor' && tab === 'profile', onClick: () => navigate('profile') },
-      ]} />
+      {!(tab === 'profile' && serviceStack.length > 0) && (
+        <MobileDock role="学生" items={[
+          { icon: 'home', label: '首页', active: sheet !== 'tutor' && tab === 'home', onClick: () => navigate('home') },
+          { icon: 'messages', label: '消息', active: sheet !== 'tutor' && tab === 'messages', unread: unreadBellCount > 0 && tab !== 'profile', onClick: () => navigate('messages') },
+          { icon: 'ai', label: '小铃', active: sheet === 'tutor', onClick: () => setSheet('tutor') },
+          { icon: 'profile', label: '我的', active: sheet !== 'tutor' && tab === 'profile', onClick: () => navigate('profile') },
+        ]} />
+      )}
 
-      {/* LIVE INTERACTIVE CONVERSATION CHAT DETAIL SHEET                   */}
+      {/* FLAGSHIP IM CONVERSATION CHAT ROOM + L2 CHAT INFO                 */}
       {/* ================================================================= */}
       {activeConv && (
-        <div className="absolute inset-0 z-40 bg-[#FAF8FC] flex flex-col view-enter">
-          {framed && (
-            <div className="bg-white">
-              <PhoneStatusBar tone="dark" />
-            </div>
-          )}
-          <div className="h-[50px] px-4 bg-white border-b border-[#F1EEF7] flex items-center justify-between shrink-0">
-            <button
-              type="button"
-              onClick={() => setActiveConvId(null)}
-              className="inline-flex items-center gap-1 text-[13px] text-[#555068] cursor-pointer"
-            >
-              <ArrowLeft size={16} />
-              <span>消息</span>
-            </button>
-            <div className="text-center min-w-0">
-              <div className="text-[14.5px] font-semibold text-[#181624] truncate">{activeConv.name}</div>
-              <div className="text-[10px] text-[#8A849C] truncate">{activeConv.roleLabel}</div>
-            </div>
-            <span className="w-10" />
-          </div>
-
-          <div className="flex-1 overflow-y-auto p-4 space-y-3 no-scrollbar">
-            {activeConv.messages.map((m) => (
-              <div key={m.id} className={`flex flex-col ${m.sender === 'me' ? 'items-end' : 'items-start'}`}>
-                <div
-                  className={`max-w-[82%] px-3.5 py-2.5 rounded-[16px] text-[13px] leading-relaxed ${
-                    m.sender === 'me'
-                      ? 'bg-[#6E56DF] text-white rounded-br-[5px]'
-                      : 'bg-white border border-[#EFEBF6] text-[#1E1A2D] rounded-bl-[5px] shadow-2xs'
-                  }`}
-                >
-                  {m.text}
-                </div>
-                <span className="text-[10px] text-[#9A94AC] mt-1 px-1 tabular-nums">{m.time}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="p-3 bg-white border-t border-[#F1EEF7] flex items-center gap-2 shrink-0">
-            <input
-              value={convDraft}
-              onChange={(e) => setConvDraft(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleSendConvReply()}
-              placeholder={`发消息给 ${activeConv.name}…`}
-              className="flex-1 h-9.5 px-3.5 rounded-full bg-[#F5F3FA] text-[12.5px] text-[#1E1A2D] placeholder:text-[#928CA4] outline-none focus:bg-white focus:ring-1 focus:ring-[#6E56DF]/40"
-            />
-            <button
-              type="button"
-              disabled={!convDraft.trim()}
-              onClick={handleSendConvReply}
-              className="student-dusk-cta w-9.5 h-9.5 rounded-full flex items-center justify-center disabled:opacity-40 cursor-pointer shrink-0"
-            >
-              <Send size={13.5} />
-            </button>
-          </div>
-        </div>
+        <AfterBellChatView
+          role="student"
+          framed={framed}
+          thread={{
+            id: activeConv.id,
+            name: activeConv.name,
+            roleLabel: activeConv.roleLabel,
+            isGroup: activeConv.category === 'group',
+            avatarKind: activeConv.avatarKind,
+            avatarSrc: activeConv.avatarSrc,
+            messages: activeConv.messages,
+          }}
+          groupMemberNames={state.students.filter((s) => s.classId === student.classId).slice(0, 9).map((s) => s.name)}
+          onBack={() => setActiveConvId(null)}
+          onSend={(rawText) => {
+            const txt = rawText.trim();
+            if (!txt) return;
+            const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
+            setConversations((prev) =>
+              prev.map((c) =>
+                c.id === activeConv.id
+                  ? {
+                      ...c,
+                      preview: txt,
+                      time: now,
+                      unread: false,
+                      messages: [...c.messages, { id: `m-${Date.now()}`, sender: 'me', text: txt, time: now }],
+                    }
+                  : c
+              )
+            );
+            if (activeConv.linkedFriendId) {
+              onReplyMessage(activeConv.linkedFriendId, txt);
+            }
+          }}
+        />
       )}
 
       {/* ================================================================= */}

@@ -1,4 +1,4 @@
-import type { AppState, MaterialGrant, ResourceFile } from '../types';
+import type { AppState, MaterialGrant, ResourceFile, TeacherMaterialGroup } from '../types';
 
 // The existing demo has one signed-in teacher. Keep identity stable when the display name changes.
 export const LOCAL_TEACHER = 'teacher-local';
@@ -27,8 +27,101 @@ const SEED_LESSON_MAP: Record<string, string> = {
   'res-9': '内部命题草稿',
 };
 
+const SEED_GROUP_MAP: Record<string, TeacherMaterialGroup> = {
+  'res-thevenin-design': '实验指导',
+  'res-1': '习题试卷',
+  'res-2': '课堂课件',
+  'res-3': '实验指导',
+  'res-4': '课堂课件',
+  'res-5': '平时补充',
+  'res-9': '私人草稿',
+  'res-extra-note': '平时补充',
+  'res-extra-ans': '参考答案',
+  'res-extra-read': '拓展阅读',
+};
+
+function inferMaterialGroup(r: ResourceFile): TeacherMaterialGroup {
+  if (r.materialGroup) return r.materialGroup;
+  if (SEED_GROUP_MAP[r.id]) return SEED_GROUP_MAP[r.id];
+  const n = r.name || '';
+  if (/草稿|命题|内部/.test(n)) return '私人草稿';
+  if (/答案|解答|解析/.test(n)) return '参考答案';
+  if (/实验|示波器|接线|操作/.test(n)) return '实验指导';
+  if (/试卷|真题|习题|例题|测验/.test(n)) return '习题试卷';
+  if (/拓展|前沿|论文|阅读|案例/.test(n)) return '拓展阅读';
+  if (r.fileType === 'PPT' || /课件|讲义|演示/.test(n)) return '课堂课件';
+  return '平时补充';
+}
+
 export function migrateMaterials(state: AppState): AppState {
-  return { ...state, resources: state.resources.map(r => {
+  const existingIds = new Set(state.resources.map((r) => r.id));
+  const extraSeeds: ResourceFile[] = [
+    {
+      id: 'res-extra-note',
+      name: '戴维南与诺顿等效易错点速查卡',
+      fileType: 'PDF',
+      sizeLabel: '920 KB',
+      sizeBytes: 942080,
+      kpId: 'kp-thevenin',
+      chapter: '第 4 章',
+      lessonTitle: '平时补充 · 考前辨析',
+      materialGroup: '平时补充',
+      source: '本校',
+      uploaderName: state.opsConfig.teacherName || '周明远',
+      uploadedAt: '2026-12-20',
+      summary: '汇总 6 类受控源置零误区与参考方向关联速查图示，适合课后复习。',
+      publishedToPlaza: true,
+      mountedToAI: true,
+      likes: 14,
+      ownerId: LOCAL_TEACHER,
+      grants: state.classes.map((c) => ({ kind: 'class', target: c.id, issuer: LOCAL_TEACHER })),
+    },
+    {
+      id: 'res-extra-ans',
+      name: '第四章课后习题标准推导与参考答案',
+      fileType: 'PDF',
+      sizeLabel: '1.4 MB',
+      sizeBytes: 1468006,
+      kpId: 'kp-thevenin',
+      chapter: '第 4 章',
+      lessonTitle: '平时补充 · 习题参考',
+      materialGroup: '参考答案',
+      source: '本校',
+      uploaderName: state.opsConfig.teacherName || '周明远',
+      uploadedAt: '2026-12-19',
+      summary: '包含外加电源法与开路短路法双解法完整步骤，标注得分采分点。',
+      publishedToPlaza: true,
+      mountedToAI: true,
+      likes: 22,
+      ownerId: LOCAL_TEACHER,
+      grants: state.classes.map((c) => ({ kind: 'class', target: c.id, issuer: LOCAL_TEACHER })),
+    },
+    {
+      id: 'res-extra-read',
+      name: '宽禁带功率器件开关暂态工程拓展导读',
+      fileType: 'PDF',
+      sizeLabel: '2.1 MB',
+      sizeBytes: 2202009,
+      kpId: 'kp-transient',
+      chapter: '第 5 章',
+      lessonTitle: '课外拓展阅读',
+      materialGroup: '拓展阅读',
+      source: '本校',
+      uploaderName: state.opsConfig.teacherName || '周明远',
+      uploadedAt: '2026-12-17',
+      summary: '结合 SiC MOSFET 实测波形展示一阶 RC 吸收电路如何抑制换路过电压。',
+      publishedToPlaza: true,
+      mountedToAI: false,
+      likes: 9,
+      ownerId: LOCAL_TEACHER,
+      grants: [{ kind: 'class', target: state.classes[0]?.id || 'cls-ee2401', issuer: LOCAL_TEACHER }],
+    },
+  ];
+  const extraDefaults = extraSeeds.filter((item) => !existingIds.has(item.id));
+
+  const combined = [...state.resources, ...extraDefaults];
+
+  return { ...state, resources: combined.map(r => {
     const owned = r.uploaderName === state.opsConfig.teacherName || r.uploaderName === '周明远';
     const ownerId = r.ownerId ?? (owned ? LOCAL_TEACHER : 'peer-' + r.uploaderName);
     // Legacy "学生可见" meant access for every then-existing class. Snapshot that entitlement once.
@@ -40,7 +133,8 @@ export function migrateMaterials(state: AppState): AppState {
     const tags = [...new Set([...(r.tags ?? []), ...(category ? [category] : [])])];
     const sample = r.id === teachingSample ? { sizeBytes: 187462, sizeLabel: '183 KB', attachmentName: '戴维南定理实验教学设计.pdf' } : {};
     const lessonTitle = r.lessonTitle ?? SEED_LESSON_MAP[r.id];
-    return { ...rest, ownerId, grants, savedToLibrary, tags, lessonTitle, modifiedAt: r.modifiedAt ?? legacyTimestamp(r.uploadedAt), ...sample };
+    const materialGroup = inferMaterialGroup(r);
+    return { ...rest, ownerId, grants, savedToLibrary, tags, lessonTitle, materialGroup, modifiedAt: r.modifiedAt ?? legacyTimestamp(r.uploadedAt), ...sample };
   }) };
 }
 

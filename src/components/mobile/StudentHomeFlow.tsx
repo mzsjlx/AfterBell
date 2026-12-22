@@ -1,6 +1,15 @@
 import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
+  Bookmark,
+  BookOpen,
+  Check,
+  ChevronRight,
+  Search,
+  SlidersHorizontal,
+  X,
+} from 'lucide-react';
+import {
   AppState,
   LiveClassActions,
   ResourceFile,
@@ -216,8 +225,20 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
   const [slideIdx, setSlideIdx] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [materialSheet, setMaterialSheet] = useState<ResourceFile | null>(null);
-  const [stuMatMode, setStuMatMode] = useState<'chapter' | 'bento'>('chapter');
-  const [focusedStuMatId, setFocusedStuMatId] = useState<string | null>(() => state.resources[0]?.id ?? null);
+  // 学生端课程资料书架状态（微信读书 + 语雀风格，彻底区别于教师端！）
+  const [stuMatTab, setStuMatTab] = useState<'all' | 'slides' | 'practice' | 'saved'>('all');
+  const [stuMatQuery, setStuMatQuery] = useState('');
+  const [stuBookmarkedIds, setStuBookmarkedIds] = useState<Record<string, boolean>>({
+    'res-1': true,
+    'res-2': true,
+  });
+  const [stuReadIds, setStuReadIds] = useState<Record<string, boolean>>({
+    'res-1': true,
+    'res-2': true,
+    'res-5': true,
+  });
+  const [analyticsTab, setAnalyticsTab] = useState<'mastery' | 'weak' | 'logs'>('mastery');
+  const [hwFilterSheetOpen, setHwFilterSheetOpen] = useState(false);
 
   // 全局作业页状态（未完成 / 待批改 / 已批改）
   const [statusTab, setStatusTab] = useState<StudentPkgStage>('pending');
@@ -282,7 +303,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         id: 'course-circuits',
         title: state.opsConfig.courseTitle,
         teacher: state.opsConfig.teacherName,
-        time: '周二 14:00 - 15:40',
+        time: '2026-12-20 14:00 - 15:40',
         room: '教三 402',
         chapter: '第 6 章 一阶暂态三要素法',
         progress: avgMastery,
@@ -292,7 +313,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         id: 'course-signals',
         title: '信号与系统',
         teacher: '林致远',
-        time: '周三 08:00 - 09:40',
+        time: '2026-12-21 08:00 - 09:40',
         room: '教学楼 B201',
         chapter: '第 5 章 拉普拉斯变换',
         progress: 72,
@@ -302,7 +323,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         id: 'course-digital',
         title: '数字电子技术',
         teacher: '陈志华',
-        time: '周三 14:00 - 15:40',
+        time: '2026-12-21 14:00 - 15:40',
         room: '教学楼 C108',
         chapter: '第 4 章 时序逻辑与触发器',
         progress: 81,
@@ -312,7 +333,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         id: 'course-lab',
         title: '电路综合实验',
         teacher: '苏婉清',
-        time: '周四 14:00 - 16:30',
+        time: '2026-12-22 14:00 - 16:30',
         room: '实验楼 B204',
         chapter: '实验四 RC 阶跃响应',
         progress: 85,
@@ -792,81 +813,195 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       );
     })();
 
-  // ==================== L4A: 学生课程资料（严格同步老师向本班每节课上传的课件） ====================
-  const focusedStuMat = courseScopedResources.find((r) => r.id === focusedStuMatId) || null;
+  // ==================== L4A: 学生课程资料（微信读书 + 语雀 知识书架，彻底区别于教师网盘！） ====================
+  const courseMaterialsScreen = view.level === 'course_materials' && activeCourse && (() => {
+    const q = stuMatQuery.trim().toLowerCase();
+    const filteredMats = courseScopedResources.filter((r) => {
+      const grp = r.materialGroup || '课堂课件';
+      if (stuMatTab === 'slides' && !(grp === '课堂课件' || grp === '平时补充' || grp === '拓展阅读')) return false;
+      if (stuMatTab === 'practice' && !(grp === '习题试卷' || grp === '参考答案' || grp === '实验指导')) return false;
+      if (stuMatTab === 'saved' && !stuBookmarkedIds[r.id]) return false;
+      if (q && !`${r.name} ${r.lessonTitle || ''} ${r.chapter}`.toLowerCase().includes(q)) return false;
+      return true;
+    });
 
-  const courseMaterialsScreen = view.level === 'course_materials' && activeCourse && (
-    <div className="muse-subpage">
-      <MuseSubpageHeader
-        framed={framed}
-        title="课程资料"
-        subtitle={`${activeCourse.title} · ${activeCourse.teacher}老师上传`}
-        onBack={() => onPopView()}
-        rightSlot={
-          courseScopedResources.length > 0 ? (
-            <button
-              type="button"
-              aria-label={stuMatMode === 'chapter' ? '切换双列展格' : '切换课次吸顶流'}
-              onClick={() => setStuMatMode((m) => (m === 'chapter' ? 'bento' : 'chapter'))}
-              className="w-9 h-9 rounded-full bg-white border border-[#ece9f2] grid place-items-center text-[#3a3546] cursor-pointer"
-            >
-              {stuMatMode === 'chapter' ? <SoftGridIcon size={17} /> : <SoftListIcon size={18} />}
-            </button>
-          ) : undefined
-        }
-      />
+    const groupedByChapter = (() => {
+      const map = new Map<string, ResourceFile[]>();
+      filteredMats.forEach((r) => {
+        const key = r.lessonTitle || r.chapter || '拓展阅读';
+        const arr = map.get(key) || [];
+        arr.push(r);
+        map.set(key, arr);
+      });
+      return Array.from(map.entries()).map(([chapter, items]) => ({ chapter, items }));
+    })();
 
-      <div className="flex-1 overflow-y-auto no-scrollbar relative">
-        <AfterBellChapterMaterials
-          resources={courseScopedResources}
-          mode={stuMatMode}
-          selectedId={focusedStuMatId}
-          onSelect={setFocusedStuMatId}
-          role="student"
-          onAskBunny={(res) => onAskAssistant(`帮我讲讲《${res.name}》的重点内容`)}
-          onOpenInfo={(res) => setMaterialSheet(res)}
+    const readTotal = courseScopedResources.filter((r) => stuReadIds[r.id]).length;
+    const recentItems = courseScopedResources.slice(0, 2);
+
+    const openStuMat = (r: ResourceFile) => {
+      setStuReadIds((prev) => ({ ...prev, [r.id]: true }));
+      setMaterialSheet(r);
+    };
+
+    const toggleStuBookmark = (id: string) => {
+      setStuBookmarkedIds((prev) => ({ ...prev, [id]: !prev[id] }));
+    };
+
+    return (
+      <div className="muse-subpage bg-white">
+        <MuseSubpageHeader
+          framed={framed}
+          title="课程资料"
+          subtitle={activeCourse.title}
+          onBack={() => onPopView()}
         />
-      </div>
 
-      {stuMatMode === 'chapter' && focusedStuMat && (
-        <div className="pointer-events-none absolute inset-x-4 bottom-4 z-30">
-          <motion.div
-            key={focusedStuMat.id}
-            initial={{ y: 14, opacity: 0 }}
-            animate={{ y: 0, opacity: 1 }}
-            transition={SPRING_SNAPPY}
-            className="pointer-events-auto rounded-full bg-white/88 backdrop-blur-xl border border-white pl-3.5 pr-2.5 py-2 flex items-center justify-between gap-2 shadow-[0_16px_34px_-12px_rgba(44,32,92,0.24),inset_0_1px_0_rgba(255,255,255,0.95)]"
-          >
-            <div className="flex items-center gap-2 min-w-0">
-              <MuseFileTypeIcon fileType={focusedStuMat.fileType} size={24} />
-              <span className="text-[13px] font-semibold text-[#1d1b24] truncate max-w-[140px]">
-                {focusedStuMat.name}
-              </span>
+        <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
+          {/* 搜索栏 + 学习进度极简条 */}
+          <div className="px-5 pt-2 pb-3 space-y-3">
+            <div className="h-9.5 px-3.5 rounded-full bg-[#F5F4F8] flex items-center gap-2">
+              <Search size={14} className="text-[#9693A5] shrink-0" />
+              <input
+                value={stuMatQuery}
+                onChange={(e) => setStuMatQuery(e.target.value)}
+                placeholder="搜索课件、例题或章节关键词…"
+                className="flex-1 bg-transparent text-[13px] text-[#161520] placeholder:text-[#9E9BAC] outline-none"
+              />
+              {stuMatQuery && (
+                <button type="button" onClick={() => setStuMatQuery('')} className="text-[#9693A5] cursor-pointer">
+                  <X size={13} />
+                </button>
+              )}
             </div>
 
-            <div className="flex items-center gap-1.5 shrink-0">
-              <button
-                type="button"
-                onClick={() => onAskAssistant(`帮我讲讲《${focusedStuMat.name}》的重点内容`)}
-                className="h-9 px-3.5 rounded-full bg-[#231f2e] text-white text-[12.5px] font-semibold inline-flex items-center gap-1.5 cursor-pointer"
-              >
-                <BunnyIcon size={16} strokeWidth={2} />
-                <span>问小铃</span>
-              </button>
-              <button
-                type="button"
-                aria-label="资料摘要"
-                onClick={() => setMaterialSheet(focusedStuMat)}
-                className="w-8.5 h-8.5 rounded-full bg-[#f4f3f8] text-[#585366] grid place-items-center cursor-pointer"
-              >
-                <SoftInfoIcon size={16} />
-              </button>
-            </div>
-          </motion.div>
+            {/* 最近学习双卡（微信读书书架感，完全不同于教师端文件管理！） */}
+            {!stuMatQuery && stuMatTab === 'all' && recentItems.length > 0 && (
+              <div className="space-y-2 pt-0.5">
+                <div className="flex items-center justify-between text-[12px] text-[#8E8B9E] tabular-nums">
+                  <span>继续学习</span>
+                  <span>
+                    已读 {readTotal}/{courseScopedResources.length} 份
+                  </span>
+                </div>
+                <div className="grid grid-cols-2 gap-2.5">
+                  {recentItems.map((r, i) => (
+                    <button
+                      key={r.id}
+                      type="button"
+                      onClick={() => openStuMat(r)}
+                      className="rounded-[16px] bg-[#FAFAFC] border border-[#F0EFF5] p-3 text-left space-y-2.5 active:scale-[0.98] transition-transform cursor-pointer"
+                    >
+                      <div className="flex items-center justify-between">
+                        <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={30} />
+                        <span className="text-[11px] text-[#8E8B9E] tabular-nums">
+                          {i === 0 ? '读至 75%' : '读至 40%'}
+                        </span>
+                      </div>
+                      <div className="text-[13px] font-semibold text-[#161520] line-clamp-2 leading-snug min-h-[36px]">
+                        {r.name}
+                      </div>
+                      <div className="h-[3px] w-full rounded-full bg-[#ECEAF4] overflow-hidden">
+                        <div
+                          className="h-full rounded-full bg-[#6355D8]"
+                          style={{ width: i === 0 ? '75%' : '40%' }}
+                        />
+                      </div>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
+
+          {/* 极简下划线分类切换 */}
+          <nav className="px-5 border-b border-[#F1F0F6] flex items-center gap-6 overflow-x-auto no-scrollbar">
+            {(
+              [
+                { key: 'all', label: '全部资料' },
+                { key: 'slides', label: '课件讲义' },
+                { key: 'practice', label: '习题参考' },
+                { key: 'saved', label: '已收藏' },
+              ] as const
+            ).map((t) => {
+              const active = stuMatTab === t.key;
+              return (
+                <button
+                  key={t.key}
+                  type="button"
+                  onClick={() => setStuMatTab(t.key)}
+                  className={`relative py-2.5 text-[13.5px] shrink-0 cursor-pointer ${
+                    active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
+                  }`}
+                >
+                  {t.label}
+                  {active && (
+                    <span className="absolute inset-x-0 bottom-0 h-[2px] rounded-full bg-[#161520]" />
+                  )}
+                </button>
+              );
+            })}
+          </nav>
+
+          {/* 语雀式结构化章节目录树 */}
+          <div className="px-5 pt-3 space-y-5">
+            {groupedByChapter.length === 0 ? (
+              <div className="py-14 text-center text-[13.5px] text-[#9A97A8]">暂无对应课程资料</div>
+            ) : (
+              groupedByChapter.map((grp) => (
+                <section key={grp.chapter}>
+                  <div className="text-[12.5px] font-semibold text-[#8E8B9E] pb-1.5 flex items-center gap-1.5">
+                    <BookOpen size={13} className="text-[#9E9BAC]" />
+                    <span className="truncate">{grp.chapter}</span>
+                  </div>
+                  <div className="divide-y divide-[#F3F2F7] border-t border-[#F3F2F7]">
+                    {grp.items.map((r) => {
+                      const saved = !!stuBookmarkedIds[r.id];
+                      const read = !!stuReadIds[r.id];
+                      return (
+                        <div
+                          key={r.id}
+                          onClick={() => openStuMat(r)}
+                          className="py-3.5 flex items-center gap-3 cursor-pointer active:bg-[#FAFAFC]"
+                        >
+                          <MuseFileTypeIcon fileType={r.fileType} attachmentName={r.attachmentName} size={36} />
+                          <div className="flex-1 min-w-0">
+                            <div className="text-[14.5px] font-medium text-[#161520] truncate">{r.name}</div>
+                            <div className="mt-0.5 text-[12px] text-[#9491A3] flex items-center gap-1.5 tabular-nums">
+                              <span>{getDisplayExt(r.fileType, r.attachmentName)}</span>
+                              <span>·</span>
+                              <span>{r.sizeLabel.replace(/\s+/g, '')}</span>
+                              <span>·</span>
+                              <span className={read ? 'text-[#3C8D70]' : 'text-[#9E9BAC]'}>
+                                {read ? '已学习' : '未读'}
+                              </span>
+                            </div>
+                          </div>
+                          <button
+                            type="button"
+                            aria-label="收藏资料"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              toggleStuBookmark(r.id);
+                            }}
+                            className={`w-8 h-8 rounded-full flex items-center justify-center shrink-0 cursor-pointer ${
+                              saved ? 'text-[#6355D8]' : 'text-[#C4C1D0]'
+                            }`}
+                          >
+                            <Bookmark size={16} fill={saved ? 'currentColor' : 'none'} />
+                          </button>
+                        </div>
+                      );
+                    })}
+                  </div>
+                </section>
+              ))
+            )}
+          </div>
         </div>
-      )}
-    </div>
-  );
+      </div>
+    );
+  })();
 
   // ==================== L4B: 课程内专属「本课练习」（区分课后巩固 vs 资料练习，点返回必回课程主页！） ====================
   const courseTasksScreen =
@@ -1034,6 +1169,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
     [student.predictedGrade, student.taskCompletionRate]
   );
 
+  // ==================== L4D: 学生「平时分与学情」（Copilot + Wise 极简成长仪表，零卡片套叠） ====================
   const courseAnalyticsScreen =
     view.level === 'course_analytics' &&
     activeCourse &&
@@ -1043,26 +1179,10 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       const myKps = state.knowledgePoints
         .map((kp) => ({ kp, val: student.mastery[kp.id] ?? 76 }))
         .sort((a, b) => a.val - b.val);
-
-      const stuBubbles = myKps.map(({ kp, val }) => ({
-        id: kp.id,
-        label: kp.shortLabel.slice(0, 5),
-        sub: `${val}%`,
-        weight: Math.max(0.2, Math.min(0.95, (100 - val) / 42)),
-      }));
-
-      const toggleStuBubble = (id: string) => {
-        setPickedWeakKpIds((prev) =>
-          prev.includes(id) ? prev.filter((x) => x !== id) : [...prev, id]
-        );
-      };
-
-      const selectedKpTitles = state.knowledgePoints
-        .filter((k) => pickedWeakKpIds.includes(k.id))
-        .map((k) => k.shortLabel);
+      const weakKps = myKps.filter((x) => x.val < 80);
 
       return (
-        <div className="muse-subpage">
+        <div className="muse-subpage bg-white">
           <MuseSubpageHeader
             framed={framed}
             title="平时分与学情"
@@ -1070,207 +1190,207 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
             onBack={() => onPopView()}
           />
 
-          <div className="flex-1 overflow-y-auto px-4 pt-2 pb-6 space-y-4 no-scrollbar">
-            <section className="rounded-[24px] bg-white border border-[#eae6f2] p-4.5 space-y-3 shadow-[0_10px_24px_-20px_rgba(48,36,92,0.16)]">
-              <div className="flex items-baseline justify-between">
+          <div className="flex-1 overflow-y-auto no-scrollbar pb-10">
+            {/* 顶部主分数 + 四维发丝条（零卡片套叠、零双圆环重复） */}
+            <section className="px-5 pt-4 pb-6 border-b border-[#F1F0F6] space-y-5">
+              <div className="flex items-end justify-between">
                 <div>
-                  <div className="text-[12px] text-[#8d8898]">综合平时总评</div>
-                  <div className="text-[28px] font-bold text-[#1d1b24] tabular-nums leading-tight">
-                    {gb.finalRegularScore}{' '}
-                    <span className="text-[13px] font-medium text-[#6855b5]">
-                      分{gb.classroomBonus > 0 ? `（含课堂互动 +${gb.classroomBonus}）` : ''}
-                    </span>
-                  </div>
-                </div>
-                <span className="text-[12px] text-[#8a8596] tabular-nums">
-                  出勤 {gb.attendanceLabel}
-                </span>
-              </div>
-
-              <div className="pt-2.5 border-t border-[#f1eff5] grid grid-cols-4 text-center divide-x divide-[#f1eff5] tabular-nums">
-                <div>
-                  <div className="text-[15px] font-semibold text-[#1d1b24]">{gb.classroomScore}</div>
-                  <div className="text-[11px] text-[#8a8596]">课堂 20%</div>
-                </div>
-                <div>
-                  <div className="text-[15px] font-semibold text-[#1d1b24]">{gb.homeworkScore}</div>
-                  <div className="text-[11px] text-[#8a8596]">作业 35%</div>
-                </div>
-                <div>
-                  <div className="text-[15px] font-semibold text-[#1d1b24]">{gb.testScore}</div>
-                  <div className="text-[11px] text-[#8a8596]">测试 20%</div>
-                </div>
-                <div>
-                  <div className="text-[15px] font-semibold text-[#1d1b24]">{gb.examScore}</div>
-                  <div className="text-[11px] text-[#8a8596]">考试 25%</div>
-                </div>
-              </div>
-            </section>
-
-            <section className="rounded-[26px] bg-white border border-[#eae6f2] p-5 shadow-[0_12px_28px_-22px_rgba(52,40,96,0.16)]">
-              <div className="flex items-start justify-between gap-2 mb-2">
-                <div>
-                  <div className="text-[12px] font-medium text-[#8d8898]">{curPt.label}个人走势</div>
+                  <div className="text-[12.5px] text-[#8E8B9E]">综合平时分</div>
                   <div className="mt-1 flex items-baseline gap-2">
-                    <span
-                      className="text-[32px] font-bold tracking-tight leading-none bg-clip-text text-transparent tabular-nums"
-                      style={{
-                        backgroundImage:
-                          'linear-gradient(135deg, #1d192b 0%, #6855b5 75%, #c97a53 100%)',
-                      }}
-                    >
-                      {curPt.score}
+                    <span className="text-[40px] font-semibold tracking-tight text-[#15141E] tabular-nums leading-none">
+                      {gb.finalRegularScore}
                     </span>
-                    <span className="text-[13px] text-[#7b7688] tabular-nums">
-                      分 · 完成 {curPt.rate}%
-                    </span>
+                    {gb.classroomBonus > 0 && (
+                      <span className="text-[12.5px] font-medium text-[#6355D8] tabular-nums">
+                        含互动 +{gb.classroomBonus}
+                      </span>
+                    )}
                   </div>
                 </div>
-                <span className="h-7 px-3 rounded-full bg-[#f3effc] text-[12px] font-semibold text-[#6855b5] inline-flex items-center tabular-nums">
-                  已批改 {gradedPackages.length} 份
+                <div className="text-right text-[12px] text-[#8E8B9E] tabular-nums">
+                  <div>出勤 {gb.attendanceLabel}</div>
+                  <div className="mt-0.5">任务完成 {student.taskCompletionRate}%</div>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-4 gap-2.5 pt-1">
+                {[
+                  { label: '课堂', score: gb.classroomScore, pct: '20%' },
+                  { label: '作业', score: gb.homeworkScore, pct: '35%' },
+                  { label: '测试', score: gb.testScore, pct: '20%' },
+                  { label: '考试', score: gb.examScore, pct: '25%' },
+                ].map((d) => (
+                  <div key={d.label} className="space-y-1.5 min-w-0">
+                    <div className="flex items-baseline justify-between gap-1 tabular-nums">
+                      <span className="text-[11.5px] text-[#8E8B9E] shrink-0">{d.label}</span>
+                      <span className="text-[13.5px] font-semibold text-[#161520]">{d.score}</span>
+                    </div>
+                    <div className="h-[3.5px] w-full rounded-full bg-[#F1F0F6] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#181722]"
+                        style={{ width: `${Math.min(100, d.score)}%` }}
+                      />
+                    </div>
+                  </div>
+                ))}
+              </div>
+            </section>
+
+            {/* Wise 极简个人走势圆角柱图（动态量程对比） */}
+            <section className="px-5 py-5 border-b border-[#F1F0F6]">
+              <div className="flex items-baseline justify-between mb-4">
+                <span className="text-[13.5px] font-semibold text-[#161520]">近期成绩走势</span>
+                <span className="text-[12.5px] text-[#6355D8] font-medium tabular-nums">
+                  {curPt.label} · {curPt.score} 分
                 </span>
               </div>
-
-              <AfterBellTrendCurve
-                points={stuTrendPoints}
-                selectedIndex={stuTrendIdx}
-                onSelect={setStuTrendIdx}
-              />
+              {(() => {
+                const minS = Math.min(...stuTrendPoints.map((x) => x.score)) - 5;
+                const maxS = Math.max(...stuTrendPoints.map((x) => x.score)) + 1;
+                const span = Math.max(6, maxS - minS);
+                return (
+                  <div className="h-[118px] grid grid-cols-6 gap-3 items-end">
+                    {stuTrendPoints.map((pt, idx) => {
+                      const active = idx === stuTrendIdx;
+                      const barPx = Math.round(24 + ((pt.score - minS) / span) * 60);
+                      return (
+                        <button
+                          key={pt.label}
+                          type="button"
+                          onClick={() => setStuTrendIdx(idx)}
+                          className="h-full flex flex-col items-center justify-end gap-1.5 cursor-pointer"
+                        >
+                          <span
+                            className={`text-[11px] tabular-nums ${
+                              active ? 'text-[#6355D8] font-semibold opacity-100' : 'opacity-0'
+                            }`}
+                          >
+                            {pt.score}
+                          </span>
+                          <div
+                            className={`w-full rounded-[9px] transition-all duration-300 ${
+                              active ? 'bg-[#6355D8]' : 'bg-[#ECEAF5]'
+                            }`}
+                            style={{ height: `${barPx}px` }}
+                          />
+                          <span
+                            className={`text-[11px] tabular-nums ${
+                              active ? 'text-[#161520] font-semibold' : 'text-[#9A97A8]'
+                            }`}
+                          >
+                            {pt.label}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                );
+              })()}
             </section>
 
-            <section className="grid grid-cols-2 gap-3">
-              <div className="relative overflow-hidden rounded-[24px] bg-white/82 backdrop-blur-lg border border-white py-4 px-3 flex flex-col items-center justify-center shadow-[0_10px_24px_-18px_rgba(68,52,136,0.18),inset_0_1px_0_rgba(255,255,255,0.95)]">
-                <AfterBellArcGauge
-                  value={gb.finalRegularScore}
-                  unit="分"
-                  label="当前平时分"
-                  accent="#6e5ae6"
-                  track="#efeaf9"
-                />
-              </div>
-              <div className="relative overflow-hidden rounded-[24px] bg-white/82 backdrop-blur-lg border border-white py-4 px-3 flex flex-col items-center justify-center shadow-[0_10px_24px_-18px_rgba(168,96,56,0.16),inset_0_1px_0_rgba(255,255,255,0.95)]">
-                <AfterBellArcGauge
-                  value={student.taskCompletionRate}
-                  unit="%"
-                  label="任务完成率"
-                  accent="#d98562"
-                  track="#faeee8"
-                />
-              </div>
-            </section>
+            {/* 极简下划线三栏：章节掌握 | 薄弱提分 | 成长记录 */}
+            <nav className="px-5 border-b border-[#F1F0F6] grid grid-cols-3">
+              {(
+                [
+                  { key: 'mastery', label: '章节掌握' },
+                  { key: 'weak', label: `待巩固 (${weakKps.length})` },
+                  { key: 'logs', label: '表现记录' },
+                ] as const
+              ).map((t) => {
+                const active = analyticsTab === t.key;
+                return (
+                  <button
+                    key={t.key}
+                    type="button"
+                    onClick={() => setAnalyticsTab(t.key)}
+                    className={`relative py-3 text-[13.5px] cursor-pointer tabular-nums ${
+                      active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
+                    }`}
+                  >
+                    {t.label}
+                    {active && (
+                      <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-7 h-[2px] rounded-full bg-[#161520]" />
+                    )}
+                  </button>
+                );
+              })}
+            </nav>
 
-            <AfterBellFolderStack
-              folders={[
-                {
-                  key: 'mastery',
-                  code: '01',
-                  label: '章节掌握',
-                  badge: `${myKps.length}项`,
-                  tint: '#f3effc',
-                  content: (
-                    <div className="space-y-4">
-                      {myKps.map(({ kp, val }, idx) => (
-                        <div key={kp.id} className="space-y-1.5">
-                          <div className="flex items-center justify-between gap-2 text-[14px]">
-                            <span className="font-medium text-[#1d1b24] truncate">{kp.shortLabel}</span>
-                            <div className="flex items-center gap-2.5 shrink-0">
-                              <span className="text-[#4a4556] font-semibold tabular-nums">{val}%</span>
-                              <button
-                                type="button"
-                                onClick={() =>
-                                  onAskAssistant(`帮我针对薄弱点「${kp.title}」出一道典型小练习并分步讲解`)
-                                }
-                                className="h-6.5 px-2.5 rounded-full bg-[#f2eefc] text-[12px] text-[#6855b5] font-semibold cursor-pointer"
-                              >
-                                问小铃
-                              </button>
-                            </div>
-                          </div>
-                          <div className="h-2 rounded-full bg-[#f2eff8] overflow-hidden">
-                            <motion.div
-                              className="h-full rounded-full"
-                              initial={{ width: 0 }}
-                              animate={{ width: `${val}%` }}
-                              transition={{
-                                duration: 0.65,
-                                delay: idx * 0.04,
-                                ease: [0.22, 1, 0.36, 1],
-                              }}
-                              style={{
-                                background:
-                                  val < 75
-                                    ? 'linear-gradient(90deg, #6e5ae6 0%, #9f8ef2 100%)'
-                                    : 'linear-gradient(90deg, #a699e8 0%, #cbbef6 100%)',
-                              }}
-                            />
-                          </div>
-                        </div>
-                      ))}
+            {analyticsTab === 'mastery' && (
+              <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
+                {myKps.map(({ kp, val }) => (
+                  <div key={kp.id} className="py-3.5 space-y-2">
+                    <div className="flex items-center justify-between text-[14px]">
+                      <span className="font-medium text-[#161520]">{kp.shortLabel}</span>
+                      <div className="flex items-center gap-3">
+                        <span className="font-semibold text-[#161520] tabular-nums">{val}%</span>
+                        <button
+                          type="button"
+                          onClick={() =>
+                            onAskAssistant(`帮我针对「${kp.title}」出一道巩固题并分步讲解`)
+                          }
+                          className="text-[12.5px] font-medium text-[#6355D8] cursor-pointer"
+                        >
+                          去练习
+                        </button>
+                      </div>
                     </div>
-                  ),
-                },
-                {
-                  key: 'bubbles',
-                  code: '02',
-                  label: '薄弱星丛',
-                  badge: '碰撞选点',
-                  tint: '#fbf1e8',
-                  content: (
-                    <div className="space-y-3">
-                      <AfterBellCollisionBubbles
-                        items={stuBubbles}
-                        selectedIds={pickedWeakKpIds}
-                        onToggle={toggleStuBubble}
-                        hint="拖动或轻点薄弱圆泡组合特训"
+                    <div className="h-[4px] w-full rounded-full bg-[#F1F0F6] overflow-hidden">
+                      <div
+                        className="h-full rounded-full bg-[#6355D8]"
+                        style={{ width: `${val}%` }}
                       />
+                    </div>
+                  </div>
+                ))}
+              </section>
+            )}
+
+            {analyticsTab === 'weak' && (
+              <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
+                {weakKps.length === 0 ? (
+                  <div className="py-12 text-center text-[13px] text-[#9A97A8]">各章节均已达标</div>
+                ) : (
+                  weakKps.map(({ kp, val }) => (
+                    <div key={kp.id} className="py-3.5 flex items-center justify-between gap-3">
+                      <div className="min-w-0">
+                        <div className="text-[14.5px] font-medium text-[#161520]">{kp.shortLabel}</div>
+                        <div className="text-[12px] text-[#8E8B9E] truncate mt-0.5">{kp.commonPitfall}</div>
+                      </div>
                       <button
                         type="button"
-                        disabled={selectedKpTitles.length === 0}
                         onClick={() =>
-                          onAskAssistant(
-                            `请针对我选中的知识点（${selectedKpTitles.join('、')}）出一组循序渐进的串联带练题`
-                          )
+                          onAskAssistant(`我目前「${kp.title}」掌握度为 ${val}%，请用直观例子帮我补齐易错点`)
                         }
-                        className="muse-pill-dark w-full h-10.5 text-[13.5px] font-medium inline-flex items-center justify-center gap-1.5"
+                        className="h-8 px-3.5 rounded-full bg-[#181722] text-white text-[12px] font-medium shrink-0 cursor-pointer"
                       >
-                        <BunnyIcon size={17} strokeWidth={2} />
-                        <span>
-                          {selectedKpTitles.length > 0
-                            ? `让小铃串联带练（${selectedKpTitles.length} 项）`
-                            : '请先点选圆泡'}
-                        </span>
+                        专项突破
                       </button>
                     </div>
-                  ),
-                },
-                {
-                  key: 'logs',
-                  code: '03',
-                  label: '表现记录',
-                  badge: `${student.evidenceLogs.length}条`,
-                  tint: '#edf3f8',
-                  content: (
-                    <div className="divide-y divide-[#f1eff5]">
-                      {student.evidenceLogs.slice(0, 6).map((ev) => (
-                        <div key={ev.id} className="py-2.5 first:pt-0 last:pb-0 space-y-0.5">
-                          <div className="flex items-center justify-between text-[13.5px]">
-                            <span className="font-semibold text-[#1d1b24]">{ev.title}</span>
-                            <span className="text-[11.5px] text-[#8d8898]">{ev.date}</span>
-                          </div>
-                          <p className="text-[12.5px] text-[#656072] leading-[1.55]">{ev.excerpt}</p>
-                        </div>
-                      ))}
+                  ))
+                )}
+              </section>
+            )}
+
+            {analyticsTab === 'logs' && (
+              <section className="px-5 pt-2 divide-y divide-[#F3F2F7]">
+                {student.evidenceLogs.slice(0, 8).map((ev) => (
+                  <div key={ev.id} className="py-3.5 space-y-1">
+                    <div className="flex items-baseline justify-between gap-2">
+                      <span className="text-[14.5px] font-medium text-[#161520]">{ev.title}</span>
+                      <span className="text-[11.5px] text-[#9A97A8] shrink-0 tabular-nums">{ev.date}</span>
                     </div>
-                  ),
-                },
-              ]}
-            />
+                    <p className="text-[12.5px] text-[#7D7A8E] leading-[1.55]">{ev.excerpt}</p>
+                  </div>
+                ))}
+              </section>
+            )}
           </div>
         </div>
       );
     })();
 
-  // ==================== L2: 全局「我的作业」（未完成 / 待批改 / 已批改） ====================
+  // ==================== L2: 学生「我的作业」（Things 3 极简清爽列表，消灭双层药丸筛选） ====================
   const homeworkListScreen =
     view.level === 'homework' &&
     (() => {
@@ -1288,82 +1408,60 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         return true;
       });
 
+      const activeFilters = (originFilter !== 'all' ? 1 : 0) + (categoryFilter !== '全部' ? 1 : 0);
+
       return (
-        <div className="muse-subpage">
+        <div className="muse-subpage bg-white">
           <MuseSubpageHeader
             framed={framed}
             title="我的作业"
-            subtitle={studentClass?.name || '电气 2401 班'}
             onBack={() => onPopView()}
+            rightSlot={
+              <button
+                type="button"
+                onClick={() => setHwFilterSheetOpen(true)}
+                className={`h-8 px-3 rounded-full text-[12.5px] font-medium inline-flex items-center gap-1 cursor-pointer ${
+                  activeFilters > 0 ? 'bg-[#181722] text-white' : 'bg-[#F5F4F8] text-[#282638]'
+                }`}
+              >
+                <SlidersHorizontal size={12.5} />
+                <span>筛选{activeFilters > 0 ? ` (${activeFilters})` : ''}</span>
+              </button>
+            }
           />
 
-          <div className="px-4 pt-1 pb-2.5 shrink-0 space-y-2">
-            <AfterBellSegmentedTabs
-              id="student-hw-status"
-              value={statusTab}
-              onChange={setStatusTab}
-              items={[
-                {
-                  key: 'pending',
-                  label: `未完成${pendingPackages.length > 0 ? ` ${pendingPackages.length}` : ''}`,
-                  dot: pendingPackages.length > 0,
-                },
-                {
-                  key: 'ungraded',
-                  label: `待批改${ungradedPackages.length > 0 ? ` ${ungradedPackages.length}` : ''}`,
-                },
-                {
-                  key: 'graded',
-                  label: `已批改${gradedPackages.length > 0 ? ` ${gradedPackages.length}` : ''}`,
-                },
-              ]}
-            />
-
-            <div className="flex items-center gap-1.5 overflow-x-auto no-scrollbar">
-              {(
-                [
-                  { key: 'all', label: '全部来源' },
-                  { key: 'lesson_post', label: '课后巩固' },
-                  { key: 'material_self', label: '资料练习' },
-                ] as const
-              ).map((org) => (
+          {/* 单行下划线状态切换：待完成 | 待批改 | 已批改 */}
+          <nav className="px-5 border-b border-[#F1F0F6] grid grid-cols-3 shrink-0">
+            {(
+              [
+                { key: 'pending', label: `待完成 ${pendingPackages.length}` },
+                { key: 'ungraded', label: `待批改 ${ungradedPackages.length}` },
+                { key: 'graded', label: `已批改 ${gradedPackages.length}` },
+              ] as const
+            ).map((t) => {
+              const active = statusTab === t.key;
+              return (
                 <button
-                  key={org.key}
+                  key={t.key}
                   type="button"
-                  onClick={() => setOriginFilter(org.key)}
-                  className={`h-7.5 px-3 rounded-full text-[12px] font-medium shrink-0 transition-colors cursor-pointer ${
-                    originFilter === org.key
-                      ? 'bg-[#232027] text-white'
-                      : 'bg-[#f3f2f6] text-[#6d6978]'
+                  onClick={() => setStatusTab(t.key)}
+                  className={`relative py-3 text-[13.5px] cursor-pointer tabular-nums ${
+                    active ? 'text-[#161520] font-semibold' : 'text-[#8E8B9E]'
                   }`}
                 >
-                  {org.label}
+                  {t.label}
+                  {active && (
+                    <span className="absolute left-1/2 -translate-x-1/2 bottom-0 w-7 h-[2px] rounded-full bg-[#161520]" />
+                  )}
                 </button>
-              ))}
+              );
+            })}
+          </nav>
 
-              <span className="w-[1px] h-4 bg-[#e4e1ea] mx-0.5 shrink-0" />
-
-              {(['全部', '作业', '测试', '考试'] as const).map((cat) => (
-                <button
-                  key={cat}
-                  type="button"
-                  onClick={() => setCategoryFilter(cat)}
-                  className={`h-7.5 px-2.5 rounded-full text-[12px] font-medium shrink-0 transition-colors cursor-pointer ${
-                    categoryFilter === cat
-                      ? 'bg-[#efeaf9] text-[#6855b5] font-semibold'
-                      : 'bg-transparent text-[#7c7788]'
-                  }`}
-                >
-                  {cat}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          <div className="flex-1 overflow-y-auto border-t border-[#eceae8] divide-y divide-[#eceae8] no-scrollbar">
+          {/* 纯净发丝线任务列表（每行 2 层视觉，零彩色胶囊轰炸） */}
+          <div className="flex-1 overflow-y-auto no-scrollbar px-5 pb-10 divide-y divide-[#F2F1F7]">
             {filtered.map((pkg) => {
               const stInfo = resolveStudentPkgStatus(pkg, student.id);
-              const isPostLesson = pkg.taskOrigin === 'lesson_post';
               const originLabel = getStudentOriginLabel(pkg.taskOrigin);
 
               return (
@@ -1371,71 +1469,111 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                   key={pkg.id}
                   type="button"
                   onClick={() => openTaskDetail(pkg.id)}
-                  className="w-full px-5 py-4 text-left hover:bg-[#f7f6f9] transition-colors cursor-pointer space-y-2"
+                  className="w-full py-4 text-left flex items-center justify-between gap-3 active:bg-[#FAFAFC] cursor-pointer transition-colors"
                 >
-                  <div className="flex items-center justify-between gap-2">
-                    <div className="flex items-center gap-1.5">
-                      <span
-                        className={`h-5.5 px-2.5 rounded-full text-[11.5px] font-semibold inline-flex items-center ${
-                          isPostLesson
-                            ? 'bg-[#eef4f1] text-[#2f6e59]'
-                            : 'bg-[#f2eefc] text-[#6855b5]'
-                        }`}
-                      >
-                        {originLabel}
-                      </span>
-                      <span className="text-[12px] font-medium text-[#7c7689]">
-                        {pkg.courseName || state.opsConfig.courseTitle} · {pkg.category}
-                      </span>
+                  <div className="min-w-0 flex-1 space-y-1">
+                    <div className="text-[12px] text-[#8E8B9E] tabular-nums">
+                      {originLabel} · {pkg.category} · {pkg.deadline} 截止
                     </div>
-
-                    {stInfo.stage === 'graded' ? (
-                      <span className="h-6 px-2.5 rounded-full bg-[#efeaf9] text-[#6855b5] text-[12.5px] font-semibold inline-flex items-center tabular-nums">
-                        {stInfo.finalScore} 分
-                      </span>
-                    ) : stInfo.stage === 'ungraded' ? (
-                      <span className="h-6 px-2.5 rounded-full bg-[#fbf0e6] text-[#a85928] text-[11.5px] font-semibold inline-flex items-center">
-                        待批改
-                      </span>
-                    ) : (
-                      <span className="text-[12.5px] text-[#8a8596] tabular-nums">
-                        {pkg.deadline} 截止
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-center justify-between gap-3">
-                    <div className="text-[16.5px] font-semibold text-[#1d1b24] leading-snug">
+                    <div className="text-[15.5px] font-semibold text-[#161520] truncate leading-snug">
                       {pkg.title}
                     </div>
-                    <SoftChevronIcon size={16} className="text-[#bab5c4] shrink-0" />
+                  </div>
+
+                  <div className="flex items-center gap-2 shrink-0">
+                    {stInfo.stage === 'graded' ? (
+                      <span className="text-[17px] font-semibold text-[#6355D8] tabular-nums">
+                        {stInfo.finalScore}
+                      </span>
+                    ) : stInfo.stage === 'ungraded' ? (
+                      <span className="text-[12.5px] text-[#C67434] font-medium">批阅中</span>
+                    ) : null}
+                    <ChevronRight size={15.5} className="text-[#C2BFCE]" />
                   </div>
                 </button>
               );
             })}
 
             {filtered.length === 0 && (
-              <div className="py-6">
-                <AfterBellEmptyState
-                  title={`暂无${
-                    statusTab === 'pending'
-                      ? '未完成'
-                      : statusTab === 'ungraded'
-                      ? '待批改'
-                      : '已批改'
-                  }任务`}
-                  subtitle={
-                    statusTab === 'pending'
-                      ? '当前任务已全部完成，可切到「已批改」查看对错详情'
-                      : statusTab === 'ungraded'
-                      ? '提交后的主观题会在老师复核前显示在此处'
-                      : '老师或 AI 完成批阅后，可在此查看每道题的对错'
-                  }
-                  pose="smile"
-                />
-              </div>
+              <div className="py-16 text-center text-[13.5px] text-[#9A97A8]">当前列表暂无作业任务</div>
             )}
           </div>
+
+          {/* 整合筛选抽屉 */}
+          {hwFilterSheetOpen && (
+            <div className="muse-sheet-backdrop z-50" onClick={() => setHwFilterSheetOpen(false)}>
+              <div className="muse-sheet-panel space-y-5" onClick={(e) => e.stopPropagation()}>
+                <div className="muse-sheet-handle" />
+                <div className="flex items-center justify-between">
+                  <span className="text-[16px] font-semibold text-[#161520]">筛选作业</span>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setOriginFilter('all');
+                      setCategoryFilter('全部');
+                    }}
+                    className="text-[13px] text-[#6355D8] cursor-pointer"
+                  >
+                    重置
+                  </button>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[12.5px] text-[#8E8B9E]">任务来源</div>
+                  <div className="flex flex-wrap gap-2">
+                    {(
+                      [
+                        { key: 'all', label: '全部来源' },
+                        { key: 'lesson_post', label: '课后巩固' },
+                        { key: 'material_self', label: '资料练习' },
+                      ] as const
+                    ).map((org) => (
+                      <button
+                        key={org.key}
+                        type="button"
+                        onClick={() => setOriginFilter(org.key)}
+                        className={`h-8.5 px-3.5 rounded-full text-[13px] cursor-pointer ${
+                          originFilter === org.key
+                            ? 'bg-[#181722] text-white font-medium'
+                            : 'bg-[#F5F4F8] text-[#4E4A62]'
+                        }`}
+                      >
+                        {org.label}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <div className="space-y-2">
+                  <div className="text-[12.5px] text-[#8E8B9E]">任务类型</div>
+                  <div className="flex flex-wrap gap-2">
+                    {(['全部', '作业', '测试', '考试'] as const).map((cat) => (
+                      <button
+                        key={cat}
+                        type="button"
+                        onClick={() => setCategoryFilter(cat)}
+                        className={`h-8.5 px-4 rounded-full text-[13px] cursor-pointer ${
+                          categoryFilter === cat
+                            ? 'bg-[#181722] text-white font-medium'
+                            : 'bg-[#F5F4F8] text-[#4E4A62]'
+                        }`}
+                      >
+                        {cat}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setHwFilterSheetOpen(false)}
+                  className="w-full h-11 rounded-full bg-[#181722] text-white text-[14px] font-medium cursor-pointer"
+                >
+                  完成
+                </button>
+              </div>
+            </div>
+          )}
         </div>
       );
     })();
@@ -1486,7 +1624,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
           : '作业信息';
 
       return (
-        <div className="muse-subpage">
+        <div className="muse-subpage bg-white">
           <MuseSubpageHeader
             framed={framed}
             title={infoLabel}
@@ -1494,110 +1632,93 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
           />
 
           <div className="flex-1 overflow-y-auto no-scrollbar">
-            <section className="px-5 pt-2 pb-4 border-b border-[#eceae8] space-y-2">
-              <div className="flex items-center justify-between gap-2">
-                <div className="flex items-center gap-1.5">
-                  <span className="h-5.5 px-2.5 rounded-full bg-[#f2eefc] text-[#6855b5] text-[11.5px] font-semibold inline-flex items-center">
-                    {getStudentOriginLabel(activePackage.taskOrigin)}
-                  </span>
-                  <span className="text-[12.5px] font-medium text-[#7b7688]">
-                    {activePackage.category} · 共 {activePackage.questions.length} 题
-                  </span>
-                </div>
-
+            {/* 纯白编辑式考卷封面 */}
+            <section className="px-5 pt-4 pb-5 border-b border-[#F1F0F6] space-y-3">
+              <div className="flex items-baseline justify-between gap-3">
+                <span className="text-[12.5px] text-[#8E8B9E] tabular-nums">
+                  {getStudentOriginLabel(activePackage.taskOrigin)} · {activePackage.category} · {activePackage.questions.length} 题
+                </span>
                 {isGraded && stInfo.finalScore !== null && (
-                  <span className="text-[22px] font-bold text-[#6855b5] tabular-nums leading-none">
-                    {stInfo.finalScore} 分
+                  <span className="text-[26px] font-semibold text-[#6355D8] tabular-nums leading-none">
+                    {stInfo.finalScore}
+                    <span className="text-[12px] font-normal text-[#8E8B9E] ml-0.5">分</span>
                   </span>
                 )}
                 {isUngraded && (
-                  <span className="h-6 px-2.5 rounded-full bg-[#fbf0e6] text-[#a85928] text-[11.5px] font-semibold inline-flex items-center">
-                    待老师批改
-                  </span>
+                  <span className="text-[12.5px] font-medium text-[#C67434]">等待老师批改</span>
                 )}
               </div>
 
-              <h1 className="text-[20px] font-semibold text-[#1d1b24] leading-snug">
+              <h1 className="text-[20px] font-semibold text-[#161520] leading-snug">
                 {activePackage.title}
               </h1>
 
               {isGraded && (
-                <div className="pt-1 space-y-1 text-[13.5px]">
-                  <div className="text-[#4b4658] leading-[1.58]">批阅评语：{stInfo.comment}</div>
+                <div className="pl-3 relative space-y-1">
+                  <span className="absolute left-0 top-1 bottom-1 w-[2.5px] rounded-full bg-[#6355D8]" />
+                  <p className="text-[13.5px] leading-[1.6] text-[#454254]">{stInfo.comment}</p>
                   {(rightCount > 0 || wrongCount > 0) && (
-                    <div className="text-[12.5px] text-[#7c7689] tabular-nums">
-                      客观题统计：答对 <strong className="text-[#266b54]">{rightCount}</strong> 题 · 答错{' '}
-                      <strong className="text-[#b84a27]">{wrongCount}</strong> 题
+                    <div className="text-[12px] text-[#8E8B9E] tabular-nums">
+                      客观题答对 {rightCount} 题 · 答错 {wrongCount} 题
                     </div>
                   )}
                 </div>
               )}
-
-              {isUngraded && (
-                <p className="text-[13px] text-[#8a6544] leading-[1.55]">
-                  已于 {stInfo.sub?.submittedAt || activePackage.submittedAt || '刚刚'} 提交，老师批改完成后将展示每道题对错与得分。
-                </p>
-              )}
             </section>
 
-            <section className="px-5 divide-y divide-[#f0eeec] border-b border-[#eceae8] text-[14px]">
+            {/* 极简三行发丝线考卷规格 */}
+            <section className="px-5 divide-y divide-[#F3F2F7] border-b border-[#F1F0F6] text-[14px]">
               <div className="py-3 flex items-center justify-between">
-                <span className="text-[#8a8596]">课程科目</span>
-                <span className="font-medium text-[#1d1b24]">
+                <span className="text-[#8E8B9E]">课程</span>
+                <span className="font-medium text-[#161520]">
                   {activePackage.courseName || state.opsConfig.courseTitle}
                 </span>
               </div>
               <div className="py-3 flex items-center justify-between">
-                <span className="text-[#8a8596]">截止时间</span>
-                <span className="font-medium text-[#1d1b24] tabular-nums">
-                  {activePackage.deadline}
-                </span>
+                <span className="text-[#8E8B9E]">截止</span>
+                <span className="font-medium text-[#161520] tabular-nums">{activePackage.deadline}</span>
               </div>
               <div className="py-3 flex items-center justify-between">
-                <span className="text-[#8a8596]">作答时长</span>
-                <span className="font-medium text-[#1d1b24]">
-                  {activePackage.durationLabel || '不限时'}
-                </span>
+                <span className="text-[#8E8B9E]">时长</span>
+                <span className="font-medium text-[#161520]">{activePackage.durationLabel || '不限时'}</span>
               </div>
-              <div className="py-3 text-[13.5px] text-[#5e5a66] leading-[1.6]">
-                <span className="text-[#8a8596] mr-1.5">注意：</span>
-                {activePackage.notice ||
-                  '作答时可先跳过难题，交卷前通过答题卡查看未作答题号；简答题支持拍照上传。'}
-              </div>
+              {activePackage.notice && (
+                <div className="py-3 text-[13px] text-[#6E6B7E] leading-[1.6]">
+                  {activePackage.notice}
+                </div>
+              )}
             </section>
 
+            {/* 极简圆形答题卡 */}
             <section className="px-5 py-5 space-y-5">
-              <div className="flex items-center justify-between flex-wrap gap-2">
-                <div className="text-[15.5px] font-semibold text-[#1d1b20] tabular-nums">
-                  {isGraded
-                    ? '批改答题卡（点击题号看对错解析）'
-                    : `答题卡（${answeredTotal}/${activePackage.questions.length}）`}
+              <div className="flex items-center justify-between gap-2">
+                <div className="text-[14.5px] font-semibold text-[#161520] tabular-nums">
+                  {isGraded ? '批改答题卡' : `答题卡 ${answeredTotal}/${activePackage.questions.length}`}
                 </div>
-
                 {isGraded ? (
-                  <div className="flex items-center gap-3 text-[12px] text-[#7a7680]">
+                  <div className="flex items-center gap-3 text-[11.5px] text-[#8E8B9E]">
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#2f7a61]" />
-                      <span>答对</span>
+                      <span className="w-2 h-2 rounded-full bg-[#3C8D70]" />
+                      对
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#c95634]" />
-                      <span>答错</span>
+                      <span className="w-2 h-2 rounded-full bg-[#D9534F]" />
+                      错
                     </span>
                     <span className="inline-flex items-center gap-1">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#6855b5]" />
-                      <span>主观已阅</span>
+                      <span className="w-2 h-2 rounded-full bg-[#6355D8]" />
+                      主观
                     </span>
                   </div>
                 ) : (
-                  <div className="flex items-center gap-3.5 text-[12.5px] text-[#7a7680]">
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full bg-[#232027]" />
-                      <span>已作答</span>
+                  <div className="flex items-center gap-3 text-[11.5px] text-[#8E8B9E]">
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full bg-[#181722]" />
+                      已答
                     </span>
-                    <span className="inline-flex items-center gap-1.5">
-                      <span className="w-2.5 h-2.5 rounded-full border-[1.5px] border-[#cbc6d2]" />
-                      <span>未作答</span>
+                    <span className="inline-flex items-center gap-1">
+                      <span className="w-2 h-2 rounded-full border border-[#CFCBD9]" />
+                      未答
                     </span>
                   </div>
                 )}
@@ -1605,9 +1726,9 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
 
               {grouped.map((group) => (
                 <div key={group.kind} className="space-y-2.5">
-                  <div className="flex items-center justify-between text-[13.5px]">
-                    <span className="font-medium text-[#3d3944]">{group.label}</span>
-                    <span className="text-[#96919c] tabular-nums">{group.items.length} 题</span>
+                  <div className="flex items-center justify-between text-[13px]">
+                    <span className="text-[#4E4A62] font-medium">{group.label}</span>
+                    <span className="text-[#A09DAE] tabular-nums">{group.items.length} 题</span>
                   </div>
                   <div className="flex flex-wrap gap-3">
                     {group.items.map(({ q, index }) => {
@@ -1618,34 +1739,13 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                       );
                       const objRes = isGraded ? checkObjectiveCorrect(q, effectiveAnswers[q.id]) : null;
 
-                      let circleStyle: React.CSSProperties = done
-                        ? { background: '#232027', color: '#ffffff' }
-                        : {
-                            border: '1.5px solid #d4d0db',
-                            color: '#5d5966',
-                            background: 'transparent',
-                          };
-
+                      let circleCls = done
+                        ? 'bg-[#181722] text-white'
+                        : 'border border-[#DDD9E6] text-[#5C596D] bg-white';
                       if (isGraded) {
-                        if (objRes === true) {
-                          circleStyle = {
-                            background: '#e9f5f0',
-                            color: '#21664e',
-                            border: '1.5px solid #a9d9c8',
-                          };
-                        } else if (objRes === false) {
-                          circleStyle = {
-                            background: '#fceee9',
-                            color: '#b84625',
-                            border: '1.5px solid #efb9a8',
-                          };
-                        } else {
-                          circleStyle = {
-                            background: '#f1ecfc',
-                            color: '#5d47b8',
-                            border: '1.5px solid #cfc3f2',
-                          };
-                        }
+                        if (objRes === true) circleCls = 'bg-[#EEF8F4] text-[#2B7A5D] border border-[#BDE4D5]';
+                        else if (objRes === false) circleCls = 'bg-[#FDF1F0] text-[#C94844] border border-[#F2C3C1]';
+                        else circleCls = 'bg-[#F3F0FC] text-[#5B4BC8] border border-[#D8CFF5]';
                       }
 
                       return (
@@ -1665,37 +1765,19 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                               setStartConfirmOpen(true);
                             }
                           }}
-                          className="relative w-10.5 h-10.5 rounded-full text-[14.5px] font-semibold grid place-items-center cursor-pointer transition-transform active:scale-90 tabular-nums"
-                          style={circleStyle}
+                          className={`w-10 h-10 rounded-full text-[14px] font-semibold grid place-items-center cursor-pointer active:scale-90 transition-transform tabular-nums ${circleCls}`}
                         >
-                          <span>{index + 1}</span>
-                          {isGraded && objRes === true && (
-                            <span className="absolute -right-0.5 -bottom-0.5 w-4 h-4 rounded-full bg-[#2f7a61] text-white grid place-items-center">
-                              <SoftCheckIcon size={10} />
-                            </span>
-                          )}
-                          {isGraded && objRes === false && (
-                            <span className="absolute -right-0.5 -bottom-0.5 w-4 h-4 rounded-full bg-[#c95634] text-white grid place-items-center">
-                              <SoftCloseIcon size={10} />
-                            </span>
-                          )}
+                          {index + 1}
                         </button>
                       );
                     })}
                   </div>
                 </div>
               ))}
-
-              {activePackage.enableExtension && (
-                <div className="pt-3 border-t border-[#f0eeec] flex items-center justify-between text-[13.5px]">
-                  <span className="text-[#8d8992]">拓展问答</span>
-                  <span className="text-[#6855b5] font-medium">提交后选做 · 每题 3 问</span>
-                </div>
-              )}
             </section>
           </div>
 
-          <div className="px-5 py-4 border-t border-[#eceae8] bg-[#fcfcfb] shrink-0">
+          <div className="px-5 py-3.5 border-t border-[#F1F0F6] bg-white shrink-0">
             {stInfo.stage === 'pending' ? (
               <button
                 type="button"
@@ -1703,7 +1785,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                   setPendingStartIndex(0);
                   setStartConfirmOpen(true);
                 }}
-                className="muse-pill-dark w-full h-12 text-[15.5px] font-medium"
+                className="w-full h-11.5 rounded-full bg-[#181722] text-white text-[15px] font-medium cursor-pointer"
               >
                 开始做题
               </button>
@@ -1717,11 +1799,11 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                   }}
                   className={
                     activePackage.enableExtension
-                      ? 'muse-soft-btn flex-1 h-12 text-[14.5px]'
-                      : 'muse-pill-dark w-full h-12 text-[15px] font-medium'
+                      ? 'flex-1 h-11 rounded-full bg-[#F5F4F8] text-[#181722] text-[14px] font-medium cursor-pointer'
+                      : 'w-full h-11 rounded-full bg-[#181722] text-white text-[14.5px] font-medium cursor-pointer'
                   }
                 >
-                  {isGraded ? '查看错题与解析' : '查看已交作答'}
+                  {isGraded ? '查看错题与解析' : '查看作答'}
                 </button>
                 {activePackage.enableExtension && (
                   <button
@@ -1730,7 +1812,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                       setActiveExtQIdx(0);
                       onPushView({ level: 'task_extensions', packageId: activePackage.id });
                     }}
-                    className="muse-pill-dark flex-1 h-12 text-[14.5px] font-medium"
+                    className="flex-1 h-11 rounded-full bg-[#181722] text-white text-[14px] font-medium cursor-pointer"
                   >
                     拓展问答
                   </button>
@@ -1893,38 +1975,55 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       };
 
       return (
-        <div className="muse-subpage">
+        <div className="muse-subpage bg-white">
           <MuseSubpageHeader
             framed={framed}
-            title={`第 ${safeIdx + 1} / ${totalQuestions} 题`}
-            subtitle={
-              isGradedReview
-                ? `批改解析 · 总分 ${stInfo.finalScore} 分`
-                : currentQ
-                ? KIND_LABEL[currentQ.kind]
-                : ''
-            }
+            title={isGradedReview ? `解析 · ${stInfo.finalScore} 分` : activePackage.category}
             onBack={() => onPopView()}
             rightSlot={
-              <button
-                type="button"
-                aria-label="答题卡"
-                onClick={() => setSheetCardOpen(true)}
-                className="muse-round-btn"
-              >
-                <SoftSheetCirclesIcon size={18} />
-              </button>
+              <div className="flex items-center gap-2">
+                <span className="text-[13px] font-semibold text-[#161520] tabular-nums">
+                  {safeIdx + 1}
+                  <span className="text-[#A09DAE] font-normal">/{totalQuestions}</span>
+                </span>
+                <button
+                  type="button"
+                  aria-label="答题卡"
+                  onClick={() => setSheetCardOpen(true)}
+                  className="w-8 h-8 rounded-full bg-[#F5F4F8] text-[#282638] grid place-items-center cursor-pointer"
+                >
+                  <SoftSheetCirclesIcon size={16} />
+                </button>
+              </div>
             }
           />
 
-          <div className="px-5 pb-1 shrink-0">
-            <div className="h-1 rounded-full bg-[#efecf6] overflow-hidden">
-              <motion.div
-                className="h-full rounded-full bg-[#6855b5]"
-                animate={{ width: `${((safeIdx + 1) / Math.max(1, totalQuestions)) * 100}%` }}
-                transition={SPRING_SNAPPY}
-              />
-            </div>
+          {/* 彻底替换粗紫色横条（Image 38）：改用 Brilliant / Stories 级 2px 极细分段步进条，支持直接点击跳题 */}
+          <div className="px-5 pt-1 pb-2 flex items-center gap-1.5 shrink-0">
+            {activePackage.questions.map((q, i) => {
+              const active = i === safeIdx;
+              const answered = isQuestionAnswered(q, answers, attachments);
+              const obj = isGradedReview ? checkObjectiveCorrect(q, answers[q.id]) : null;
+              let segColor = 'bg-[#EFEFF5]';
+              if (isGradedReview) {
+                if (active) segColor = 'bg-[#181722]';
+                else if (obj === true) segColor = 'bg-[#8FD0B7]';
+                else if (obj === false) segColor = 'bg-[#ECA39E]';
+                else segColor = 'bg-[#C4B8EE]';
+              } else {
+                if (active) segColor = 'bg-[#181722]';
+                else if (answered) segColor = 'bg-[#B9B3CC]';
+              }
+              return (
+                <button
+                  key={q.id}
+                  type="button"
+                  aria-label={`跳至第 ${i + 1} 题`}
+                  onClick={() => setSolvingIndex(i)}
+                  className={`flex-1 h-[2.5px] rounded-full transition-colors cursor-pointer ${segColor}`}
+                />
+              );
+            })}
           </div>
 
           <motion.div
@@ -1933,7 +2032,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
             onPointerMove={onSheetPointerMove}
             onPointerUp={onSheetPointerEnd}
             onPointerCancel={onSheetPointerEnd}
-            initial={{ opacity: 0.75, x: 16 }}
+            initial={{ opacity: 0.78, x: 14 }}
             animate={{
               opacity: 1,
               x: pageDragX,
@@ -1941,36 +2040,28 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
               scaleY: pageStretch.sy,
             }}
             transition={pageGestureRef.current?.active ? { duration: 0.03 } : SPRING_ELASTIC}
-            className="flex-1 overflow-y-auto px-5 pt-4 pb-6 flex flex-col justify-between no-scrollbar"
+            className="flex-1 overflow-y-auto px-5 pt-5 pb-6 flex flex-col justify-between no-scrollbar"
           >
             {currentQ && (
-              <div className="space-y-5">
+              <div className="space-y-6">
                 <div>
-                  <div className="flex items-center justify-between">
-                    <span className="inline-flex items-center h-6 px-2.5 rounded-full bg-[#f2eefc] text-[12px] font-semibold text-[#6855b5]">
-                      {KIND_LABEL[currentQ.kind]}
-                    </span>
-
+                  <div className="flex items-center justify-between text-[12.5px]">
+                    <span className="text-[#8E8B9E]">{KIND_LABEL[currentQ.kind]}</span>
                     {isGradedReview && currentObjRight === true && (
-                      <span className="h-6 px-2.5 rounded-full bg-[#e9f5f0] text-[#21664e] text-[12px] font-semibold inline-flex items-center gap-1">
-                        <SoftCheckIcon size={12} />
-                        <span>本题答对</span>
+                      <span className="text-[#3C8D70] font-medium inline-flex items-center gap-1">
+                        <Check size={13} strokeWidth={2.4} />
+                        <span>回答正确</span>
                       </span>
                     )}
                     {isGradedReview && currentObjRight === false && (
-                      <span className="h-6 px-2.5 rounded-full bg-[#fceee9] text-[#b84625] text-[12px] font-semibold inline-flex items-center gap-1">
-                        <SoftCloseIcon size={12} />
-                        <span>本题答错</span>
-                      </span>
+                      <span className="text-[#D9534F] font-medium">回答有误</span>
                     )}
                     {isGradedReview && currentObjRight === null && (
-                      <span className="h-6 px-2.5 rounded-full bg-[#f1ecfc] text-[#5d47b8] text-[12px] font-semibold inline-flex items-center">
-                        主观题已批阅
-                      </span>
+                      <span className="text-[#6355D8] font-medium">主观题已阅</span>
                     )}
                   </div>
 
-                  <p className="mt-2.5 text-[17.5px] font-medium text-[#1d1b20] leading-[1.68]">
+                  <p className="mt-2.5 text-[17.5px] font-medium text-[#161520] leading-[1.7]">
                     {safeIdx + 1}. {currentQ.prompt}
                   </p>
                 </div>
