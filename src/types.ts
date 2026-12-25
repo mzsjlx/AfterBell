@@ -447,6 +447,7 @@ export type TaskQuestionKind = 'choice' | 'blank' | 'short';
 export type TaskReviewStatus = 'ai_passed' | 'needs_teacher' | 'teacher_confirmed' | 'needs_revision';
 
 export interface TaskQuestion {
+  kpId?: string;
   id: string;
   kind: TaskQuestionKind;
   prompt: string;
@@ -467,6 +468,9 @@ export interface TaskClassSubmission {
   answers?: Record<string, string | number>;
   shortAnswerText?: string;
   attachmentImages?: string[];
+  /** Legacy images belonged to the whole paper. New submissions retain the question IDs. */
+  questionImages?: Record<string, string[]>;
+  previous?: TaskClassSubmission;
   aiScore: number;
   aiNote: string;
   aiConfidence: 'high' | 'uncertain';
@@ -477,6 +481,7 @@ export interface TaskClassSubmission {
 }
 
 export interface TaskPackage {
+  recapId?: string;
   id: string;
   title: string;
   category: TaskCategory;
@@ -491,6 +496,9 @@ export interface TaskPackage {
   notice?: string;
   sourceMaterialName?: string;
   sourceMaterialNames?: string[];
+  sourceMaterialIds?: string[];
+  publishedAt?: string;
+  questionSource?: 'model' | 'examples' | 'manual';
   createdAt: string;
   enableExtension: boolean;
   questions: TaskQuestion[];
@@ -508,6 +516,7 @@ export interface LivePollOption {
 }
 
 export interface LiveQuickAnswer {
+  simulated?: boolean;
   studentId: string;
   studentName: string;
   text: string;
@@ -567,8 +576,15 @@ export interface LessonRecapRecord {
   presentCount: number;
   totalCount: number;
   paceGoodPct: number;
+  paceCount?: number;
+  paceGoodCount?: number;
+  presentIds?: string[];
+  /** All rounds in order. pollSummary remains the last round for older clients. */
+  polls?: LivePoll[];
   materialCount?: number;
   interactionRecords: {
+    recordId?: string;
+    time?: string;
     studentId: string;
     studentName: string;
     modeLabel: string;
@@ -615,6 +631,8 @@ export interface LiveClassSession {
   /** studentIds approved by teacher to speak */
   approvedRushIds?: string[];
   activePoll: LivePoll | null;
+  pollHistory?: LivePoll[];
+  endedAtMs?: number;
   paceVotes: Record<string, 'good' | 'slow'>;
   doubts: LiveClassroomDoubt[];
   currentRollCall: LiveRollCallRecord | null;
@@ -636,15 +654,16 @@ export interface LiveClassActions {
   studentRequestLateCheckin: () => void;
   studentToggleRaiseHand: () => void;
   approveStudentRush: (studentId: string) => void;
-  pushPoll: (question: string, options?: string[]) => void;
+  pushPoll: (question: string, options?: string[]) => boolean;
   closePoll: () => void;
   studentVotePoll: (optionId: string) => void;
-  studentSubmitQuickAnswer?: (text: string) => void;
+  studentSubmitQuickAnswer?: (text: string) => boolean;
   awardQuickAnswerBonus?: (studentId: string, delta?: number) => void;
   studentVotePace: (pace: 'good' | 'slow') => void;
-  studentSubmitDoubt: (text: string) => void;
+  studentSubmitDoubt: (text: string) => boolean;
   studentUpvoteDoubt: (doubtId: string) => void;
   resolveDoubt: (doubtId: string) => void;
+  setArchivedDoubt?: (recapId: string, doubtId: string, resolved: boolean) => boolean;
   rollCallStudent: (studentId: string, mode?: 'random' | 'direct' | 'rush') => void;
   evaluateRollCall: (recordId: string, payload: { tag?: RollCallEvalTag; bonusPoints?: number }) => void;
   tagRollCall: (recordId: string, tag: '流畅' | '需引导') => void;
@@ -654,6 +673,8 @@ export interface LiveClassActions {
 }
 
 export interface AppState {
+  roomMessages?: Record<string, {id:string;senderId:string;name:string;text:string;time:string}[]>;
+  lastSeen?: Record<string, string>;
   teacherMobile?: {
     attendance?: { id: string; classId: string; startedAt: string; closed: boolean; present: string[] }[];
     grades?: Record<string, number>;

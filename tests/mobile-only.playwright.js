@@ -3,6 +3,8 @@ async page => {
   const base = page.url().split('#')[0];
   if (!/^https?:\/\/(127\.0\.0\.1|localhost)(:\d+)?\//.test(base)) throw Error('Local builds only');
   const context = await page.context().browser().newContext({reducedMotion: 'reduce'});
+  // Keep these local layout checks independent of remote font availability.
+  await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   context.setDefaultTimeout(7000);
   const results = [];
   const errors = [];
@@ -24,7 +26,7 @@ async page => {
   };
   const tap = (tab, name) => tab.getByRole('button', { name, exact: true }).first().click();
   try {
-    const desktop = await open('', 1440, 'student');
+    const desktop = await open('#student/mobile', 1440, 'student');
     await tap(desktop, '我的');
     await tap(desktop, '设置');
     if ((await desktop.locator('body').innerText()).includes('官网')) throw Error('Link to old landing page');
@@ -41,8 +43,8 @@ async page => {
     results.push('双向切换、刷新和缩放');
     await desktop.close();
     for (const [path, width, role] of [
-      ['', 320, 'student'], ['#student', 1280, 'student'], ['#teacher', 1280, 'teacher'],
-      ['#teacher/classes', 1280, 'teacher'], ['#ops', 1280, 'student'],
+      ['', 320, 'student'], ['#student', 1023, 'student'], ['#teacher', 1023, 'teacher'],
+      ['#teacher/classes', 768, 'teacher'], ['#ops', 768, 'student'],
       ['#student/mobile', 390, 'student'], ['#teacher/mobile', 390, 'teacher'],
     ]) {
       const tab = await open(path, width, role);

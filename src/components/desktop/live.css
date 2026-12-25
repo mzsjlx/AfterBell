@@ -1,0 +1,1100 @@
+/* A lesson occupies the existing shell. Keep the teacher controls out of the public document. */
+.pc-shell[data-lesson] .pc-sidebar nav {
+  flex: 1;
+}
+.pc-shell[data-lesson] .pc-sidebar nav .lc-jump {
+  margin-top: auto;
+}
+.cu-page:has(> .lc-room) {
+  padding-bottom: 0;
+  --lc-gap: clamp(16px, 1.6vw, 34px);
+  --lc-v: clamp(12px, 2.3vh, 28px);
+  --lc-paper: linear-gradient(140deg, #fffaf0, #fff0d0);
+  --lc-field: #fffcf8;
+}
+.pc-studio .cu-page:has(> .lc-room) {
+  --lc-paper: linear-gradient(145deg, #f6f7fb, #e8effc);
+  --lc-field: #fcfcfe;
+}
+.lc-room {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 0;
+  max-height: 100dvh;
+}
+.lc-room
+  :is(
+    .lc-title,
+    .lc-status,
+    .lc-row,
+    .lc-head,
+    .lc-person,
+    .lc-tabs,
+    .lc-points,
+    .lc-filters,
+    .lc-stats,
+    .lc-doubt,
+    .lc-insight,
+    .lc-preset,
+    .lc-totals,
+    .lc-pagination
+  ) {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.lc-row,
+.lc-head,
+.lc-person {
+  justify-content: space-between;
+}
+.lc-room :is(.lc-row, .lc-head, .lc-tabs, .lc-stats, .lc-points, .lc-tags, .lc-title) {
+  flex: none;
+}
+.lc-head {
+  min-height: 2.8em;
+}
+.lc-room :is(.lc-link, .lc-row > b, .lc-row h3, .lc-arrival em, .lc-title > small:last-child) {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.48em;
+}
+.lc-title > .lc-link {
+  white-space: nowrap;
+  color: var(--sub);
+  font-size: 0.93em;
+}
+#root .lc-room textarea:focus-visible {
+  outline: none;
+}
+.lc-room .lc-title {
+  height: 4.6em;
+  border-bottom: 1px solid var(--line);
+  gap: 1.1em;
+}
+.lc-title strong {
+  max-width: 21%;
+  font-size: 1.13em;
+}
+.lc-title > small,
+.lc-title strong {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.lc-title > small {
+  border-left: 1px solid var(--line);
+  padding-left: 1.1em;
+}
+.lc-title > span {
+  color: var(--sub);
+}
+.lc-title > .cu-btn {
+  flex: none;
+}
+.lc-room .lc-status {
+  margin-left: auto;
+  gap: 0.54em;
+  flex: none;
+}
+.lc-status i {
+  width: 0.61em;
+  height: 0.61em;
+  background: #a9a9ad;
+  border-radius: 100%;
+}
+.lc-status[data-active='true'] i {
+  background: #ffac16;
+  box-shadow: 0 0 0 0.22em #ffaf161c;
+}
+.lc-room .lc-status time {
+  font-size: 1em;
+  color: var(--ink);
+  font-weight: 620;
+}
+.lc-room .cu-btn.lc-end {
+  color: #bb3522;
+  border-color: #cc4c385c;
+  padding-inline: 1.65em;
+}
+.lc-room .cu-btn.lc-on {
+  background: var(--cu-fill);
+  border-color: transparent;
+}
+.lc-room .lc-link {
+  font-weight: 540;
+  font-size: 0.96em;
+  white-space: nowrap;
+  flex: none;
+}
+.lc-room .lc-link svg {
+  width: 1.16em;
+}
+.lc-room .cu-btn[aria-pressed='true'],
+.lc-filters button[aria-pressed='true'],
+.lc-option[aria-pressed='true'] {
+  background: var(--cu-fill);
+  border-color: var(--cu-active);
+  font-weight: 650;
+}
+.lc-room :is([role='alert'], .lc-error) {
+  color: #ab3822;
+}
+.lc-room textarea {
+  border: 0;
+  border-radius: 0;
+  background: none;
+  resize: none;
+  font: inherit;
+  line-height: 1.85;
+  color: var(--ink);
+  padding: 1em 0.2em;
+  min-height: 0;
+  width: 100%;
+  min-width: 0;
+  outline: none;
+  flex: 1;
+}
+.lc-room .lc-column,
+.lc-room .lc-split,
+.lc-answer,
+.lc-idle {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.lc-room .lc-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--lc-v);
+}
+.lc-room > .lc-column,
+.lc-room > .lc-split {
+  padding-block: var(--lc-v) calc(var(--lc-v) * 1.22);
+}
+.lc-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(0, 1fr);
+  gap: var(--lc-gap);
+}
+.lc-split > .lc-column + .lc-column {
+  border-left: 1px solid var(--line);
+  padding-left: var(--lc-gap);
+}
+.lc-column > .cu-find,
+.lc-room .cu-window .cu-find {
+  width: 100%;
+}
+.lc-column > .cu-scroll {
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  min-height: 3.5em;
+}
+.lc-room .lc-tabs {
+  gap: 1.95em;
+  border-bottom: 1px solid var(--line);
+}
+.lc-tabs button {
+  font-size: 1.04em;
+  padding: 0.24em 0.1em 0.66em;
+  border-bottom: 3px solid transparent;
+  color: var(--sub);
+}
+.lc-tabs button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 680;
+  border-color: var(--cu-active);
+}
+.lc-person {
+  border-bottom: 1px solid var(--line);
+  padding: 0.86em 0.2em;
+}
+.lc-person > .cu-btn {
+  margin-left: auto;
+  flex: none;
+  min-height: 2.2em;
+  padding: 0.36em 1.12em;
+  font-size: 0.92em;
+}
+.lc-room .lc-empty {
+  text-align: center;
+  color: var(--sub);
+  padding: 1.7em 0;
+}
+.lc-pass,
+.lc-speaker,
+.lc-compose,
+.lc-illustration,
+.lc-editor {
+  flex: 1;
+  min-height: 0;
+  position: relative;
+  border-radius: 1.22em;
+  overflow: hidden;
+}
+.lc-pass,
+.lc-speaker {
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  flex-direction: column;
+  padding-left: 5%;
+  isolation: isolate;
+  container-type: inline-size;
+}
+.lc-column:has(> .lc-pass) {
+  container-type: inline-size;
+}
+.lc-column > .lc-pass {
+  max-height: 70cqw;
+}
+.lc-column:has(> .lc-pass) .lc-progress {
+  margin-top: auto;
+}
+.lc-pass {
+  background: #e8effc url('/student-assets/desktop/sun-class.webp') 60% 50% / cover;
+  max-height: 36em;
+}
+.lc-pass:before,
+.lc-speaker:before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: linear-gradient(90deg, #f3f7ffbd 0%, #f1f6ff59 39%, transparent 60%);
+}
+.lc-pass > div {
+  width: 55%;
+  color: #18191d;
+}
+.lc-pass span {
+  display: block;
+  font-weight: 650;
+  font-size: clamp(15px, 2.6cqw, 28px);
+  line-height: 1.4;
+}
+.lc-pass span:first-child {
+  font-size: clamp(18px, 4.25cqw, 44px);
+}
+.lc-pass strong {
+  display: block;
+  font-size: 6.3cqw;
+  margin: 0.5em 0;
+}
+.lc-pass b,
+.pr-code b {
+  font-family: 'Arial Black', 'Arial', sans-serif;
+  display: block;
+  line-height: 1.19;
+  font-weight: 900;
+  letter-spacing: 0.12em;
+}
+.lc-pass b {
+  font-size: 14.3cqw;
+  margin: 0.09em 0 0.14em;
+}
+.lc-progress {
+  border-top: 1px solid var(--line);
+  padding-top: var(--lc-v);
+}
+.lc-progress b {
+  font-size: 1.2em;
+}
+.lc-progress progress {
+  display: block;
+  width: 100%;
+  margin-top: 0.92em;
+  border: 0;
+  height: 0.65em;
+  border-radius: 1em;
+  overflow: hidden;
+  appearance: none;
+  color: var(--cu-active);
+}
+.lc-progress progress::-webkit-progress-bar {
+  background: #eeedf0;
+}
+.lc-progress progress::-webkit-progress-value {
+  background: var(--cu-btn);
+  border-radius: 1em;
+}
+.lc-arrival,
+.lc-idle,
+.lc-hand {
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+}
+.lc-arrival,
+.lc-hand {
+  background:
+    radial-gradient(ellipse at 74% 68%, #fff0d8, transparent 60%), linear-gradient(115deg, #fffaf4, #fffcfa);
+}
+.lc-arrival {
+  flex: 1;
+  min-height: 0;
+  padding: 5%;
+  align-items: flex-start;
+}
+.pc-studio :is(.lc-arrival, .lc-hand) {
+  background:
+    radial-gradient(ellipse at 85% 70%, #ffefe5, transparent 45%),
+    linear-gradient(115deg, #fafafe 30%, #e8eefb);
+}
+.lc-arrival form {
+  width: 46%;
+  max-width: 32em;
+  position: relative;
+}
+.lc-arrival h1 {
+  font-size: clamp(32px, 3.65vw, 68px);
+  margin: 0.28em 0 0.86em;
+}
+.lc-room :is(.lc-arrival, .lc-hand) > em,
+.lc-arrival em {
+  font-size: 1.29em;
+  font-weight: 630;
+}
+.lc-arrival .cu-btn.main {
+  margin: 2em 0 1em;
+  font-size: 1.15em;
+  width: 100%;
+  min-height: 3.12em;
+}
+.lc-arrival small {
+  text-align: center;
+}
+.lc-digits {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 0.75em;
+  cursor: text;
+}
+.lc-digits input {
+  inset: 0;
+  opacity: 0;
+  position: absolute;
+  width: 100%;
+  height: 100%;
+  cursor: text;
+}
+.lc-digits b {
+  display: grid;
+  place-items: center;
+  font: 700 clamp(36px, 4.4vw, 76px)/1 Arial;
+  aspect-ratio: 1/1.1;
+  border: 1.5px solid #22233530;
+  border-radius: 0.33em;
+  background: #ffffff70;
+  box-shadow: 0 3px 10px #5e678608;
+}
+.lc-digits:focus-within b[data-next='true'] {
+  background: white;
+  border-color: #f29c1a;
+  box-shadow: 0 2px 12px #ffc66920;
+}
+.lc-arrival [role='alert'] {
+  margin-top: 0.55em;
+}
+.lc-stage-art {
+  z-index: -1;
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+.lc-stage-art:after,
+.lc-podium:after {
+  content: '';
+  position: absolute;
+  width: 116%;
+  height: 33%;
+  bottom: -11%;
+  left: -5%;
+  border: 3px solid #ffffffce;
+  box-shadow:
+    0 -4px 8px #f2b88036,
+    inset 0 2px 14px white;
+  background: linear-gradient(175deg, #e8e7f266, white 20%, #f4eeeeaa 38%, #fff6);
+  transform: rotate(-12deg);
+  border-radius: 55%;
+}
+.lc-stage-art i,
+.lc-podium i,
+.lc-idle i,
+.pr-wait i {
+  display: block;
+  aspect-ratio: 1;
+  background: url('/student-assets/desktop/sun-poses.webp') right bottom/200% 200%;
+  filter: drop-shadow(0 1em 0.9em #85491319);
+}
+.lc-stage-art i {
+  position: absolute;
+  right: 3%;
+  width: min(44%, 64vh);
+  bottom: 20%;
+  z-index: 1;
+}
+.lc-room .lc-idle {
+  gap: 1.8em;
+}
+.lc-idle i {
+  height: min(40%, 20em);
+  background-position: left bottom;
+}
+.lc-room .lc-speaking {
+  grid-template-columns: minmax(0, 1.85fr) minmax(0, 1fr);
+}
+.lc-hand {
+  border-radius: 1.22em;
+  padding: 1.7em;
+  text-align: center;
+}
+.lc-hand h1 {
+  font-size: clamp(1.65em, 2.55vw, 3em);
+}
+.lc-podium {
+  container-type: size;
+  position: relative;
+  flex: 1;
+  width: 100%;
+  min-height: 0;
+  isolation: isolate;
+}
+.lc-podium i {
+  position: absolute;
+  bottom: 6%;
+  width: min(94cqw, 93cqh);
+  left: 50%;
+  transform: translateX(-50%);
+  background-position: left top;
+}
+.lc-podium:after {
+  width: 94%;
+  left: 3%;
+  height: 24%;
+  bottom: 0;
+  transform: none;
+  z-index: -1;
+}
+.lc-hand > .cu-btn {
+  width: min(19em, 80%);
+  font-size: 1.1em;
+}
+.lc-step {
+  position: relative;
+  border-left: 1px solid var(--line);
+  padding: 0 0 2.2em 1.25em;
+  margin-left: 0.5em;
+}
+.lc-step:before {
+  content: '';
+  position: absolute;
+  left: -0.35em;
+  top: 0.41em;
+  border-radius: 100%;
+  width: 0.7em;
+  height: 0.7em;
+  background: #d3ced0;
+}
+.lc-step:first-child:before {
+  background: #ffa511;
+}
+.lc-step small {
+  margin-top: 0.35em;
+}
+.lc-interact {
+  grid-template-columns: minmax(0, 1.38fr) minmax(0, 1fr);
+}
+.lc-speaker {
+  background: #ffedd1 url('/student-assets/desktop/sun-teacher.webp') right 47% / cover;
+}
+.lc-speaker:before {
+  background: linear-gradient(90deg, #fff0d7 0%, #fff0d7aa 32%, transparent 56%);
+}
+.lc-speaker span {
+  font-size: 1.1em;
+  font-weight: 600;
+}
+.lc-speaker strong {
+  font-size: clamp(1.8em, 6.8cqw, 3.5em);
+  margin: 0.05em 0 0.35em;
+  max-width: 52%;
+  overflow: auto;
+  max-height: 45%;
+  line-height: 1.38;
+}
+.pc-studio .lc-speaker {
+  background: var(--lc-paper);
+  container-type: size;
+}
+.pc-studio .lc-speaker:before {
+  background: url('/student-assets/desktop/sun-poses.webp') right top/200% 200% no-repeat;
+  inset: auto 3% 1% auto;
+  width: min(52cqw, 95cqh);
+  aspect-ratio: 1;
+}
+.lc-room .lc-points {
+  padding: 0 0 var(--lc-v);
+  border-bottom: 1px solid var(--line);
+  gap: 0.68em;
+}
+.lc-points h3 {
+  margin-right: auto;
+}
+.lc-points button {
+  width: 20%;
+}
+.lc-room .lc-tags {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 0.58em;
+}
+.lc-column > .lc-queue {
+  flex: 0 1 28%;
+  min-height: 4em;
+}
+.lc-queue .cu-btn {
+  background: var(--cu-fill);
+  border-color: transparent;
+}
+.lc-room .lc-queue .lc-person {
+  padding: 0.68em 0.1em;
+}
+.lc-compose {
+  display: flex;
+  flex-direction: column;
+  padding: 1.6em 1.7em;
+  background: var(--lc-paper);
+  border: 1px solid var(--line);
+  isolation: isolate;
+}
+.lc-tags .cu-btn[aria-pressed='true'],
+.lc-points .cu-btn[aria-pressed='true'] {
+  background: var(--cu-btn);
+  color: var(--cu-on);
+}
+.lc-compose:focus-within,
+.lc-editor:focus-within {
+  border-color: #ffa821;
+}
+.lc-compose:after {
+  content: '';
+  position: absolute;
+  bottom: -26%;
+  right: -22%;
+  width: 92%;
+  height: 40%;
+  border-radius: 50%;
+  transform: rotate(-21deg);
+  background: #ffd78355;
+  box-shadow: 0 -2.6em 0 #fff9;
+  z-index: -1;
+}
+.pc-studio .lc-compose:after {
+  background: #d6e4fd88;
+}
+.lc-room .lc-compose > svg {
+  position: absolute;
+  right: 6%;
+  bottom: 6%;
+  width: 2.8em;
+  height: 2.8em;
+  color: white;
+  z-index: -1;
+}
+.lc-room .lc-compose textarea {
+  font-size: clamp(1.4em, 1.85vw, 2.1em);
+  font-weight: 670;
+  line-height: 1.68;
+  padding: 1.2em 0 0.2em;
+}
+.lc-compose h2 {
+  margin-top: 1em;
+  white-space: pre-wrap;
+  line-height: 1.65;
+}
+.lc-room .lc-preset,
+.lc-insight,
+.lc-reply,
+.lc-doubt {
+  padding: 1.25em 0.2em;
+  border-bottom: 1px solid var(--line);
+  width: 100%;
+  text-align: left;
+}
+.lc-room :is(.lc-preset, .lc-insight) {
+  align-items: flex-start;
+}
+.lc-preset i,
+.lc-doubt aside b {
+  font:
+    italic 500 2em/1.15 Georgia,
+    serif;
+  color: var(--cu-accent);
+}
+.lc-preset > svg {
+  margin-left: auto;
+}
+.lc-preset[aria-pressed='true'] h3 {
+  color: var(--cu-accent);
+}
+.lc-room :is(.lc-preset, .lc-insight, .lc-reply, .lc-doubt) p {
+  margin-top: 0.42em;
+  white-space: pre-wrap;
+}
+.lc-collect {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.48fr);
+}
+.lc-collect .lc-head .cu-find {
+  width: 56%;
+}
+.lc-collect .lc-column > .lc-row > .cu-btn,
+.lc-notes .lc-row > .cu-btn {
+  flex: 1;
+}
+.lc-room .lc-reply .cu-btn {
+  padding: 0.22em 0.92em;
+  min-height: 2.26em;
+}
+.lc-room .lc-reply {
+  padding: 1em 0.28em;
+}
+.lc-reply b {
+  font-size: 1.12em;
+}
+.lc-reply b + :is(time, small) {
+  margin-left: 0.85em;
+}
+.lc-reply small {
+  display: inline;
+}
+.lc-room footer {
+  justify-content: flex-end;
+}
+.lc-room .lc-pagination {
+  justify-content: center;
+  padding-top: 0.4em;
+}
+.lc-pagination button:not(.lc-link) {
+  border-radius: 50%;
+  padding: 0.45em;
+  border: 1px solid var(--line);
+}
+.lc-room .lc-answer {
+  max-width: 74em;
+  width: 100%;
+  margin: auto;
+  padding: 2em 1.2em;
+}
+.lc-room .lc-prompt {
+  font-size: clamp(1.48em, 2.04vw, 2em);
+  line-height: 1.52;
+  max-height: 32%;
+  overflow: auto;
+  white-space: pre-wrap;
+}
+.lc-room .lc-answer.wide {
+  max-width: none;
+  padding-inline: 0;
+}
+.lc-answer.wide .lc-prompt {
+  max-height: 12%;
+  font-size: 1.15em;
+}
+.lc-editor {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #2729312d;
+  background: #fff;
+  padding: 0 1.5em;
+}
+.lc-editor .lc-row {
+  border-bottom: 1px solid var(--line);
+  min-height: 3.8em;
+}
+.lc-editor .lc-row small:last-of-type {
+  margin-left: auto;
+}
+.lc-editor .lc-row button {
+  padding: 0.38em;
+}
+.lc-room .lc-editor textarea {
+  font-size: 1.14em;
+}
+.lc-answer footer .main {
+  min-width: 10em;
+}
+.lc-option {
+  display: block;
+  border: 1px solid var(--line);
+  text-align: left;
+  padding: 1em 1.4em;
+  width: 100%;
+  margin-bottom: 0.75em;
+  border-radius: 1em;
+}
+.lc-room .lc-stats {
+  padding: 0.25em 0;
+  gap: 0;
+  flex-wrap: wrap;
+}
+.lc-stats span {
+  padding: 0 1.65em;
+  border-left: 1px solid var(--line);
+  white-space: nowrap;
+}
+.lc-stats span:first-child {
+  border: 0;
+  padding-left: 0;
+}
+.lc-stats b {
+  margin-left: 0.85em;
+  font-size: 1.25em;
+}
+.lc-stats span:nth-child(2) b {
+  color: var(--cu-accent);
+}
+.lc-summary .lc-tabs {
+  gap: 2.3em;
+}
+.lc-notes .lc-preset p {
+  margin: 0.05em 0;
+  border-left: 2px solid var(--sel);
+  padding-left: 1.34em;
+  font-size: 1.11em;
+}
+.lc-room .lc-insight {
+  gap: 1.4em;
+}
+.lc-room .lc-insight svg {
+  margin-top: 0.2em;
+}
+.lc-illustration {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  padding: 1.7em;
+  background: #ffead1 url('/student-assets/desktop/sun-read.webp') 89% 50% / cover;
+}
+.lc-illustration .cu-btn {
+  width: 100%;
+  margin-top: auto;
+}
+.lc-illustration h3 {
+  max-height: 26%;
+  overflow: auto;
+  max-width: 64%;
+  isolation: isolate;
+}
+.lc-illustration.lc-review-art {
+  background-position: 85% 54%;
+}
+.pc-studio .lc-illustration {
+  isolation: isolate;
+  background: radial-gradient(ellipse at 82% 60%, #fff1e6, transparent 55%), var(--lc-paper);
+}
+.pc-studio .lc-illustration:before {
+  content: '';
+  position: absolute;
+  left: 50%;
+  top: 43%;
+  width: min(72%, 31vh);
+  aspect-ratio: 1;
+  transform: translate(-50%, -50%);
+  background: url('/student-assets/desktop/inside-poses.webp') left top/200%;
+  z-index: -1;
+}
+.lc-notes .lc-illustration:not(.lc-review-art) {
+  background-position: 87% 35%;
+}
+.lc-room .lc-filters {
+  gap: 0.36em;
+}
+.lc-filters button {
+  border: 1px solid transparent;
+  padding: 0.32em 1em;
+  border-radius: 2em;
+}
+.lc-room .lc-doubt {
+  gap: 1.6em;
+}
+.lc-doubt aside {
+  text-align: center;
+  min-width: 5em;
+  border-right: 1px solid var(--line);
+}
+.lc-doubt aside b {
+  font-style: normal;
+}
+.lc-doubt h3 {
+  white-space: pre-wrap;
+  margin-top: 0.32em;
+}
+.lc-doubt .cu-btn {
+  margin-left: auto;
+  flex: none;
+}
+.lc-room .lc-question {
+  border: 1px solid #24242930;
+  border-radius: 0.9em;
+  padding: 1em;
+  background: var(--lc-field);
+}
+.lc-room .lc-question:focus {
+  border-color: var(--cu-active);
+}
+.lc-room .lc-name {
+  flex: 1;
+  text-align: left;
+  min-width: 0;
+}
+.lc-room .cu-window {
+  gap: 1em;
+}
+.lc-room .cu-window > header {
+  padding-bottom: 0;
+}
+.lc-room .cu-window > select {
+  width: 100%;
+}
+.lc-room .cu-window p {
+  white-space: pre-wrap;
+}
+.lc-room .cu-window:has(.lc-preview) {
+  width: min(60em, 87vw);
+}
+.lc-room .lc-totals {
+  background: var(--lc-paper);
+  border-radius: 1em;
+  padding: 1.2em 0.35em;
+  gap: 0;
+  text-align: center;
+  justify-content: space-evenly;
+}
+.lc-totals div {
+  flex: 1;
+}
+.lc-totals div + div {
+  border-left: 1px solid #2222;
+}
+.lc-totals b {
+  display: block;
+  font-size: 1.35em;
+}
+.lc-preview {
+  aspect-ratio: 16/9;
+  width: 100%;
+  max-height: 60vh;
+  align-self: center;
+  border-radius: 1em;
+  overflow: hidden;
+  flex: none;
+}
+@media (max-height: 790px), (max-width: 1200px) {
+  .cu-page:has(> .lc-room) {
+    --lc-v: 14px;
+    --lc-gap: 1.15em;
+  }
+  .lc-room .lc-title {
+    height: 4em;
+  }
+  .lc-column .lc-head {
+    min-height: 2.5em;
+  }
+  .lc-room .lc-tabs {
+    gap: 1.3em;
+  }
+  .lc-column .lc-person,
+  .lc-room .lc-preset,
+  .lc-room .lc-insight {
+    padding-block: 0.72em;
+  }
+  .lc-room .lc-stats span {
+    padding-right: 0.9em;
+  }
+  .lc-room .lc-stats span + span {
+    padding-left: 0.9em;
+  }
+  .lc-collect {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
+  }
+  .lc-compose {
+    padding: 1.2em;
+  }
+  .lc-room .lc-doubt {
+    gap: 0.86em;
+  }
+  .lc-room .lc-answer {
+    padding: 1.1em 0.3em;
+  }
+  .lc-room .lc-illustration {
+    padding: 1em;
+  }
+  .lc-illustration h3 {
+    font-size: 1em;
+  }
+  .lc-room .cu-btn {
+    font-size: 0.92em;
+    padding-inline: 0.94em;
+  }
+  .lc-room .lc-collect .lc-compose .lc-row {
+    gap: 0.2em;
+  }
+}
+@media (max-height: 620px) {
+  .cu-page:has(> .lc-room) {
+    min-height: 600px;
+  }
+  .lc-room {
+    min-height: 600px;
+    --lc-v: 0.65em;
+  }
+}
+/* Standalone display and teacher preview share the same 16:9 composition. */
+.pr-screen {
+  position: fixed;
+  inset: 0;
+  background: #f2f6fc;
+  display: grid;
+  place-items: center;
+}
+.pr-screen > .pr-wrap {
+  width: min(100vw, 177.77778dvh);
+  height: auto;
+  aspect-ratio: 16/9;
+}
+.pr-wrap {
+  width: 100%;
+  height: 100%;
+  container-type: size;
+  background: #eef4fd;
+  color: #131418;
+  font-family: 'Noto Sans SC', 'Microsoft YaHei', sans-serif;
+}
+.pr-code,
+.pr-poll,
+.pr-wait {
+  height: 100%;
+  width: 100%;
+  position: relative;
+  overflow: hidden;
+}
+.pr-code {
+  background: url('/student-assets/desktop/sun-class.webp') center/cover;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  padding-left: 6%;
+  font-size: 2.28cqw;
+  font-weight: 690;
+}
+.pr-code div {
+  max-width: 48%;
+  overflow-wrap: anywhere;
+}
+.pr-code div:first-child {
+  font-size: 5.1cqw;
+}
+.pr-code b {
+  font-size: 15cqw;
+  letter-spacing: 0.082em;
+}
+.pr-poll {
+  background: linear-gradient(140deg, #fff 2%, #e8f1ff 62%, #cedefc);
+  padding: 4cqw 6cqw;
+  isolation: isolate;
+}
+.pr-poll:after,
+.pr-wait:after {
+  content: '';
+  position: absolute;
+  right: 4%;
+  bottom: 1%;
+  width: 19%;
+  aspect-ratio: 1;
+  background: url('/student-assets/desktop/sun-poses.webp') left bottom/200%;
+  z-index: -1;
+}
+.pr-poll > div:first-child {
+  font-weight: 650;
+  font-size: 2.5cqw;
+  display: flex;
+  justify-content: space-between;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pr-poll > div:first-child span {
+  color: #9b4300;
+  flex: none;
+}
+.pr-text {
+  position: absolute;
+  left: 6%;
+  top: 23%;
+  width: 70%;
+  height: 60%;
+  overflow: hidden;
+  font-size: var(--pr-font, 4.5cqw);
+  line-height: 1.47;
+  font-weight: 740;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+.pr-text[aria-hidden] {
+  visibility: hidden;
+}
+.pr-pages {
+  position: absolute;
+  bottom: 4%;
+  left: 6%;
+  font-size: 2.2cqw;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+}
+.pr-pages button,
+.pr-full {
+  padding: 0.35em;
+  border-radius: 50%;
+  background: #ffffffce;
+}
+.pr-pages button svg {
+  width: 1.3em;
+  height: 1.3em;
+}
+.pr-pages button:disabled {
+  opacity: 0.4;
+}
+.pr-full {
+  position: absolute;
+  right: 1.4vw;
+  bottom: 1.4vw;
+  padding: 0.75em;
+  opacity: 0.45;
+  transition: opacity 0.2s;
+  color: #222;
+}
+.pr-full:focus-visible,
+.pr-full:hover {
+  opacity: 1;
+}
+.pr-wait {
+  display: grid;
+  place-content: center;
+  justify-items: center;
+  font-size: 3.5cqw;
+  font-weight: 700;
+  background: linear-gradient(#fff, #f0f5fc);
+}
+.pr-wait i {
+  width: 23cqw;
+  background-position: right top;
+}

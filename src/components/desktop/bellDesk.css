@@ -1,0 +1,329 @@
+.bd-home,
+.bd-library,
+.bd-chat {
+  width: 100%;
+  max-width: 69em;
+  margin: 0 auto;
+  min-height: 0;
+}
+.bd-home {
+  display: flex;
+  flex-direction: column;
+  flex: 1;
+}
+.bd-home .cu-head {
+  border: 0;
+}
+.bd-home .cu-head > small {
+  border-left: 1px solid var(--line);
+  padding-left: 1em;
+}
+.bd-home .cu-end,
+.de-page .cu-trail .pg-link {
+  align-self: center;
+}
+.bd-welcome {
+  display: flex;
+  position: relative;
+  isolation: isolate;
+  align-items: center;
+  min-height: clamp(12.8em, 33vh, 23em);
+  padding: 0 3.6em 2em;
+}
+.bd-art {
+  z-index: -1;
+  position: absolute;
+  inset: 0 0 -2.4em;
+  mask-image: linear-gradient(0deg, transparent, #000 21%, #000 86%, transparent);
+  border-radius: 1.56em;
+}
+.bd-welcome i {
+  display: block;
+  width: 3.6em;
+  height: 0.36em;
+  border-radius: 0.5em;
+  margin-bottom: 1.12em;
+  background: linear-gradient(90deg, #ff9330, #ffc450);
+}
+.bd-welcome h1 {
+  font-size: clamp(2.25em, 3.55vw, 3.2em);
+  font-weight: 720;
+  letter-spacing: -0.04em;
+}
+.bd-welcome p {
+  margin: 0.45em 0;
+  font-size: 1.25em;
+  color: var(--desk-dark);
+}
+.pc-sunny .bd-art {
+  inset-inline: 0;
+  background: linear-gradient(115deg, #fffbf9 5%, #ffe8cc);
+  overflow: hidden;
+}
+.pc-sunny .bd-art:after {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 auto;
+  aspect-ratio: 1.75;
+  max-width: 80%;
+  background: url(/student-assets/desktop/sun-read.webp) 100% 44% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, #000 58%);
+}
+.pc-studio .bd-art {
+  inset: 0 0 -2.5em;
+  background:
+    radial-gradient(ellipse at 64% 27%, #e1e7fa 2%, transparent 64%),
+    radial-gradient(ellipse at 83% 61%, #ffe8cd, transparent 51%);
+  mask-image: linear-gradient(0deg, transparent, black 19%, black 80%, transparent);
+}
+.pc-studio .bd-art:after {
+  content: '';
+  position: absolute;
+  right: 10%;
+  bottom: 11%;
+  height: 89%;
+  aspect-ratio: 1;
+  background: url(/student-assets/desktop/inside-poses.webp) 100% 0/200%;
+}
+.pc-studio .bd-welcome i {
+  display: none;
+}
+.bd-home .bd-chat {
+  flex: none;
+  position: relative;
+}
+.bd-suggestions {
+  margin-top: 1.4em;
+}
+.bd-chat {
+  justify-content: flex-end;
+}
+.bd-composer {
+  flex: none;
+  padding: 1em 1.28em 0.78em;
+  box-shadow: 0 6px 24px #442a1110;
+}
+.bd-home .bd-composer {
+  box-shadow:
+    0 10px 35px #30200e0d,
+    0 2px 6px #3327240a;
+}
+.bd-composer textarea {
+  height: 3.8em;
+}
+.bd-home .bd-composer textarea {
+  height: clamp(3.8em, 8vh, 6em);
+}
+.bd-composer .pg-link {
+  margin-right: auto;
+}
+.bd-composer .pg-row {
+  gap: 0.68em;
+}
+.bd-composer .cu-btn.main,
+.bd-composer .bell-voice {
+  border-radius: 50%;
+  justify-content: center;
+  width: 2.64em;
+  min-width: 0;
+  height: 2.64em;
+  padding: 0;
+  margin: 0;
+}
+.bd-composer .cu-btn.main:disabled {
+  opacity: 0.65;
+}
+.bd-log {
+  padding: 1em 0.8em 0 0;
+  line-height: 1.86;
+  overflow-wrap: anywhere;
+}
+.bd-log .bell-bunny {
+  position: relative;
+  inset: auto;
+  width: 2.5em;
+  height: 2.5em;
+  transform: none;
+}
+.bd-log .bell-bunny:before {
+  display: none;
+}
+.bd-reply > div:first-child,
+.bd-option,
+.bd-interval {
+  display: flex;
+  align-items: center;
+  gap: 0.74em;
+}
+.bd-reply {
+  margin-bottom: 1.6em;
+  font-size: 1.14em;
+  white-space: pre-wrap;
+}
+.bd-reply .de-copy {
+  margin: 0.66em 0 0 auto;
+}
+.bd-me {
+  width: fit-content;
+  max-width: 85%;
+  margin: 0.84em 0 1.4em auto;
+  white-space: pre-wrap;
+  border-radius: 1em 0.3em 1em 1em;
+  background: var(--desk-lead);
+  font-size: 1.14em;
+  padding: 0.68em 1.15em;
+}
+.bd-library {
+  margin-top: 1.5em;
+}
+.bd-library .de-theme {
+  padding-block: 2.6em;
+  margin-bottom: 0.66em;
+}
+.bd-entry span {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.bd-entry small {
+  white-space: nowrap;
+}
+.bd-document,
+.bd-paper,
+.bd-insight {
+  overflow-wrap: anywhere;
+  color: var(--desk-dark);
+}
+.bd-document h2,
+.bd-paper h1,
+.bd-insight h2 {
+  margin: 0.68em 0 1em;
+  font-size: 1.74em;
+  line-height: 1.56;
+}
+.bd-document p,
+.bd-interval p,
+.bd-insight p,
+.bd-document .bd-paragraph,
+.bd-chat .bd-hint {
+  line-height: 1.92;
+  font-size: 1.12em;
+  white-space: pre-wrap;
+  margin: 1.18em 0;
+}
+.bd-chat .bd-hint {
+  margin: auto 0;
+  align-self: center;
+  width: min(100%, 32em);
+  font-size: 1em;
+  color: var(--sub);
+}
+.bd-hint b {
+  display: block;
+  font-size: 1.25em;
+  color: var(--ink);
+  margin: 0.55em 0;
+}
+.bd-hint:before {
+  content: '';
+  display: block;
+  width: 5.5em;
+  height: 5.5em;
+  background: url(/student-assets/desktop/inside-poses.webp) 100% 0/200%;
+}
+.bd-chat .bd-hint .de-line {
+  font-size: 1em;
+  min-height: 2.9em;
+  padding: 0.72em 0.1em;
+  color: var(--desk-dark);
+}
+@media (max-height: 680px) {
+  .bd-hint:before {
+    display: none;
+  }
+}
+.bd-document .bd-paragraph {
+  width: 100%;
+  display: block;
+  text-align: left;
+  font-family: Georgia, 'Songti SC', 'SimSun', serif;
+  font-size: 1.3em;
+  padding: 0.54em 0.82em;
+  margin: 0 0 0.24em;
+  line-height: 2;
+  overflow-wrap: anywhere;
+}
+.bd-paragraph:hover {
+  background: var(--desk-faint);
+}
+.bd-paragraph[aria-pressed='true'],
+.bd-option[data-mark='right'] {
+  background: var(--desk-lead);
+}
+.bd-two .bd-quote {
+  margin: 0.6em 0;
+  overflow: auto;
+  max-height: 25%;
+  flex: none;
+}
+.bd-option {
+  margin-bottom: 0.25em;
+  padding: 1.08em 0.8em;
+  border-radius: 0.65em;
+  border-bottom: 1px solid var(--line);
+}
+.bd-option b {
+  font-weight: 530;
+  color: var(--sub);
+}
+.bd-option span {
+  font-weight: 560;
+  flex: 1;
+  font-size: 1.13em;
+}
+.bd-option[data-mark='wrong'] {
+  background: #fff0ec;
+  color: #a33f24;
+}
+.bd-two.reverse {
+  --split: 42%;
+}
+.bd-interval {
+  border-top: 1px solid var(--line);
+  padding: 1.25em 0;
+  align-items: baseline;
+}
+.bd-interval em {
+  min-width: 5.2em;
+  color: var(--desk-action);
+  font-style: normal;
+  font-weight: 600;
+}
+.bd-interval p {
+  margin: 0.42em 0;
+}
+.bd-paper .cu-btn {
+  display: flex;
+  margin: 1.4em 0 0 auto;
+}
+.de-page .bd-remind {
+  flex: 1;
+  padding: 1em;
+}
+@media (max-width: 1140px) {
+  .bd-two {
+    --split: 49%;
+  }
+  .bd-two.reverse {
+    --split: 46%;
+  }
+  .bd-two .bd-composer {
+    padding: 0.78em;
+  }
+  .bd-welcome {
+    padding-left: 1em;
+  }
+  .bd-art {
+    inset-inline: 0;
+  }
+}

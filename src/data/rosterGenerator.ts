@@ -40,7 +40,10 @@ export function computeStudentGradeBreakdown(
     existing?.classroomBonus ??
     (base >= 90 ? 3 : base >= 84 ? 2 : base >= 78 ? 1 : 0);
 
-  const attended = base >= 82 ? 12 : base >= 72 ? 11 : 10;
+  // The prediction can change with a bonus. Keep the stored attendance stable.
+  const savedAttendance = existing?.attendanceLabel.match(/^(\d+)\s*\/\s*(\d+)$/);
+  const attended = savedAttendance ? Number(savedAttendance[1]) : base >= 82 ? 12 : base >= 72 ? 11 : 10;
+  const totalLessons = savedAttendance ? Number(savedAttendance[2]) : 12;
   const attendanceLabel = existing?.attendanceLabel || `${attended}/12`;
   const classroomScore =
     existing?.classroomScore ??
@@ -61,15 +64,15 @@ export function computeStudentGradeBreakdown(
   const classroomStatus =
     classroomBonus >= 3
       ? '高频抢答'
-      : attended === 12 && classroomBonus >= 1
+      : attended === totalLessons && classroomBonus >= 1
       ? '全勤活跃'
-      : attended === 12
+      : attended === totalLessons
       ? '全勤稳健'
-      : attended === 11
+      : attended === totalLessons - 1
       ? '请假 1 次'
       : '缺勤需跟进';
 
-  // 平时总评 = 课堂 20% + 作业 35% + 测试 20% + 考试 25% + 课堂加分（直接加在总评，上限 100）
+  // 平时总评 = 课堂 20% + 作业 35% + 测试 20% + 考试 25% + 互动加分 × 0.8
   const weighted =
     classroomScore * 0.2 + homeworkScore * 0.35 + testScore * 0.2 + examScore * 0.25 + classroomBonus * 0.8;
   const finalRegularScore = Math.min(100, Math.max(50, Math.round(weighted)));
@@ -409,6 +412,7 @@ export function enrichTaskPackagesForLargeClasses(
   if (!packages.some((p) => p.id === 'tp-auto2402-post')) {
     extraSeedPackages.push({
       id: 'tp-auto2402-post',
+      notice: '提交前可随时切换题号修改；简答题支持文字或拍照上传。',
       title: '换路定则与电容电流跃变课后巩固',
       category: '作业',
       taskOrigin: 'lesson_post',
@@ -458,6 +462,8 @@ export function enrichTaskPackagesForLargeClasses(
   const combinedPackages = [...packages, ...extraSeedPackages];
 
   return combinedPackages.map((pkg, pkgIdx) => {
+    // Newly issued tasks start empty. Reloading a tab must never manufacture submissions.
+    if (pkg.id.startsWith('pkg-')) return pkg;
     const cls = classes.find((c) => c.id === pkg.classId) || classes[0];
     const classStudents = students.filter((s) => s.classId === (cls?.id || pkg.classId));
     const origin =
@@ -490,7 +496,7 @@ export function enrichTaskPackagesForLargeClasses(
     const existingSubs = (pkg.classSubmissions || []).map((sub) => ({
       ...sub,
       answers:
-        sub.answers && Object.keys(sub.answers).length > 0
+        sub.answers !== undefined
           ? sub.answers
           : buildAnswersForScore(sub.teacherScore ?? sub.aiScore, sub.shortAnswerText),
     }));

@@ -1,3 +1,4 @@
+import {useLessonField} from '../useLessonField';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -37,7 +38,7 @@ import { MuseSubpageHeader } from './MobileHomeChrome';
 import { getDisplayExt, MuseFileTypeIcon } from './MuseFileIcon';
 import { AfterBellBunnySprite, SPRING_SNAPPY } from './AfterBellMotionUI';
 
-const QUICK_QUESTION_TEMPLATES: { label: string; question: string }[] = [
+export const QUICK_QUESTION_TEMPLATES: { label: string; question: string }[] = [
   {
     label: '戴维南外加电源法',
     question: '含受控源单口网络求等效电阻 R_eq 时，为什么要保留受控源并外加测试电源？',
@@ -52,7 +53,7 @@ const QUICK_QUESTION_TEMPLATES: { label: string; question: string }[] = [
   },
 ];
 
-const EVAL_TAGS: RollCallEvalTag[] = ['推导严谨', '思路清晰', '直觉敏锐', '积极互动', '需课后引导'];
+export const EVAL_TAGS: RollCallEvalTag[] = ['推导严谨', '思路清晰', '直觉敏锐', '积极互动', '需课后引导'];
 
 export const TeacherLiveClassView: React.FC<{
   framed: boolean;
@@ -84,7 +85,7 @@ export const TeacherLiveClassView: React.FC<{
   const [elapsedSec, setElapsedSec] = useState(() =>
     Math.max(0, Math.floor((Date.now() - liveSession.startedAtMs) / 1000))
   );
-  const [tool, setTool] = useState<'checkin' | 'interact' | 'quick_ask' | 'recap'>('checkin');
+  const [tool, setTool] = useLessonField<'checkin' | 'interact' | 'quick_ask' | 'recap'>('teacher.tool.'+liveSession.startedAtMs,'checkin');
   const [endConfirmOpen, setEndConfirmOpen] = useState(false);
   const [lessonMatsOpen, setLessonMatsOpen] = useState(false);
 
@@ -99,8 +100,8 @@ export const TeacherLiveClassView: React.FC<{
   const [rosterExpanded, setRosterExpanded] = useState(false);
 
   // 快问（自由文本）状态
-  const [questionDraft, setQuestionDraft] = useState(QUICK_QUESTION_TEMPLATES[0].question);
-  const [composingNew, setComposingNew] = useState(false);
+  const [questionDraft, setQuestionDraft] = useLessonField('question.'+liveSession.startedAtMs, QUICK_QUESTION_TEMPLATES[0].question);
+  const [composingNew, setComposingNew] = useLessonField('composing.'+liveSession.startedAtMs,false);
   const [answerSearch, setAnswerSearch] = useState('');
 
   // 复盘子分段（一屏只聚焦一个维度）
@@ -189,7 +190,7 @@ export const TeacherLiveClassView: React.FC<{
     const good = vals.filter((v) => v === 'good').length;
     const slow = vals.filter((v) => v === 'slow').length;
     const total = good + slow;
-    return { pct: total > 0 ? Math.round((good / total) * 100) : 88 };
+    return { pct: total > 0 ? Math.round((good / total) * 100) : null };
   }, [liveSession.paceVotes]);
 
   const unresolvedDoubts = useMemo(
@@ -217,12 +218,11 @@ export const TeacherLiveClassView: React.FC<{
   const handlePushFreeQuestion = () => {
     const clean = questionDraft.trim();
     if (!clean) return;
-    liveActions.pushPoll(clean, []);
-    setComposingNew(false);
+    if (liveActions.pushPoll(clean, [])) setComposingNew(false);
   };
 
   const handleSaveRecap = () => {
-    liveActions.saveRecapSnapshot();
+    if (!liveActions.saveRecapSnapshot()) return;
     setSavedToast(true);
     window.setTimeout(() => setSavedToast(false), 2000);
   };
@@ -278,7 +278,10 @@ export const TeacherLiveClassView: React.FC<{
     { key: 'materials', label: '资料 ' + lessonResources.length },
   ] as const;
   const finish = (quiz: boolean) => {
-    liveActions.endClass();
+    if (!liveActions.endClass()) {
+      window.alert('复盘未能保存，请检查本机存储后重试。');
+      return;
+    }
     setEndConfirmOpen(false);
     if (quiz) onFinishToPostLessonQuiz();
     else onBack();
@@ -675,7 +678,7 @@ export const TeacherLiveClassView: React.FC<{
                   <div className="dl-row">
                     <i>{resp.studentName.slice(-1)}</i>
                     <b>{resp.studentName}</b>
-                    <time>{resp.time}</time>
+                    <time>{resp.time}{'simulated' in resp && resp.simulated ? ' · 演示' : ''}</time>
                     {liveActions.awardQuickAnswerBonus && (
                       <button
                         className="dl-like"
@@ -705,7 +708,7 @@ export const TeacherLiveClassView: React.FC<{
               items={[
                 ['出勤', presentCount + '/' + students.length],
                 ['互动', liveSession.rollHistory.length + ' 次'],
-                ['同频', paceStats.pct + '%'],
+                ['同频', paceStats.pct === null ? '暂无反馈' : paceStats.pct + '%'],
               ]}
             />
             <RoomSections secondary tabs={summaryTabs} selected={recapTab} choose={setRecapTab} />

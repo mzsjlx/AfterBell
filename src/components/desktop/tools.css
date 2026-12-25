@@ -1,0 +1,570 @@
+/* Account pages share a navigation column while the current service owns its scroll. */
+.pc-shell .de-page {
+  --desk-tint: linear-gradient(105deg, #fff3df, #ffebcb);
+  --desk-lead: #fff1d3;
+  --desk-stroke: #e8aa46;
+  --desk-faint: #fffbf4;
+  --desk-pale: #fff7ea;
+  --desk-muted: #756c63;
+  --desk-dark: #30261d;
+  --desk-action: #a45207;
+  position: relative;
+}
+.pc-studio .de-page {
+  --desk-tint: linear-gradient(128deg, #f6f7fa, #e9edf9 68%, #fff2e2);
+  --desk-lead: #eff2f8;
+  --desk-stroke: #69728b;
+  --desk-faint: #f9fafc;
+  --desk-pale: #f4f6fa;
+  --desk-muted: #6d7080;
+  --desk-dark: #202027;
+  --desk-action: #394a6e;
+}
+.pc-account > button[aria-current='page'] {
+  background: var(--sel);
+}
+.pc-shell .de-line,
+.de-copy,
+.de-id,
+.de-identity > div > div,
+.de-identity h1,
+.de-identity h1 small,
+.de-primary,
+.de-theme,
+.de-id span {
+  display: flex;
+  align-items: center;
+  gap: 0.8em;
+}
+.pc-shell .de-line {
+  width: 100%;
+  text-align: left;
+  font-size: 1.06em;
+  border-bottom: 1px solid var(--line);
+  padding: 0.86em 0.4em;
+  min-height: 3.58em;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+}
+.pc-shell .de-line:hover,
+.de-id:hover {
+  background: var(--hover);
+}
+.de-page .de-line svg.lucide,
+.de-page .de-id svg.lucide {
+  width: 1.18em;
+  height: 1.18em;
+  color: var(--ink);
+  stroke-width: 1.65;
+}
+.de-page .de-line svg:last-child:not(:first-child),
+.de-page .de-id span,
+.de-line > small,
+.de-line > i,
+.de-primary > svg:last-child {
+  margin-left: auto;
+}
+.de-page .de-line > small + svg:last-child,
+.de-page .de-id span svg {
+  margin-left: 0;
+}
+.de-page .de-line svg:last-child:not(:first-child) {
+  width: 1em;
+  color: var(--sub);
+}
+.de-page .de-copy,
+.de-page .de-id span {
+  font-size: 0.9em;
+  gap: 0.36em;
+  color: var(--desk-action);
+}
+.de-id,
+.de-primary,
+.de-theme {
+  width: 100%;
+  text-align: left;
+  border-radius: 1em;
+  padding: 1.15em 1.4em;
+  background: var(--desk-faint);
+}
+.de-face {
+  width: 3.3em;
+  height: 3.3em;
+  object-fit: cover;
+  border-radius: 50%;
+}
+.de-identity,
+.de-theme {
+  position: relative;
+  isolation: isolate;
+  background: var(--desk-tint);
+  overflow: hidden;
+}
+.de-identity {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  min-height: clamp(11.5em, 25vh, 16.5em);
+  padding: 1.65em 3em;
+  border-radius: 1.35em;
+}
+.de-identity h1 {
+  font-size: 2.55em;
+  gap: 0.44em;
+}
+.de-identity h1 small {
+  background: #fff9;
+  border-radius: 1.4em;
+  padding: 0.28em 0.86em;
+  color: var(--ink);
+  font-size: 0.36em;
+  letter-spacing: 0;
+}
+.de-identity p {
+  margin: 0.65em 0 0.45em;
+  font-size: 1.08em;
+}
+.de-identity > div > div {
+  color: var(--sub);
+}
+.de-mascot {
+  position: absolute;
+  bottom: 0;
+  right: 5%;
+  height: 100%;
+  aspect-ratio: 1;
+  background: url(/student-assets/desktop/inside-poses.webp) 100% 100%/200%;
+  z-index: -1;
+}
+.pc-sunny .de-identity .de-mascot {
+  width: auto;
+  inset: 0 0 0 auto;
+  aspect-ratio: 1.75;
+  background: url(/student-assets/desktop/sun-read.webp) no-repeat 100% 46% / cover;
+  mask-image: linear-gradient(90deg, transparent, black 48%);
+}
+.pc-sunny .de-identity.teacher .de-mascot {
+  background-image: url(/student-assets/desktop/sun-teacher.webp);
+  background-size: cover;
+}
+.pc-studio .de-identity .de-mascot {
+  background-position: 0 0;
+  right: 8%;
+  height: 96%;
+}
+.pc-studio .de-identity:before,
+.pc-studio .de-identity:after {
+  content: '';
+  position: absolute;
+  right: 2%;
+  width: 40%;
+  height: 49%;
+  top: 25%;
+  transform: rotate(-16deg);
+  border-radius: 50%;
+  border-top: 2px solid #fff;
+  box-shadow: 0 -0.3em 1.8em #fff8;
+  background: linear-gradient(#fff9, transparent);
+  z-index: -2;
+}
+.pc-studio .de-identity:after {
+  transform: rotate(14deg);
+}
+.de-pair,
+.de-settings {
+  display: grid;
+  grid-template-columns: 1.35fr 1fr;
+  gap: 4%;
+  margin: 2.2em auto 0;
+}
+.pc-studio .de-pair {
+  grid-template-columns: 1.04fr 1fr;
+}
+.de-pair > section + section {
+  border-left: 1px solid var(--line);
+  padding-left: 7%;
+}
+.de-account > .de-id + .de-pair {
+  grid-template-columns: 1fr 1fr;
+  margin: 3em auto;
+}
+.de-pair section > h2 {
+  margin-bottom: 0.75em;
+}
+.de-pair .pg-row {
+  margin-bottom: 0.6em;
+}
+.de-pair .pg-row button {
+  color: var(--desk-action);
+}
+.de-primary {
+  background: var(--desk-lead);
+  margin-bottom: 0.6em;
+}
+.de-page .de-primary > svg:first-child {
+  width: 1.8em;
+  height: 1.8em;
+}
+.de-shortcuts {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  column-gap: 1.4em;
+}
+.pc-studio .de-shortcuts {
+  display: block;
+}
+.de-theme {
+  height: 8em;
+  justify-content: space-between;
+  padding: 0 2em;
+  margin: 1em 0;
+}
+.de-theme .de-mascot {
+  right: 11%;
+  height: 95%;
+  background-image: url(/student-assets/desktop/sun-poses.webp);
+}
+.pc-studio .de-theme .de-mascot {
+  background-position: 0 0;
+}
+.de-settings {
+  grid-template-columns: clamp(15.6em, 24%, 21em) minmax(0, 1fr);
+  margin: 0;
+  width: 100%;
+  min-height: 0;
+  flex: 1;
+  gap: 0;
+  border-top: 1px solid var(--line);
+}
+.de-settings > aside {
+  border-right: 1px solid var(--line);
+  padding: 1.5em 1.2em 1em 0;
+}
+.de-settings .de-id {
+  background: none;
+  padding: 0.6em 0.85em 1.7em;
+}
+.de-settings .de-line {
+  border: none;
+  font-size: 1em;
+  min-height: 3.15em;
+  padding: 0.8em 0.9em;
+  border-radius: 0.55em;
+}
+.de-settings .de-line[aria-current] {
+  background: var(--desk-lead);
+  font-weight: 650;
+}
+.de-settings .de-line:nth-child(6),
+.de-settings .de-line:nth-child(8) {
+  margin-top: 0.8em;
+}
+.de-detail {
+  display: flex;
+  min-height: 0;
+}
+.de-detail > .acc-root {
+  background: transparent;
+  --paper: var(--cu-paper);
+  --ink: var(--desk-dark);
+  --rule: var(--line);
+  --warm: var(--desk-lead);
+  --muted: var(--desk-muted);
+  --gold: var(--cu-active);
+  --cider: var(--desk-action);
+  font-size: 1em;
+}
+.de-detail > .acc-root.acc-warm {
+  background: #fff9eb;
+}
+.de-detail .acc-root > main {
+  padding: 1.75em clamp(1.8em, 4vw, 5em) 2.5em;
+  scrollbar-width: thin;
+}
+.de-detail .acc-root > main > * {
+  max-width: 54em;
+  margin-left: auto;
+  margin-right: auto;
+}
+.de-detail .acc-root > main > h2:first-child {
+  margin-top: 0;
+}
+.de-detail .acc-root h2 {
+  font-size: 1.2em;
+  color: var(--ink);
+  font-weight: 670;
+  margin: 1.45em 0 0.6em;
+  letter-spacing: 0;
+}
+.de-detail .acc-root :is(h3, .acc-answer h3) {
+  font-size: 1.28em;
+}
+.de-detail .acc-root small {
+  font-size: 0.88em;
+}
+.de-detail .acc-root .acc-group {
+  background: none;
+  border: 0;
+  border-radius: 0;
+  padding: 0;
+}
+.de-detail .acc-root .acc-group .acc-icon {
+  color: var(--ink);
+  background: transparent;
+  width: 1.6em;
+}
+.de-detail .acc-group .acc-row {
+  font-size: 1.02em;
+  min-height: 3.8em;
+  gap: 1em;
+  padding: 0.7em 0.4em;
+  border-bottom: 1px solid var(--line);
+  border-top: 0;
+}
+.de-detail .acc-group button.acc-row:hover {
+  background: var(--hover);
+}
+.de-detail
+  .acc-root
+  :is(
+    .acc-identity,
+    .acc-sleep,
+    .acc-about,
+    .acc-goal,
+    .acc-device,
+    .acc-type-preview,
+    .acc-horizon,
+    .acc-help,
+    .acc-privacy
+  ) {
+  background: var(--desk-tint);
+  border-radius: 1em;
+  padding: 1.8em 2em;
+  box-shadow: none;
+  color: var(--ink);
+}
+.de-detail .acc-root :is(.acc-identity, .acc-about, .acc-sleep, .acc-device, .acc-horizon) {
+  min-height: 9em;
+}
+.de-detail .acc-root :is(.acc-sleep, .acc-horizon) :is(small, button, strong, b, span:not(.acc-toggle span)) {
+  color: var(--ink);
+}
+.de-detail .acc-root .acc-toggle[aria-checked='true'] > span {
+  background: var(--cu-active);
+}
+.de-detail .acc-root .acc-cta,
+.de-detail .acc-root .acc-write {
+  width: fit-content;
+  margin: 1.2em 0 0 auto;
+  padding: 0.65em 2em;
+  border-radius: 2em;
+  min-width: 7.5em;
+  background: var(--cu-btn);
+  color: var(--cu-on);
+}
+.de-detail .acc-root .acc-pills button {
+  font-size: 0.96em;
+  border-radius: 0.8em;
+}
+.de-detail .acc-root .acc-pills [aria-pressed='true'] {
+  color: var(--ink);
+  background: var(--desk-lead);
+  box-shadow: inset 0 0 0 1px var(--desk-stroke);
+}
+.de-detail .acc-root .acc-post textarea {
+  height: min(32vh, 23em);
+  max-height: 54vh;
+  line-height: 1.9;
+  resize: vertical;
+}
+.de-detail .acc-root .acc-goal {
+  background: transparent;
+}
+.de-detail .acc-root :is(.acc-chapter, .acc-timeline, .acc-answer, .acc-read) p {
+  font-size: 1.05em;
+  line-height: 1.95;
+}
+.de-detail .acc-root .acc-chapter {
+  margin-bottom: 1em;
+}
+.de-detail .acc-pass:before {
+  display: none;
+}
+.de-detail .acc-root .acc-pass {
+  background: var(--desk-tint);
+  color: var(--ink);
+  border-radius: 1em;
+}
+.de-detail .acc-root :is(.acc-pass, .acc-help, .acc-sleep, .acc-post) .letter-pet {
+  height: 96%;
+  width: auto;
+  aspect-ratio: 1;
+  right: 5%;
+  top: auto;
+  bottom: 0;
+}
+.de-detail .acc-root .acc-help label {
+  max-width: 68%;
+}
+.de-detail .acc-root .acc-sleep .letter-pet {
+  right: 12%;
+}
+.de-detail .acc-root .acc-toast {
+  font-size: 1em;
+}
+#root .is-desktop .pref-modal.theme .pref-paper {
+  max-width: 1120px;
+  width: 86vw;
+  padding: 2em 2.4em;
+  border-radius: 1.6em;
+}
+.de-appearance {
+  display: grid;
+  grid-template-columns: 2.1fr 1fr;
+  gap: 5%;
+  padding: 1.45em 0;
+}
+.de-appearance > div:last-child {
+  align-self: center;
+}
+.de-appearance .de-preview {
+  position: relative;
+  overflow: hidden;
+  display: grid;
+  grid-template-columns: 20% 80%;
+  height: clamp(21em, 46vh, 29em);
+  background: #fffdf9;
+  border: 1px solid #27242d10;
+  box-shadow: 0 0.7em 2.7em #27242d15;
+  border-radius: 1em;
+  --tint: #fff1d4;
+  --pop: #ffdc8d;
+  font-size: clamp(12px, 0.9vw, 16px);
+}
+.de-appearance .de-preview[data-view='studio'] {
+  --tint: #eff1f7;
+  --pop: #e6e9f1;
+  background: #fff;
+}
+.de-preview aside {
+  display: flex;
+  gap: 1em;
+  flex-direction: column;
+  background: var(--tint);
+  padding: 1.2em 0.8em;
+  font-size: 0.9em;
+}
+.de-preview aside span:last-child {
+  margin-top: auto;
+  background: var(--pop);
+  padding: 0.4em;
+  border-radius: 0.5em;
+}
+.de-preview article {
+  display: flex;
+  flex-direction: column;
+  padding: 1.4em;
+}
+.de-preview article > div {
+  padding: 1em;
+  margin: 1em 0 1.4em;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  background: linear-gradient(100deg, var(--tint), var(--pop));
+  height: 36%;
+  position: relative;
+  overflow: hidden;
+  border-radius: 0.8em;
+}
+.de-preview article > div:after {
+  content: '';
+  height: 98%;
+  position: absolute;
+  right: 5%;
+  bottom: 0;
+  aspect-ratio: 1;
+  background: url(/student-assets/desktop/inside-poses.webp) 0 0/200%;
+}
+.de-preview article > div b,
+.de-preview article > strong,
+.de-preview aside b {
+  font-size: 1.25em;
+}
+.de-preview section {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  grid-template-rows: repeat(3, 1fr);
+  grid-auto-flow: column;
+  gap: 0 1em;
+}
+.de-preview section span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  border-bottom: 1px solid #2221;
+  padding: 0.67em 0;
+}
+.de-preview section span:first-child {
+  background: var(--tint);
+  border-radius: 0.4em;
+  padding-left: 0.5em;
+}
+.de-appearance > div > button:not(.pref-done) {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  padding: 0.7em 1.1em;
+  width: 100%;
+  margin: 0.7em 0;
+  border: 1px solid #3332;
+  border-radius: 1em;
+}
+.de-appearance > div > button i {
+  width: 4.5em;
+  aspect-ratio: 1;
+  border-radius: 0.65em;
+  background: #ffefcf url(/student-assets/desktop/sun-poses.webp) 100% 100%/200%;
+}
+.de-appearance > div > .view-studio i {
+  background-color: #e8eef8;
+  background-position: 0 0;
+}
+.de-appearance > div > button svg {
+  margin-left: auto;
+}
+.de-appearance > div > button[aria-pressed='true'] {
+  outline: 2px solid currentColor;
+  outline-offset: -2px;
+}
+.de-appearance p {
+  text-align: center;
+  font-size: 0.88em;
+  color: #707078;
+  margin-top: 1em;
+}
+@media (max-width: 1240px), (max-height: 790px) {
+  .de-pair,
+  .de-account > .de-id + .de-pair {
+    margin: 1.2em auto;
+  }
+  .de-pair .de-line {
+    min-height: 3.15em;
+    padding: 0.68em 0.3em;
+  }
+  .de-settings > aside {
+    padding-top: 0.7em;
+  }
+  .de-identity {
+    min-height: 10em;
+  }
+  .de-detail .acc-root > main {
+    padding: 1.25em 2em;
+  }
+  .de-settings .de-line {
+    padding: 0.72em;
+  }
+  .de-account .de-primary {
+    padding: 0.86em 1em;
+  }
+}

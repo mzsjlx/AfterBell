@@ -6,6 +6,7 @@ async page => {
   const context = await page.context().browser().newContext({
     viewport: { width: 390, height: 844 }, hasTouch: true, reducedMotion: 'reduce'
   });
+  await context.route(/^https:\/\/fonts\.(googleapis|gstatic)\.com\//, route => route.abort());
   const errors = [];
   const passed = [];
   context.setDefaultTimeout(6000);

@@ -948,7 +948,7 @@ export const AfterBellFolderStack: React.FC<{
     <section className="relative pt-1">
       {/* 顶部错位阶梯文件夹凸耳标签 */}
       <div className="flex items-end gap-1.5 px-1.5 relative z-10" role="tablist">
-        {folders.map((folder, idx) => {
+        {folders.map((folder) => {
           const isFront = folder.key === activeFolder.key;
           return (
             <motion.button

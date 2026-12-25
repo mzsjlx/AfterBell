@@ -4,8 +4,6 @@ import { softPress } from '../shared/SoftPress';
 import { Bunny } from './Bunny';
 import { Reply, SoftReply } from './SoftReply';
 import { Dictation } from './Dictation';
-import './chat.css';
-import './sun-listener.css';
 
 interface AssistantChatProps {
   audience: 'student' | 'teacher';

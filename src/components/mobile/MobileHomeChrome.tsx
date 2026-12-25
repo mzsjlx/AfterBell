@@ -21,7 +21,6 @@ import { softPress } from '../shared/SoftPress';
 import { PhoneStatusBar } from '../shared/MobileLayout';
 import { SoftArrowUpRightIcon, SoftBackIcon } from './MuseIcons';
 import { BunnyPose, SPRING_ELASTIC, SPRING_GENTLE, SPRING_SNAPPY } from './AfterBellMotionUI';
-import './mobileHome.css';
 
 export interface MuseCarouselItem {
   id: string;

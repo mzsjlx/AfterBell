@@ -1,5 +1,4 @@
 import { useLayoutEffect, useRef, useState } from 'react';
-import './bunny.css';
 
 export function BunnyIcon({ size = 26, strokeWidth = 2 }: { size?: number; strokeWidth?: number }) {
   return <svg className="bell-outline rabbit-mark" width={size} height={size} viewBox="0 0 28 28" fill="none" stroke="currentColor"

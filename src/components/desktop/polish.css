@@ -1,0 +1,317 @@
+/* The rail scrolls independently. Its intrinsic height must never push a footer off the screen. */
+.pc-shell {
+  grid-template-rows: minmax(0, 1fr);
+}
+.pc-main,
+.pc-sidebar,
+.pc-page {
+  min-height: 0;
+}
+.pc-shell .pc-sidebar nav {
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.pc-shell :is(button, a, input, textarea, select):focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.pc-shell :is(.cu-icon, .cu-btn, .pg-link, .de-line, .pg-tabs button, .im-contact, .rs-question) {
+  transition:
+    background-color 0.14s,
+    color 0.14s,
+    box-shadow 0.14s;
+}
+.pc-shell .cu-page .hw-entry > span {
+  min-width: 0;
+}
+.pc-shell .cu-page .hw-entry > span small {
+  display: block;
+  max-width: 100%;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pc-shell .cu-head h1 {
+  flex: none;
+  white-space: nowrap;
+}
+.pc-shell
+  :is(
+    .cu-head > small,
+    .cu-trail > small,
+    .cu-end > small,
+    .bd-entry small,
+    .pc-review > span:nth-child(2),
+    .pc-review small,
+    .cu-class strong,
+    .cu-class small,
+    .hw-assignment > span:nth-child(2),
+    .de-identity p,
+    .pc-picker .pc-pop button span
+  ) {
+  min-width: 0;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pc-shell :is(.cu-head > small, .cu-trail > small) {
+  flex: 0 1 auto;
+  max-width: 38%;
+}
+.pc-shell .cu-trail .pg-link,
+.pc-shell .cu-head .pg-link {
+  align-self: center;
+}
+.pc-shell .cu-class :is(strong, small),
+.pc-shell .pc-review small {
+  display: block;
+}
+.pc-shell .pc-review > span:nth-child(2):has(strong) {
+  white-space: normal;
+}
+.pc-shell .pc-cover strong,
+.pc-shell .de-preview article strong,
+.pc-shell .pg-item > span > b {
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  overflow-wrap: anywhere;
+}
+.pc-shell .pg-item > span > b {
+  -webkit-line-clamp: 3;
+}
+.pc-shell .cu-page :is(.pg-item, .de-line) small {
+  overflow-wrap: anywhere;
+}
+.pc-shell .de-identity > div:first-child {
+  max-width: 65%;
+}
+.pc-shell .de-identity > div:first-child > * {
+  min-width: 0;
+}
+.pc-shell .pc-pop.pc-results {
+  padding: 0.56em;
+}
+.pc-shell .pc-results button {
+  padding: 0.8em 1em;
+  font-size: 1em;
+}
+.pc-shell .pc-results button span {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.pc-shell .pc-results button small {
+  min-width: 3.1em;
+  color: var(--sub);
+  font-size: 0.86em;
+}
+.pc-shell .pc-results .pc-more,
+.pc-shell .im-jump {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: var(--accent);
+  font-size: 0.95em;
+  min-height: 2.8em;
+  width: 100%;
+}
+.pc-shell .im-jump {
+  border-radius: 0.75em;
+  background: var(--desk-faint);
+}
+.pc-shell .im-tail {
+  display: flex;
+  gap: 0.8em;
+}
+.pc-shell .pc-pop button:focus-visible {
+  background: var(--hover);
+}
+.pc-shell .pc-picker .pc-pop {
+  width: max(18em, 100%);
+  max-width: min(36vw, 33em);
+}
+.pc-shell .pc-picker .pc-pop button span {
+  flex: 1;
+}
+.pc-shell .pc-picker .pc-pop input {
+  width: 100%;
+  padding: 0.65em 0.85em;
+  position: sticky;
+  top: 0;
+  background: white;
+  border-bottom: 1px solid var(--line);
+}
+.pc-shell .pc-picker .pc-pop p {
+  margin: 1em;
+  font-size: 1em;
+}
+.page-loading {
+  margin: auto;
+  align-self: center;
+  display: flex;
+  gap: 1em;
+  align-items: center;
+  padding: 2.2em;
+  color: #725a45;
+  font-size: 1rem;
+}
+.page-loading button {
+  background: white;
+  border: 1px solid currentColor;
+  border-radius: 999px;
+  padding: 0.5em 1em;
+}
+.page-loading[role='status']:before {
+  content: '';
+  width: 1em;
+  height: 1em;
+  border: 2px solid #b8792840;
+  border-top-color: currentColor;
+  border-radius: 100%;
+}
+.pc-shell .rs-forum .rs-meta {
+  overflow-wrap: anywhere;
+}
+.pc-shell .rs-meta time {
+  flex: none;
+}
+.pc-shell .rs-meta span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.pc-shell .rs-reader footer {
+  border-top: 1px solid var(--line);
+  padding-top: 0.8em;
+}
+.pc-shell .rs-banner .cu-find,
+.pc-shell .rs-tools .cu-find {
+  min-width: 0;
+}
+.pc-shell .rs-banner .cu-find input,
+.pc-shell .rs-tools .cu-find input {
+  min-width: 0;
+}
+.pc-shell .rs-head .cu-end {
+  overflow: hidden;
+}
+.pc-shell .rs-head > .cu-end .cu-btn {
+  flex: none;
+}
+.pc-shell .rs-head .cu-end:has(.cu-btn) {
+  flex: none;
+}
+.pc-shell :is(.rs-slot, .rs-question, .rs-experiment) svg.lucide {
+  width: 1.22em;
+  height: 1.22em;
+}
+.pc-shell .rs-forum .cu-pager,
+.pc-shell .rs-lab .cu-pager,
+.pc-shell .im-info .cu-pager {
+  gap: 0.38em;
+  flex-wrap: wrap;
+  min-height: fit-content;
+}
+.pc-shell :is(.rs-forum, .rs-lab, .im-info) .cu-pager small {
+  white-space: nowrap;
+}
+.pc-shell .cu-page .pg-select {
+  min-width: 0;
+}
+.pc-shell .cu-page .pg-select select {
+  max-width: 100%;
+  text-overflow: ellipsis;
+}
+.pc-shell .cu-btn:disabled {
+  cursor: not-allowed;
+}
+.pc-shell .im-form > section:only-child {
+  margin-block: 0;
+}
+.pc-shell .im-form:not(.expanded) > section:only-child {
+  max-height: 52em;
+  align-self: center;
+  height: 100%;
+}
+.pc-shell .im-form.expanded > section:only-child {
+  max-width: none;
+  height: 100%;
+}
+.pc-shell .im-form .im-paper textarea {
+  min-height: 4.5em;
+}
+.pc-shell .im-info .im-member .im-face {
+  flex: none;
+}
+.pc-shell .bd-composer .pg-row {
+  min-width: 0;
+}
+@media (max-height: 720px) {
+  .pc-shell .pc-brand {
+    height: 4.15em;
+    margin-bottom: 0.3em;
+  }
+  .pc-shell .pc-sidebar nav button {
+    height: 2.68em;
+  }
+  .pc-shell .pc-sidebar {
+    padding-bottom: 0.5em;
+  }
+  .pc-shell .pc-sidebar hr {
+    margin-block: 0.44em;
+  }
+  .pc-shell .cu-head {
+    min-height: 4.65em;
+  }
+  .pc-shell .cu-trail {
+    min-height: 3.65em;
+  }
+  .pc-shell .pg-split {
+    margin-top: 1em;
+  }
+  .pc-shell .bd-welcome {
+    min-height: clamp(9em, 29vh, 15em);
+  }
+  .pc-shell .bd-home .bd-composer textarea {
+    height: 3em;
+  }
+  .pc-shell .rs-lab .rs-banner {
+    min-height: 8.8em;
+    gap: 0.7em;
+  }
+  .pc-shell .rs-editor textarea {
+    min-height: 3.85em;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .page-loading[role='status']:before {
+    animation: pc-loading 0.8s linear infinite;
+  }
+  .pc-shell .cu-page:not([hidden]) > .cu-trail,
+  .pc-shell .rs-reader > .pg-scroll {
+    animation: pc-reveal 0.16s ease-out;
+  }
+  @keyframes pc-loading {
+    to {
+      transform: rotate(1turn);
+    }
+  }
+  @keyframes pc-reveal {
+    from {
+      opacity: 0.4;
+      translate: 0 3px;
+    }
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .pc-shell *,
+  .pc-shell *::before,
+  .pc-shell *::after {
+    transition-duration: 0s !important;
+    animation-duration: 0s !important;
+    scroll-behavior: auto !important;
+  }
+}

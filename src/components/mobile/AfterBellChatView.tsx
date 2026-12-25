@@ -20,7 +20,6 @@ import {
   UsersRound,
   X,
 } from 'lucide-react';
-import './letter-chat.css';
 import { PhoneStatusBar } from '../shared/MobileLayout';
 import { STUDENT_ASSET_BASE } from '../student/StudentDuskAssets';
 
@@ -54,13 +53,13 @@ interface AfterBellChatViewProps {
   onPreferencesChange?: (prefs: { pinned: boolean; muted: boolean }) => void;
 }
 
-function parseRichNotice(text: string): { tag: string; body: string } | null {
+export function parseRichNotice(text: string): { tag: string; body: string } | null {
   const m = text.match(/^【([^】]{2,12})】\s*([\s\S]+)$/);
   if (!m) return null;
   return { tag: m[1], body: m[2].trim() };
 }
 
-function parseGroupPeerSender(text: string, isGroup: boolean): { senderName?: string; content: string } {
+export function parseGroupPeerSender(text: string, isGroup: boolean): { senderName?: string; content: string } {
   if (!isGroup) return { content: text };
   const m = text.match(/^([\u4e00-\u9fa5A-Za-z0-9]{2,6})[：:]\s*([\s\S]+)$/);
   if (!m || text.startsWith('【')) return { content: text };
@@ -68,25 +67,25 @@ function parseGroupPeerSender(text: string, isGroup: boolean): { senderName?: st
 }
 
 // The original messaging API sends text. These actions create editable drafts.
-const TEACHER_QUICK_REPLIES = [
+export const TEACHER_QUICK_REPLIES = [
   '收到，我课后会补充一道同类例题。',
   '先把思路写下来，我们一起看看卡在哪一步。',
   '记得按时交作业，有疑问随时来问我。',
   '下节课我们再用五分钟讲讲这道题。',
 ];
-const STUDENT_QUICK_REPLIES = [
+export const STUDENT_QUICK_REPLIES = [
   '收到老师，我马上对照课件核对一遍！',
   '老师，这一步可以再讲讲吗？',
   '谢谢老师，我明白啦！',
   '好的，我会提前整理好预习笔记。',
 ];
-const TEACHER_TOOLS = [
+export const TEACHER_TOOLS = [
   { icon: FileText, label: '发送课件', text: '【课件分享】' },
   { icon: Bell, label: '作业提醒', text: '【作业提醒】' },
   { icon: BookOpen, label: '课堂通知', text: '【课堂通知】' },
   { icon: ImageIcon, label: '解题图示', text: '【解题图示】' },
 ];
-const STUDENT_TOOLS = [
+export const STUDENT_TOOLS = [
   { icon: ImageIcon, label: '发送手写稿', text: '【作业草稿】' },
   { icon: BookOpen, label: '分享笔记', text: '【课堂笔记】' },
   { icon: FileText, label: '求助例题', text: '【答疑请教】' },
@@ -94,7 +93,7 @@ const STUDENT_TOOLS = [
 ];
 
 type DetailPage = 'thread' | 'info' | 'search' | 'members' | 'notices';
-function highlight(text: string, query: string) {
+export function highlight(text: string, query: string) {
   const start = text.toLowerCase().indexOf(query.toLowerCase());
   if (!query || start < 0) return text;
   return (

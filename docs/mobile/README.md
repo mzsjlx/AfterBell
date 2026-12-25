@@ -1,10 +1,10 @@
 # 铃后移动端 · 晴日与光序
 
-学生端和教师端共用 [外观设置](../../src/preferences.tsx)，首次打开默认「晴日」。进入「我的 → 个性化」即可切换，也可从首页左上角课程名进入。选择立即生效，完成按钮关闭面板。手机和电脑共用同一套移动端界面。
+学生端和教师端共用 [外观设置](../../src/preferences.tsx)，首次打开默认「晴日」。进入「我的 → 个性化」即可切换，也可从首页左上角课程名进入。选择立即生效，完成按钮关闭面板。PC 首页、课程、班级、资料、作业、批阅、课堂和出题工作台与移动端共用该偏好。
 
 ## 查看与运行
 
-项目目录执行 `npm.cmd run dev`。根地址直接打开学生端。可以在启动地址末尾加上 `#student/mobile` 或 `#teacher/mobile`。手机宽度直接显示应用，宽屏沿用原有手机展示框。开发、预览和正式域名的浏览器存储互相独立。要查看既有进度，请使用保存该进度时的浏览器、协议、主机和端口。
+项目目录执行 `npm.cmd run dev`。在启动地址末尾加上 `#student/mobile` 或 `#teacher/mobile` 即可固定查看手机版，宽屏沿用手机展示框。根地址在 1024 像素及以上显示 PC 首页。开发、预览和正式域名的浏览器存储互相独立。要查看既有进度，请使用保存该进度时的浏览器、协议、主机和端口。
 
 | 范围 | 核对结果 |
 | --- | --- |
@@ -19,7 +19,10 @@
 - 晴日使用课程插画、暖色主按钮和书架。光序使用浅色背景、黑白操作层、日期与数量分栏、线性图标。两者保留小铃和同一份课程内容。
 - 在移动端容器上切换 `data-theme`。业务页面不按主题重新挂载。外观独立保存到 `afterbell.mobile.appearance.v1`，同源浏览器标签共享，存储不可用时只保留当前会话。
 - 保留原来的 `afterbell_v4_app_state` 和附件存储。沿用课程配置、班级授权、答卷与复盘的原有接口。原型的数据集和独立路由没有接入。
+- 教师在手机和 PC 端选取本机文件时，共用[资料保存逻辑](../../src/services/courseUpload.ts)。附件写入失败时保留表单并提示重试，写入成功后再新增资料与授权。原件仅保存在当前浏览器。
+- 手机和 PC 共用[交卷与批阅逻辑](../../src/services/taskSubmission.ts)。新答卷按题保存手写图片，保留旧答卷的整卷附件。退回的答卷等待学生重交，重交后名单只计一份，在 PC 批阅页可对照历史版本。学生作答和批阅结果使用本机存储，教师在 PC 未确认的评语和总分仅暂存于当前标签页。
 - 在主课或班级主页进入课堂时，已有授课会优先返回。切换身份后同步移动端链接。平时分台账按加分优先，班级成员按学号显示。拓展按原题与小问分别保存，支持专注书写。
+- PC 课堂和手机端共用课堂记录。快问、快答与提问草稿暂存于当前标签页，同一标签页缩放时可继续填写。教师复盘可切换历次快问，学生小结仅展示本人的回答。PC 教师端可打开[独立投影窗口](../../README.md#教室投影)。
 - 资料阅读人数和六讲均分趋势沿用原有推算，标注为示意。项目已有的签到、快答与大班提交数据包含本地模拟记录。
 
 ## 验证与复现
@@ -32,6 +35,8 @@
 playwright-cli open "http://127.0.0.1:5335/#student/mobile" --browser=chrome
 playwright-cli run-code --filename=tests/mobile-appearance.playwright.js
 playwright-cli run-code --filename=tests/mobile-only.playwright.js
+playwright-cli run-code --filename=tests/desktop-homework.playwright.js
+playwright-cli run-code --filename=tests/desktop-live.playwright.js
 playwright-cli close
 ```
 

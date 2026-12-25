@@ -1,15 +1,18 @@
+import { missingStudents } from './taskSubmission';
 import { AIConfig, AppState, ClassGroup, KnowledgePoint, MicroQuest, QuestionItem, ResourceFile, StudentProfile, Submission, TaskCategory, TaskOrigin, TaskPackage, TaskQuestion } from '../types';
 import { formatDefaultDeadline, formatYMDHM } from '../utils/dateFormat';
+import { checkModelPaper, circuitExamples, kinds } from './authoring';
 
 export type ChatTurn = { role: 'user' | 'assistant'; content: string };
 
-async function callCustomLLM(config: AIConfig, systemPrompt: string, userPrompt: string, history: ChatTurn[] = []): Promise<string | null> {
+async function callCustomLLM(config: AIConfig, systemPrompt: string, userPrompt: string, history: ChatTurn[] = [], signal?: AbortSignal): Promise<string | null> {
   if (config.mode !== 'custom' || !config.apiKey.trim() || !config.baseUrl.trim()) {
     return null;
   }
   const endpoint = config.baseUrl.replace(/\/+$/, '') + '/chat/completions';
   try {
     const res = await fetch(endpoint, {
+      signal,
       method: 'POST',
       headers: {
         'Content-Type': 'application/json',
@@ -55,12 +58,13 @@ export async function generateTutorReply(
   student: Pick<StudentProfile, 'name' | 'wrongKpIds'>,
   kps: KnowledgePoint[],
   config: AIConfig,
-  history?: ChatTurn[]
+  history?: ChatTurn[],
+  courseTitle = '电路原理'
 ): Promise<{ reply: string; matchedKpId?: string; isLive: boolean }> {
   const wrongKps = kps.filter((k) => student.wrongKpIds.includes(k.id));
   const focusKps = wrongKps.length > 0 ? wrongKps.slice(0, 3) : kps.slice(0, 2);
 
-  const systemPrompt = `你是大学课程《电路原理》的课下AI助教（人设：${config.persona}）。
+  const systemPrompt = `你是大学课程《${courseTitle}》的课下AI助教（人设：${config.persona}）。
 规则：
 1. 使用苏格拉底启发式引导，不直接给出可直接抄袭的完整作业答案，而是分步点拨并提出1个小追问检验理解。
 2. 结合当前学生（${student.name}）近期待巩固错题知识点：${focusKps.map((k) => k.title).join('、')}。
@@ -73,6 +77,7 @@ export async function generateTutorReply(
   }
 
   await delay(650);
+  if (!kps.length || courseTitle!=='电路原理') return {isLive:false,reply:'可以先用一句话说出你对这段内容的理解，再圈出支持它的两个细节。哪一点让你最不确定？'};
   const lower = userInput.toLowerCase();
   const matched = kps.find(
     (k) =>
@@ -472,6 +477,23 @@ export async function generateTeacherCopilotReply(
   const top1 = kpStats[0];
   const top2 = kpStats[1];
 
+  // Keep the roster deterministic and within the selected class even when a model is configured.
+  if (/未完成|未交|缺交/.test(prompt) && !material) {
+    const tasks = state.taskPackages.filter((p) =>
+      state.classes.some((c) => c.id === p.classId) && (!p.courseName || p.courseName === opsConfig.courseTitle)
+    );
+    const lines = tasks.map((pkg) => {
+      const cls = state.classes.find((c) => c.id === pkg.classId)!;
+      const missing = missingStudents(pkg, students);
+      return '**' + cls.name + ' · ' + pkg.title + '**\n' +
+        (missing.length ? '未交 ' + missing.length + ' 人　' + missing.map((s) => s.name).join('、') : '已全部提交');
+    });
+    return {
+      isLive: false, suggestedTitle: '作业提交情况.md', suggestedKpId: top1?.kp.id,
+      reply: lines.length ? lines.join('\n\n') : '当前范围内还没有已发放的作业。',
+    };
+  }
+
   const contextBrief = [
     ...(material ? [`指定参考资料《${material.name}》\n${(material.textContent || material.summary).slice(0, 12000)}`] : []),
     `课程：${opsConfig.courseTitle}（主讲：${opsConfig.teacherName}），在读 ${students.length} 人。`,
@@ -482,10 +504,10 @@ export async function generateTeacherCopilotReply(
 
   const live = await callCustomLLM(
     aiConfig,
-    `你是高校《电路原理》教师端AI教研助教。规则：
+    `你是高校《${opsConfig.courseTitle}》教师端AI教研助教。规则：
 1. 严格基于真实班级错题人数、资料库文件与答疑数据给出可执行建议；
 2. 严禁虚构单个学生的“掌握度百分比”或分数，只用人数、份数、错题模块数等客观计数；
-3. 语气克制、专业、条理清晰，控制在320字以内。`,
+3. 语气克制、专业、条理清晰，控制在320字以内。不要编造界面按钮或声称已执行发送操作。`,
     `【当前教学数据】\n${contextBrief}\n\n【教师提问】\n${prompt}`,
     history
   );
@@ -516,26 +538,11 @@ export async function generateTeacherCopilotReply(
       suggestedTitle: material.name + '·' + task + '.md', suggestedKpId: material.kpId, isLive: false };
   }
 
-  if (q.includes('未完成') || q.includes('未交') || q.includes('缺交')) {
-    const totalAsg = state.assignments.length;
-    const missing = students.filter((s) => s.submittedCount < totalAsg);
-    const doneAll = students.filter((s) => s.submittedCount >= totalAsg);
-    return {
-      isLive: false,
-      suggestedTitle: '未完成作业学生自动统计名单.md',
-      suggestedKpId: state.assignments[0]?.kpId || top1?.kp.id,
-      reply: `已自动核对全班 **${students.length} 名学生** 的作业提交记录（本阶段共发布 ${totalAsg} 项作业）：
-
-1. **尚未全部提交名单（共 ${missing.length} 人）**
-   - 涉及同学：${missing.map((s) => `${s.name}（已交 ${s.submittedCount}/${totalAsg} 份，${s.major}）`).join('、') || '全员已交齐'}
-   - 优先跟进：${missing.filter((s) => s.riskLevel === 'high_risk').map((s) => s.name).join('、') || '暂无高危'}（近期错题模块较多，建议先发送步骤拆解提醒）。
-
-2. **已按期交齐（共 ${doneAll.length} 人）**
-   - ${doneAll.map((s) => s.name).join('、') || '暂无'}
-
-3. **建议联动动作**
-   - 可将这份名单存入资料库，也可以在「未交名单」中向学生发送提醒。`,
-    };
+  if (!top1 || !top2) {
+    const reply = top1
+      ? '**' + top1.kp.title + '**　' + top1.wrongStudents.length + ' 人做错。\n\n' + top1.kp.keyTakeaway
+      : '本课程还没有关联知识点，可以先选一份课程资料。';
+    return { isLive: false, suggestedTitle: '课堂复讲.md', suggestedKpId: top1?.kp.id, reply };
   }
 
   if (q.includes('分层') || q.includes('名单') || q.includes('跟进') || q.includes('学生')) {
@@ -558,7 +565,7 @@ export async function generateTeacherCopilotReply(
 
 3. **稳健拓展组（暂无错点，共 ${clear.length} 人）**
    - 涉及同学：${clear.map((s) => s.name).join('、') || '暂无'}
-   - 建议动作：可提供综合含受控源或谐振边界拓展题供自主研学。`,
+   - 建议动作：可安排一道变式练习，请学生解释条件变化后原结论是否仍然成立。`,
     };
   }
 
@@ -577,7 +584,7 @@ export async function generateTeacherCopilotReply(
    - 建议课后请相关同学口头或文字复述：把元件参数放大一倍后，关键节点电压或时间常数如何变化。
 
 3. **减负操作建议**
-   - 可在「作业初审」中一键批量通过常规作业，将精力集中在 ${flaggedSubs.length} 份预警稿件的逐条批注。`,
+   - 在「作业批阅」里核对初审结果后，优先处理 ${flaggedSubs.length} 份预警稿件的逐条批注。`,
     };
   }
 
@@ -595,7 +602,7 @@ export async function generateTeacherCopilotReply(
    - 将「${top2.kp.title}」（${top2.wrongStudents.length} 人做错）的典型失误（${top2.kp.commonPitfall}）做成正反两栏对比板书。
 
 3. **随堂闭环检验（最后 4 分钟）**
-   - 可直接切换到上方「智能出题」，基于已挂载讲义生成 2 道课后微测并推送到学生手机端。`,
+   - 可以从「我的资料」选择对应讲义，出两道练习题，检查后再发放给班级。`,
     };
   }
 
@@ -624,7 +631,7 @@ export async function generateTeacherCopilotReply(
    - ${matchedKp.kp.commonPitfall}
 
 3. **课后巩固建议**
-   - 课堂花 5 分钟手推一道最小完整回路例题，突出符号约定与前提校验；课后在「智能出题」生成 2 道对应微测定向消缺。`,
+   - 课堂用 5 分钟拆解一道例题，标出关键前提。课后换一个条件，让学生独立判断。`,
     };
   }
 
@@ -632,19 +639,15 @@ export async function generateTeacherCopilotReply(
     isLive: false,
     suggestedTitle: '本周高频错点与复讲提纲.md',
     suggestedKpId: top1?.kp.id,
-    reply: `已结合全班 **${students.length} 名学生** 的最新错题记录与 **${mountedRes.length} 份挂载资料** 完成梳理：
+    reply: `按 **${students.length} 名学生** 的错题记录，建议先看这两个知识点。
 
-1. **下节课优先复讲（错题最集中）**
-   - **${top1.kp.title}**：**${top1.wrongStudents.length} 人** 做错（${top1.wrongStudents.map((s) => s.name).join('、')}）
-     要点：${top1.kp.keyTakeaway}
-   - **${top2.kp.title}**：**${top2.wrongStudents.length} 人** 做错（${top2.wrongStudents.map((s) => s.name).join('、')}）
-     避坑：${top2.kp.commonPitfall}
+**${top1.kp.title}**　${top1.wrongStudents.length} 人做错
+${top1.kp.keyTakeaway}
 
-2. **课下高频答疑联动**
-   - 当前「同问墙」有 **${unresolvedQs.length} 条** 仍需教师复核或确认，建议在「消息中心 → 共性答疑」一键草拟并群发。
+**${top2.kp.title}**　${top2.wrongStudents.length} 人做错
+${top2.kp.commonPitfall}
 
-3. **建议下一步**
-   - 点击本条下方「存入资料库」即可留存为私有复讲提纲，或切换到「智能出题」为这批易错知识点定向出题。`,
+待跟进的同问还有 **${unresolvedQs.length} 条**。可以请学生先说出解题依据，再用一个变式检验理解。`,
   };
 }
 
@@ -689,7 +692,6 @@ export async function generateClassQuestionsFromMaterials(params: {
   const userMsg = `班级：${classGroup.name}（${classGroup.nextLesson}）\n所选资料：\n${materialBrief || '本节核心教材与讲义'}\n随堂补充：${lessonNote?.trim() || '结合本堂核心重难点巩固'}`;
 
   const live = await callCustomLLM(config, sys, userMsg);
-  const nowStr = new Date().toTimeString().slice(0, 5);
   if (live) {
     try {
       const m = live.match(/\[[\s\S]*\]/);
@@ -883,6 +885,8 @@ export async function generateClassQuestionsFromMaterials(params: {
 }
 
 export async function generateTaskPackageFromMaterial(params: {
+  authoring?: TaskPackage['questionSource'];
+  signal?: AbortSignal;
   classGroup: ClassGroup;
   materials: ResourceFile[];
   courseName?: string;
@@ -929,7 +933,6 @@ export async function generateTaskPackageFromMaterial(params: {
   const total = cNum + bNum + sNum;
 
   const kp = knowledgePoints.find((k) => k.id === primaryMat?.kpId) || knowledgePoints[0];
-  const nowStr = new Date().toTimeString().slice(0, 5);
   const pkgTitle =
     title?.trim() ||
     (materials.length > 1
@@ -950,12 +953,30 @@ export async function generateTaskPackageFromMaterial(params: {
   const sys = `你是高校《${courseName || '电路原理'}》课程出题助教。综合以下 ${materials.length} 份资料为「${classGroup.name}」生成一份${category}，包含：选择题 ${cNum} 题、填空题 ${bNum} 题、简答题 ${sNum} 题。${enableExtension ? '每道题必须附带 3 个循序渐进的拓展思考问答（extensions数组，长度3）。' : ''}严格输出JSON数组：[{"kind":"choice|blank|short","prompt":"题干","options":["选项1","选项2","选项3","选项4"],"correctIndex":0,"referenceAnswer":"参考答案","extensions":["拓展1","拓展2","拓展3"]}]`;
   const userMsg = `合并资料：\n${matSummary}\n补充重点：${lessonNote?.trim() || '结合多份资料核心重难点综合命题'}`;
 
-  const live = total > 0 ? await callCustomLLM(config, sys, userMsg) : null;
+  const mode = params.authoring;
+  const ids = materials.map(m => m.id);
+  if (mode === 'manual') {
+    return {
+      id: 'draft-' + Date.now(), title: pkgTitle, category, taskOrigin, lessonTitle, courseName,
+      classId: classGroup.id, className: classGroup.name, deadline, durationLabel: resolvedDuration,
+      notice: resolvedNotice, sourceMaterialName: matNames.join('、'), sourceMaterialNames: matNames,
+      sourceMaterialIds: ids, questionSource: mode, createdAt: formatYMDHM(), enableExtension,
+      questions: kinds.flatMap((kind, i) => Array.from({length:[cNum,bNum,sNum][i]}, (_,j) => ({
+        id: 'manual-' + kind + j, kind, prompt: '', options: i===0?['','','','']:undefined,
+        extensions: enableExtension?['','','']:undefined,
+      }))),
+      classSubmissions: [],
+    };
+  }
+  if (mode === 'examples' && !circuitExamples(courseName || '', materials)) throw Error('当前资料不适用电路示例，请手动命题或使用已配置的模型。');
+  const live = total > 0 && mode !== 'examples' ? await callCustomLLM(config, sys, userMsg, [], params.signal) : null;
+  if (mode === 'model' && !live) throw Error('模型未返回结果，请检查连接或重试。');
   if (live) {
     try {
       const m = live.match(/\[[\s\S]*\]/);
       if (m) {
         const arr = JSON.parse(m[0]);
+        if (mode === 'model') checkModelPaper(arr, [cNum,bNum,sNum], enableExtension);
         if (Array.isArray(arr) && arr.length > 0) {
           const parsedQuestions: TaskQuestion[] = arr.slice(0, total).map((item, idx) => ({
             id: `tq-ai-${Date.now()}-${idx}`,
@@ -963,7 +984,8 @@ export async function generateTaskPackageFromMaterial(params: {
             prompt: String(item.prompt || `${kp.title}随堂练习 ${idx + 1}`),
             options: item.kind === 'choice' && Array.isArray(item.options) ? item.options.slice(0, 4) : undefined,
             correctIndex: item.kind === 'choice' ? Math.max(0, Math.min(3, Number(item.correctIndex) || 0)) : undefined,
-            referenceAnswer: item.referenceAnswer ? String(item.referenceAnswer) : undefined,
+            referenceAnswer: item.kind === 'choice' && mode === 'model' ? item.options[item.correctIndex] : item.referenceAnswer ? String(item.referenceAnswer) : undefined,
+            explanation: typeof item.explanation === 'string' ? item.explanation : undefined,
             extensions: enableExtension
               ? (Array.isArray(item.extensions) && item.extensions.length >= 3
                   ? item.extensions.slice(0, 3).map(String)
@@ -977,6 +999,7 @@ export async function generateTaskPackageFromMaterial(params: {
 
           return {
             id: `tp-ai-${Date.now()}`,
+            sourceMaterialIds: ids, questionSource:'model',
             title: pkgTitle,
             category,
             taskOrigin,
@@ -996,10 +1019,11 @@ export async function generateTaskPackageFromMaterial(params: {
           };
         }
       }
-    } catch {
-      // fall through to curated built-in generator
+    } catch (err) {
+      if (mode === 'model' && err instanceof Error && !(err instanceof SyntaxError)) throw err;
     }
   }
+  if (mode === 'model') throw Error('题目格式无法识别，请重试。');
 
   await delay(650);
 
@@ -1150,7 +1174,7 @@ export async function generateTaskPackageFromMaterial(params: {
     },
   ];
 
-  const notePrefix = lessonNote?.trim() ? `（结合重点：${lessonNote.trim().slice(0, 18)}）` : '';
+  const notePrefix = !mode && lessonNote?.trim() ? `（结合重点：${lessonNote.trim().slice(0, 18)}）` : '';
   const questions: TaskQuestion[] = [];
 
   for (let i = 0; i < cNum; i++) {
@@ -1189,6 +1213,7 @@ export async function generateTaskPackageFromMaterial(params: {
 
   return {
     id: `tp-${Date.now()}`,
+    sourceMaterialIds: ids, questionSource:'examples',
     title: pkgTitle,
     category,
     taskOrigin,

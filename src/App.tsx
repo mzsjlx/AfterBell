@@ -1,5 +1,11 @@
+import { loadPage } from './components/loadPage';
+import { circuitExamples } from './data/circuitExamples';
+import { filesForLesson, summarizePoll, lessonId, paceOf, recapText, roundsOf } from './services/lesson';
+import { analyzeArchive } from './services/progress';
+import {applyMail} from './services/mailbox';
 import { MobileAppearance } from './preferences';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { canWrite, submitPaper, reviewPaper, batchReview, type Review, type BatchReview } from './services/taskSubmission';
 import { INITIAL_STATE } from './data/initialData';
 import {
   computeStudentGradeBreakdown,
@@ -8,7 +14,7 @@ import {
   INITIAL_LESSON_RECAPS,
 } from './data/rosterGenerator';
 import { changeGrant, inMyLibrary, migrateMaterials, sharedWith } from './services/materialLibrary';
-import { formatYMD, formatYMDHM, normalizeAppStateDates } from './utils/dateFormat';
+import { formatYMDHM, normalizeAppStateDates } from './utils/dateFormat';
 import {
   AppState,
   LessonRecapRecord,
@@ -22,9 +28,7 @@ import {
   TaskPackage,
 } from './types';
 import { preGradeSubmission } from './services/aiService';
-import { TeacherMobileApp } from './components/teacher/TeacherMobileApp';
 import { AtmosphericBackdrop } from './components/ui/AtmosphericBackdrop';
-import { StudentApp } from './components/student/StudentApp';
 
 const STATE_KEY = 'afterbell_v4_app_state';
 
@@ -32,6 +36,12 @@ type UserRole = 'teacher' | 'student';
 
 function currentRole(): UserRole {
   return /^#\/?teacher(?:\/|$)/i.test(window.location.hash) ? 'teacher' : 'student';
+}
+
+function currentLayout() {
+  if (window.innerWidth < 768) return 'phone';
+  if (window.innerWidth < 1024 || /\/mobile(?:\/|$)/i.test(window.location.hash)) return 'framed';
+  return 'desktop';
 }
 
 function loadState(): AppState {
@@ -83,26 +93,8 @@ function loadState(): AppState {
           roster.students
         );
 
-        let upgradedLive = parsed.liveSession || null;
-        if (upgradedLive && upgradedLive.active) {
-          const clsStudents = roster.students.filter((s) => s.classId === upgradedLive!.classId);
-          let presentIds = upgradedLive.presentIds || [];
-          if (presentIds.length <= 6 && clsStudents.length >= 30) {
-            const curStuId = parsed.currentStudentId || 'stu-01';
-            presentIds = clsStudents
-              .filter((s, idx) => s.id !== curStuId && idx !== 4 && idx !== 11 && idx !== 19)
-              .map((s) => s.id);
-          }
-          const startedAtMs =
-            Date.now() - upgradedLive.startedAtMs > 45 * 60 * 1000
-              ? Date.now() - 14 * 60 * 1000
-              : upgradedLive.startedAtMs;
-          upgradedLive = {
-            ...upgradedLive,
-            presentIds,
-            startedAtMs,
-          };
-        }
+        // Existing check-ins and lesson timestamps belong to this run, even after a long break.
+        const upgradedLive = parsed.liveSession || null;
 
         const mergedRecaps = (() => {
           const saved = Array.isArray(parsed.lessonRecaps) && parsed.lessonRecaps.length > 0
@@ -160,14 +152,20 @@ function loadState(): AppState {
     })
   );
 }
+const TeacherMobileApp = loadPage(() => import('./components/teacher/TeacherMobileApp').then(m => m.TeacherMobileApp));
+const StudentApp = loadPage(() => import('./components/student/StudentApp').then(m => m.StudentApp));
+
 export default function App() {
   const [role, setRole] = useState<UserRole>(currentRole);
-  const [wide, setWide] = useState(() => window.innerWidth >= 768);
+  const [layout, setLayout] = useState(currentLayout);
   const [state, setState] = useState<AppState>(loadState);
 
   useEffect(() => {
-    const onResize = () => setWide(window.innerWidth >= 768);
-    const onHash = () => setRole(currentRole());
+    const onResize = () => setLayout(currentLayout());
+    const onHash = () => {
+      setRole(currentRole());
+      onResize();
+    };
     window.addEventListener('resize', onResize);
     window.addEventListener('hashchange', onHash);
     return () => {
@@ -176,24 +174,50 @@ export default function App() {
     };
   }, []);
 
-  useEffect(() => {
+  const [saveFailed, setSaveFailed] = useState(false);
+  const lastSaved = useRef('');
+  const writeState = (next:AppState) => {
     try {
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      const raw = JSON.stringify(next);
+      if (lastSaved.current !== raw) localStorage.setItem(STATE_KEY, raw);
+      lastSaved.current = raw;
+      setSaveFailed(false);
+      return true;
     } catch {
-      // ignore
+      setSaveFailed(true);
+      return false;
     }
-  }, [state]);
+  };
+  useEffect(() => { writeState(state); }, [state]);
 
-  // Cross-tab real-time sync so Teacher & Student tabs stay live-synced
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === STATE_KEY && e.newValue) {
-        setState(loadState());
-      }
+      if (e.key !== STATE_KEY || !e.newValue || saveFailed) return;
+      // Read the latest snapshot once, even when a fast typist queued multiple events.
+      const latest = loadState();
+      lastSaved.current = JSON.stringify(latest);
+      setState(latest);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [saveFailed]);
+
+  // A receipt or a move to the next paper requires a successful local write.
+  function commitTask(id:string, update:(pkg:TaskPackage, studentId:string)=>TaskPackage|null) {
+    const pkg=state.taskPackages.find(p=>p.id===id);
+    const student=state.students.find(s=>s.id===state.currentStudentId)||state.students[0];
+    if(!pkg||!student||saveFailed)return false;
+    const changed=update(pkg,student.id);
+    if(!changed)return false;
+    const next={...state,taskPackages:state.taskPackages.map(p=>p===pkg?changed:p)};
+    try {
+      const current=localStorage.getItem(STATE_KEY);
+      if(current && current!==lastSaved.current && JSON.stringify(loadState())!==lastSaved.current)return false;
+    }catch{return false}
+    if(!writeState(next))return false;
+    setState(next);
+    return true;
+  }
 
   /* ---------- Mutations ---------- */
   const handleApproveDraft = (draftId: string) =>
@@ -302,7 +326,12 @@ export default function App() {
   const handlePublishTaskPackage = (pkg: TaskPackage | TaskPackage[]) => {
     const list = Array.isArray(pkg) ? pkg : [pkg];
     const now = new Date().toTimeString().slice(0, 5);
-    setState((prev) => {
+    return persistChange((prev) => {
+      if (!list.length || list.some(p =>
+        !prev.classes.some(c => c.id === p.classId && c.name === p.className) ||
+        prev.taskPackages.some(old => old.id === p.id) ||
+        p.sourceMaterialIds?.some(id => !prev.resources.some(r => r.id === id))
+      )) return prev;
       const curStudent = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
       const forMyClass = list.find((p) => p.classId === curStudent?.classId);
       const nextFriends = forMyClass
@@ -336,7 +365,7 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       taskPackages: (prev.taskPackages || []).map((pkg) =>
-        pkg.id === packageId
+        pkg.id === packageId && canWrite(pkg, prev.currentStudentId)
           ? { ...pkg, studentAnswers: { ...(pkg.studentAnswers || {}), [questionId]: answer } }
           : pkg
       ),
@@ -346,107 +375,18 @@ export default function App() {
     setState((prev) => ({
       ...prev,
       taskPackages: (prev.taskPackages || []).map((pkg) =>
-        pkg.id === packageId
+        pkg.id === packageId && canWrite(pkg, prev.currentStudentId)
           ? { ...pkg, studentAttachments: { ...(pkg.studentAttachments || {}), [questionId]: images } }
           : pkg
       ),
     }));
 
-  const handleSubmitTaskPackage = (packageId: string) => {
-    const now = new Date().toTimeString().slice(0, 5);
-    setState((prev) => {
-      const curStudent = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
-      return {
-        ...prev,
-        taskPackages: (prev.taskPackages || []).map((pkg) => {
-          if (pkg.id !== packageId) return pkg;
-          const ans = pkg.studentAnswers || {};
-          const atts = pkg.studentAttachments || {};
-          const shortQs = pkg.questions.filter((q) => q.kind === 'short');
-          const shortTexts = shortQs
-            .map((q) => (typeof ans[q.id] === 'string' ? ans[q.id] : ''))
-            .filter(Boolean)
-            .join('；');
-          const allImgs = shortQs.flatMap((q) => atts[q.id] || []);
-          const hasShortOrImg = shortQs.length > 0 && (allImgs.length > 0 || shortTexts.length > 0);
-          const aiScore = Math.min(96, 78 + Object.keys(ans).length * 4 + (allImgs.length > 0 ? 4 : 0));
-          const newRecord = {
-            id: `tcs-stu-${Date.now()}`,
-            studentId: curStudent.id,
-            studentName: curStudent.name,
-            studentNo: curStudent.studentNo,
-            submittedAt: formatYMDHM(),
-            answers: { ...ans },
-            shortAnswerText: shortTexts || undefined,
-            attachmentImages: allImgs.length > 0 ? allImgs : undefined,
-            aiScore,
-            aiNote: hasShortOrImg
-              ? '客观题已自动批阅；简答题及上传图片已由 AI 完成初审并给出建议分。'
-              : '客观题与填空题已由 AI 自动核对完毕。',
-            aiConfidence: hasShortOrImg ? ('uncertain' as const) : ('high' as const),
-            uncertainReason: hasShortOrImg
-              ? allImgs.length > 0
-                ? '包含拍照上传的手写解题图，AI 对局部公式化简步骤把握度一般，请老师过目确认。'
-                : '简答题表述较精炼，AI 建议老师复核推导细节是否给满分。'
-              : undefined,
-            reviewStatus: hasShortOrImg ? ('needs_teacher' as const) : ('ai_passed' as const),
-          };
-          const existing = (pkg.classSubmissions || []).filter((s) => s.studentId !== curStudent.id);
-          return {
-            ...pkg,
-            submitted: true,
-            submittedAt: formatYMDHM(),
-            classSubmissions: [newRecord, ...existing],
-          };
-        }),
-      };
-    });
-  };
-
-  const handleReviewTaskSubmission = (
-    packageId: string,
-    submissionId: string,
-    reviewStatus: 'teacher_confirmed' | 'needs_revision',
-    teacherScore?: number,
-    teacherComment?: string
-  ) =>
-    setState((prev) => ({
-      ...prev,
-      taskPackages: (prev.taskPackages || []).map((pkg) =>
-        pkg.id === packageId
-          ? {
-              ...pkg,
-              classSubmissions: (pkg.classSubmissions || []).map((sub) =>
-                sub.id === submissionId
-                  ? {
-                      ...sub,
-                      reviewStatus,
-                      teacherScore: teacherScore ?? sub.aiScore,
-                      teacherComment: teacherComment ?? sub.teacherComment,
-                    }
-                  : sub
-              ),
-            }
-          : pkg
-      ),
-    }));
-
-  const handleBatchConfirmAIReview = (packageId: string) =>
-    setState((prev) => ({
-      ...prev,
-      taskPackages: (prev.taskPackages || []).map((pkg) =>
-        pkg.id === packageId
-          ? {
-              ...pkg,
-              classSubmissions: (pkg.classSubmissions || []).map((sub) =>
-                sub.reviewStatus === 'needs_teacher' || sub.reviewStatus === 'ai_passed'
-                  ? { ...sub, reviewStatus: 'teacher_confirmed', teacherScore: sub.teacherScore ?? sub.aiScore }
-                  : sub
-              ),
-            }
-          : pkg
-      ),
-    }));
+  const handleSubmitTaskPackage = (id: string) => commitTask(id, (pkg, studentId) =>
+    submitPaper(pkg, state.students.find(s=>s.id===studentId)!)
+  );
+  const handleReviewTaskSubmission:Review = (id, subId, status, score, comment) =>
+    commitTask(id, (pkg, studentId) => reviewPaper(pkg, studentId, subId, status, score, comment));
+  const handleBatchConfirmAIReview:BatchReview = (id, ids) => commitTask(id, pkg=>batchReview(pkg, ids));
 
   const handleSaveExtensionAnswer = (packageId: string, extKey: string, answer: string) =>
     setState((prev) => ({
@@ -496,7 +436,6 @@ export default function App() {
     }));
 
   const handleReplyPlazaPost = (postId: string, text: string) => {
-    const now = new Date().toTimeString().slice(0, 5);
     setState((prev) => ({
       ...prev,
       plazaPosts: prev.plazaPosts.map((p) =>
@@ -609,7 +548,7 @@ export default function App() {
     }) => {
       const curStudent = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
       const kp = state.knowledgePoints.find((k) => k.id === kpId);
-      setState((prev) => ({
+      return persistChange((prev) => ({
         ...prev,
         questions: [
           {
@@ -640,15 +579,16 @@ export default function App() {
         ...prev,
         microQuests: prev.microQuests.map((mq) => (mq.id === questId ? { ...mq, completed: true, selectedIndex } : mq)),
       })),
-    onBookLabSlot: (slotId: string) =>
-      setState((prev) => ({
-        ...prev,
-        labSlots: prev.labSlots.map((slot) =>
-          slot.id === slotId
-            ? { ...slot, booked: !slot.booked, seatsLeft: slot.booked ? slot.seatsLeft + 1 : Math.max(0, slot.seatsLeft - 1) }
-            : slot
-        ),
-      })),
+    onBookLabSlot: (slotId: string, booked: boolean) =>
+      persistChange((prev) => {
+        const target = prev.labSlots.find(slot => slot.id === slotId);
+        if (!target || target.booked !== booked || (!booked && target.seatsLeft <= 0)) return prev;
+        return {
+          ...prev,
+          labSlots: prev.labSlots.map(slot => slot !== target ? slot :
+            { ...slot, booked: !booked, seatsLeft: slot.seatsLeft + (booked ? 1 : -1) }),
+        };
+      }),
     onSubmitHomework: (assignmentId: string, content: string, aiRes: Awaited<ReturnType<typeof preGradeSubmission>>) => {
       const curStudent = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
       setState((prev) => ({
@@ -774,65 +714,12 @@ export default function App() {
   const buildRecapFromSession = (prev: AppState, sess: LiveClassSession): LessonRecapRecord => {
     const classStudents = prev.students.filter((s) => s.classId === sess.classId);
     const elapsedMin = Math.max(1, Math.round((Date.now() - sess.startedAtMs) / 60000));
-    const goodCount = Object.values(sess.paceVotes || {}).filter((v) => v === 'good').length;
-    const slowCount = Object.values(sess.paceVotes || {}).filter((v) => v === 'slow').length;
-    const paceGoodPct =
-      goodCount + slowCount > 0 ? Math.round((goodCount / (goodCount + slowCount)) * 100) : 88;
-
-    let pollSummary: LessonRecapRecord['pollSummary'] = undefined;
-    if (sess.activePoll) {
-      const poll = sess.activePoll;
-      if (poll.kind === 'free_text' || (poll.responses && poll.responses.length > 0)) {
-        const resps = poll.responses || [];
-        pollSummary = {
-          question: poll.question,
-          answeredCount: resps.length,
-          topOptionLabel: `已收 ${resps.length} 份自由作答`,
-          studentResponses: resps.map((r) => ({
-            studentId: r.studentId,
-            studentName: r.studentName,
-            answerLabel: r.text,
-          })),
-        };
-      } else {
-        const entries = Object.entries(poll.votes || {});
-        const studentResponses = entries.map(([sid, optId]) => {
-          const st = prev.students.find((s) => s.id === sid);
-          const opt = poll.options.find((o) => o.id === optId);
-          return {
-            studentId: sid,
-            studentName: st?.name || '同学',
-            answerLabel: opt?.label || optId || '',
-          };
-        });
-        const counts = poll.options.map((o) => ({
-          label: o.label,
-          cnt: entries.filter(([, v]) => v === o.id).length,
-        }));
-        counts.sort((a, b) => b.cnt - a.cnt);
-        const top = counts[0];
-        pollSummary = {
-          question: poll.question,
-          answeredCount: entries.length,
-          topOptionLabel: top ? `${top.label}（${top.cnt} 人）` : '暂无作答',
-          studentResponses,
-        };
-      }
-    }
-
+    const pace = paceOf(sess);
+    const pollSummary = sess.activePoll ? summarizePoll(sess.activePoll, classStudents) : undefined;
     const nowStamp = formatYMDHM();
-    const aiRecap = sess.aiRecapDraft || {
-      generatedAt: nowStamp,
-      highlights: `本堂实到 ${sess.presentIds.length}/${classStudents.length} 人，课堂同频度 ${paceGoodPct}%；累计完成 ${sess.rollHistory.length} 人次课堂互动加分记录。`,
-      painPoints:
-        sess.doubts.length > 0
-          ? `课堂集中疑问聚焦于「${sess.doubts[0].text.slice(0, 22)}…」（共 ${sess.doubts[0].upvoterIds.length} 人同问）。`
-          : '课堂节奏平稳，未出现集中卡点疑问。',
-      nextAdvice: `建议下课后基于本堂高频互动点下发 3~4 题「课后巩固」练习，并在下节课前用 3 分钟快速回顾易混边界。`,
-    };
-
+    const aiRecap = recapText(sess, classStudents.length, nowStamp);
     return {
-      id: `recap-live-${sess.classId}-${new Date().toISOString().slice(0, 10)}`,
+      id: lessonId(sess),
       classId: sess.classId,
       className: sess.className,
       courseName: sess.courseName,
@@ -845,17 +732,20 @@ export default function App() {
         ? '习题课'
         : '新授课',
       dateLabel: nowStamp,
-      durationLabel: `${Math.min(45, elapsedMin)} 分钟`,
+      durationLabel: elapsedMin + ' 分钟',
       room: sess.room,
       presentCount: sess.presentIds.length,
+      presentIds: [...sess.presentIds],
       totalCount: classStudents.length,
-      paceGoodPct,
-      materialCount: prev.resources.filter(
-        (r) =>
-          (r.lessonTitle && sess.lessonTitle && r.lessonTitle.includes(sess.lessonTitle.slice(0, 4))) ||
-          r.grants?.some((g) => g.kind === 'class' && g.target === sess.classId)
-      ).length,
+      paceGoodPct: pace.pct,
+      paceCount: pace.count,
+      paceGoodCount: pace.count - pace.slow,
+      polls: roundsOf(sess).map(p => ({ ...p, active: false })),
+      studentTakeawaySaved: sess.studentNoteSaved,
+      materialCount: filesForLesson(prev.resources, sess.classId, sess.lessonTitle).length,
       interactionRecords: sess.rollHistory.map((r) => ({
+        recordId: r.id,
+        time: r.time,
         studentId: r.studentId,
         studentName: r.studentName,
         modeLabel: r.mode === 'rush' ? '抢答' : r.mode === 'direct' ? '点名互动' : '随机互动',
@@ -874,10 +764,54 @@ export default function App() {
     };
   };
 
+  // Acknowledge publishing and classroom actions only after the complete write.
+  function persistChange(update: (prev: AppState) => AppState) {
+    if (saveFailed && !writeState(state)) return false;
+    let prev = state;
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (raw && raw !== lastSaved.current) {
+        prev = loadState();
+        lastSaved.current = JSON.stringify(prev);
+        setState(prev);
+      }
+    } catch {
+      setSaveFailed(true);
+      return false;
+    }
+    const next = update(prev);
+    if (next === prev || !writeState(next)) return false;
+    setState(next);
+    return true;
+  }
+
+  function changeLive(update: (prev: AppState) => AppState) {
+    return persistChange(prev =>
+      prev.liveSession?.startedAtMs !== state.liveSession?.startedAtMs ||
+      prev.liveSession?.active !== state.liveSession?.active ? prev : update(prev));
+  }
+
+  function saveLesson(end: boolean, generate = false) {
+    let saved: LessonRecapRecord | null = null;
+    const ok = changeLive(prev => {
+      const session = prev.liveSession;
+      if (!session?.active) return prev;
+      const recap = buildRecapFromSession(prev, session);
+      saved = recap;
+      const liveSession = end ? {
+        ...session, active: false, checkinOpen: false, endedAtMs: Date.now(),
+        activePoll: session.activePoll && { ...session.activePoll, active: false },
+      } : generate ? { ...session, aiRecapDraft: recap.aiRecap } : session;
+      return { ...prev, liveSession,
+        lessonRecaps: [recap, ...(prev.lessonRecaps || []).filter(r => r.id !== recap.id)] };
+    });
+    return ok ? saved : null;
+  }
+
   const liveActions: LiveClassActions = {
     startClass: (classId: string) => {
-      setState((prev) => {
-        if (prev.liveSession?.active && prev.liveSession.classId === classId) return prev;
+      changeLive((prev) => {
+        if (prev.liveSession?.active) return prev;
         const cls = prev.classes.find((c) => c.id === classId) || prev.classes[0];
         const classStudents = prev.students.filter((s) => s.classId === cls.id);
         const existingCur = prev.students.find((s) => s.id === prev.currentStudentId);
@@ -896,7 +830,9 @@ export default function App() {
           .forEach((s, idx) => {
             seedPace[s.id] = idx % 8 === 3 ? 'slow' : 'good';
           });
-        const prevSameClass = prev.liveSession && prev.liveSession.classId === cls.id ? prev.liveSession : null;
+        const prevSameClass = prev.liveSession && !prev.liveSession.endedAtMs &&
+          prev.liveSession.classId === cls.id && !prev.lessonRecaps?.some(r=>r.id === lessonId(prev.liveSession!))
+          ? prev.liveSession : null;
         if (prevSameClass?.paceVotes[matchedStudentId]) {
           seedPace[matchedStudentId] = prevSameClass.paceVotes[matchedStudentId];
         }
@@ -918,121 +854,63 @@ export default function App() {
             checkinOpen: true,
             presentIds: seedPresent,
             lateRequestIds: [],
-            raisedHandIds: prevSameClass?.raisedHandIds || ['stu-03'],
+            raisedHandIds: prevSameClass?.raisedHandIds || classStudents.filter(s => s.id === 'stu-03').map(s=>s.id),
             approvedRushIds: prevSameClass?.approvedRushIds || [],
             activePoll: null,
             paceVotes: seedPace,
             doubts:
               prevSameClass && prevSameClass.doubts.length > 0
                 ? prevSameClass.doubts
-                : buildStandbySession(prev, cls.id).doubts,
+                : prev.opsConfig.courseTitle === '电路原理' && cls.id === 'cls-ee2401' ? buildStandbySession(prev, cls.id).doubts : [],
             currentRollCall: null,
             rollHistory: [],
           },
         };
       });
     },
-    endClass: () => {
-      let created: LessonRecapRecord | null = null;
-      setState((prev) => {
-        if (!prev.liveSession) return prev;
-        const recap = buildRecapFromSession(prev, prev.liveSession);
-        created = recap;
-        const others = (prev.lessonRecaps || []).filter((r) => r.id !== recap.id);
-        return {
-          ...prev,
-          lessonRecaps: [recap, ...others],
-          liveSession: { ...prev.liveSession, active: false, checkinOpen: false },
-        };
-      });
-      return created;
-    },
-    saveRecapSnapshot: () => {
-      let saved: LessonRecapRecord | null = null;
-      setState((prev) => {
-        if (!prev.liveSession) return prev;
-        const recap = buildRecapFromSession(prev, prev.liveSession);
-        saved = recap;
-        const others = (prev.lessonRecaps || []).filter((r) => r.id !== recap.id);
-        return {
-          ...prev,
-          lessonRecaps: [recap, ...others],
-        };
-      });
-      return saved;
-    },
+    endClass: () => saveLesson(true),
+    saveRecapSnapshot: () => saveLesson(false),
     generateAIRecap: (recapId?: string) => {
       const nowStamp = formatYMDHM();
-      setState((prev) => {
-        if (recapId) {
+      if (!recapId) {
+        saveLesson(false, true);
+        return;
+      }
+      changeLive((prev) => {
           return {
             ...prev,
             lessonRecaps: (prev.lessonRecaps || []).map((r) => {
               if (r.id !== recapId) return r;
               return {
                 ...r,
-                aiRecap: {
-                  generatedAt: nowStamp,
-                  highlights: `本堂到课 ${r.presentCount}/${r.totalCount} 人，同频度 ${r.paceGoodPct}%；${
-                    r.interactionRecords.length > 0
-                      ? `${r.interactionRecords.map((x) => x.studentName).slice(0, 3).join('、')}等同学积极抢答获加分`
-                      : '课堂推进有序'
-                  }${r.pollSummary ? `，快答已收集 ${r.pollSummary.answeredCount} 份反馈` : ''}。`,
-                  painPoints:
-                    r.doubtsSummary.length > 0
-                      ? `学生主要困惑集中在「${r.doubtsSummary[0].text.slice(0, 24)}…」（${r.doubtsSummary[0].upvotes} 人同问），部分同学对耦合支路边界仍需强化。`
-                      : '本讲基础概念吸收良好，个别同学需加强多步骤推导熟练度。',
-                  nextAdvice: `建议下发 3~4 题「课后巩固」专项作业，下节课前花 3 分钟结合典型错例快速复盘。`,
-                },
+                aiRecap: analyzeArchive(r, nowStamp),
               };
             }),
           };
-        }
-        if (!prev.liveSession) return prev;
-        const sess = prev.liveSession;
-        const total = prev.students.filter((s) => s.classId === sess.classId).length;
-        const goodCount = Object.values(sess.paceVotes || {}).filter((v) => v === 'good').length;
-        const slowCount = Object.values(sess.paceVotes || {}).filter((v) => v === 'slow').length;
-        const pct = goodCount + slowCount > 0 ? Math.round((goodCount / (goodCount + slowCount)) * 100) : 88;
-        const pollCnt = sess.activePoll ? Object.keys(sess.activePoll.votes).length : 0;
-        const draft = {
-          generatedAt: nowStamp,
-          highlights: `本堂实到 ${sess.presentIds.length}/${total} 人，课堂同频度 ${pct}%；已完成 ${sess.rollHistory.length} 人次课堂互动${pollCnt > 0 ? `，快答实时回收 ${pollCnt} 份学生提交` : ''}。`,
-          painPoints:
-            sess.doubts.length > 0
-              ? `高频疑问集中在「${sess.doubts[0].text.slice(0, 24)}…」（${sess.doubts[0].upvoterIds.length} 人同问）${slowCount > 2 ? `，且有 ${slowCount} 名同学希望放慢推导节奏` : ''}。`
-              : '课堂整体吸收顺畅，建议重点检验换路与受控源边界应用。',
-          nextAdvice: `已归档本节学情快照；建议下课时直接生成 4 题「课后巩固」推送给 ${sess.className}。`,
-        };
-        const updatedSess = { ...sess, aiRecapDraft: draft };
-        const recap = buildRecapFromSession(prev, updatedSess);
-        const others = (prev.lessonRecaps || []).filter((r) => r.id !== recap.id);
-        return {
-          ...prev,
-          liveSession: updatedSess,
-          lessonRecaps: [recap, ...others],
-        };
       });
     },
     refreshCheckinCode: () => {
-      const nextCode = String(1000 + Math.floor(Math.random() * 9000));
-      setState((prev) =>
+      const oldCode = state.liveSession?.checkinCode;
+      const candidate = String(1000 + Math.floor(Math.random() * 9000));
+      const nextCode = candidate === oldCode ? String(1000 + ((Number(candidate) - 999) % 9000)) : candidate;
+      changeLive((prev) =>
         prev.liveSession
           ? { ...prev, liveSession: { ...prev.liveSession, checkinCode: nextCode, checkinOpen: true } }
           : prev
       );
     },
     toggleCheckinOpen: () => {
-      setState((prev) =>
+      changeLive((prev) =>
         prev.liveSession
           ? { ...prev, liveSession: { ...prev.liveSession, checkinOpen: !prev.liveSession.checkinOpen } }
           : prev
       );
     },
     toggleStudentPresent: (studentId: string) => {
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         const exists = prev.liveSession.presentIds.includes(studentId);
+        if (exists !== state.liveSession?.presentIds.includes(studentId)) return prev;
         return {
           ...prev,
           liveSession: {
@@ -1050,8 +928,9 @@ export default function App() {
       if (!sess || !sess.active) return { ok: false, reason: '老师尚未开始上课签到' };
       if (!sess.checkinOpen) return { ok: false, reason: '签到已收口，可点击下方申请补签' };
       if (code.trim() !== sess.checkinCode) return { ok: false, reason: '口令不对，请核对四位数字' };
-      setState((prev) => {
-        if (!prev.liveSession) return prev;
+      if (sess.presentIds.includes(state.currentStudentId)) return { ok: true };
+      const ok = changeLive((prev) => {
+        if (!prev.liveSession?.active || !prev.liveSession.checkinOpen || prev.liveSession.checkinCode !== code.trim()) return prev;
         if (prev.liveSession.presentIds.includes(prev.currentStudentId)) return prev;
         return {
           ...prev,
@@ -1062,13 +941,13 @@ export default function App() {
           },
         };
       });
-      return { ok: true };
+      return ok ? { ok: true } : { ok: false, reason: '签到未保存，请核对最新口令后重试' };
     },
     studentRequestLateCheckin: () => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         const cur = sess.lateRequestIds || [];
-        if (cur.includes(prev.currentStudentId)) return prev;
+        if (!sess.active || sess.checkinOpen || sess.presentIds.includes(prev.currentStudentId) || cur.includes(prev.currentStudentId)) return prev;
         return {
           ...prev,
           liveSession: {
@@ -1079,8 +958,9 @@ export default function App() {
       });
     },
     studentToggleRaiseHand: () => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
+        if (sess.endedAtMs) return prev;
         const cur = sess.raisedHandIds || [];
         const has = cur.includes(prev.currentStudentId);
         return {
@@ -1099,10 +979,10 @@ export default function App() {
     },
     approveStudentRush: (studentId: string) => {
       const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         const target = prev.students.find((s) => s.id === studentId);
-        if (!target) return prev;
+        if (!target || !sess.active || !sess.raisedHandIds?.includes(studentId)) return prev;
         const rec = {
           id: `rc-rush-${Date.now()}`,
           studentId: target.id,
@@ -1110,7 +990,7 @@ export default function App() {
           time: now,
           mode: 'rush' as const,
           approvalStatus: 'approved' as const,
-          acknowledged: true,
+          acknowledged: false,
         };
         const approvedSet = new Set([...(sess.approvedRushIds || []), studentId]);
         return {
@@ -1120,7 +1000,7 @@ export default function App() {
             raisedHandIds: (sess.raisedHandIds || []).filter((id) => id !== studentId),
             approvedRushIds: Array.from(approvedSet),
             currentRollCall: rec,
-            rollHistory: [rec, ...sess.rollHistory.filter((r) => r.id !== rec.id)].slice(0, 20),
+            rollHistory: [rec, ...sess.rollHistory.filter((r) => r.id !== rec.id)],
           },
         };
       });
@@ -1128,24 +1008,27 @@ export default function App() {
     pushPoll: (question: string, options?: string[]) => {
       const now = new Date().toTimeString().slice(0, 5);
       const cleanQ = question.trim();
-      if (!cleanQ) return;
-      setState((prev) => {
+      if (!cleanQ) return false;
+      return changeLive((prev) => {
         if (!prev.liveSession) return prev;
+        if (!prev.liveSession.active || prev.liveSession.activePoll?.id !== state.liveSession?.activePoll?.id) return prev;
+        const pollHistory = roundsOf(prev.liveSession).map(p => ({ ...p, active: false }));
         const isChoice = Array.isArray(options) && options.length > 0;
         const peers = prev.students
           .filter((s) => s.classId === prev.liveSession!.classId && s.id !== prev.currentStudentId)
-          .slice(0, 14);
+          .slice(0, prev.liveSession.courseName === '电路原理' ? 14 : 0);
 
         if (isChoice) {
           const opts = options!.map((label, idx) => ({ id: `opt-${idx}`, label }));
           const peerVotes: Record<string, string> = {};
           peers.forEach((s, idx) => {
-            peerVotes[s.id] = opts[idx % 4 === 0 ? 1 : idx % 7 === 0 ? Math.min(2, opts.length - 1) : 0].id;
+            peerVotes[s.id] = opts[idx % 4 === 0 ? Math.min(1, opts.length - 1) : idx % 7 === 0 ? Math.min(2, opts.length - 1) : 0].id;
           });
           return {
             ...prev,
             liveSession: {
               ...prev.liveSession,
+              pollHistory,
               activePoll: {
                 id: `poll-${Date.now()}`,
                 question: cleanQ,
@@ -1160,26 +1043,12 @@ export default function App() {
           };
         }
 
-        const sampleFreeAnswers = [
-          '受控源表征的是电路内部的耦合控制关系，并非外部独立激励，所以求等效电阻时只能将独立源置零，保留受控源并在端口外加测试电源 u_0，通过求解伏安比 u_0/i_0 得到 R_eq。',
-          '独立源置零（电压源短路、电流源开路），受控源必须保留原支路，再外加测试激励求端口比值。',
-          '因为电容储存的电场能量有限，端电压 u_C 不能突变；但在 0+ 换路瞬间回路拓扑改变，电阻支路重新分压，所以电容电流 i_C = C·du_C/dt 可以瞬间跃变。',
-          '外加测试电源法最稳妥，特别遇到无独立源单口网络时，开路电压和短路电流都是 0，只有外加测试源才能算出真实的等效阻值（甚至可能出现负阻）。',
-          '先标清关联参考方向，再保留控制量支路列 KCL/KVL 方程，不然很容易算反负号。',
-          '串联谐振时感抗与容抗数值相等、相位相反，二者压降互相抵消，总阻抗达到最小值 R，电流剧增，所以电感和电容两端的电压有效值都会放大为电源电压的 Q 倍。',
-          '我理解的是：独立源像电池可以拆掉，受控源像内部齿轮联动拆不掉，所以必须带入端口方程一起消元。',
-          '步骤：1）所有独立源置零；2）保留受控源及其控制量支路；3）端口施加测试电压 U_0 或电流 I_0；4）列写节点或网孔方程消去控制量，最终求 R_eq = U_0 / I_0。',
-          '先判断稳态初值 u_C(0-)，由换路定则得 u_C(0+)，把电容画成恒压源代入 0+ 电路就能直接解出初始电流。',
-          '纯电感和纯电容一个周期内前半周期从电源吸能、后半周期把等量能量回馈给电源，所以平均有功功率严格为零，只存在无功功率交换。',
-          '注意控制量支路不要在化简时误合并，保留原支路变量才好代换。',
-          '我觉得用开路电压除以短路电流在有独立源时挺快，但如果出现零比零就必须改用外加测试电源法。',
-          '换路定则只约束电容电压和电感电流连续，其他支路电流和电阻电压都可以突变。',
-          '实验时探头地线共地，采样电阻要放接地端，否则会直接把电容支路短接掉。',
-        ];
-        const responses = peers.map((s, idx) => ({
+        const examples = circuitExamples(cleanQ);
+        const responses = (examples.length ? peers : []).map((s, idx) => ({
           studentId: s.id,
           studentName: s.name,
-          text: sampleFreeAnswers[idx % sampleFreeAnswers.length],
+          text: examples[idx % examples.length],
+          simulated: true,
           time: now,
         }));
         const peerVotes: Record<string, string> = {};
@@ -1191,6 +1060,7 @@ export default function App() {
           ...prev,
           liveSession: {
             ...prev.liveSession,
+            pollHistory,
             activePoll: {
               id: `poll-${Date.now()}`,
               question: cleanQ,
@@ -1206,8 +1076,8 @@ export default function App() {
       });
     },
     closePoll: () => {
-      setState((prev) =>
-        prev.liveSession?.activePoll
+      changeLive((prev) =>
+        prev.liveSession?.activePoll?.active && prev.liveSession.activePoll.id === state.liveSession?.activePoll?.id
           ? {
               ...prev,
               liveSession: {
@@ -1219,8 +1089,8 @@ export default function App() {
       );
     },
     studentVotePoll: (optionId: string) => {
-      setState((prev) => {
-        if (!prev.liveSession?.activePoll) return prev;
+      changeLive((prev) => {
+        if (!prev.liveSession?.activePoll?.active || prev.liveSession.activePoll.id !== state.liveSession?.activePoll?.id) return prev;
         const restVotes = { ...prev.liveSession.activePoll.votes };
         delete restVotes[prev.currentStudentId];
         return {
@@ -1240,10 +1110,10 @@ export default function App() {
     },
     studentSubmitQuickAnswer: (text: string) => {
       const clean = text.trim();
-      if (!clean) return;
+      if (!clean) return false;
       const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
-        if (!prev.liveSession?.activePoll) return prev;
+      return changeLive((prev) => {
+        if (!prev.liveSession?.activePoll?.active || prev.liveSession.activePoll.id !== state.liveSession?.activePoll?.id) return prev;
         const me = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
         const existing = prev.liveSession.activePoll.responses || [];
         const restResponses = existing.filter((r) => r.studentId !== me.id);
@@ -1258,7 +1128,7 @@ export default function App() {
               kind: 'free_text',
               votes: { [me.id]: clean, ...restVotes },
               responses: [
-                { studentId: me.id, studentName: me.name, text: clean, time: now },
+                { studentId: me.id, studentName: me.name, text: clean, time: now, bonusAwarded: existing.find(r=>r.studentId===me.id)?.bonusAwarded },
                 ...restResponses,
               ],
             },
@@ -1267,15 +1137,18 @@ export default function App() {
       });
     },
     awardQuickAnswerBonus: (studentId: string, delta = 1) => {
-      const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
-        if (!prev.liveSession?.activePoll) return prev;
+      changeLive((prev) => {
+        if (!prev.liveSession?.active || !prev.liveSession.activePoll ||
+            prev.liveSession.activePoll.id !== state.liveSession?.activePoll?.id ||
+            !prev.liveSession.activePoll.responses?.some(r=>r.studentId===studentId)) return prev;
         const responses = (prev.liveSession.activePoll.responses || []).map((r) => {
           if (r.studentId !== studentId) return r;
           const nextBonus = (r.bonusAwarded || 0) > 0 ? 0 : delta;
           return { ...r, bonusAwarded: nextBonus };
         });
         const targetResp = (prev.liveSession.activePoll.responses || []).find((r) => r.studentId === studentId);
+        const seen = state.liveSession?.activePoll?.responses?.find(r=>r.studentId===studentId);
+        if (targetResp?.bonusAwarded !== seen?.bonusAwarded || targetResp?.text !== seen?.text) return prev;
         const diff = (targetResp?.bonusAwarded || 0) > 0 ? -(targetResp?.bonusAwarded || 0) : delta;
         const nextStudents = prev.students.map((st) => {
           if (st.id !== studentId) return st;
@@ -1318,7 +1191,7 @@ export default function App() {
       });
     },
     studentVotePace: (pace: 'good' | 'slow') => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         return {
           ...prev,
@@ -1334,8 +1207,8 @@ export default function App() {
     },
     studentSubmitDoubt: (text: string) => {
       const clean = text.trim();
-      if (!clean) return;
-      setState((prev) => {
+      if (!clean) return false;
+      return changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         const me = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
         return {
@@ -1359,7 +1232,7 @@ export default function App() {
       });
     },
     studentUpvoteDoubt: (doubtId: string) => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         return {
           ...prev,
@@ -1379,8 +1252,22 @@ export default function App() {
         };
       });
     },
+    setArchivedDoubt: (recapId, doubtId, resolved) => persistChange(prev => {
+      const rec = prev.lessonRecaps?.find(r => r.id === recapId);
+      if (!rec?.doubtsSummary.some(d => d.id === doubtId)) return prev;
+      const session = prev.liveSession;
+      return {
+        ...prev,
+        lessonRecaps: prev.lessonRecaps?.map(r => r.id !== recapId ? r : {
+          ...r, doubtsSummary: r.doubtsSummary.map(d => d.id === doubtId ? {...d, resolved} : d)
+        }),
+        liveSession: session && lessonId(session) === recapId ? {
+          ...session, doubts: session.doubts.map(d => d.id === doubtId ? {...d, resolved} : d)
+        } : session,
+      };
+    }),
     resolveDoubt: (doubtId: string) => {
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         return {
           ...prev,
@@ -1395,10 +1282,10 @@ export default function App() {
     },
     rollCallStudent: (studentId: string, mode: 'random' | 'direct' | 'rush' = 'direct') => {
       const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         const target = prev.students.find((s) => s.id === studentId);
-        if (!target) return prev;
+        if (!target || target.classId !== prev.liveSession.classId || !prev.liveSession.active) return prev;
         const rec = {
           id: `rc-${Date.now()}`,
           studentId: target.id,
@@ -1414,14 +1301,13 @@ export default function App() {
             ...prev.liveSession,
             raisedHandIds: (prev.liveSession.raisedHandIds || []).filter((id) => id !== studentId),
             currentRollCall: rec,
-            rollHistory: [rec, ...prev.liveSession.rollHistory].slice(0, 20),
+            rollHistory: [rec, ...prev.liveSession.rollHistory],
           },
         };
       });
     },
     evaluateRollCall: (recordId: string, payload: { tag?: RollCallEvalTag; bonusPoints?: number }) => {
-      const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         const targetRec =
           prev.liveSession.currentRollCall?.id === recordId
@@ -1479,7 +1365,7 @@ export default function App() {
       });
     },
     tagRollCall: (recordId: string, tag: '流畅' | '需引导') => {
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         const current =
           prev.liveSession.currentRollCall?.id === recordId
@@ -1496,9 +1382,10 @@ export default function App() {
       });
     },
     studentAckRollCall: () => {
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession?.currentRollCall) return prev;
-        if (prev.liveSession.currentRollCall.studentId !== prev.currentStudentId) return prev;
+        if (prev.liveSession.currentRollCall.studentId !== prev.currentStudentId ||
+            prev.liveSession.currentRollCall.id !== state.liveSession?.currentRollCall?.id) return prev;
         const updated = { ...prev.liveSession.currentRollCall, acknowledged: true };
         return {
           ...prev,
@@ -1511,10 +1398,12 @@ export default function App() {
       });
     },
     toggleStudentLessonNoteSaved: () => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         return {
           ...prev,
+          lessonRecaps: sess.endedAtMs ? prev.lessonRecaps?.map(r => r.id === lessonId(sess)
+            ? { ...r, studentTakeawaySaved: !sess.studentNoteSaved } : r) : prev.lessonRecaps,
           liveSession: {
             ...sess,
             studentNoteSaved: !sess.studentNoteSaved,
@@ -1523,8 +1412,11 @@ export default function App() {
       });
     },
     toggleRecapTakeawaySaved: (recapId: string) => {
-      setState((prev) => ({
+      changeLive((prev) => ({
         ...prev,
+        liveSession: prev.liveSession && lessonId(prev.liveSession) === recapId
+          ? { ...prev.liveSession, studentNoteSaved: !prev.lessonRecaps?.find(r=>r.id === recapId)?.studentTakeawaySaved }
+          : prev.liveSession,
         lessonRecaps: (prev.lessonRecaps || []).map((r) =>
           r.id === recapId ? { ...r, studentTakeawaySaved: !r.studentTakeawaySaved } : r
         ),
@@ -1532,17 +1424,28 @@ export default function App() {
     },
   };
 
-  function switchMobileRole(next: UserRole) {
+  function switchRole(next: UserRole) {
     setRole(next);
-    window.history.replaceState(window.history.state, '', `#${next}/mobile`);
+    const suffix = /\/mobile(?:\/|$)/i.test(window.location.hash) ? '/mobile' : '';
+    window.history.replaceState(window.history.state, '', `#${next}${suffix}`);
   }
 
-  const phoneScreen =
+  const framed = layout === 'framed';
+  const screen =
     role === 'teacher' ? (
       <TeacherMobileApp
         state={personalState}
-        framed={wide}
-        onSwitchRole={() => switchMobileRole('student')}
+        framed={framed}
+        onSwitchRole={() => switchRole('student')}
+        onAnswerQuestion={(id, text, previous) => persistChange(prev => {
+          const target = prev.questions.find(q => q.id === id);
+          if (!target || !text.trim() || target.officialReply !== previous) return prev;
+          return {
+            ...prev,
+            questions: prev.questions.map(q => q !== target ? q :
+              { ...q, officialReply: text.trim(), status: 'teacher_answered', studentConfirmed: 'pending' }),
+          };
+        })}
         onApproveDraft={handleApproveDraft}
         onReviewSubmission={handleReviewSubmission}
         onBatchApproveNormal={handleBatchApproveNormal}
@@ -1555,6 +1458,7 @@ export default function App() {
         onGrantClassResource={handleGrantClassResource}
         onTriggerNudge={handleTriggerNudge}
         onReplyThread={handleReplyTeacherThread}
+        dispatchMail={op=>persistChange(prev=>applyMail(prev,true,op))}
         onMarkNoticeRead={handleMarkNoticeRead}
         onCreatePlazaPost={handleCreatePlazaPost}
         onToggleLikePlazaPost={handleToggleLikePlazaPost}
@@ -1564,18 +1468,21 @@ export default function App() {
     ) : (
       <StudentApp
         {...studentSharedProps}
+        dispatchMail={op=>persistChange(prev=>applyMail(prev,false,op))}
         liveActions={liveActions}
-        framed={wide}
-        onSwitchRole={() => switchMobileRole('teacher')}
+        framed={framed}
+        onSwitchRole={() => switchRole('teacher')}
       />
     );
 
   return (
     <div className="relative flex min-h-dvh w-full items-center justify-center">
-      <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />
+      {layout !== 'desktop' && <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />}
       <div className="relative z-10 flex w-full justify-center">
-        <MobileAppearance framed={wide} courseTitle={personalState.opsConfig.courseTitle}>
-          {phoneScreen}
+        <MobileAppearance teacher={role==='teacher'} desktop={layout === 'desktop'} framed={framed} courseTitle={personalState.opsConfig.courseTitle}>
+          {screen}
+          {saveFailed && <div className="hw-save-error" role="alert">本机存储不足或不可用，修改尚未保存。请勿刷新。
+            <button onClick={()=>writeState(state)}>重试保存</button></div>}
         </MobileAppearance>
       </div>
     </div>

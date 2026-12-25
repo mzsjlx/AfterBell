@@ -1,46 +1,35 @@
-import '../mobile/research.css';
+import { loadPage } from '../loadPage';
+import {Account,useTools} from '../desktop/DesktopTools';
+import {DesktopInbox,mailRows} from '../desktop/DesktopInbox';
+import {useBell} from '../desktop/useBell';
+import type {MailDispatch} from '../../services/mailbox';
 import { usePageMotion } from '../../usePageMotion';
+import { usePreferences } from '../../preferences';
+import { StudentDesktop } from '../desktop/StudentDesktop';
+import { lastPage, studentPage, studentWork,studentProgress } from '../desktop/CourseUI';
 import { MySpace, Inbox } from '../mobile/PersonalPages';
 import { useConversationDisplay } from '../mobile/useConversationDisplay';
 import { MobileAssistantHeader, PhoneStatusBar, useMobileLayout } from '../shared/MobileLayout';
 import { MobileDock } from '../shared/MobileDock';
 import { AssistantChat } from '../assistant/AssistantChat';
-import { getStudentCourses, StudentHomeFlow, StudentHomeView } from '../mobile/StudentHomeFlow';
+import { getStudentCourses, resolveStudentPkgStatus, StudentHomeFlow, StudentHomeView, useStudentShelf } from '../mobile/StudentHomeFlow';
 import { AfterBellChatView } from '../mobile/AfterBellChatView';
 import { AfterBellSettingsViews, ServiceRoute } from '../mobile/AfterBellSettingsViews';
 import React, { useEffect, useMemo, useState } from 'react';
 import {
   ArrowLeft,
-  ArrowRight,
-  Bell,
   BookOpen,
   Calendar,
   Check,
-  ChevronDown,
-  ChevronRight,
   ClipboardList,
-  Clock,
-  Copy,
   ExternalLink,
   FileText,
   Film,
   FlaskConical,
-  Headphones,
-  Info,
-  MapPin,
-  Menu,
   MessageCircleQuestion,
-  Palette,
   Plus,
-  PlusCircle,
   Presentation,
-  ScanLine,
-  Search,
-  Send,
-  Settings,
-  ShieldCheck,
   ThumbsUp,
-  Users,
   X,
   Zap,
 } from 'lucide-react';
@@ -49,7 +38,6 @@ import { MessageCenterDrawer } from '../shared/MessageCenterDrawer';
 import {
   evaluateVerificationAnswer,
   generateLifesaverGuide,
-  generateTutorReply,
   preGradeSubmission,
 } from '../../services/aiService';
 import { AppState, LiveClassActions, QuestionCategory, QuestionItem, ResourceFileType } from '../../types';
@@ -66,8 +54,6 @@ import {
 import {
   AfterBellDuskEmblem,
   ChecklistProgressRing,
-  ProfileSpaceIcon,
-  QuickIconAsset,
   STUDENT_ASSET_BASE,
 } from './StudentDuskAssets';
 
@@ -75,6 +61,7 @@ interface StudentAppProps {
   state: AppState;
   framed?: boolean;
   onSwitchRole?: () => void;
+  dispatchMail:MailDispatch;
   onToggleUpvoteQuestion: (id: string) => void;
   onPostQuestion: (payload: {
     kpId: string;
@@ -82,10 +69,10 @@ interface StudentAppProps {
     title: string;
     content: string;
     isAnonymous: boolean;
-  }) => void;
+  }) => boolean;
   onConfirmQuestion: (id: string, result: 'understood' | 'still_confused') => void;
   onCompleteQuest: (questId: string, selectedIndex: number) => void;
-  onBookLabSlot: (slotId: string) => void;
+  onBookLabSlot: (slotId: string, booked: boolean) => boolean;
   onSubmitHomework: (
     assignmentId: string,
     content: string,
@@ -96,7 +83,7 @@ interface StudentAppProps {
   onMarkNoticeRead: (noticeId: string) => void;
   onSaveTaskAnswer?: (packageId: string, questionId: string, answer: string | number) => void;
   onSaveTaskAttachment?: (packageId: string, questionId: string, images: string[]) => void;
-  onSubmitTaskPackage?: (packageId: string) => void;
+  onSubmitTaskPackage?: (packageId: string) => boolean;
   onSaveExtensionAnswer?: (packageId: string, extKey: string, answer: string) => void;
   liveActions?: LiveClassActions;
 }
@@ -283,7 +270,6 @@ const INITIAL_CONVERSATIONS: RichConversation[] = [
   },
 ];
 
-const WEEK_OPTIONS = ['2026-12-20', '2026-12-21', '2026-12-22', '2026-12-23'];
 const QUESTION_TYPES: ('全部' | QuestionCategory)[] = [
   '全部',
   '概念辨析',
@@ -301,10 +287,18 @@ function detectInitialTab(): StudentMobileTab {
   return 'home';
 }
 
+const ResearchDesk = loadPage(() => import('../desktop/ResearchDesk').then(m => m.ResearchDesk));
+const BellDesk = loadPage(() => import('../desktop/BellDesk').then(m => m.BellDesk));
+const LiveRoom = loadPage(() => import('../desktop/LiveRoom').then(m => m.LiveRoom));
+const StudentCourses = loadPage(() => import('../desktop/StudentCourses').then(m => m.StudentCourses));
+const StudentHomework = loadPage(() => import('../desktop/StudentHomework').then(m => m.StudentHomework));
+const StudentProgress = loadPage(() => import('../desktop/StudentProgress').then(m => m.StudentProgress));
+
 export const StudentApp: React.FC<StudentAppProps> = ({
   state,
   framed = false,
   onSwitchRole,
+  dispatchMail,
   onToggleUpvoteQuestion,
   onPostQuestion,
   onConfirmQuestion,
@@ -320,7 +314,13 @@ export const StudentApp: React.FC<StudentAppProps> = ({
   onSaveExtensionAnswer,
   liveActions,
 }) => {
-  const [tab, setTab] = useState<StudentMobileTab>(() => detectInitialTab());
+  const { desktop } = usePreferences();
+  const [initialTab] = useState(detectInitialTab);
+  const [tab, setTab] = useState<StudentMobileTab>(desktop ? 'home' : initialTab);
+  const tools = useTools(false, ({
+    home: null, messages: '消息', research: '研学实践', profile: '个人中心',
+  } as const)[initialTab]);
+  const shelf = useStudentShelf();
   // 独立双导航栈：首页栈（homeStack） 与 我的页面内嵌子栈（profileStack）
   // 无论点进多少级页面，点返回必按原路回退；从「我的」点进去的子页返回必回到「我的」，绝不跳到「首页」！
   const [homeStack, setHomeStack] = useState<StudentHomeView[]>([{ level: 'home' }]);
@@ -398,7 +398,6 @@ export const StudentApp: React.FC<StudentAppProps> = ({
   const { prefs, setPrefs, hideHistory, localChat } = useConversationDisplay();
   const [msgFilter, setMsgFilter] = useState<'all' | 'unread' | 'direct' | 'group'>('all');
   const [activeConvId, setActiveConvId] = useState<string | null>(null);
-  const [convDraft, setConvDraft] = useState('');
 
   // Profile Copy ID & Preferences state
   const [remindDaily, setRemindDaily] = useState(true);
@@ -433,9 +432,6 @@ export const StudentApp: React.FC<StudentAppProps> = ({
   const [verifyFeedback, setVerifyFeedback] = useState<string | null>(null);
 
   // AI Tutor & Lifesaver state
-  const [tutorMsgs, setTutorMsgs] = useState(() => state.chatHistory.filter((m) => m.id !== 'msg-welcome'));
-  const [tutorInput, setTutorInput] = useState('');
-  const [tutorLoading, setTutorLoading] = useState(false);
   const [lifesaverMd, setLifesaverMd] = useState('');
   const [lifesaverLoading, setLifesaverLoading] = useState(false);
 
@@ -489,7 +485,6 @@ export const StudentApp: React.FC<StudentAppProps> = ({
     [conversations, state.systemNotices, prefs]
   );
 
-  const activeSlide = SCHEDULE_SLIDES[heroSlideIdx] || SCHEDULE_SLIDES[0];
 
   const visibleConversations = useMemo(() => {
     const q = msgSearch.trim().toLowerCase();
@@ -564,39 +559,16 @@ export const StudentApp: React.FC<StudentAppProps> = ({
     setConversations((prev) => prev.map((c) => (c.id === convId ? { ...c, unread: false } : c)));
   };
 
-  const handleSendConvReply = () => {
-    const txt = convDraft.trim();
-    if (!txt || !activeConv) return;
-    const now = new Date().toLocaleTimeString('zh-CN', { hour: '2-digit', minute: '2-digit', hour12: false });
-    setConvDraft('');
-    setConversations((prev) =>
-      prev.map((c) =>
-        c.id === activeConv.id
-          ? {
-              ...c,
-              unread: false,
-              preview: txt,
-              time: now,
-              messages: [...c.messages, { id: `m-${Date.now()}`, sender: 'me', text: txt, time: now }],
-            }
-          : c
-      )
-    );
-    if (activeConv.linkedFriendId) {
-      onReplyMessage(activeConv.linkedFriendId, txt);
-    }
-  };
-
   const handleSubmitAsk = (e: React.FormEvent) => {
     e.preventDefault();
     if (!askTitle.trim() || !askContent.trim()) return;
-    onPostQuestion({
+    if (!onPostQuestion({
       kpId: askKp,
       questionType: askType,
       title: askTitle.trim(),
       content: askContent.trim(),
       isAnonymous: askAnon,
-    });
+    })) return;
     setQaKp(askKp);
     setQaType(askType);
     setAskTitle('');
@@ -604,45 +576,10 @@ export const StudentApp: React.FC<StudentAppProps> = ({
     setAskModalOpen(false);
   };
 
-  const handleSendTutor = async (preset?: string) => {
-    const q = (preset ?? tutorInput).trim();
-    if (!q || tutorLoading) return;
-    setTutorInput('');
-    setTutorMsgs((prev) => [...prev, { id: `u-${Date.now()}`, role: 'user', content: q, timestamp: '刚刚' }]);
-    setTutorLoading(true);
-    try {
-      const res = await generateTutorReply(
-        q,
-        { name: student.name, wrongKpIds: student.wrongKpIds },
-        state.knowledgePoints,
-        state.aiConfig,
-        tutorMsgs
-      );
-      setTutorMsgs((prev) => [
-        ...prev,
-        {
-          id: 'a-' + Date.now(),
-          role: 'assistant',
-          content: res.reply,
-          timestamp: '刚刚',
-          suggestedKpId: res.matchedKpId,
-        },
-      ]);
-    } catch {
-      setTutorMsgs((prev) => [
-        ...prev,
-        {
-          id: 'error-' + Date.now(),
-          role: 'assistant',
-          content: '暂时无法回复，请稍后重试。',
-          timestamp: '刚刚',
-        },
-      ]);
-    } finally {
-      setTutorLoading(false);
-    }
-  };
-
+  const bell=useBell(state,student);
+  const {messages:tutorMsgs,input:tutorInput,busy:tutorLoading}=bell.active;
+  const setTutorInput=bell.draft;
+  const handleSendTutor=(preset?:string)=>bell.send(preset);
   const handleHwSubmit = async () => {
     if (!hwText.trim() || hwSubmitting) return;
     const asg = state.assignments[0];
@@ -685,7 +622,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       label: '我的课程',
       onClick: () => {
         setSheet(null);
-        pushProfileView({ level: 'courses' });
+        openSpacePage({ level: 'courses' });
       },
     },
     {
@@ -693,7 +630,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       label: '课程资料',
       onClick: () => {
         setSheet(null);
-        pushProfileView({ level: 'course_materials', courseId: 'course-circuits' });
+        openSpacePage({ level: 'course_materials', courseId: 'course-circuits' });
       },
     },
     {
@@ -701,7 +638,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       label: '我的作业',
       onClick: () => {
         setSheet(null);
-        pushProfileView({ level: 'homework', initialStatus: 'pending' });
+        openSpacePage({ level: 'homework', initialStatus: 'pending' });
       },
     },
     {
@@ -709,7 +646,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       label: '往期小结',
       onClick: () => {
         setSheet(null);
-        pushProfileView({ level: 'lesson_summaries', courseId: 'course-circuits' });
+        openSpacePage({ level: 'lesson_summaries', courseId: 'course-circuits' });
       },
     },
     {
@@ -717,7 +654,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       label: '已批改答卷',
       onClick: () => {
         setSheet(null);
-        pushProfileView({ level: 'homework', initialStatus: 'graded' });
+        openSpacePage({ level: 'homework', initialStatus: 'graded' });
       },
     },
     {
@@ -725,7 +662,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       label: '平时分与学情',
       onClick: () => {
         setSheet(null);
-        pushProfileView({ level: 'course_analytics', courseId: 'course-circuits' });
+        openSpacePage({ level: 'course_analytics', courseId: 'course-circuits' });
       },
     },
   ];
@@ -749,7 +686,40 @@ export const StudentApp: React.FC<StudentAppProps> = ({
           ? 'student-clean-canvas'
           : 'student-dusk-app';
 
-  return (
+
+  const [origin,setOrigin]=useState<'个人中心'|'小铃'>();
+  const pageIndex = lastPage(homeStack, studentPage);
+  const panel = tab !== 'home' || pageIndex !== homeStack.length - 1 || sheet !== null;
+  const desktopOpen = (next: StudentHomeView) => {
+    if(next.level==='lesson_summary_detail'){
+      setHomeStack([{level:'home'},{level:'lesson_summaries',courseId:next.courseId},next]);
+    } else if (next.level === 'task_detail') {
+      setHomeStack([{ level: 'home' }, {level:'homework'}, next]);
+    } else if (next.level === 'course_materials') {
+      setHomeStack([{ level: 'home' }, {level: 'course_detail', courseId: next.courseId}, next]);
+    } else if (studentPage(next)) {
+      setHomeStack([{ level: 'home' }, next]);
+    } else pushHomeView(next);
+  };
+  function openSpacePage(next: StudentHomeView) {
+    if (!desktop) return pushProfileView(next);
+    setOrigin(tools.area==='个人中心'?'个人中心':undefined);
+    tools.leave();
+    navigate('home');
+    desktopOpen(next);
+  }
+  const mail=useMemo(()=>desktop?mailRows(state,conversations,student).map(c=>localChat(c)):[],[desktop,state,conversations,student,localChat]);
+  const fromBell=(v:StudentHomeView)=>{setOrigin('小铃');tools.leave();setHomeStack([{level:'home'},v])};
+  const desktopBack=()=>{
+    if(pageIndex===1&&origin){tools.show(origin);setOrigin(undefined)}
+    popHomeView();
+  };
+  const desk=tools.display(tools.area==='研学实践'?<ResearchDesk key={student.id} state={state} back={tools.leave} student={student} ask={onPostQuestion} book={onBookLabSlot} vote={onToggleUpvoteQuestion} confirm={onConfirmQuestion} />:tools.area==='消息'?<DesktopInbox key={student.id} student={student} state={state} rows={mail} prefs={prefs} setPrefs={setPrefs}
+    hideHistory={hideHistory} back={tools.leave} dispatch={dispatchMail} notice={onMarkNoticeRead} ask={onPostQuestion}/>:
+    tools.area==='小铃'?<BellDesk student={student} state={state} bell={bell} back={tools.leave} dispatch={dispatchMail} paper={(packageId,questionIndex)=>fromBell({level:'task_solving',packageId,questionIndex,readOnly:true})}
+    read={initialMaterialId=>fromBell({level:'course_materials',courseId:'course-circuits',initialMaterialId})}/>:tools.area?
+    <Account key={tools.area} student={student} state={state} area={tools.area} show={tools.show} back={tools.leave} switchRole={onSwitchRole} items={profileSpaceItems} count={state.taskPackages.filter(p=>(!p.classId||p.classId===student.classId)&&resolveStudentPkgStatus(p,student.id).stage==='pending').length} primary={()=>openSpacePage({level:'course_analytics',courseId:'course-circuits'})} pending={()=>openSpacePage({level:'homework',initialStatus:'pending'})}/>:null);
+  const mobile = (
     <div
       ref={phone}
       className={`${shellCls} ${pageSurfaceCls} text-[#1E1A2D] flex flex-col relative select-none`}
@@ -765,7 +735,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
             draft={tutorInput}
             onDraft={setTutorInput}
             onSend={handleSendTutor}
-            busy={tutorLoading}
+            busy={!!tutorLoading}
             prompts={
               state.opsConfig.courseTitle === '电路原理'
                 ? ['含受控源的电路怎么求等效电阻？', '换路瞬间电容电压会变吗？', '串联谐振为什么会出现过压？']
@@ -778,6 +748,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
       <div style={{ display: sheet !== 'tutor' ? 'contents' : 'none' }}>
         {tab === 'home' && (
           <StudentHomeFlow
+            shelf={shelf}
             state={state}
             student={student}
             framed={framed}
@@ -820,6 +791,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
         {/* 从「我的」点进去的子页面栈：点返回层层回到「我的」，绝不跳到「首页」！ */}
         {isRenderingProfileSubpage && currentProfileSubView && serviceStack.length === 0 && (
           <StudentHomeFlow
+            shelf={shelf}
             state={state}
             student={student}
             framed={framed}
@@ -908,7 +880,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
                         {state.labSlots.map((slot) => (
                           <button
                             key={slot.id}
-                            onClick={() => onBookLabSlot(slot.id)}
+                            onClick={() => onBookLabSlot(slot.id, slot.booked)}
                             aria-pressed={slot.booked}
                           >
                             <strong>
@@ -1125,16 +1097,16 @@ export const StudentApp: React.FC<StudentAppProps> = ({
                   homework: studentPackagesCount,
                 }}
                 items={profileSpaceItems}
-                primary={() => pushProfileView({ level: 'course_analytics', courseId: 'course-circuits' })}
+                primary={() => openSpacePage({ level: 'course_analytics', courseId: 'course-circuits' })}
                 service={(v) => setServiceStack([v])}
-                viewAll={() => pushProfileView({ level: 'homework' })}
+                viewAll={() => openSpacePage({ level: 'homework' })}
               />
             )}
           </main>
         )}
 
       {/* ================================================================= */}
-      {!(tab === 'profile' && serviceStack.length > 0) && (
+      {!desktop && !(tab === 'profile' && serviceStack.length > 0) && (
         <MobileDock
           role="学生"
           items={[
@@ -1605,7 +1577,7 @@ export const StudentApp: React.FC<StudentAppProps> = ({
                     <button
                       key={slot.id}
                       type="button"
-                      onClick={() => onBookLabSlot(slot.id)}
+                      onClick={() => onBookLabSlot(slot.id, slot.booked)}
                       className={`w-full rounded-[16px] p-3.5 flex items-center justify-between text-left border transition-all cursor-pointer ${
                         slot.booked ? 'bg-[#EFE9FB] border-[#C9BCEB]' : 'student-dusk-subcard border-white'
                       }`}
@@ -1905,5 +1877,79 @@ export const StudentApp: React.FC<StudentAppProps> = ({
         mode="student"
       />
     </div>
+  );
+
+  return (
+    <>
+      {desktop && (
+        <StudentDesktop
+          tools={desk}
+          workspace={pageIndex ? {
+            section: homeStack[pageIndex].level === 'live_class' ? '实时课堂' : studentWork(homeStack[pageIndex]) ? '我的作业' : studentProgress(homeStack[pageIndex]) ? homeStack[pageIndex].level==='course_analytics'?'我的学情':'往期小结' : '我的课程',
+            home: () => {setOrigin(undefined);setHomeStack([{ level: 'home' }])},
+            pages: homeStack.map((view, index) => studentPage(view) && (
+              <section className="cu-page" key={index + ':' + view.level} hidden={index !== pageIndex || !!tools.area}>
+                {
+                  view.level === 'live_class' && liveActions ? <LiveRoom
+                    state={state} student={student} actions={liveActions} visible={!tools.area && index === pageIndex && !panel}
+                    back={desktopBack} open={pushHomeView} initial={view.initialTool}
+                    ask={(prompt) => { setSheet('tutor'); handleSendTutor(prompt); }}
+                  /> : studentProgress(view) ? <StudentProgress nested={index>1} state={state} student={student} view={view}
+                    actions={liveActions} back={desktopBack} open={pushHomeView} replace={replaceHomeView}
+                    ask={prompt=>{setSheet('tutor');handleSendTutor(prompt)}}/>
+                  : studentWork(view) ? <StudentHomework
+                  view={view} state={state} student={student}
+                  open={pushHomeView} back={(steps=1)=>steps===1?desktopBack():popHomeView(steps)} replace={replaceHomeView}
+                  root={() => {
+                    const at = homeStack.findIndex(v => v.level === 'homework' || v.level === 'course_tasks');
+                    if (at >= 0) setHomeStack(homeStack.slice(0, at + 1));
+                    else desktopOpen({ level: 'homework' });
+                  }}
+                  save={onSaveTaskAnswer} photos={onSaveTaskAttachment}
+                  extend={onSaveExtensionAnswer} submit={onSubmitTaskPackage}
+                  ask={(prompt) => { setSheet('tutor'); handleSendTutor(prompt); }}
+                /> : <StudentCourses
+                  view={view}
+                  state={state}
+                  back={desktopBack}
+                  open={pushHomeView}
+                  replace={replaceHomeView}
+                  root={() => {
+                    const at = homeStack.findIndex(v => v.level === 'courses');
+                    if (at >= 0) setHomeStack(homeStack.slice(0, at + 1));
+                    else desktopOpen({ level: 'courses' });
+                  }}
+                  student={student}
+                  shelf={shelf}
+                  research={tools.actions.community}
+                  ask={(prompt) => { setSheet('tutor'); handleSendTutor(prompt); }}
+                />}
+              </section>
+            )),
+          } : undefined}
+          state={state}
+          panel={panel}
+          student={student}
+          unread={mail.filter(c=>c.unread&&!prefs[c.id]?.muted).length+state.systemNotices.filter(n=>n.unread).length}
+          research={tools.actions.community}
+          {...tools.actions}
+          askBell={query => {
+            bell.start(undefined, query);
+            tools.actions.assistant();
+          }}
+          open={next=>{setOrigin(undefined);desktopOpen(next)}}
+          switchRole={onSwitchRole}
+          close={() => {
+            navigate('home');
+            setHomeStack(homeStack.slice(0, pageIndex + 1));
+            setProfileStack([]);
+            setServiceStack([]);
+            setMessagesOpen(false);
+            setCoursewareFolder(null);
+          }}
+        />
+      )}
+      {(!desktop || panel) && mobile}
+    </>
   );
 };

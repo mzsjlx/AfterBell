@@ -1,5 +1,6 @@
-import React, { useMemo, useRef, useState } from 'react';
-import { formatDefaultDeadline, formatYMD } from '../../utils/dateFormat';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
+import { formatDefaultDeadline } from '../../utils/dateFormat';
+import { forClasses, durationFor as defaultDurationForCategory } from '../../services/authoring';
 import {
   BookOpen,
   BookOpenCheck as SunBook,
@@ -37,7 +38,9 @@ import {
   TeacherMaterialGroup,
 } from '../../types';
 import { generateTaskPackageFromMaterial } from '../../services/aiService';
-import { LOCAL_TEACHER, sharedWith, storeAttachment } from '../../services/materialLibrary';
+import { createCourseFile, PRESET_LESSONS, detectFileTypeFromName, formatBytesLabel } from '../../services/courseUpload';
+import { sharedWith } from '../../services/materialLibrary';
+import { usePreferences } from '../../preferences';
 import { STUDENT_ASSET_BASE } from '../student/StudentDuskAssets';
 import { softPress } from '../shared/SoftPress';
 import {
@@ -79,19 +82,20 @@ import { AfterBellSoundBars } from './AfterBellMotionUI';
 export type TeacherHomeView =
   | { level: 'home' }
   | { level: 'courses' }
-  | { level: 'materials' }
+  | { level: 'materials'; initialMaterialId?: string }
   | { level: 'global_review_list' }
   | { level: 'class_recaps'; classId?: string }
-  | { level: 'class_recap_detail'; recapId: string; classId?: string }
+  | { level: 'class_recap_detail'; recapId: string; classId?: string; doubtId?: string; sequence?: string[] }
   | { level: 'class_hub'; classId: string }
   | { level: 'class_live'; classId: string }
-  | { level: 'class_analytics'; classId: string }
+  | { level: 'class_analytics'; classId: string; kpId?: string }
   | { level: 'class_materials'; classId: string }
   | { level: 'class_review_list'; classId: string }
-  | { level: 'class_review_detail'; classId: string; packageId: string }
-  | { level: 'class_performance'; classId: string }
+  | { level: 'class_review_detail'; classId: string; packageId: string; submissionId?: string; questionIndex?: number }
+  | { level: 'class_performance'; classId: string; studentId?: string; sequence?: string[] }
   | { level: 'class_members'; classId: string }
   | { level: 'task_preview'; classId: string; packageId: string }
+  | { level: 'quiz_setup'; ids: string[]; classId: string; origin?: TaskOrigin; lesson?: string; note?: string; recapId?: string }
   | { level: 'quiz_draft_review' }
   | { level: 'quiz_select_classes' };
 
@@ -108,15 +112,16 @@ interface TeacherHomeFlowProps {
   onOpenNotifications: () => void;
   onAskAssistant: (prompt?: string) => void;
   onPublishQuests: (quests: MicroQuest[]) => void;
-  onPublishTaskPackage: (pkg: TaskPackage | TaskPackage[]) => void;
+  onPublishTaskPackage: (pkg: TaskPackage | TaskPackage[]) => boolean;
+  onDesktopQuiz?: (request: Extract<TeacherHomeView,{level:'quiz_setup'}>)=>void;
   onReviewTaskSubmission: (
     packageId: string,
     submissionId: string,
     status: 'teacher_confirmed' | 'needs_revision',
     teacherScore?: number,
     teacherComment?: string
-  ) => void;
-  onBatchConfirmAIReview: (packageId: string) => void;
+  ) => boolean;
+  onBatchConfirmAIReview: (packageId: string) => boolean;
   onToggleMountAI: (id: string, mounted: boolean) => void;
   onUploadResource: (file: ResourceFile) => void;
   onGrantClassResource?: (resourceId: string, classId: string, enabled: boolean) => void;
@@ -130,36 +135,8 @@ const KIND_LABEL: Record<TaskQuestionKind, string> = {
   short: '简答题',
 };
 
-const PRESET_LESSONS: { lessonTitle: string; chapter: string }[] = [
-  { lessonTitle: '第 6 讲 · 一阶暂态与正弦稳态', chapter: '第 6 章' },
-  { lessonTitle: '第 5 讲 · 一阶暂态换路定则与三要素推导', chapter: '第 6 章' },
-  { lessonTitle: '第 4 讲 · 含受控源线性单口网络等效', chapter: '第 4 章' },
-  { lessonTitle: '第 3 讲 · 节点电压与超节点消元', chapter: '第 3 章' },
-];
-
 function compactSize(sizeLabel: string): string {
   return sizeLabel.replace(/\s+/g, '');
-}
-
-function defaultDurationForCategory(cat: TaskCategory): string {
-  if (cat === '考试') return '90 分钟';
-  if (cat === '测试') return '25 分钟';
-  return '不限时';
-}
-
-function detectFileTypeFromName(fileName: string): ResourceFileType {
-  const lower = fileName.toLowerCase();
-  if (lower.endsWith('.ppt') || lower.endsWith('.pptx')) return 'PPT';
-  if (lower.endsWith('.doc') || lower.endsWith('.docx')) return 'DOC';
-  if (lower.endsWith('.xls') || lower.endsWith('.xlsx') || lower.endsWith('.csv')) return '实践案例';
-  if (lower.endsWith('.mp4') || lower.endsWith('.mov') || lower.endsWith('.webm')) return '演示视频';
-  if (lower.endsWith('.md')) return 'MD';
-  return 'PDF';
-}
-
-function formatBytesLabel(bytes: number): string {
-  if (bytes >= 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)}MB`;
-  return `${Math.max(1, Math.round(bytes / 1024))}KB`;
 }
 
 export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
@@ -175,6 +152,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   onOpenNotifications,
   onAskAssistant,
   onPublishTaskPackage,
+  onDesktopQuiz,
   onReviewTaskSubmission,
   onBatchConfirmAIReview,
   onToggleMountAI,
@@ -183,6 +161,13 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   onTriggerNudge,
   liveActions,
 }) => {
+  const { desktop } = usePreferences();
+  // A result arriving after the user left this flow must not open an empty review page.
+  const mounted = useRef(false);
+  useEffect(() => {
+    mounted.current = true;
+    return () => { mounted.current = false; };
+  }, []);
   const [slideIdx, setSlideIdx] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
   const [publishBanner, setPublishBanner] = useState<string | null>(null);
@@ -204,6 +189,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   const [enableExtension, setEnableExtension] = useState<boolean>(false);
   const [lessonNote, setLessonNote] = useState('');
   const [generating, setGenerating] = useState(false);
+  const [generationFailed, setGenerationFailed] = useState(false);
 
   // Step 2 & Step 3: 题目与答案过目草稿 + 多班级选择发放
   const [draftPkg, setDraftPkg] = useState<TaskPackage | null>(null);
@@ -211,8 +197,12 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   const [selectedPublishClassIds, setSelectedPublishClassIds] = useState<string[]>([]);
 
   // 上传每节课课程资料抽屉（支持真实本地文件选择 + 绑定课次 + 选择下发班级）
-  const [infoSheetMatId, setInfoSheetMatId] = useState<string | null>(null);
+  const [infoSheetMatId, setInfoSheetMatId] = useState<string | null>(
+    view.level === 'materials' ? view.initialMaterialId ?? null : null
+  );
   const [addMatOpen, setAddMatOpen] = useState(false);
+  const [saving, setSaving] = useState(false);
+  const [saveError, setSaveError] = useState(false);
   const [pickedLocalFile, setPickedLocalFile] = useState<File | null>(null);
   const [newMatName, setNewMatName] = useState('');
   const [newMatType, setNewMatType] = useState<ResourceFileType>('PPT');
@@ -287,6 +277,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
           ? opts.presetClassIds
           : state.classes.map((c) => c.id)
     );
+    setSaveError(false);
     setAddMatOpen(true);
   };
 
@@ -352,6 +343,12 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     }
   ) => {
     if (mats.length === 0) return;
+    if (desktop && onDesktopQuiz && view.level !== 'quiz_setup') {
+      onDesktopQuiz({level:'quiz_setup',ids:mats.map(m=>m.id),classId:preferredClassId,
+        origin:options?.origin, lesson:options?.lessonTitle, note:options?.defaultNote});
+      return;
+    }
+    setGenerationFailed(false);
     const origin: TaskOrigin = options?.origin || 'material_self';
     setQuizSheetMaterials(mats);
     setQuizPreferredClassId(preferredClassId);
@@ -369,9 +366,21 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     setLessonNote(options?.defaultNote || '');
   };
 
+  // PC pages pass only the selected IDs into the same authoring and publishing flow.
+  useEffect(() => {
+    if (view.level !== 'quiz_setup') return;
+    const selected = view.ids.map(id => state.resources.find(r => r.id === id)).filter(r => !!r);
+    if (!selected.length) return;
+    openQuizPopup(selected, view.classId, {
+      origin: view.origin, lessonTitle: view.lesson, defaultNote: view.note,
+    });
+  }, [view]);
+
   const closeQuizPopup = () => {
+    if (generating) return;
     setQuizSheetMaterials([]);
     setAppendPickerOpen(false);
+    if (view.level === 'quiz_setup') onPopView();
   };
 
   const removeQuizMaterial = (id: string) => {
@@ -418,6 +427,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     if (!seedCls || quizSheetMaterials.length === 0 || generating || cNum + bNum + sNum === 0) return;
 
     setGenerating(true);
+    setGenerationFailed(false);
     const generated = await generateTaskPackageFromMaterial({
       classGroup: seedCls,
       materials: quizSheetMaterials,
@@ -435,14 +445,23 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       lessonNote,
       knowledgePoints: state.knowledgePoints,
       config: state.aiConfig,
+    }).catch(() => {
+      if (mounted.current) {
+        setGenerating(false);
+        setGenerationFailed(true);
+      }
+      return null;
     });
 
+    if (!mounted.current || !generated) return;
     setDraftPkg(generated);
     setEditingQuestionId(null);
     setSelectedPublishClassIds(quizPreferredClassId ? [quizPreferredClassId] : [seedCls.id]);
     setGenerating(false);
-    closeQuizPopup();
-    onPushView({ level: 'quiz_draft_review' });
+    setQuizSheetMaterials([]);
+    setAppendPickerOpen(false);
+    if (view.level === 'quiz_setup') onReplaceView({ level: 'quiz_draft_review' });
+    else onPushView({ level: 'quiz_draft_review' });
   };
 
   const handleRegenerateDraft = async () => {
@@ -450,8 +469,13 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     const seedCls = state.classes.find((c) => c.id === draftPkg.classId) || state.classes[0];
     const sourceNames =
       draftPkg.sourceMaterialNames || (draftPkg.sourceMaterialName ? [draftPkg.sourceMaterialName] : []);
-    const mats = state.resources.filter((r) => sourceNames.includes(r.name));
-    const useMats = mats.length > 0 ? mats : state.resources.slice(0, 1);
+    const useMats = draftPkg.sourceMaterialIds
+      ? draftPkg.sourceMaterialIds.map(id=>state.resources.find(r=>r.id===id)).filter(r=>!!r)
+      : state.resources.filter(r=>sourceNames.includes(r.name));
+    if (useMats.length !== (draftPkg.sourceMaterialIds || sourceNames).length) {
+      window.alert('出题资料已变更，请重新选择。原稿已保留。');
+      return;
+    }
     if (!seedCls || useMats.length === 0) return;
 
     const cNum = draftPkg.questions.filter((q) => q.kind === 'choice').length;
@@ -493,22 +517,10 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
     const chosenClasses = state.classes.filter((c) => selectedPublishClassIds.includes(c.id));
     if (chosenClasses.length === 0) return;
 
-    const stamp = Date.now();
-    const packagesToPublish: TaskPackage[] = chosenClasses.map((cls, idx) => ({
-      ...draftPkg,
-      id: `pkg-${stamp}-${idx}-${cls.id}`,
-      classId: cls.id,
-      className: cls.name,
-      publishedAt: '刚刚',
-      submitted: false,
-      classSubmissions: [],
-      questions: draftPkg.questions.map((q, qIdx) => ({
-        ...q,
-        id: `tq-${stamp}-${idx}-${qIdx}`,
-      })),
-    }));
-
-    onPublishTaskPackage(packagesToPublish);
+    if (!onPublishTaskPackage(forClasses(draftPkg,chosenClasses))) {
+      window.alert('发放未完成，请检查班级和本机存储后重试。草稿已保留。');
+      return;
+    }
     const names = chosenClasses.map((c) => c.name).join('、');
     setPublishBanner(`已向 ${names} 下发《${draftPkg.title}》`);
     window.setTimeout(() => setPublishBanner(null), 3800);
@@ -567,53 +579,23 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
   const handleCreateMaterial = async (e: React.FormEvent) => {
     e.preventDefault();
     const cleanName = newMatName.trim() || pickedLocalFile?.name.replace(/\.[^.]+$/, '') || '';
-    if (!cleanName) return;
-
-    const id = `res-mobile-${Date.now()}`;
-    if (pickedLocalFile) {
-      try {
-        await storeAttachment(id, pickedLocalFile);
-      } catch {
-        // Ignore IndexedDB quota/private mode error
-      }
+    if (!cleanName || saving) return;
+    const targetClasses = state.classes.filter(c => newMatClassIds.includes(c.id));
+    setSaving(true);
+    setSaveError(false);
+    let created: ResourceFile;
+    try {
+      created = await createCourseFile(state, {
+        name: cleanName, file: pickedLocalFile, format: newMatType, group: newMatGroup,
+        chapter: newMatChapter, lesson: newMatLessonTitle, classIds: newMatClassIds, mounted: true,
+      });
+    } catch {
+      setSaveError(true);
+      return;
+    } finally {
+      setSaving(false);
     }
-
-    const kp =
-      state.knowledgePoints.find(
-        (k) => newMatChapter.includes(k.chapter.replace(/\s+/g, '')) || k.chapter === newMatChapter
-      ) ||
-      state.knowledgePoints[3] ||
-      state.knowledgePoints[0];
-
-    const targetClasses = state.classes.filter((c) => newMatClassIds.includes(c.id));
-    const created: ResourceFile = {
-      id,
-      ownerId: LOCAL_TEACHER,
-      grants: targetClasses.map((c) => ({ kind: 'class' as const, target: c.id, issuer: LOCAL_TEACHER })),
-      attachmentName: pickedLocalFile?.name,
-      sizeBytes: pickedLocalFile?.size,
-      modifiedAt: Date.now(),
-      name: cleanName,
-      fileType: newMatType,
-      sizeLabel: pickedLocalFile
-        ? formatBytesLabel(pickedLocalFile.size)
-        : newMatType === 'PPT'
-          ? '4.2MB'
-          : '1.8MB',
-      kpId: kp.id,
-      chapter: newMatChapter.trim() || '第 6 章',
-      lessonTitle:
-        newMatGroup === '课堂课件' ? newMatLessonTitle.trim() || '第 6 讲 · 一阶暂态与正弦稳态' : newMatGroup,
-      materialGroup: newMatGroup,
-      source: '本校',
-      uploaderName: state.opsConfig.teacherName,
-      uploadedAt: formatYMD(),
-      summary: `${newMatLessonTitle.trim() || newMatChapter}配套课程资料（由 ${state.opsConfig.teacherName} 老师上传）。`,
-      publishedToPlaza: false,
-      mountedToAI: true,
-      likes: 0,
-    };
-
+    const { id } = created;
     onUploadResource(created);
     setSelectedMatId(id);
     setPickedLocalFile(null);
@@ -956,6 +938,11 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       }
       onFinishToPostLessonQuiz={() => {
         const targetMat = liveLessonResources[0] || activeClassResources[0] || state.resources[0];
+        if (desktop && !fromProfile && targetMat) {
+          onReplaceView({ level:'quiz_setup', ids:[targetMat.id], classId:activeClass.id, origin:'lesson_post',
+            lesson:activeLiveForClass.lessonTitle, note:`本堂《${activeLiveForClass.lessonTitle}》课后巩固训练` });
+          return;
+        }
         onPopView();
         if (targetMat) {
           openQuizPopup([targetMat], activeClass.id, {
@@ -1919,6 +1906,7 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
               />
 
               <div className="tf-generate space-y-1.5">
+                {generationFailed && <p role="alert">生成失败，已保留出题设置，请重试。</p>}
                 <div className="flex items-center gap-2.5">
                   <button
                     type="button"
@@ -2192,7 +2180,8 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
               </div>
             </div>
 
-            <button type="submit" className="muse-pill-dark w-full h-11.5 text-[14.5px] font-medium">
+            {saveError && <p role="alert">文件保存失败，请检查本机存储后重试。</p>}
+            <button disabled={saving} type="submit" className="muse-pill-dark w-full h-11.5 text-[14.5px] font-medium">
               {newMatClassIds.length ? '上传并下发 ' + newMatClassIds.length + ' 个班' : '仅保存到我的资料'}
             </button>
           </form>
@@ -2229,6 +2218,9 @@ export const TeacherHomeFlow: React.FC<TeacherHomeFlowProps> = ({
       {quizSelectClassesScreen}
       {taskPreviewScreen}
       {materialsScreen}
+      {view.level === 'quiz_setup' && !quizSheetMaterials.length && (
+        <MuseSubpageHeader framed={framed} title="未找到所选资料" onBack={() => onPopView()} />
+      )}
       {sharedSheets}
       {publishBanner && view.level !== 'home' && view.level !== 'materials' && (
         <div role="status" className="absolute inset-x-5 bottom-24 z-50 pointer-events-none text-center">

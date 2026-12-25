@@ -6,7 +6,8 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc -b && vite build",
-    "preview": "vite preview"
+    "preview": "vite preview",
+    "verify:release": "npm run build && node scripts/check-release.mjs"
   },
   "dependencies": {
     "framer-motion": "^15.0.3",

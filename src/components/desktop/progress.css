@@ -1,0 +1,1033 @@
+/* The two roles share a reading desk. Each column keeps its own scroll position. */
+.pg-scroll,
+.pg-column {
+  flex: 1;
+  min-height: 0;
+  min-width: 0;
+}
+.pg-scroll {
+  overflow: auto;
+  scrollbar-width: thin;
+  overscroll-behavior: contain;
+}
+.pg-column {
+  display: flex;
+  flex-direction: column;
+  gap: 0.7em;
+}
+.pg-split {
+  --split: 54%;
+  flex: 1;
+  min-height: 0;
+  display: grid;
+  grid-template-columns: var(--split) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  margin: 1.55em 0 0.45em;
+}
+.pg-split.wide {
+  --split: 60%;
+}
+.pg-split.reverse {
+  --split: 37%;
+}
+.pg-split > :first-child {
+  padding-right: 2em;
+  border-right: 1px solid var(--line);
+}
+.pg-split > :last-child {
+  padding-left: 2em;
+}
+.pg-split .cu-find {
+  width: 100%;
+}
+.pg-split blockquote,
+.cu-window blockquote {
+  border-left: 0.17em solid var(--cu-active);
+  padding: 0.08em 0 0.08em 1.2em;
+  margin: 1.1em 0 1.6em;
+  line-height: 1.9;
+  font-size: 1.1em;
+  overflow-wrap: anywhere;
+  white-space: pre-wrap;
+}
+.pg-answer {
+  font-size: clamp(1.22em, 1.75vw, 1.72em) !important;
+}
+.pg-row,
+.pg-title,
+.pg-highlight,
+.pg-tabs,
+.pg-step,
+.pg-tabs > div,
+.pg-item,
+.pg-save,
+.pg-link,
+.pg-row button,
+.pg-step button,
+.pg-title button,
+.pg-highlight button,
+.pg-tabs > button,
+.pg-stats button,
+.pg-format {
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+}
+.pg-title,
+.pg-tabs,
+.pg-highlight,
+.pg-row,
+.pg-stats,
+.pg-step,
+.pg-format,
+.pg-link {
+  flex: none;
+}
+.pg-row {
+  min-height: 3.25em;
+  gap: 1em;
+}
+.pg-row > :last-child:not(:first-child),
+.pg-tabs > div {
+  margin-right: 0;
+  margin-left: auto;
+}
+.pg-row > .cu-pager {
+  border: 0;
+  padding: 0;
+  margin-top: 0;
+}
+.pg-row > button,
+.pg-link,
+.pg-tabs > button,
+.pg-step,
+.pg-save,
+.pg-title > button {
+  white-space: nowrap;
+}
+.pg-link {
+  align-self: flex-start;
+  font-weight: 560;
+  padding: 0.7em 0;
+  gap: 0.48em;
+}
+.pg-title {
+  justify-content: space-between;
+  padding: 0.8em 0 1.1em;
+}
+.pg-title > div > small {
+  margin-top: 0.46em;
+}
+.pg-title h1,
+.pg-title h2 {
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.pg-title em,
+.pg-item > em,
+.pg-item > div > em {
+  font-size: 1.65em;
+  line-height: 1.3;
+  font-weight: 660;
+}
+.pg-title > em {
+  font-size: 2.2em;
+}
+.pg-save {
+  padding: 0.7em;
+}
+.pg-save[aria-pressed='true'] svg {
+  color: #d88900;
+}
+.pg-select {
+  position: relative;
+  flex: none;
+  max-width: 36%;
+  display: inline-flex;
+  align-items: center;
+}
+.cu-page .pg-select select {
+  max-width: 100%;
+  appearance: none;
+  padding-right: 2.4em;
+  text-overflow: ellipsis;
+  background: transparent;
+}
+.pg-select svg {
+  position: absolute;
+  right: 0.7em;
+  pointer-events: none;
+  width: 1em !important;
+}
+.pg-tabs {
+  gap: 1.35em;
+  border-bottom: 1px solid var(--line);
+  min-height: 4em;
+}
+.pg-tabs > div {
+  gap: 1.9em;
+  align-self: stretch;
+  margin-left: 0;
+  margin-right: auto;
+}
+.pg-tabs > div button {
+  height: 100%;
+  position: relative;
+  font-size: 1.06em;
+  white-space: nowrap;
+  color: var(--sub);
+}
+.pg-tabs > div button[aria-pressed='true'] {
+  color: var(--ink);
+  font-weight: 700;
+}
+.pg-tabs > div button[aria-pressed='true']:after {
+  content: '';
+  position: absolute;
+  bottom: -1px;
+  left: 0;
+  right: 0;
+  height: 0.24em;
+  border-radius: 1em;
+  background: var(--cu-active);
+}
+.pg-tabs > button {
+  gap: 0.32em;
+}
+.pg-tabs .pg-select select {
+  border: none;
+}
+.pg-gap {
+  margin-top: 1.65em;
+}
+.pg-item {
+  width: 100%;
+  min-height: 4.1em;
+  gap: 1em;
+  padding: 0.95em 0.75em;
+  border-bottom: 1px solid var(--line);
+  text-align: left;
+}
+.pg-item span {
+  flex: 1;
+}
+.pg-item small {
+  margin-top: 0.3em;
+}
+.pg-item > strong {
+  font-size: 1.15em;
+  min-width: 29%;
+  max-width: 40%;
+}
+.pg-item b {
+  font-size: 1.12em;
+  line-height: 1.66;
+}
+.pg-item > svg:last-child,
+.pg-grid > button > svg {
+  width: 1.06em;
+}
+.pg-cut {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.pg-item:hover,
+.pg-lesson:hover,
+.pg-grid > button:hover,
+.pg-kps > div:has(button:hover),
+.pg-activities > button:hover,
+.pg-bands button:hover,
+.pg-format:hover {
+  background: var(--hover);
+}
+:is(.pg-item, .pg-grid > button, .pg-activities > button)[aria-pressed='true'] {
+  border-radius: 0.52em;
+  background: var(--cu-fill);
+  box-shadow: inset 0.2em 0 var(--cu-active);
+  border-color: transparent;
+}
+.pg-meter {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  flex: 1;
+  justify-content: flex-end;
+}
+.pg-meter > div {
+  flex: 1;
+  height: 0.62em;
+  border-radius: 2em;
+  background: #e9e8ed;
+  position: relative;
+}
+.pg-meter i {
+  height: 100%;
+  display: block;
+  border-radius: inherit;
+  background: linear-gradient(90deg, #afc7eb, #7e9fcf);
+}
+.pg-meter i.low {
+  background: linear-gradient(90deg, #ffd170, #ffac27);
+}
+.pg-meter b {
+  height: 1.7em;
+  width: 1px;
+  top: -0.52em;
+  background: #2a232c44;
+  position: absolute;
+}
+.pg-banner {
+  margin: 0 0 0.9em;
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  border-radius: 1.3em;
+  overflow: hidden;
+  padding: 1.65em 2.3em;
+  background: linear-gradient(115deg, #ffefd7, #ffe2c0 68%, #ffebce);
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: flex-start;
+  gap: 1em;
+  height: clamp(12em, 29vh, 19em);
+}
+.pg-banner:before {
+  content: '';
+  position: absolute;
+  inset: 0 0 0 35%;
+  background: url(/student-assets/desktop/sun-read.webp) no-repeat 98% 46% / auto 118%;
+  mask-image: linear-gradient(90deg, transparent 46%, black 74%);
+  z-index: -1;
+}
+.pg-banner.teacher {
+  background: linear-gradient(110deg, #fff0db, #ffdeb8);
+  height: clamp(11em, 25vh, 16em);
+}
+.pg-banner.teacher:before {
+  background-image: url(/student-assets/desktop/sun-teacher.webp);
+  background-size: auto 130%;
+  background-position: 100% 54%;
+  mask-image: linear-gradient(90deg, transparent 50%, black 73%);
+}
+.cu-page .pg-banner small {
+  color: #66462b;
+  font-size: 1em;
+}
+.cu-page .pg-banner h2 {
+  font-size: clamp(1.7em, 2.36vw, 2.55em);
+  line-height: 1.34;
+  max-width: 67%;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cu-page .pg-banner.teacher h2 {
+  font:
+    700 3.05em/1.28 'STSong',
+    'SimSun',
+    serif;
+  letter-spacing: 0.09em;
+}
+.pc-studio .pg-banner {
+  background: linear-gradient(112deg, #f5f6fa, #fffaf4 48%, #eff3fc);
+  border-radius: 0.8em;
+}
+.pc-studio .pg-banner:before {
+  background-image: url(/student-assets/desktop/inside-poses.webp);
+  background-size: 200%;
+  background-position: 0 0;
+  inset: auto 6% 0 auto;
+  aspect-ratio: 1;
+  height: 99%;
+  mask: none;
+}
+.pc-studio .pg-banner.teacher:before {
+  background-position: 100% 100%;
+}
+.pc-studio .pg-banner small {
+  color: var(--sub);
+}
+.pg-lesson,
+.pg-lesson > button:first-child {
+  display: flex;
+  align-items: center;
+}
+.pg-lesson {
+  position: relative;
+  border-bottom: 1px solid var(--line);
+}
+.pg-lesson > button:first-child {
+  flex: 1;
+  gap: 2%;
+  padding: 1em 3em 1em 0.85em;
+  min-height: 5.25em;
+  text-align: left;
+}
+.pg-lesson .pg-save {
+  margin-right: 2.25em;
+}
+.pg-lesson > button:first-child > span:first-child {
+  flex: 0 0 10%;
+  border-right: 1px solid var(--line);
+}
+.pg-lesson > button:first-child > span:nth-child(2) {
+  flex: 0 0 14%;
+}
+.pg-lesson > button:first-child > span:nth-child(3) {
+  flex: 1;
+}
+.pg-lesson > button:first-child > span:nth-child(4) {
+  flex: 0 0 13%;
+}
+.pg-lesson > button:first-child > :nth-child(5) {
+  flex: 0 0 12%;
+  text-align: center;
+  border-left: 1px solid var(--line);
+}
+.pg-lesson strong {
+  font-size: 1.2em;
+  line-height: 1.6;
+}
+.pg-lesson b {
+  font:
+    600 1.85em/1.1 'Times New Roman',
+    serif;
+}
+.pg-lesson svg:not(.pg-save svg) {
+  position: absolute;
+  right: 0.75em;
+}
+.pg-notes > div {
+  display: flex;
+  gap: 1.4em;
+  margin: 1.25em 0 2em;
+}
+.pg-notes > div:first-child {
+  margin-top: 0;
+}
+.pg-notes i {
+  font:
+    italic 600 2.1em/1.25 Georgia,
+    serif;
+  color: var(--cu-accent);
+}
+.cu-page .pg-notes p {
+  font-size: 1.25em;
+  line-height: 1.92;
+  color: var(--ink);
+  font-weight: 500;
+}
+.pg-notes .cu-btn {
+  margin-left: 4.4em;
+}
+.pg-question {
+  margin: 1em 0 1.8em;
+  font-size: 1.8em !important;
+}
+.pg-hero,
+.pg-blank {
+  background:
+    radial-gradient(ellipse at 80% 92%, #ffdcad 0%, transparent 38%),
+    linear-gradient(125deg, #fffaf0, #ffefdc 72%, #ffdfbb);
+}
+.pg-hero {
+  flex: none;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  align-items: center;
+  gap: 4.5%;
+  height: clamp(13em, 30vh, 20em);
+  padding: 0 0 0 3.5%;
+  border-radius: 1.4em;
+  overflow: clip;
+}
+.pg-hero:before,
+.pg-hero:after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  width: 85%;
+  height: 45%;
+  border-radius: 50%;
+  bottom: -36%;
+  left: -4%;
+  transform: rotate(2deg);
+  background: linear-gradient(0deg, white, #ffffffaa);
+  box-shadow:
+    0 -0.2em 2em #f4a44a1f,
+    inset 0 1px white;
+}
+.pg-hero:after {
+  left: 25%;
+  transform: rotate(-5deg);
+  bottom: -32%;
+}
+.pg-pose {
+  aspect-ratio: 1;
+  background: url(/student-assets/desktop/inside-poses.webp) 0 0/200%;
+}
+.pg-hero .pg-pose {
+  position: absolute;
+  right: 1%;
+  bottom: 0;
+  height: min(98%, 19vw);
+}
+.pc-studio .pg-hero,
+.pc-studio .pg-blank {
+  border-radius: 0.6em;
+  background:
+    radial-gradient(ellipse at 70% 83%, #e1e9ff, transparent 45%),
+    linear-gradient(135deg, #fffdfb, #f5f5fa 72%, #ffefe2);
+}
+.pg-hero > button {
+  text-align: left;
+}
+.pg-hero > div:not(.pg-pose) {
+  padding-left: 4%;
+  border-left: 1px solid #34323a24;
+}
+.pg-hero span {
+  display: flex;
+  align-items: center;
+  gap: 0.45em;
+  font-size: 1.1em;
+}
+.pg-hero b,
+.pg-equation b,
+.pg-person > span b {
+  display: block;
+  letter-spacing: -0.035em;
+  font:
+    500 2.9em/1.36 'Times New Roman',
+    serif;
+  font-variant-numeric: lining-nums tabular-nums;
+}
+.pg-hero > button b,
+.pg-equation b,
+.pg-person > span b {
+  font-size: 5.9em;
+  line-height: 1.2;
+}
+.pg-hero > button b small,
+.pg-equation b small {
+  display: inline;
+  font: 400 0.22em/1 sans-serif;
+  letter-spacing: 0;
+}
+.pg-blank {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 4em;
+  flex: 1;
+  min-height: 0;
+  border-radius: 1.4em;
+}
+.pg-blank .pg-pose {
+  width: 32%;
+  max-height: 100%;
+  background-position: 100% 100%;
+}
+.pg-blank button {
+  margin-top: 1.6em;
+}
+.pg-ungraded {
+  padding: 1em 0 3em;
+}
+.pg-ungraded h2 {
+  margin: 0.5em 0 1.1em;
+}
+.pg-equation {
+  display: flex;
+  gap: 4.2%;
+  align-items: center;
+  font-size: 2em;
+  color: var(--sub);
+  padding: 0.65em 0.45em 1em;
+  border-bottom: 1px solid var(--line);
+}
+.pg-equation div {
+  font-size: 0.55em;
+  color: var(--ink);
+}
+.pg-equation b {
+  font-size: 3.9em;
+}
+.pg-equation b em {
+  font-weight: 500;
+  color: #c67409;
+}
+.pg-grade table {
+  width: 100%;
+  border-collapse: collapse;
+}
+.pg-grade td,
+.pg-grade th {
+  font-size: 1.07em;
+  line-height: 1.6;
+  padding: 0.61em 0.6em;
+  border-bottom: 1px solid var(--line);
+  text-align: right;
+  font-weight: 540;
+}
+.pg-grade th:first-child,
+.pg-grade td:first-child {
+  text-align: left;
+}
+.pg-grade thead th {
+  color: var(--sub);
+  font-size: 0.94em;
+}
+.pg-grade tfoot th,
+.pg-grade tfoot td {
+  font-weight: 660;
+  border: 0;
+}
+.pg-ribbon {
+  display: flex;
+  border-radius: 1em;
+  overflow: hidden;
+  height: 0.9em;
+  margin: 1.2em 0.5em;
+}
+.pg-grade td i {
+  display: inline-block;
+  width: 0.8em;
+  height: 0.8em;
+  border-radius: 50%;
+  margin-right: 0.55em;
+}
+.pg-ribbon i:first-child,
+.pg-grade tr:first-child i {
+  background: #9bb6df;
+}
+.pg-ribbon i:nth-child(2),
+.pg-grade tr:nth-child(2) i {
+  background: #ffbf61;
+}
+.pg-ribbon i:nth-child(3),
+.pg-grade tr:nth-child(3) i {
+  background: #efaeac;
+}
+.pg-ribbon i:nth-child(4),
+.pg-grade tr:nth-child(4) i {
+  background: #b3aacb;
+}
+.pg-rules p {
+  margin-top: 1em;
+}
+.pg-trend {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  --plot: #577fc1;
+}
+.pg-chart {
+  flex: 1;
+  position: relative;
+  margin: 2.1em 2.2em 2.6em 2.6em;
+}
+.pg-chart > div,
+.pg-chart > svg,
+.pg-chart button,
+.pg-chart i,
+.pg-chart span,
+.pg-chart b {
+  position: absolute;
+}
+.pg-chart > div {
+  width: 100%;
+  border-top: 1px dashed #26397526;
+}
+.pg-chart > div span {
+  right: calc(100% + 1em);
+  transform: translateY(-50%);
+  font-size: 0.82em;
+  color: var(--sub);
+  white-space: nowrap;
+}
+.pg-chart > svg {
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  color: var(--plot);
+  overflow: visible;
+}
+.pg-chart button {
+  height: 100%;
+  top: 0;
+  width: min(12%, 3.5em);
+  transform: translateX(-50%);
+}
+.pg-chart i {
+  background: white;
+  left: 50%;
+  width: 0.85em;
+  height: 0.85em;
+  border-radius: 100%;
+  border: 2px solid var(--plot);
+  transform: translate(-50%, -50%);
+  font-style: normal;
+}
+.pg-chart button[aria-pressed='true'] i,
+.pg-chart button:hover i {
+  background: #ffbd42;
+  border-color: #b75c04;
+}
+.pg-chart b,
+.pg-chart button span {
+  left: 50%;
+  transform: translateX(-50%);
+  white-space: nowrap;
+  font-size: 0.9em;
+}
+.pg-chart b {
+  bottom: 1em;
+}
+.pg-chart button span {
+  top: calc(100% + 0.52em);
+  color: var(--sub);
+}
+.pg-activities > button {
+  position: relative;
+  display: block;
+  width: 100%;
+  text-align: left;
+  padding: 0.95em 2.25em 0.95em 1.85em;
+  border-bottom: 1px solid var(--line);
+}
+.pg-activities > button:before {
+  content: '';
+  position: absolute;
+  left: 0.64em;
+  top: 1.35em;
+  height: 0.5em;
+  width: 0.5em;
+  background: #aabbdd;
+  border-radius: 50%;
+}
+.pg-activities > button[aria-pressed='true']:before {
+  background: #e99714;
+}
+.pg-activities span {
+  display: flex;
+  align-items: center;
+  gap: 1.4em;
+  font-size: 1.13em;
+  margin: 0.16em 0;
+}
+.pg-activities small:last-of-type {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.pg-activities svg {
+  position: absolute;
+  right: 0.65em;
+  top: 45%;
+}
+.pg-recap article section {
+  border-bottom: 1px solid var(--line);
+  padding: 1.3em 0;
+}
+.pg-recap article section:first-child {
+  padding-top: 0;
+}
+.pg-recap h2 {
+  margin-bottom: 0.6em;
+}
+.pg-recap article h2:after {
+  content: '';
+  height: 0.15em;
+  background: var(--cu-active);
+  display: block;
+  width: 1.4em;
+  margin-top: 0.34em;
+}
+.pg-split.pg-recap > article {
+  border: 0;
+}
+.pg-split.pg-recap > aside {
+  background: linear-gradient(140deg, var(--cu-fill), var(--cu-paper));
+  border-radius: 1.2em;
+  padding: 1.6em;
+}
+.pg-recap aside small {
+  margin: 0.7em 0;
+}
+.pg-stats,
+.pg-bands {
+  display: flex;
+  padding: 1em 0;
+  border-bottom: 1px solid var(--line);
+  align-items: center;
+}
+.pg-stats > div {
+  flex: 1;
+  border-left: 1px solid var(--line);
+  padding-left: 2.5%;
+  color: var(--sub);
+}
+.pg-stats > div:first-child {
+  border: 0;
+  padding-left: 0;
+}
+.pg-stats b {
+  display: block;
+  color: var(--ink);
+  font-size: 2.1em;
+}
+.pg-stats.compact b {
+  display: inline;
+  font-size: 1.38em;
+  margin-left: 0.5em;
+}
+.pg-classchart {
+  height: clamp(13em, 30vh, 22em);
+  display: flex;
+  padding-top: 0.3em;
+  flex: none;
+}
+.pg-grid > div:first-child:not(.cu-empty),
+.pg-grid > button,
+.pg-kps > div:not(.cu-empty) {
+  display: grid;
+  grid-template-columns: var(--cols);
+  width: 100%;
+  text-align: left;
+  align-items: center;
+  gap: 1em;
+  padding: 0.74em 1em;
+  border-bottom: 1px solid var(--line);
+  min-height: 3.45em;
+}
+.pg-grid > div:first-child:not(.cu-empty) {
+  color: var(--sub);
+  font-size: 0.95em;
+  position: sticky;
+  top: 0;
+  background: var(--cu-paper);
+  z-index: 1;
+  min-height: 2.9em;
+}
+.pg-grid > button svg {
+  justify-self: end;
+}
+.pg-kps {
+  --cols: 1.1fr 1.6fr 1fr 0.55fr;
+}
+.pg-kps > div > button:first-child:not(:last-child) {
+  grid-column: 1/4;
+  display: grid;
+  grid-template-columns: subgrid;
+  text-align: left;
+  align-items: center;
+  gap: 1em;
+}
+.pg-kps .pg-meter {
+  max-width: 85%;
+}
+.pg-kps button span,
+.pg-kps button:last-child {
+  display: flex;
+  gap: 0.55em;
+  align-items: center;
+}
+.pg-kps > div:first-child button {
+  text-align: left;
+}
+.pg-equation b small {
+  font: 500 0.32em sans-serif;
+  margin-left: 0.45em;
+}
+.pg-correction {
+  align-items: baseline;
+  padding: 0.75em 0;
+  border-bottom: 1px solid var(--line);
+}
+.pg-correction span {
+  flex: none;
+  color: var(--sub);
+}
+.pg-correction b {
+  flex: 1;
+  font-weight: 560;
+  overflow-wrap: anywhere;
+}
+.pg-people {
+  --cols: 1fr 1.26fr 0.8fr 1.1em;
+}
+.pg-bonus {
+  --cols: 1fr 1.2fr 1.2fr 2fr 0.7fr 1.1em;
+}
+.pg-ledger {
+  --cols: 1.5fr 1.2fr 1fr repeat(6, 0.8fr) 1em;
+}
+.pg-ledger > button > :nth-child(n + 4),
+.pg-ledger > div:first-child > span:nth-child(n + 4) {
+  text-align: center;
+}
+.pg-ledger > button b:last-of-type {
+  font-size: 1.12em;
+}
+.pg-bands {
+  padding: 0;
+  margin: 1em 0 0.8em;
+  border-top: 1px solid var(--line);
+}
+.pg-bands button {
+  flex: 1;
+  display: flex;
+  justify-content: center;
+  gap: 1em;
+  align-items: center;
+  position: relative;
+  min-height: 3.6em;
+}
+.pg-bands button + button:before {
+  content: '';
+  background: var(--line);
+  width: 1px;
+  height: 50%;
+  position: absolute;
+  left: 0;
+}
+.pg-bands button[aria-pressed='true'] {
+  background: var(--cu-fill);
+  box-shadow: inset 0 -3px var(--cu-active);
+}
+.pg-filter {
+  margin: 0.3em 0 1em;
+}
+.pg-filter > .cu-find {
+  flex: 1;
+  max-width: 58%;
+}
+.pg-highlight {
+  justify-content: space-between;
+  background: linear-gradient(120deg, var(--cu-fill), var(--cu-paper));
+  padding: 1em 1.35em;
+  border-radius: 0.75em;
+  margin: 0.9em 0 0.3em;
+}
+.pg-highlight h2 {
+  white-space: nowrap;
+}
+.pg-format {
+  gap: 1.4em;
+  padding: 1.2em 0.4em;
+  cursor: pointer;
+}
+.pg-format + .pg-format {
+  border-top: 1px solid var(--line);
+}
+.pg-format input {
+  margin-left: auto;
+  accent-color: var(--ink);
+  width: 1.22em;
+  height: 1.22em;
+}
+.pg-person {
+  border-bottom: 1px solid var(--line);
+}
+.pg-person h1 small {
+  display: inline;
+  font-size: 0.58em;
+}
+.pg-person > span {
+  display: flex;
+  align-items: center;
+}
+.pg-person > span b {
+  font-size: 5.3em;
+}
+@media (max-width: 1220px), (max-height: 800px) {
+  .pg-split {
+    margin: 1em 0 0.25em;
+  }
+  .pg-split > :first-child {
+    padding-right: 1.25em;
+  }
+  .pg-split > :last-child {
+    padding-left: 1.25em;
+  }
+  .pg-tabs {
+    min-height: 3.5em;
+    gap: 0.85em;
+  }
+  .pg-tabs > div {
+    gap: 1.2em;
+  }
+  .pg-title {
+    padding: 0.5em 0;
+  }
+  .pg-stats {
+    padding: 0.6em 0;
+  }
+  .pg-stats b {
+    font-size: 1.75em;
+  }
+  .pg-stats.compact b {
+    font-size: 1.23em;
+  }
+  .pg-classchart {
+    height: clamp(12.2em, 28vh, 17em);
+  }
+  .pg-item {
+    padding: 0.7em;
+    gap: 0.72em;
+  }
+  .pg-lesson > button:first-child {
+    padding-top: 0.7em;
+    padding-bottom: 0.7em;
+  }
+  .pg-hero {
+    gap: 3.2%;
+    height: clamp(12em, 29vh, 16em);
+  }
+  .pg-hero > button b {
+    font-size: 4.7em;
+  }
+  .pg-hero > div:not(.pg-pose) {
+    padding-left: 2.6%;
+  }
+  .pg-hero > div > b {
+    font-size: 2.4em;
+  }
+  .pg-equation {
+    padding: 0.35em 0 0.45em;
+  }
+  .pg-equation b {
+    font-size: 3.1em;
+  }
+  .pg-grade td,
+  .pg-grade th {
+    padding: 0.48em;
+  }
+  .pg-grid > button,
+  .pg-kps > div:not(.cu-empty) {
+    min-height: 3.15em;
+    padding: 0.64em 0.7em;
+  }
+  .pg-recap article section {
+    padding: 0.9em 0;
+  }
+  .pg-split.pg-recap > aside {
+    padding: 1.1em;
+  }
+  .pg-person > span b {
+    font-size: 4em;
+  }
+  .pg-banner {
+    padding: 1.15em 1.7em;
+    gap: 0.7em;
+  }
+}

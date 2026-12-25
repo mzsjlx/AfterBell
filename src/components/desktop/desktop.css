@@ -1,0 +1,308 @@
+/* Desktop navigation and shared overlays for the student and teacher workspaces. */
+.mobile-appearance.is-desktop {
+  width:100%; max-width:none; --pc-pane:min(480px,44vw);
+}
+#root .is-desktop .pref-modal[open] {align-items:center;justify-content:center}
+#root .is-desktop .pref-modal .pref-paper {max-width:480px;border-radius:24px;padding:24px 30px}
+.pc-veil {position:absolute;inset:0;z-index:5;background:#18182140;backdrop-filter:blur(3px)}
+.pc-veil button {position:absolute;top:20px;right:calc(var(--pc-pane) + 18px);width:42px;height:42px;border-radius:50%;background:white;display:grid;place-items:center;box-shadow:0 2px 18px #25232621}
+.mobile-viewport .pc-veil + .h-dvh {
+  width:var(--pc-pane);position:absolute;right:0;top:0;z-index:6;box-shadow:-5px 0 45px #28263416;
+  transform:translateZ(0);
+}
+@media (prefers-reduced-motion:no-preference) {
+  .pc-veil + .h-dvh {animation:pc-enter .22s ease-out}
+  @keyframes pc-enter {from {translate:32px;opacity:.6}}
+}
+.pc-shell {
+  --ink:#202025; --line-icon:var(--ink); --sub:#656164; --line:#ece7e2;
+  --accent:#b65302; --hot:#cd5700; --sel:#ffe8bc; --hover:#fff5e5;
+  --rail:222px; --slim:80px; --unit:16px; --pad:1.55em; --gap:1.15em;
+  display:grid; grid-template-columns:auto minmax(0,1fr);height:100dvh;color:var(--ink);
+  background:radial-gradient(ellipse at 45% 70%,#fff6ed,transparent 70%),#fcf9f6;
+  font:500 var(--unit)/1.5 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  letter-spacing:0; font-variant-numeric:tabular-nums;
+}
+.pc-shell.pc-studio {
+  --sel:#e8e9ed;--line:#e9eaee;--sub:#656570;--hover:#f4f5f8;--hot:#ce5500;--accent:#a94b0a;
+  background:linear-gradient(#fafafd,white 60%); --pad:2.05em;
+}
+.pc-shell svg {flex-shrink:0}
+#root .pc-shell svg.lucide {color:inherit!important;stroke-width:1.75}
+.pc-shell button {font:inherit;color:inherit;letter-spacing:inherit;transition:background-color .14s,color .14s,box-shadow .15s}
+.pc-shell :is(button,input):focus-visible {outline:2px solid var(--accent);outline-offset:-2px}
+.pc-shell :is(button,strong,span) {min-width:0}
+.pc-shell button:active {opacity:.75}
+.pc-shell hr {border-color:var(--line);margin:.9em .75em}
+.pc-shell small {font-size:.85em;font-weight:400;color:var(--sub)}
+.pc-shell :is(.pc-task,.pc-review,.pc-course-list) strong,.pc-account span,.pc-timeline :is(strong,span) {
+  overflow:hidden;text-overflow:ellipsis;white-space:nowrap;display:block;
+}
+.pc-sidebar {
+  width:var(--rail); display:flex; flex-direction:column; padding:0 .7em .95em;
+  background:linear-gradient(148deg,#fff8,#faf5efab);border-right:1px solid var(--line);z-index:4;
+}
+.pc-studio .pc-sidebar {background:linear-gradient(155deg,#fafafd,#f6f6fa)}
+.pc-brand {height:5.4em;display:flex;align-items:center;padding:0 .66em;gap:.48em;margin-bottom:.6em}
+.pc-brand strong {font-size:1.74em;font-weight:780;letter-spacing:-.04em}
+.pc-brand .pc-logo {width:2.65em}
+.pc-brand button {display:grid;place-items:center;width:2em;height:2em;margin-left:auto;border-radius:8px}
+.pc-brand button svg {width:19px}
+.pc-brand button:last-child {display:none}
+.pc-sidebar nav {display:flex;flex-direction:column;gap:.24em;min-height:0;overflow:auto;scrollbar-width:none}
+.pc-sidebar nav button,.pc-account button {
+  display:flex;align-items:center;gap:1em;width:100%;padding:0 1em;height:3.16em;flex:none;
+  border-radius:12px;text-align:left;font-weight:540;font-size:1.035em;white-space:nowrap;
+}
+.pc-sidebar nav button[aria-current] {background:var(--sel);font-weight:680}
+.pc-sidebar button:hover,.pc-pop button:hover,.pc-course-list button:hover,.pc-review:hover,.pc-task:hover,.pc-timeline button:hover {background-color:var(--hover)}
+.pc-sidebar nav svg,.pc-account svg {width:1.42em;height:1.42em}
+.pc-count {margin-left:auto;color:var(--hot)}
+.pc-dot {border-radius:100%;background:#ff890a;width:9px;height:9px;font-size:0}
+.pc-account {margin-top:auto;position:relative}
+.pc-account>div:first-of-type {display:flex}
+.pc-account>div:first-of-type button:first-child {flex:1}
+.pc-account>div:first-of-type button:last-child {width:2.8em;padding:0;justify-content:center}
+.pc-account>button {padding:0 .6em;gap:.6em;margin-top:.3em}
+.pc-account>button svg {width:1em}
+.pc-account img {width:2.36em;height:2.36em;border-radius:50%;object-fit:cover;background:#f4f2ef}
+.pc-pop {position:absolute;z-index:5;box-shadow:0 10px 38px #2026341a,0 1px 5px #18191b0a;
+  background:white;padding:7px;border-radius:16px;border:1px solid var(--line);overflow:auto;max-height:44vh}
+.pc-pop button {display:flex;align-items:center;gap:.8em;border-radius:9px;padding:.65em .84em;width:100%;text-align:left;font-size:1rem;min-height:44px}
+.pc-account .pc-pop {left:0;bottom:100%;width:max(100%,200px)}
+.pc-pop button svg {width:19px}
+.pc-main {overflow:auto;min-width:0;scrollbar-gutter:stable;overscroll-behavior:contain}
+.pc-page {max-width:calc(1560px + 2 * var(--pad));margin:0 auto;padding:0 var(--pad) 2em}
+.pc-head,.pc-heading,.pc-heading button,.pc-heading time,.pc-tabs,.pc-find {display:flex;align-items:center}
+.pc-head {height:5.5em;gap:1.2em;padding:0 .5em}
+.pc-head h1 {font-weight:760;font-size:1.84em;letter-spacing:-.032em}
+.pc-head time {color:var(--sub);font-size:.94em}
+.pc-find {position:relative;width:min(38%,24em);border:1px solid #dcdadd;background:#ffffff70;height:2.75em;border-radius:4em;padding:0 1em;gap:.7em;margin-left:auto}
+.pc-find:focus-within {border-color:#a4a3a4;background:white}
+.pc-find input {width:100%;min-width:0;font:inherit;color:inherit;outline:none!important;caret-color:var(--ink)}
+.pc-find input::placeholder {color:#75727a;font-weight:400}
+.pc-results {right:0;top:calc(100% + 8px);width:max(100%,26em)}
+.pc-results p {padding:1em;color:var(--sub)}
+.pc-results button span {flex:1;overflow-wrap:anywhere}
+.pc-results small {flex-shrink:0}
+.pc-top,.pc-bottom,.pc-work {display:grid;gap:var(--gap)}
+.pc-top,.pc-bottom {grid-template-columns:minmax(0,1.44fr) minmax(0,1fr)}
+.pc-bottom {margin-top:1.45em}
+.pc-work {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.pc-card,.pc-hero {min-width:0;position:relative}
+.pc-card {padding:1.12em 1.45em 1.38em;display:flex;flex-direction:column}
+.pc-sunny :is(.pc-card,.pc-hero) {border-radius:1.4em;box-shadow:0 2px 9px #42231106,0 6px 28px #482b1305}
+.pc-sunny .pc-card {background:#ffffffed;border:1px solid #30190008}
+.pc-heading {min-height:2.35em;gap:.8em;margin-bottom:.7em}
+.pc-heading h2 {font-size:1.48em;font-weight:720;letter-spacing:-.025em}
+.pc-heading h2 button {gap:.35em}
+.pc-heading>strong {font-size:1.08em;color:var(--hot);font-weight:580}
+.pc-heading>:last-child:not(h2) {margin-left:auto;color:var(--sub);gap:.35em;white-space:nowrap}
+.pc-heading>button,.pc-heading time {font-size:.92em}
+.pc-heading>button svg {width:16px}
+.pc-heading button:hover {color:var(--accent)}
+.pc-card>p,.pc-timeline p {padding:1.4em 0;color:var(--sub);text-align:center}
+.pc-hero {display:flex;align-items:center;min-height:clamp(18.75em,35.8vh,22em);isolation:isolate}
+.pc-sunny .pc-hero {
+  --sky:url('/student-assets/desktop/sun-student.webp');
+  background:var(--sky) left bottom/170% 105% no-repeat;
+}
+.pc-sunny.pc-teacher .pc-hero {--sky:url('/student-assets/desktop/sun-teacher.webp')}
+.pc-sunny .pc-hero::before {content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+  background:var(--sky) right center / auto 105% no-repeat;
+  mask-image:linear-gradient(90deg,transparent 47%,black 64%)}
+.pc-sunny.pc-teacher .pc-hero::before {background-size:auto 110%}
+.pc-hero-copy {padding-left:7%;width:61%;margin-bottom:1.8em;min-width:0}
+.pc-teacher .pc-hero-copy {width:64%;padding-left:5.5%;margin-bottom:1em}
+.pc-hero-copy p {font-size:1.08em;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.pc-hero-copy h2,.pc-picker>button {font-size:2.7em;line-height:1.3;font-weight:760;letter-spacing:-.035em;margin:.2em 0 .19em}
+.pc-hero-copy h2,.pc-picker>button span {white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pc-picker {position:relative;width:fit-content;max-width:100%}
+.pc-picker>button {display:flex;align-items:center;gap:.25em;max-width:100%}
+.pc-picker .pc-pop {top:100%;min-width:13em;width:100%;left:0}
+.pc-picker .pc-pop button {justify-content:space-between}
+.pc-shell .pc-cta {display:inline-flex;justify-content:center;align-items:center;gap:.76em;min-height:2.7em;
+  margin-top:1.25em;padding:0 1.45em;font-weight:660;font-size:1.11em;border-radius:2em;
+  background:linear-gradient(#ffd777,#ffbe3e);box-shadow:inset 0 1px #fff9,0 3px 10px #b9842617;color:#261800}
+.pc-teacher .pc-cta {background:white;box-shadow:0 4px 16px #a6622221}
+.pc-shell .pc-cta:hover {box-shadow:0 5px 15px #5c351926;filter:brightness(1.025)}
+.pc-cta svg {width:1.15em}
+.pc-dots {position:absolute;bottom:.35em;width:100%;display:flex;justify-content:center}
+.pc-dots button {width:24px;height:26px;display:grid;place-items:center}
+.pc-dots button::after {content:"";width:8px;height:8px;background:#4b46406b;border-radius:50%;box-shadow:0 0 0 1px #fff6}
+.pc-dots button[aria-pressed=true]::after {background:#fa9000}
+
+.pc-week {display:grid;grid-template-columns:16px repeat(7,minmax(0,1fr)) 16px;gap:.15em;padding-bottom:.8em;border-bottom:1px solid var(--line);margin:0 -.35em}
+.pc-week button {display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1em;font-size:.9em;border-radius:10px;min-height:2em}
+.pc-week b {font-size:1.1em;font-weight:520;width:min(2.15em,100%);line-height:2.15;border-radius:50%}
+.pc-week button:hover b {background:var(--hover)}
+.pc-week button[aria-pressed=true] b {background:#ffe4a7;font-weight:680}
+.pc-timeline {flex:1;overflow:auto;min-height:0;scrollbar-width:thin}
+.pc-agenda {max-height:clamp(18.75em,35.8vh,22em)}
+.pc-timeline small {display:block;margin-top:.4em}
+.pc-timeline button {position:relative;display:grid;text-align:left;align-items:center;gap:.4em;width:100%;padding-left:1.75em;
+ grid-template-columns:3.5em 1fr minmax(0,auto);min-height:3.42em;border-bottom:1px solid var(--line)}
+.pc-timeline button:last-child {border-bottom:0}
+.pc-timeline time,.pc-timeline strong {font-weight:630;font-size:1.06em}
+.pc-timeline span {font-size:.94em;color:var(--sub);text-align:right}
+.pc-timeline button::before {content:"";position:absolute;left:.33em;width:.65em;aspect-ratio:1;background:white;border:2px solid #ffb846;border-radius:50%}
+.pc-timeline>button:first-child::before,.pc-timeline>div:first-child button::before {background:#ff9600;border-color:#ffd690}
+.pc-teacher .pc-timeline button {min-height:3.05em}
+.pc-teacher .pc-agenda .pc-heading {margin-bottom:0}
+.pc-tabs {background:#faf9f8;box-shadow:0 1px 4px #5a372517;border-radius:2em;padding:2px}
+.pc-tabs button {padding:.42em .95em;font-size:.9em;gap:.38em;border-radius:2em;min-height:2.35em}
+.pc-tabs button[aria-pressed=true] {background:var(--sel);color:var(--ink)}
+.pc-tabs svg {width:1.2em;height:1.2em}
+.pc-books {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1em;align-content:center;padding:1.22em 0;flex:1}
+.pc-books button {text-align:left;transition:translate .18s}
+.pc-books button:hover {translate:0 -4px}
+.pc-cover {position:relative;isolation:isolate;overflow:hidden;aspect-ratio:.74;border-radius:5px;box-shadow:0 6px 10px -3px #17223229,inset 0 -2px #0001;
+  background:linear-gradient(135deg,var(--cover),white 160%);color:var(--pattern)}
+.pc-cover::after {content:"";position:absolute;inset:0 auto 0 0;width:9%;background:linear-gradient(90deg,#0002,#fff4 55%,#0002 72%,transparent)}
+.pc-cover-0 {--cover:#d3e7ff;--pattern:#649ee6}
+.pc-cover-1 {--cover:#ffeadb;--pattern:#f6a35c}
+.pc-cover-2 {--cover:#eae0ff;--pattern:#9982dc}
+.pc-cover-3 {--cover:#fff1cc;--pattern:#ffbd34}
+.pc-cover strong {display:block;margin:20% 3% 0 10%;color:#24201f;font-size:1.08em;text-align:center;overflow-wrap:anywhere}
+.pc-cover svg {position:absolute;bottom:0;width:100%;height:64%;z-index:-1}
+.pc-course-list {max-height:18em;overflow:auto;scrollbar-width:thin}
+.pc-course-list button {display:flex;align-items:center;text-align:left;width:100%;gap:1.05em;padding:.48em .3em;border-radius:8px}
+.pc-course-list .pc-cover {height:2.9em;aspect-ratio:1;box-shadow:0 3px 6px #15141918;flex:none}
+.pc-course-list span {flex:1}
+.pc-activity .pc-heading {margin-bottom:0;padding-bottom:.8em}
+.pc-task {display:flex;align-items:center;gap:.95em;width:100%;border-top:1px solid var(--line);min-height:4.95em;text-align:left;flex:1;padding:0 .15em}
+.pc-task span {flex:1}
+.pc-task b,.pc-review b {font-weight:500;white-space:nowrap}
+.pc-task strong,.pc-course-list strong,.pc-review strong {font-weight:620;font-size:1.03em}
+.pc-task b,.pc-review>span:last-child {display:flex;align-items:center;gap:.32em}
+.pc-task b svg,.pc-review>span:last-child svg {width:1em;height:1em}
+.pc-task.due b,.pc-review .due {font-weight:620;color:var(--hot)}
+.pc-grading {grid-column:1/-1}
+.pc-table-head,.pc-review {display:grid;align-items:center;gap:1em;width:100%;padding:.55em .95em;grid-template-columns:1.75fr .98fr 1.1fr .62fr 1.13fr 4.8em;text-align:left}
+.pc-table-head {background:#f5f4f4;border-radius:.5em;color:#4a4544}
+.pc-review {border-bottom:1px solid var(--line);min-height:clamp(3.25em,6.33vh,4.6em)}
+.pc-review>span:last-child {justify-content:flex-end}
+.pc-review>span:nth-child(3) {line-height:1.3}
+.pc-review progress {display:block;appearance:none;width:94%;height:.42em;margin-top:.24em;background:#efeeef;border-radius:10px;overflow:hidden}
+.pc-review progress::-webkit-progress-bar {background:#efeeef}
+.pc-review progress::-webkit-progress-value {background:#ffbf46;border-radius:8px}
+.pc-review progress::-moz-progress-bar {background:#ffbf46}
+
+/* 光序 uses a single canvas and a separate column for the agenda and library. */
+.pc-studio .pc-top {grid-template-columns:minmax(0,2.2fr) minmax(0,1fr)}
+.pc-studio .pc-bottom {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr);margin-top:1.9em}
+.pc-studio .pc-main {
+  background:radial-gradient(ellipse 26% 16% at 47% 19%,#e3ecff91,transparent),radial-gradient(ellipse 32% 20% at 30% 26%,#fff0e67d,transparent);
+}
+.pc-studio .pc-card {padding:.3em .6em}
+.pc-studio .pc-shelf {grid-column:2;grid-row:1;padding-left:1.9em;border-left:1px solid var(--line)}
+.pc-studio .pc-activity {grid-column:1;grid-row:1;padding-right:1.45em}
+.pc-studio .pc-heading h2 {font-weight:720;font-size:1.56em}
+.pc-studio .pc-hero-copy {padding-left:2.3%;margin-bottom:3em}
+.pc-studio .pc-hero-copy p:first-child,.pc-studio .pc-timeline small,.pc-studio .pc-agenda>time {color:var(--accent);font-weight:590;font-size:1.1em}
+.pc-studio .pc-cta {background:linear-gradient(160deg,#29292b,#131315);color:white;box-shadow:inset 0 1px 1px #fff4,0 4px 12px #1923390f}
+.pc-studio .pc-hero-copy :is(h2,.pc-picker>button) {font-size:2.9em;line-height:1.26}
+.pc-art {position:absolute;inset:0;pointer-events:none;z-index:-1}
+.pc-art svg {width:105%;height:40%;position:absolute;bottom:-4%;left:-5%;filter:drop-shadow(0 .9em .7em #32344f21)}
+.pc-art i {position:absolute;right:10%;height:83%;bottom:15%;aspect-ratio:1;background:url('/student-assets/desktop/sun-poses.webp') left bottom/200% 200% no-repeat;filter:drop-shadow(0 .68em .55em #62483112)}
+.pc-art i::after {content:"";position:absolute;background:radial-gradient(ellipse,#785c4b42,transparent 66%);width:78%;height:9%;left:12%;bottom:-1%;z-index:-1}
+.pc-studio.pc-student .pc-agenda {padding-top:2em}
+.pc-studio .pc-agenda>time {margin-bottom:.4em}
+.pc-studio .pc-timeline {flex:0 1 auto}
+.pc-studio .pc-timeline button {min-height:4em;grid-template-columns:3.5em 1fr;column-gap:1em;row-gap:0;align-content:center}
+.pc-studio .pc-timeline span {grid-column:2;text-align:left}
+.pc-studio .pc-timeline time {font-size:1.22em}
+.pc-studio .pc-tabs {background:none;box-shadow:none}
+.pc-studio .pc-tabs button {border-radius:8px;padding:.36em .56em;color:var(--sub)}
+.pc-studio .pc-tabs button[aria-pressed=true] {color:var(--ink);background:#f0f1f5}
+.pc-studio .pc-tabs svg {height:1.55em;width:1.55em}
+.pc-studio .pc-task {border-top:none;border-bottom:1px solid var(--line);min-height:5.5em;gap:1.2em}
+.pc-studio .pc-task:last-child {border:none}
+.pc-studio .pc-task time {font:400 2em/1.2 Georgia,serif;color:#595962;letter-spacing:-.04em;min-width:2.5em}
+.pc-studio .pc-task.due time {color:var(--hot)}
+.pc-studio .pc-task.due b {background:#202025;color:white;padding:.45em .95em;border-radius:2em;font-size:.91em}
+.pc-studio .pc-course-list button {border-bottom:1px solid var(--line);border-radius:0;padding:.54em .3em}
+.pc-studio .pc-course-list button:last-child {border:0}
+.pc-studio .pc-work {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);row-gap:1.7em}
+.pc-studio.pc-teacher .pc-hero {grid-column:1/-1;min-height:clamp(16em,30vh,20em)}
+.pc-studio.pc-teacher .pc-hero-copy {display:grid;grid-template-columns:minmax(0,max-content) auto;align-items:center;justify-items:start;column-gap:2.65em;width:65%;padding-left:1.25em}
+.pc-studio.pc-teacher .pc-hero-copy p {grid-column:1/-1;max-width:100%}
+.pc-studio.pc-teacher .pc-cta {grid-column:2;grid-row:2;margin:0;white-space:nowrap}
+.pc-teacher .pc-art i {right:12%;background-position:right top;height:90%;bottom:13%}
+.pc-teacher .pc-art svg {width:96%;left:0;height:39%}
+.pc-studio.pc-teacher .pc-agenda {grid-row:2;grid-column:2;border-left:1px solid var(--line);padding-left:2em;max-height:30em}
+.pc-studio.pc-teacher .pc-timeline button {padding:.5em;min-height:4.5em}
+.pc-studio.pc-teacher .pc-timeline button::before {display:none}
+.pc-studio.pc-teacher .pc-timeline small {margin:.9em 0 .5em}
+.pc-studio .pc-grading {grid-column:1;grid-row:2;padding-right:1.4em}
+.pc-studio .pc-review {grid-template-columns:1.7em 1fr auto 1em;gap:.7em;min-height:clamp(4.5em,8.7vh,6em);padding:.6em .25em}
+.pc-studio .pc-review:last-child {border:0}
+@media (min-width:1800px) {
+  .pc-shell {--rail:255px;--unit:18px}
+}
+@media (min-width:2210px) {
+  .pc-shell {--rail:272px;--unit:20px}
+  .pc-page {max-width:calc(1750px + 2 * var(--pad))}
+}
+@media (max-width:1399px) {
+  .pc-shell {--rail:198px;--gap:1em;--pad:1.25em}
+}
+@media (max-width:1199px) {
+  .pc-shell {--unit:15px;--rail:184px;--slim:68px;--gap:.85em;--pad:1em}
+  .pc-card {padding:1em}
+  .pc-books {gap:.65em}
+  .pc-hero-copy h2,.pc-picker>button,.pc-studio .pc-hero-copy :is(h2,.pc-picker>button) {font-size:2.3em}
+  .pc-head time,.pc-heading time {font-size:.84em}
+  .pc-hero-copy p,.pc-cover strong,.pc-table-head,.pc-review {font-size:.95em}
+  .pc-hero-copy {padding-left:5%}
+  .pc-hero-copy p {max-width:97%}
+  .pc-heading {gap:.5em}
+  .pc-task {gap:.6em}
+  .pc-art i {right:3%}
+}
+@media (max-height:800px) {
+  .pc-brand,.pc-head {height:4.55em}
+  .pc-hero {min-height:17.2em}
+  .pc-agenda {max-height:17.2em}
+  .pc-card {padding-block:.8em}
+  .pc-teacher .pc-timeline button {min-height:2.82em}
+  .pc-timeline button {min-height:3em}
+  .pc-studio.pc-teacher .pc-hero {min-height:14em}
+  .pc-studio .pc-work {row-gap:1.1em}
+  .pc-studio .pc-review {min-height:4.1em}
+  .pc-bottom {margin-top:1em}
+  .pc-books {padding:.8em 0}
+  .pc-heading {margin-bottom:.4em}
+  .pc-work .pc-heading {margin-bottom:.28em}
+  .pc-review {min-height:3.1em}
+  .pc-sidebar nav button,.pc-account button {height:2.88em}
+  .pc-studio .pc-bottom {margin-top:1.3em}
+  .pc-studio .pc-task {min-height:5em}
+}
+.pc-sidebar {container-type:inline-size}
+@media (max-height:740px) {
+  .pc-page {padding-bottom:.7em}
+  .pc-work {row-gap:.7em}
+  .pc-sunny.pc-teacher .pc-hero {min-height:16em}
+  .pc-sunny.pc-teacher .pc-agenda {max-height:16em}
+  .pc-studio .pc-work {row-gap:.75em}
+}
+@media (max-width:1399px) {
+  .pc-shell[data-rail=auto] .pc-sidebar {width:var(--slim);padding-inline:.5em}
+}
+.pc-shell[data-rail=small] .pc-sidebar {width:var(--slim);padding-inline:.5em}
+@container (max-width:90px) {
+  .pc-sidebar .pc-brand {padding:0;justify-content:center}
+  .pc-sidebar .pc-brand strong,.pc-sidebar .pc-brand button:first-of-type,
+  .pc-sidebar nav button span,.pc-sidebar .pc-account span,.pc-sidebar .pc-account>button svg {display:none}
+  .pc-sidebar .pc-brand button:last-child {display:grid;position:absolute;width:100%;height:100%;opacity:0}
+  .pc-sidebar .pc-brand {position:relative}
+  .pc-sidebar .pc-brand:focus-within {outline:2px solid var(--accent)}
+  .pc-sidebar .pc-brand:hover .pc-logo {opacity:.22}
+  .pc-sidebar .pc-brand:hover button:last-child {opacity:1}
+  .pc-sidebar nav button,.pc-sidebar .pc-account>button,.pc-sidebar .pc-account>div:first-of-type button {position:relative;justify-content:center;padding:0;width:100%}
+  .pc-sidebar .pc-account>div:first-of-type {display:block}
+  .pc-sidebar .pc-account>div:first-of-type button {height:2.8em}
+  .pc-sidebar nav b {position:absolute;top:3px;right:4px;font-size:.8em}
+  .pc-sidebar nav .pc-dot {color:transparent}
+}

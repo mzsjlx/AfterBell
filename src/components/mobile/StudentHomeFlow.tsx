@@ -1,7 +1,6 @@
+import {checkObjectiveCorrect} from '../../services/taskSubmission';
+export {checkObjectiveCorrect};
 import { QuestionDiagram } from './QuestionDiagram';
-import './study-sheets.css';
-import './study-sun.css';
-import './study-paper.css';
 import { usePreferences } from '../../preferences';
 import { ExtensionNotebook, countExtensions } from './ExtensionNotebook';
 import {
@@ -79,15 +78,15 @@ export type StudentHomeView =
   | { level: 'home' }
   | { level: 'courses' }
   | { level: 'course_detail'; courseId: string }
-  | { level: 'course_materials'; courseId: string }
+  | { level: 'course_materials'; courseId: string; initialMaterialId?: string }
   | { level: 'course_tasks'; courseId: string }
-  | { level: 'course_analytics'; courseId: string }
+  | { level: 'course_analytics'; courseId: string; page?: 'score' | 'chapters' | 'records'; kpId?: string; recapId?: string; activityId?: string }
   | { level: 'lesson_summaries'; courseId?: string }
   | { level: 'lesson_summary_detail'; recapId: string; courseId?: string }
   | { level: 'live_class'; initialTool?: StudentLiveTool }
   | { level: 'homework'; initialStatus?: StudentPkgStage }
   | { level: 'task_detail'; packageId: string }
-  | { level: 'task_solving'; packageId: string; readOnly?: boolean }
+  | { level: 'task_solving'; packageId: string; readOnly?: boolean; questionIndex?: number }
   | { level: 'task_submitted'; packageId: string }
   | { level: 'task_extensions'; packageId: string };
 
@@ -158,7 +157,23 @@ export function getStudentCourses(state: AppState, student: StudentProfile): Stu
   ];
 }
 
+// The shelf belongs to the student session, independent of which panel opened it.
+export function useStudentShelf() {
+  const [recentRead, setRecentRead] = useState<string[]>([]);
+  const [stuBookmarkedIds, setStuBookmarkedIds] = useState<Record<string, boolean>>({
+    'res-1': true,
+    'res-2': true,
+  });
+  const [stuReadIds, setStuReadIds] = useState<Record<string, boolean>>({
+    'res-1': true,
+    'res-2': true,
+    'res-5': true,
+  });
+  return { recentRead, setRecentRead, stuBookmarkedIds, setStuBookmarkedIds, stuReadIds, setStuReadIds };
+}
+
 interface StudentHomeFlowProps {
+  shelf: ReturnType<typeof useStudentShelf>;
   state: AppState;
   student: StudentProfile;
   framed: boolean;
@@ -180,7 +195,7 @@ interface StudentHomeFlowProps {
   onPassVerification: (submissionId: string) => void;
   onSaveTaskAnswer?: (packageId: string, questionId: string, answer: string | number) => void;
   onSaveTaskAttachment?: (packageId: string, questionId: string, images: string[]) => void;
-  onSubmitTaskPackage?: (packageId: string) => void;
+  onSubmitTaskPackage?: (packageId: string) => boolean;
   onSaveExtensionAnswer?: (packageId: string, extKey: string, answer: string) => void;
   liveActions?: LiveClassActions;
 }
@@ -199,7 +214,7 @@ function getStudentOriginLabel(origin?: TaskOrigin): string {
   return origin === 'lesson_post' ? '课后巩固' : '资料练习';
 }
 
-function isQuestionAnswered(
+export function isQuestionAnswered(
   q: TaskQuestion,
   answers?: Record<string, string | number>,
   attachments?: Record<string, string[]>
@@ -210,19 +225,6 @@ function isQuestionAnswered(
   const hasImg =
     q.kind === 'short' && Array.isArray(attachments?.[q.id]) && attachments![q.id].length > 0;
   return hasText || hasImg;
-}
-
-function checkObjectiveCorrect(q: TaskQuestion, val: string | number | undefined): boolean | null {
-  if (q.kind === 'choice') {
-    if (typeof val !== 'number') return false;
-    return val === (q.correctIndex ?? 0);
-  }
-  if (q.kind === 'blank') {
-    if (typeof val !== 'string' || !val.trim()) return false;
-    const norm = (s: string) => s.replace(/\s+/g, '').toLowerCase();
-    return norm(val) === norm(q.referenceAnswer || '');
-  }
-  return null;
 }
 
 export function resolveStudentPkgStatus(
@@ -239,6 +241,9 @@ export function resolveStudentPkgStatus(
   if (!isSubmitted) {
     return { stage: 'pending', sub: null, finalScore: null, comment: '' };
   }
+  if (sub?.reviewStatus === 'needs_revision') {
+    return { stage:'pending', sub, finalScore:null, comment:sub.teacherComment || '请检查作答后重新提交。' };
+  }
   if (sub && sub.reviewStatus === 'needs_teacher') {
     return {
       stage: 'ungraded',
@@ -247,12 +252,13 @@ export function resolveStudentPkgStatus(
       comment: '答卷已提交，主观题与推导过程正在等待老师批阅确认。',
     };
   }
-  const score = sub ? (sub.teacherScore ?? sub.aiScore) : 90;
+  const score = sub ? (sub.teacherScore ?? sub.aiScore) : null;
   const comment = sub?.teacherComment || sub?.aiNote || '已完成批阅，点击题号可逐题核对对错与标准解析。';
   return { stage: 'graded', sub, finalScore: score, comment };
 }
 
 export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
+  shelf,
   state,
   student,
   framed,
@@ -273,19 +279,21 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
 }) => {
   const [slideIdx, setSlideIdx] = useState(0);
   const [searchQuery, setSearchQuery] = useState('');
-  const [materialSheet, setMaterialSheet] = useState<ResourceFile | null>(null);
+  const [materialSheet, setMaterialSheet] = useState<ResourceFile | null>(() =>
+    view.level === 'course_materials'
+      ? state.resources.find(r => r.id === view.initialMaterialId) ?? null
+      : null
+  );
   // 学生的课程资料书架状态
   const [stuMatTab, setStuMatTab] = useState<'all' | 'slides' | 'practice' | 'saved'>('all');
   const [stuMatQuery, setStuMatQuery] = useState('');
-  const [stuBookmarkedIds, setStuBookmarkedIds] = useState<Record<string, boolean>>({
-    'res-1': true,
-    'res-2': true,
-  });
-  const [stuReadIds, setStuReadIds] = useState<Record<string, boolean>>({
-    'res-1': true,
-    'res-2': true,
-    'res-5': true,
-  });
+  const { recentRead, setRecentRead, stuBookmarkedIds, setStuBookmarkedIds, stuReadIds, setStuReadIds } = shelf;
+  const readingId = materialSheet?.id;
+  useEffect(() => {
+    if (!readingId) return;
+    setRecentRead(list => [readingId, ...list.filter(id => id !== readingId)]);
+    setStuReadIds(prev => ({ ...prev, [readingId]: true }));
+  }, [readingId, setRecentRead, setStuReadIds]);
   const [analyticsTab, setAnalyticsTab] = useState<'mastery' | 'weak' | 'logs'>('mastery');
   const [hwFilterSheetOpen, setHwFilterSheetOpen] = useState(false);
 
@@ -306,7 +314,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
   // 一题一页作答 & 跟手翻页状态
   const [startConfirmOpen, setStartConfirmOpen] = useState(false);
   const [pendingStartIndex, setPendingStartIndex] = useState(0);
-  const [solvingIndex, setSolvingIndex] = useState(0);
+  const [solvingIndex, setSolvingIndex] = useState(view.level === 'task_solving' ? view.questionIndex ?? 0 : 0);
   const [sheetCardOpen, setSheetCardOpen] = useState(false);
   const [submitConfirmOpen, setSubmitConfirmOpen] = useState(false);
   const { theme } = usePreferences();
@@ -567,7 +575,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                       stage.stage === 'pending'
                         ? '去完成'
                         : stage.stage === 'graded'
-                          ? stage.finalScore + ' 分'
+                          ? stage.finalScore === null ? '已批改' : stage.finalScore + ' 分'
                           : '待批改'
                     }
                     note={stage.stage === 'pending'}
@@ -585,7 +593,6 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
   // ==================== L2: 我的课程 ====================
   const [byTime, setByTime] = useState(false);
   const [listMode, setListMode] = useState(false);
-  const [recentRead, setRecentRead] = useState<string[]>([]);
   const [focusedLesson, setFocusedLesson] = useState(false);
   const dayOf = (course: StudentCourseMeta) => course.time.split(' ')[0];
   // Printed covers identify each volume without prescribing a discipline.
@@ -997,8 +1004,6 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
     })();
 
   const openStuMat = (r: ResourceFile) => {
-    setRecentRead((list) => [r.id, ...list.filter((x) => x !== r.id)]);
-    setStuReadIds((prev) => ({ ...prev, [r.id]: true }));
     setMaterialSheet(r);
   };
 
@@ -1267,7 +1272,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                             {status.stage === 'pending'
                               ? pkg.deadline + ' 截止'
                               : status.stage === 'graded'
-                                ? '已批改 · ' + status.finalScore + ' 分'
+                                ? status.finalScore === null ? '已批改' : '已批改 · ' + status.finalScore + ' 分'
                                 : '待批改'}
                           </b>
                         </div>
@@ -1680,7 +1685,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                         <small>{pkg.deadline} 截止</small>
                       </div>
                       {stage === 'graded' ? (
-                        <b>{stInfo.finalScore} 分</b>
+                        <b>{stInfo.finalScore === null ? '已批改' : stInfo.finalScore + ' 分'}</b>
                       ) : stage === 'ungraded' ? (
                         <b>批阅中</b>
                       ) : null}
@@ -1756,7 +1761,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       const stInfo = resolveStudentPkgStatus(activePackage, student.id);
       const isGraded = stInfo.stage === 'graded';
       const isUngraded = stInfo.stage === 'ungraded';
-      const effectiveAnswers = stInfo.sub?.answers || activePackage.studentAnswers || {};
+      const effectiveAnswers = (stInfo.stage === 'pending' ? activePackage.studentAnswers : stInfo.sub?.answers) || activePackage.studentAnswers || {};
 
       const grouped: {
         kind: TaskQuestionKind;
@@ -1840,6 +1845,9 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                 <NotebookPen size={17} />
                 <p>{activePackage.notice}</p>
               </div>
+            )}
+            {stInfo.sub?.reviewStatus === 'needs_revision' && (
+              <section className="exam-letter"><h3>待订正</h3><p>{stInfo.comment}</p></section>
             )}
             {isUngraded && (
               <div className="exam-received">
@@ -1962,7 +1970,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                 }}
                 className="muse-pill-dark w-full"
               >
-                开始做题
+                {stInfo.sub?.reviewStatus === 'needs_revision' ? '开始订正' : '开始做题'}
               </button>
             ) : (
               <div className="flex items-center gap-2.5">
@@ -2049,7 +2057,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       const stInfo = resolveStudentPkgStatus(activePackage, student.id);
       const isGradedReview = stInfo.stage === 'graded';
       const readOnly = Boolean(view.readOnly || stInfo.stage !== 'pending');
-      const answers = stInfo.sub?.answers || activePackage.studentAnswers || {};
+      const answers = (readOnly && stInfo.sub?.answers) || activePackage.studentAnswers || {};
       const attachments = activePackage.studentAttachments || {};
       const totalQuestions = activePackage.questions.length;
       const safeIdx = Math.min(solvingIndex, Math.max(0, totalQuestions - 1));
@@ -2057,7 +2065,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
       const currentVal = currentQ ? answers[currentQ.id] : undefined;
       const currentImgs = currentQ
         ? attachments[currentQ.id] ||
-          (currentQ.kind === 'short' ? stInfo.sub?.attachmentImages || [] : [])
+          (readOnly && currentQ.kind === 'short' && !stInfo.sub?.questionImages ? stInfo.sub?.attachmentImages || [] : [])
         : [];
       const isLast = safeIdx === totalQuestions - 1;
 
@@ -2167,7 +2175,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         <div className="muse-subpage st-page solve-page">
           <MuseSubpageHeader
             framed={framed}
-            title={isGradedReview ? `解析 · ${stInfo.finalScore} 分` : activePackage.category}
+            title={isGradedReview && stInfo.finalScore !== null ? `解析 · ${stInfo.finalScore} 分` : activePackage.category}
             onBack={() => onPopView()}
             rightSlot={
               <div className="flex items-center gap-2">
@@ -2321,7 +2329,7 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                       rows={5}
                       disabled={readOnly}
                       value={
-                        typeof currentVal === 'string' ? currentVal : stInfo.sub?.shortAnswerText || ''
+                        typeof currentVal === 'string' ? currentVal : (readOnly && !stInfo.sub?.answers && stInfo.sub?.shortAnswerText) || ''
                       }
                       onChange={(e) => onSaveTaskAnswer?.(activePackage.id, currentQ.id, e.target.value)}
                       placeholder="写下你的理解…"
@@ -2651,7 +2659,10 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
                   <button
                     type="button"
                     onClick={() => {
-                      onSubmitTaskPackage?.(activePackage.id);
+                      if (!onSubmitTaskPackage?.(activePackage.id)) {
+                        window.alert('提交未完成，请检查本机存储及答卷状态后重试。');
+                        return;
+                      }
                       setSubmitConfirmOpen(false);
                       // 用提交完成页原位替换做题页，避免点返回回到已提交的做题页
                       onReplaceView({ level: 'task_submitted', packageId: activePackage.id });
@@ -2830,8 +2841,8 @@ export const StudentHomeFlow: React.FC<StudentHomeFlowProps> = ({
         {myPackages
           .filter(
             (p) =>
-              p.sourceMaterialNames?.includes(materialSheet.name) ||
-              p.sourceMaterialName === materialSheet.name
+              p.sourceMaterialIds?.includes(materialSheet.id) ??
+              (p.sourceMaterialNames?.includes(materialSheet.name) || p.sourceMaterialName === materialSheet.name)
           )
           .slice(0, 2)
           .map((p) => (
