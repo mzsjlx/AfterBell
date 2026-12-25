@@ -1,0 +1,123 @@
+﻿序号,角色,模块,分类,移动端功能或设计建议,PC 入口或处理范围,关联实现或原路径,模块级回归脚本（非逐条验收）,原设计编号
+1,学生,学习与课程,现有入口,首页 · 课程、日程、上课与个人入口,首页与左栏,StudentDesktop,tests/desktop-home.playwright.js,H-01 / H-02
+2,学生,学习与课程,现有入口,我的课程 · 书架与按时间查看,我的课程 → 书架、课表或课程主页,StudentCourses,tests/desktop-courses.playwright.js,L-01 / 8-05
+3,学生,学习与课程,现有入口,课程主页 · 进教室或看本节安排,我的课程 → 书架、课表或课程主页,StudentCourses,tests/desktop-courses.playwright.js,L-02 / 5-01
+4,学生,学习与课程,现有入口,课程资料 · 目录、列表、搜索、收藏,课程主页 → 课程资料或练习,StudentCourses / StudentHomework,tests/desktop-courses.playwright.js,L-03 / 5-02
+5,学生,学习与课程,现有入口,课程练习 · 课后巩固与资料专题,课程主页 → 课程资料或练习,StudentCourses / StudentHomework,tests/desktop-courses.playwright.js,5-06
+6,学生,学习与课程,现有入口,学情 · 四项成绩、趋势、知识掌握与记录,我的学情 → 学习档案,StudentProgress,tests/desktop-progress.playwright.js,6-05 / 6-06 / 6-07 / 6-08 / 6-09
+7,学生,学习与课程,现有入口,往期小结 · 全部与已收藏,往期小结 → 本讲详情,StudentProgress,tests/desktop-progress.playwright.js,6-01 / 8-08 / 8-09
+8,学生,学习与课程,现有入口,本讲要点 · 收藏、课件、巩固、答疑,往期小结 → 本讲详情,StudentProgress,tests/desktop-progress.playwright.js,6-02 / 6-03 / 6-04
+9,学生,学习与课程,现有入口,资料摘要、收藏、关联任务与小铃导读,课程资料 → 资料详情,StudentCourses,tests/desktop-courses.playwright.js,5-02 / 5-03 / 5-06
+10,学生,作业与考试,现有入口,我的作业 · 待提交、待批改、已批改,我的作业 → 作业详情 → 分题作答与交卷,StudentHomework,tests/desktop-homework.playwright.js,5-07
+11,学生,作业与考试,现有入口,任务详情 · 开始确认、查看原答与反馈,我的作业 → 作业详情 → 分题作答与交卷,StudentHomework,tests/desktop-homework.playwright.js,5-14 / 4-14 / 5-13
+12,学生,作业与考试,现有入口,分题作答 · 选择、填空、简答、附图,我的作业 → 作业详情 → 分题作答与交卷,StudentHomework,tests/desktop-homework.playwright.js,5-08 / 5-09 / 5-11
+13,学生,作业与考试,现有入口,题号跳转、前后题与提交检查,我的作业 → 作业详情 → 分题作答与交卷,StudentHomework,tests/desktop-homework.playwright.js,5-10 / 5-11 / 5-17
+14,学生,作业与考试,现有入口,提交结果 · 等待批阅、去做拓展,我的作业 → 作业详情 → 分题作答与交卷,StudentHomework,tests/desktop-homework.playwright.js,5-12 / 5-18
+15,学生,作业与考试,现有入口,拓展笔记 · 选原题、切子题、专注写作,我的作业 → 已批改 → 已开放的拓展问答,StudentHomework / ExtensionNotebook,tests/desktop-homework.playwright.js,4-15 / 4-16 / 8-12 / 8-28
+16,学生,实时课堂,现有入口,课堂入口与悬浮提示 · 切换四项工具,实时课堂 → 签到、互动,LiveRoom,tests/desktop-live.playwright.js,3-03 / 3-04 / 3-08 / 3-10
+17,学生,实时课堂,现有入口,四位数字签到、错误与申请补签,实时课堂 → 签到、互动,LiveRoom,tests/desktop-live.playwright.js,3-03 / 8-18 / 8-19
+18,学生,实时课堂,现有入口,举手抢答、撤回、获准与确认回答,实时课堂 → 签到、互动,LiveRoom,tests/desktop-live.playwright.js,3-04
+19,学生,实时课堂,现有入口,自由作答、修改与收卷后回看,实时课堂 → 快答,LiveRoom,tests/desktop-live.playwright.js,3-08 / 6-03
+20,学生,实时课堂,现有入口,收藏、节奏反馈、课件、任务与自测,实时课堂 → 互动、小结,LiveRoom,tests/desktop-live.playwright.js,3-10 / 6-02
+21,学生,实时课堂,现有入口,实名提问与同问,实时课堂 → 互动、小结,LiveRoom,tests/desktop-live.playwright.js,3-11
+22,学生,实验与课后研学,路径入口,实验与研学 · 实验和同问两个分区,左栏研学实践、课程入口或 #student/research,ResearchDesk,tests/desktop-polish.playwright.js,8-01 / 8-03
+23,学生,实验与课后研学,路径入口,预约和取消 · 时间、教室、余位,研学实践 → 实验工坊 → 实验与工位预约,ResearchDesk / App,tests/desktop-polish.playwright.js,8-01 / 8-02
+24,学生,实验与课后研学,路径入口,仿真、实践案例、实验视频、项目预习,研学实践 → 实验工坊 → 实验与工位预约,ResearchDesk / App,tests/desktop-polish.playwright.js,8-01
+25,学生,实验与课后研学,路径入口,知识点、类型、最新、最热与待解答,研学实践 → 同问广场，教师从同问答疑回复,ResearchDesk / App,tests/desktop-polish.playwright.js,8-03
+26,学生,实验与课后研学,路径入口,问题详情、老师回复、AI 思路与确认,研学实践 → 同问广场，教师从同问答疑回复,ResearchDesk / App,tests/desktop-polish.playwright.js,8-04
+27,学生,消息与个人空间,现有入口,从消息发起同问 · 知识点、题型、匿名,消息或同问广场 → 发起同问,DesktopInbox / ResearchDesk,tests/desktop-polish.playwright.js,7-14 / 8-03
+28,学生,消息与个人空间,现有入口,课程、资料、作业、小结、已批改答卷、学情,左下角头像 → 个人中心 → 学习空间，作业列表可切换全部,DesktopTools / StudentHomework,tests/desktop-tools.playwright.js,7-20 / 7-70
+29,学生,消息与个人空间,现有入口,私信、课程群与小组，筛选及快捷工具,消息 → 会话与通讯录,DesktopInbox,tests/desktop-tools.playwright.js,7-07 / 7-08 / 7-66 / 7-72 / 7-73 / 8-30
+30,学生,消息与个人空间,现有入口,按课程给常用提问，支持直接打开小铃,小铃 → 按课程提问,BellDesk,tests/desktop-tools.playwright.js,7-01 / 7-63
+31,教师,工作台与班级,现有入口,教学工作台 · 上课、批阅进度与资料出题,教学工作台与左栏,TeacherDesktop,tests/desktop-home.playwright.js,H-03 / H-04
+32,教师,工作台与班级,现有入口,我的课程与授课安排,我的课程 → 授课安排 → 班级主页,TeacherCourses,tests/desktop-courses.playwright.js,1-01
+33,教师,工作台与班级,现有入口,班级主页 · 开始或继续、资料、成员与复盘,我的课程 → 授课安排 → 班级主页,TeacherCourses,tests/desktop-courses.playwright.js,1-02
+34,教师,工作台与班级,现有入口,班级数据 · 章节、学生跟进与高频问题,班级主页 → 班级数据 → 查看详情,TeacherProgress,tests/desktop-progress.playwright.js,6-15 / 6-16 / 6-17 / 6-21
+35,教师,工作台与班级,现有入口,班级成员 · 排序、分段与个人详情,班级主页 → 班级成员,DesktopMembers,tests/desktop-courses.playwright.js,1-03 / 6-19 / 8-22
+36,教师,工作台与班级,现有入口,平时分台账 · 构成、课堂加分与近期表现,平时分台账 → 名单与个人详情,GradeLedger,tests/desktop-progress.playwright.js,6-18 / 6-19 / 8-29
+37,教师,工作台与班级,现有入口,按筛选导出 CSV 或打印 PDF,平时分台账 → 名单与个人详情,GradeLedger,tests/desktop-progress.playwright.js,6-20 / 8-22 / 8-23
+38,教师,资料与出题,现有入口,我的资料 · 分类、检索、多选与单份出题,我的资料或班级资料 → 资料详情、共享与上传,TeacherLibrary / courseUpload,tests/desktop-courses.playwright.js,1-05 / 1-07
+39,教师,资料与出题,现有入口,班级资料 · 课次或分类、收起与多选,我的资料或班级资料 → 资料详情、共享与上传,TeacherLibrary / courseUpload,tests/desktop-courses.playwright.js,1-04 / 1-07
+40,教师,资料与出题,现有入口,共享班级与加入小铃知识库,我的资料或班级资料 → 资料详情、共享与上传,TeacherLibrary / courseUpload,tests/desktop-courses.playwright.js,1-05 / 8-17
+41,教师,资料与出题,现有入口,选择本机文件、名称、分类、格式、课次及下发,我的资料或班级资料 → 资料详情、共享与上传,TeacherLibrary / courseUpload,tests/desktop-courses.playwright.js,1-06 / 8-06 / 8-07
+42,教师,资料与出题,现有入口,追加资料、来源、题量、时限、命题重点与拓展,出题工作台 → 组卷、审阅与发放，已发任务从批阅查看,TeacherQuiz / TeacherReviews,tests/desktop-quiz.playwright.js,2-01 / 2-07
+43,教师,资料与出题,现有入口,整卷审阅 · 编辑题目与答案、删题、重新生成,出题工作台 → 组卷、审阅与发放，已发任务从批阅查看,TeacherQuiz / TeacherReviews,tests/desktop-quiz.playwright.js,2-02 / 2-03 / 2-04 / 2-08 / 8-16
+44,教师,资料与出题,现有入口,选择班级、全选、多班发放、返回来源,出题工作台 → 组卷、审阅与发放，已发任务从批阅查看,TeacherQuiz / TeacherReviews,tests/desktop-quiz.playwright.js,2-05 / 2-06 / 8-15
+45,教师,资料与出题,现有入口,查看已发原题、标准答案与选做拓展,出题工作台 → 组卷、审阅与发放，已发任务从批阅查看,TeacherQuiz / TeacherReviews,tests/desktop-quiz.playwright.js,4-12 / 8-25
+46,教师,实时课堂与复盘,现有入口,上课、继续课堂、结束后的归档入口,实时课堂 → 签到、互动、快问与复盘,LiveRoom,tests/desktop-live.playwright.js,3-01 / 3-14
+47,教师,实时课堂与复盘,现有入口,换口令、开关签到、补签、手动切换出勤,实时课堂 → 签到、互动、快问与复盘,LiveRoom,tests/desktop-live.playwright.js,3-01 / 3-02
+48,教师,实时课堂与复盘,现有入口,随机与指定点名、抢答批准、评价和加分,实时课堂 → 签到、互动、快问与复盘,LiveRoom,tests/desktop-live.playwright.js,3-05
+49,教师,实时课堂与复盘,现有入口,编辑自由快问、发出、收卷与给回答加分,实时课堂 → 签到、互动、快问与复盘,LiveRoom,tests/desktop-live.playwright.js,3-06 / 3-07 / 3-09
+50,教师,实时课堂与复盘,现有入口,按同问查看、标记已讲与课堂反馈,实时课堂 → 签到、互动、快问与复盘,LiveRoom,tests/desktop-live.playwright.js,3-12 / 8-20
+51,教师,实时课堂与复盘,现有入口,生成或重新生成复盘、保存与下课,实时课堂 → 复盘与归档,LessonReview,tests/desktop-live.playwright.js,3-13 / 3-14 / 8-33 / 8-34
+52,教师,实时课堂与复盘,现有入口,复盘档案 · 班级和课型筛选,课堂复盘 → 档案与详情,LessonArchive,tests/desktop-progress.playwright.js,6-10
+53,教师,实时课堂与复盘,现有入口,复盘详情 · 快答、互动、疑问、生成巩固,课堂复盘 → 档案与详情,LessonArchive,tests/desktop-progress.playwright.js,6-11 / 6-12 / 6-13 / 6-14
+54,教师,作业批阅,现有入口,全班级批阅总览与筛选,作业批阅 → 班级、任务、名单与整份答卷,TeacherReviews,tests/desktop-homework.playwright.js,4-01
+55,教师,作业批阅,现有入口,班内作业列表与从本班资料出题,作业批阅 → 班级、任务、名单与整份答卷,TeacherReviews,tests/desktop-homework.playwright.js,4-01 / L-04
+56,教师,作业批阅,现有入口,提交名单、原题、待过目、已批改、未交,作业批阅 → 班级、任务、名单与整份答卷,TeacherReviews,tests/desktop-homework.playwright.js,4-02 / 4-09 / 8-10 / 8-11
+57,教师,作业批阅,现有入口,题号定位、正误核对、手写附件、调分、评语,作业批阅 → 班级、任务、名单与整份答卷,TeacherReviews,tests/desktop-homework.playwright.js,L-05 / 4-03 / 4-04 / 4-05 / 4-13
+58,教师,作业批阅,现有入口,按人提醒或全部未交提醒,作业批阅 → 班级、任务、名单与整份答卷,TeacherReviews,tests/desktop-homework.playwright.js,4-11 / 7-06 / 7-18
+59,教师,消息与个人空间,现有入口,课程、资料、批阅、复盘、班级数据与成员,左下角头像 → 个人中心 → 教学空间,DesktopTools,tests/desktop-tools.playwright.js,7-21 / 7-71
+60,教师,消息与个人空间,现有入口,学生、同事、班级群及四种消息工具,消息 → 通讯录或班级通知,DesktopInbox,tests/desktop-tools.playwright.js,7-15 / 7-19 / 7-67 / 7-80
+61,教师,消息与个人空间,现有入口,选择一个班级并写通知,消息 → 通讯录或班级通知,DesktopInbox,tests/desktop-tools.playwright.js,7-16 / 7-17
+62,教师,消息与个人空间,现有入口,按当前班级提问与切换上下文,小铃 → 选择上下文、输入与历史记录，听写依赖浏览器支持,BellDesk / useBell,tests/desktop-tools.playwright.js,7-04 / 7-05 / 7-06
+63,共用,小铃与消息,现有入口,提问、常用问题、等待、复制和跳过逐字显示,小铃 → 选择上下文、输入与历史记录，听写依赖浏览器支持,BellDesk / useBell,tests/desktop-tools.playwright.js,7-01 / 7-04 / 7-63
+64,共用,小铃与消息,现有入口,开始听写、停止和不可用反馈,小铃 → 选择上下文、输入与历史记录，听写依赖浏览器支持,BellDesk / useBell,tests/desktop-tools.playwright.js,7-01 / 8-24
+65,共用,小铃与消息,现有入口,全部、未读、关键词及按角色分组,消息 → 搜索、会话详情与快捷工具,DesktopInbox,tests/desktop-tools.playwright.js,7-07 / 7-15 / 7-72 / 7-79
+66,共用,小铃与消息,现有入口,私聊或群聊详情、成员和查找聊天记录,消息 → 搜索、会话详情与快捷工具,DesktopInbox,tests/desktop-tools.playwright.js,7-09 / 7-10 / 7-11 / 7-74 / 7-75 / 7-76
+67,共用,小铃与消息,现有入口,通知与分享、置顶、免打扰、清空确认,消息 → 搜索、会话详情与快捷工具,DesktopInbox,tests/desktop-tools.playwright.js,7-12 / 7-13 / 7-77 / 7-78
+68,共用,小铃与消息,现有入口,文字、工具与点选发送快捷短语,消息 → 搜索、会话详情与快捷工具,DesktopInbox,tests/desktop-tools.playwright.js,7-66 / 7-67 / 8-30
+69,共用,账号与设置,现有入口,个性化、查看全部课程、设备主题记忆,左下角外观与头像菜单 → 个人中心,DesktopShell / DesktopTools,tests/desktop-tools.playwright.js,7-24 / 7-25 / 7-26 / 7-27
+70,共用,账号与设置,现有入口,个人名片、复制编号和角色切换,左下角外观与头像菜单 → 个人中心,DesktopShell / DesktopTools,tests/desktop-tools.playwright.js,7-20 / 7-21 / 7-22 / 7-23
+71,共用,账号与设置,现有入口,设置总览与切换师生身份,设置与左下角账户菜单,DesktopTools,tests/desktop-tools.playwright.js,7-22 / 7-23 / 7-68 / 7-69
+72,共用,账号与设置,现有入口,账号与安全,设置 → 账号与安全,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-34 / 7-50
+73,共用,账号与设置,现有入口,绑定手机,设置 → 账号与安全,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-35 / 7-51
+74,共用,账号与设置,现有入口,修改登录密码,设置 → 账号与安全,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-36 / 7-52
+75,共用,账号与设置,现有入口,登录设备,设置 → 账号与安全,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-37 / 7-53
+76,共用,账号与设置,现有入口,消息、课堂与任务提醒,设置 → 消息通知,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-30 / 7-46
+77,共用,账号与设置,现有入口,免打扰时段,设置 → 消息通知,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-31 / 7-47
+78,共用,账号与设置,现有入口,通用设置,设置 → 通用设置,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-32 / 7-48
+79,共用,账号与设置,现有入口,紧凑、标准、舒适与样文,设置 → 通用设置,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-32 / 7-48
+80,共用,账号与设置,现有入口,图片与字体缓存,设置 → 通用设置,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-33 / 7-49
+81,共用,账号与设置,现有入口,学生自习时间与教师评分、助教规则,设置 → 学习目标或评分权重,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-28 / 7-29 / 8-31
+82,共用,账号与设置,现有入口,隐私与学情同步,设置 → 隐私与权限,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-38 / 7-54
+83,共用,账号与设置,现有入口,相机与相册、麦克风,设置 → 隐私与权限,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-38 / 7-54
+84,共用,账号与设置,现有入口,隐私政策摘要,设置 → 隐私与权限,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-39 / 7-55
+85,共用,账号与设置,现有入口,帮助搜索、分类问题与反馈,设置 → 帮助与反馈,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-40 / 7-56
+86,共用,账号与设置,现有入口,展开解答、标记有帮助与去反馈,设置 → 帮助与反馈,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-40 / 7-56
+87,共用,账号与设置,现有入口,三类反馈与本次记录,设置 → 帮助与反馈,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-41 / 7-57
+88,共用,账号与设置,现有入口,关于铃后与检查更新,设置 → 关于铃后,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-42 / 7-58
+89,共用,账号与设置,现有入口,功能介绍,设置 → 关于铃后,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-43 / 7-59
+90,共用,账号与设置,现有入口,版本日志,设置 → 关于铃后,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-44 / 7-60
+91,共用,账号与设置,现有入口,服务协议摘要,设置 → 关于铃后,DesktopTools / AfterBellSettingsViews,tests/desktop-tools.playwright.js,7-45 / 7-61
+92,学生,待确认的旧分支,代码保留,旧版文件类型目录,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,L-03 / 5-02
+93,学生,待确认的旧分支,代码保留,文本作业、预批改和验证追问,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,
+94,学生,待确认的旧分支,代码保留,逐题微测与完成状态,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,
+95,学生,待确认的旧分支,代码保留,根据错题生成考前急救单,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,
+96,学生,待确认的旧分支,代码保留,选择课表项,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,L-01
+97,学生,待确认的旧分支,代码保留,复习清单勾选,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,
+98,学生,待确认的旧分支,代码保留,实验工位预约抽屉,工位预约已从研学实践进入，保留旧抽屉代码,src/components/student/StudentApp.tsx,,8-01
+99,学生,待确认的旧分支,代码保留,错题本与小铃讲解,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,5-13 / 7-02
+100,学生,待确认的旧分支,代码保留,旧学习档案,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,6-08
+101,学生,待确认的旧分支,代码保留,旧版偏好与身份切换,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,7-22
+102,学生,待确认的旧分支,代码保留,旧关于页,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,7-42
+103,学生,待确认的旧分支,代码保留,工具集合,保留原有分支，不单独增加旧版入口,src/components/student/StudentApp.tsx,,8-01 / 8-03
+104,教师,待确认的旧分支,代码保留,发帖、点赞与回帖,旧回调仍保留，教师答复由同问答疑承接,src/components/teacher/TeacherMobileApp.tsx,,
+105,教师,待确认的旧分支,代码保留,审批草稿、单份退回与批量通过,保留原有分支，不单独增加旧版入口,src/components/teacher/TeacherMobileApp.tsx,,
+106,教师,待确认的旧分支,代码保留,微测回调,保留原有分支，不单独增加旧版入口,src/components/mobile/TeacherHomeFlow.tsx,,
+107,教师,待确认的旧分支,代码保留,流畅与需引导的旧标注,保留原有分支，不单独增加旧版入口,src/App.tsx,,3-05
+108,共用,接入前核对,口径差异,退回订正状态与学生已批改冲突,退回后进待完成，订正后可再次提交,StudentHomework / taskSubmission,tests/desktop-homework.playwright.js,4-06 / 4-07 / 4-08 / 8-26
+109,共用,接入前核对,口径差异,旧记录替换与新版复核,按提交版本保存，批阅可对照历史答案和附件,TeacherReviews / taskSubmission,tests/desktop-homework.playwright.js,4-08 / 8-21
+110,共用,接入前核对,口径差异,当前操作也采纳待教师确认项,批量确认前列出名单，默认选 AI 初审，跳过已退回、已复核和有本页批阅草稿的答卷,TeacherReviews,tests/desktop-homework.playwright.js,4-10 / 8-27
+111,共用,接入前核对,口径差异,三班分别为 35、34、32,使用当前班级和名单计算发放人数,TeacherQuiz,tests/desktop-quiz.playwright.js,2-05 / 8-15
+112,共用,接入前核对,口径差异,本地附件保存失败后仍可能创建资料条目,本地附件保存失败提供重试，避免错误标为已共享,courseUpload / TeacherLibrary,tests/desktop-courses.playwright.js,1-06 / 8-06 / 8-07
+113,共用,接入前核对,口径差异,设置权重与实际导出权重分离,评分偏好为预览，导出使用课堂、作业、测试、考试 20%、35%、20%、25%,AfterBellSettingsViews / progress,tests/desktop-progress.playwright.js,7-29 / 6-18 / 8-31
+114,共用,接入前核对,口径差异,摘要命题与跨学科回退风险,区分资料摘要和正文。示例题库限匹配的电路课，其他学科可手动命题,TeacherQuiz / authoring,tests/desktop-quiz.playwright.js,2-07 / 8-16
+115,共用,接入前核对,口径差异,无反馈比例与真实统计,无节奏反馈时显示暂无，不代填百分比,LessonReview / lesson,tests/desktop-live.playwright.js,3-12 / 8-20
+116,共用,尚待实现,PC 建议,口令与快问专用投影,签到和快问可单独打开投影窗口,Projection,tests/desktop-live.playwright.js,3-02 / 3-07
+117,共用,尚待实现,PC 建议,PDF 及演示文稿阅读、页码与原文定位,仅有现成正文或摘要、附件等入口。通用 PDF 和演示文稿按页定位尚未接入,StudentCourses / BellDesk,tests/desktop-courses.playwright.js,5-03 / 5-04 / 5-05
+118,共用,尚待实现,PC 建议,考试计时、离线保留、服务回执核验,本地提交与回执。未接入服务端考试计时、离线补交与远程核验,StudentHomework / taskSubmission,tests/desktop-homework.playwright.js,5-15 / 5-16 / 5-18 / 8-32
+119,共用,尚待实现,PC 建议,离开确认、失败重试、草稿恢复,答题、批阅、出题等分别保存本机草稿，失败可重试。存储范围按页面区分,StudentHomework / TeacherReviews / TeacherQuiz,tests/desktop-homework.playwright.js,8-12 / 8-13 / 8-14
+120,共用,尚待实现,PC 建议,跨对话历史、原题并读与结构化清单,小铃本标签页有对话历史，可对照原题、资料和复讲提纲,BellDesk / useBell,tests/desktop-tools.playwright.js,7-02 / 7-03 / 7-05 / 7-06 / 7-62 / 7-64 / 7-65
+121,共用,尚待实现,PC 建议,仅选中学生的独立私信与预览,小铃中勾选学生，确认预览后分别写入私信,BellDesk / mailbox,tests/desktop-tools.playwright.js,7-18 / 4-11
+122,共用,尚待实现,PC 建议,请求失败、消息重发、复盘归档失败,覆盖本地保存与复盘归档失败重试，未接入跨设备消息送达与去重服务,LessonReview / mailbox,tests/desktop-live.playwright.js,8-08 / 8-09 / 8-30 / 8-33 / 8-34

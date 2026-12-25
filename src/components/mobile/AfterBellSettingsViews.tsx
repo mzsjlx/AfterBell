@@ -1,5 +1,4 @@
 import { usePreferences, themeNames } from '../../preferences';
-import './account.css';
 import {
   ArrowUpRight,
   BookOpen,
@@ -98,6 +97,7 @@ interface LoginDevice {
 }
 
 interface AfterBellSettingsViewsProps {
+  desktopLayout?: (body: React.ReactNode, titles: Record<ServiceRoute['level'],string>, previous:()=>void) => React.ReactNode;
   role: 'teacher' | 'student';
   framed?: boolean;
   userName: string;
@@ -109,7 +109,6 @@ interface AfterBellSettingsViewsProps {
   onPush: (next: ServiceRoute) => void;
   onPop: () => void;
   onSwitchRole?: () => void;
-  onBackToLanding?: () => void;
 }
 
 const FAQS_TEACHER = [
@@ -278,6 +277,7 @@ function Chapter({
 }
 
 export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
+  desktopLayout,
   role,
   framed = false,
   userName,
@@ -289,7 +289,6 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
   onPush,
   onPop,
   onSwitchRole,
-  onBackToLanding,
 }) => {
   const { theme, openTheme } = usePreferences();
   const account = JSON.stringify([role, userCode || userName]);
@@ -312,6 +311,10 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
   const [cache, setCache] = useState<Awaited<ReturnType<typeof readAssetCache>>>();
   const [clearing, setClearing] = useState(false);
   const levelNow = current?.level;
+  useEffect(()=>{
+    if(levelNow!=='change_password'){setPwdNew('');setPwdOld('')}
+    if(levelNow!=='bind_phone')setPhoneInput('');
+  },[levelNow]);
   useEffect(() => {
     if (levelNow !== 'general_settings' && levelNow !== 'storage_cache') return;
     let active = true;
@@ -444,7 +447,6 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
             <section className="acc-group">
               <Row icon={Headphones} label="帮助与反馈" onClick={jump('help_feedback')} />
               <Row icon={Info} label="关于铃后" value={'v' + currentRelease} onClick={jump('about')} />
-              {onBackToLanding && <Row icon={Globe} label="返回铃后产品官网" onClick={onBackToLanding} />}
             </section>
           </>
         );
@@ -849,6 +851,7 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
                 </label>
               ))}
             </section>
+            <small>此处仅预览权重，成绩与导出沿用课程规则。</small>
             <h2>助教规则</h2>
             <section className="acc-group">
               <Option
@@ -1132,7 +1135,6 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
                   }
                 }}
               />
-              {onBackToLanding && <Row icon={Globe} label="访问铃后官网" onClick={onBackToLanding} />}
             </section>
           </>
         );
@@ -1210,6 +1212,11 @@ export const AfterBellSettingsViews: React.FC<AfterBellSettingsViewsProps> = ({
         );
     }
   }
+  if(desktopLayout) return desktopLayout(
+    <div className={'acc-root' + (eyeCare ? ' acc-warm' : '')}>
+      <main key={level}>{content()}</main>
+      {toast&&<div className="acc-toast" role="status">{toast}</div>}
+    </div>,titleMap,onPop);
   return (
     <div className={'acc-root' + (isNight ? ' acc-night' : '') + (eyeCare ? ' acc-warm' : '')}>
       {framed && <PhoneStatusBar tone="dark" />}

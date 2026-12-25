@@ -1,8 +1,17 @@
+import { loadPage } from '../loadPage';
+import {Account,useTools} from '../desktop/DesktopTools';
+import {DesktopInbox,mailRows} from '../desktop/DesktopInbox';
+import {useBell} from '../desktop/useBell';
+import type {MailDispatch} from '../../services/mailbox';
 import { usePageMotion } from '../../usePageMotion';
+import { usePreferences } from '../../preferences';
+import { TeacherDesktop } from '../desktop/TeacherDesktop';
+import { lastPage, progressSection, teacherPage, teacherWork,teacherProgress } from '../desktop/CourseUI';
+import type { Review, BatchReview } from '../../services/taskSubmission';
 import { MySpace, Inbox } from '../mobile/PersonalPages';
 import { useConversationDisplay } from '../mobile/useConversationDisplay';
 import React, { useEffect, useMemo, useState } from 'react';
-import { Check, ChevronRight, Copy, Menu, PlusCircle, Search, Settings, Users, X } from 'lucide-react';
+import { X } from 'lucide-react';
 import { AfterBellChatView } from '../mobile/AfterBellChatView';
 import { AfterBellSettingsViews, ServiceRoute } from '../mobile/AfterBellSettingsViews';
 import {
@@ -11,15 +20,12 @@ import {
   MicroQuest,
   PlazaDiscussionTopic,
   ResourceFile,
-  Submission,
   TaskPackage,
 } from '../../types';
-import { generateTeacherCopilotReply } from '../../services/aiService';
-import type { ChatTurn } from '../../services/aiService';
 import { AssistantChat } from '../assistant/AssistantChat';
 import { MobileDock } from '../shared/MobileDock';
 import { MobileAssistantHeader, useMobileLayout } from '../shared/MobileLayout';
-import { ProfileSpaceIcon, STUDENT_ASSET_BASE } from '../student/StudentDuskAssets';
+import { STUDENT_ASSET_BASE } from '../student/StudentDuskAssets';
 import { TeacherHomeFlow, TeacherHomeView } from '../mobile/TeacherHomeFlow';
 import { MessageCenterDrawer } from '../shared/MessageCenterDrawer';
 
@@ -27,21 +33,16 @@ interface TeacherMobileAppProps {
   state: AppState;
   framed?: boolean;
   onSwitchRole?: () => void;
-  onBackToLanding?: () => void;
+  dispatchMail:MailDispatch;
+  onAnswerQuestion: (id: string, value: string, previous?: string) => boolean;
   onApproveDraft: (draftId: string) => void;
   onReviewSubmission: (id: string, status: 'approved' | 'needs_revision', comment: string) => void;
   onBatchApproveNormal: (classId: string) => void;
   onToggleMountAI: (id: string, mounted: boolean) => void;
   onPublishQuests: (quests: MicroQuest[]) => void;
-  onPublishTaskPackage: (pkg: TaskPackage | TaskPackage[]) => void;
-  onReviewTaskSubmission: (
-    packageId: string,
-    submissionId: string,
-    status: 'teacher_confirmed' | 'needs_revision',
-    teacherScore?: number,
-    teacherComment?: string
-  ) => void;
-  onBatchConfirmAIReview: (packageId: string) => void;
+  onPublishTaskPackage: (pkg: TaskPackage | TaskPackage[]) => boolean;
+  onReviewTaskSubmission: Review;
+  onBatchConfirmAIReview: BatchReview;
   onUploadResource: (file: ResourceFile) => void;
   onGrantClassResource?: (resourceId: string, classId: string, enabled: boolean) => void;
   onTriggerNudge: (studentId: string, contextTitle?: string) => void;
@@ -59,9 +60,6 @@ interface TeacherMobileAppProps {
 }
 
 type TeacherMobileTab = 'home' | 'messages' | 'profile';
-type ClassChat = { messages: (ChatTurn & { id: string })[]; input: string; busy: boolean };
-const emptyChat: ClassChat = { messages: [], input: '', busy: false };
-
 interface TeacherRichConversation {
   id: string;
   linkedThreadId?: string;
@@ -84,11 +82,20 @@ function avatarForThread(studentId: string): string | undefined {
   return undefined;
 }
 
+const ResearchDesk = loadPage(() => import('../desktop/ResearchDesk').then(m => m.ResearchDesk));
+const BellDesk = loadPage(() => import('../desktop/BellDesk').then(m => m.BellDesk));
+const LiveRoom = loadPage(() => import('../desktop/LiveRoom').then(m => m.LiveRoom));
+const TeacherCourses = loadPage(() => import('../desktop/TeacherCourses').then(m => m.TeacherCourses));
+const TeacherProgress = loadPage(() => import('../desktop/TeacherProgress').then(m => m.TeacherProgress));
+const TeacherQuiz = loadPage(() => import('../desktop/TeacherQuiz').then(m => m.TeacherQuiz));
+const TeacherReviews = loadPage(() => import('../desktop/TeacherReviews').then(m => m.TeacherReviews));
+
 export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
   state,
   framed = false,
   onSwitchRole,
-  onBackToLanding,
+  dispatchMail,
+  onAnswerQuestion,
   onToggleMountAI,
   onPublishQuests,
   onPublishTaskPackage,
@@ -109,7 +116,8 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
   const [profileStack, setProfileStack] = useState<TeacherHomeView[]>([]);
   const [serviceStack, setServiceStack] = useState<ServiceRoute[]>([]);
 
-  const [selectedClassId] = useState<string>('all');
+  const bell=useBell(state);
+  const selectedClassId=bell.active.scope;
   const [messagesOpen, setMessagesOpen] = useState(false);
   const [broadcastOpen, setBroadcastOpen] = useState(false);
   const [broadcastClassId, setBroadcastClassId] = useState<string>('cls-ee2401');
@@ -121,16 +129,8 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
     /^#\/?teacher\/mobile\/ai$/.test(window.location.hash)
   );
   const { phone, shellCls } = useMobileLayout(framed, agentSheetOpen);
-  const [chats, setChats] = useState<Record<string, ClassChat>>({});
-  const { messages, input: promptInput, busy: copilotLoading } = chats[selectedClassId] ?? emptyChat;
-  const updateChat = (change: (current: ClassChat) => Partial<ClassChat>) => {
-    setChats((prev) => {
-      const current = prev[selectedClassId] ?? emptyChat;
-      return { ...prev, [selectedClassId]: { ...current, ...change(current) } };
-    });
-  };
-  const setPromptInput = (input: string) => updateChat(() => ({ input }));
-
+  const {messages,input:promptInput,busy:copilotLoading}=bell.active;
+  const setPromptInput=bell.draft;
   // Messages Page state
   const [msgSearchOpen, setMsgSearchOpen] = useState(false);
   const [msgSearch, setMsgSearch] = useState('');
@@ -140,11 +140,21 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
 
   // Home stack helpers
   const currentHomeView = homeStack[homeStack.length - 1] || { level: 'home' };
-  const pushHomeView = (next: TeacherHomeView) => setHomeStack((s) => [...s, next]);
+  const [authoring, setAuthoring] = useState<Extract<TeacherHomeView,{level:'quiz_setup'}> | null>(null);
+  const pushHomeView = (next: TeacherHomeView) => {
+    if (desktop && next.level === 'quiz_setup') return setAuthoring(next);
+    setHomeStack((s) => [...s, next]);
+  };
   const popHomeView = (steps = 1) =>
     setHomeStack((s) => (s.length > steps ? s.slice(0, s.length - steps) : [{ level: 'home' }]));
-  const replaceHomeView = (next: TeacherHomeView) =>
+  const replaceHomeView = (next: TeacherHomeView) => {
+    if (desktop && next.level === 'quiz_setup') {
+      popHomeView();
+      setAuthoring(next);
+      return;
+    }
     setHomeStack((s) => [...s.slice(0, Math.max(0, s.length - 1)), next]);
+  };
 
   // Profile sub-stack helpers (returns cleanly to Profile root when popped empty!)
   const currentProfileSubView = profileStack.length > 0 ? profileStack[profileStack.length - 1] : null;
@@ -291,42 +301,11 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
   const totalStudentsCount = state.students.length;
   const lessonRecapsCount = (state.lessonRecaps || []).length;
 
-  const runCopilot = async (text: string) => {
-    const q = text.trim();
-    if (!q) return;
+  const runCopilot = (text:string) => {
     setAgentSheetOpen(true);
-    if (copilotLoading) {
-      setPromptInput(q);
-      return;
-    }
-    updateChat(() => ({ input: '', busy: true }));
-    const append = (role: ChatTurn['role'], content: string) => {
-      const turn = { role, content, id: role + Date.now() };
-      updateChat((current) => ({ messages: [...current.messages, turn] }));
-    };
-    append('user', q);
-    const inClass = (item: { classId: string }) =>
-      selectedClassId === 'all' || item.classId === selectedClassId;
-    try {
-      const res = await generateTeacherCopilotReply(
-        q,
-        {
-          ...state,
-          students: state.students.filter(inClass),
-          submissions: state.submissions.filter(inClass) as Submission[],
-          questions: state.questions.filter(inClass),
-        },
-        undefined,
-        messages
-      );
-      append('assistant', res.reply);
-    } catch {
-      append('assistant', '暂时无法回复，请稍后重试。');
-    } finally {
-      updateChat(() => ({ busy: false }));
-    }
+    const scope=desktop&&'classId' in currentHomeView?currentHomeView.classId:undefined;
+    return bell.send(text,scope||bell.active.scope);
   };
-
   const classLabel = state.classes.find((c) => c.id === selectedClassId)?.name ?? '全部班级';
 
   const navigate = (next: TeacherMobileTab) => {
@@ -414,32 +393,32 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
     {
       key: 'courses',
       label: '我的课程',
-      onClick: () => pushProfileView({ level: 'courses' }),
+      onClick: () => openSpacePage({ level: 'courses' }),
     },
     {
       key: 'materials',
       label: '我的资料',
-      onClick: () => pushProfileView({ level: 'materials' }),
+      onClick: () => openSpacePage({ level: 'materials' }),
     },
     {
       key: 'homework',
       label: '作业与批阅',
-      onClick: () => pushProfileView({ level: 'global_review_list' }),
+      onClick: () => openSpacePage({ level: 'global_review_list' }),
     },
     {
       key: 'notes',
       label: '课堂复盘',
-      onClick: () => pushProfileView({ level: 'class_recaps' }),
+      onClick: () => openSpacePage({ level: 'class_recaps' }),
     },
     {
       key: 'report',
       label: '班级数据',
-      onClick: () => pushProfileView({ level: 'class_analytics', classId: firstClassId }),
+      onClick: () => openSpacePage({ level: 'class_analytics', classId: firstClassId }),
     },
     {
       key: 'mistakes',
       label: '班级成员',
-      onClick: () => pushProfileView({ level: 'class_members', classId: firstClassId }),
+      onClick: () => openSpacePage({ level: 'class_members', classId: firstClassId }),
     },
   ];
 
@@ -457,7 +436,49 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
       ? 'muse-mobile-surface'
       : 'bg-white';
 
-  return (
+  const { desktop } = usePreferences();
+  const [published, setPublished] = useState('');
+  useEffect(() => {
+    if (!published) return;
+    const timer = window.setTimeout(() => setPublished(''), 6500);
+    return () => window.clearTimeout(timer);
+  }, [published]);
+  const tools=useTools(true);
+  const [origin,setOrigin]=useState<'个人中心'|'小铃'>();
+  const pageIndex = lastPage(homeStack, teacherPage);
+  const panel = tab !== 'home' || pageIndex !== homeStack.length - 1 || agentSheetOpen;
+  const desktopOpen = (next: TeacherHomeView) => {
+    // A publication receipt belongs to the page that launched the quiz.
+    setPublished('');
+    if (next.level === 'class_recap_detail') {
+      setHomeStack([{level:'home'},{level:'class_recaps',classId:next.classId},next]);
+    } else if (next.level === 'class_review_detail') {
+      setHomeStack([{ level: 'home' }, { level: 'global_review_list' }, next]);
+    } else if (next.level === 'class_members' || next.level === 'class_materials') {
+      setHomeStack([{ level: 'home' }, { level: 'class_hub', classId: next.classId }, next]);
+    } else if (teacherPage(next)) {
+      setHomeStack([{ level: 'home' }, next]);
+    } else pushHomeView(next);
+  };
+  function openSpacePage(next: TeacherHomeView) {
+    if (!desktop) return pushProfileView(next);
+    setOrigin(tools.area==='个人中心'?'个人中心':undefined);
+    tools.leave();
+    navigate('home');
+    desktopOpen(next);
+  }
+  const mail=useMemo(()=>desktop?mailRows(state,teacherConversations).map(c=>localChat(c)):[],[desktop,state,teacherConversations,localChat]);
+  const fromBell=(v:TeacherHomeView)=>{setOrigin('小铃');tools.leave();setHomeStack([{level:'home'},v])};
+  const desktopBack=()=>{
+    if(pageIndex===1&&origin){tools.show(origin);setOrigin(undefined)}
+    popHomeView();
+  };
+  const desk=tools.display(tools.area==='同问答疑'?<ResearchDesk state={state} back={tools.leave} answer={onAnswerQuestion} />:tools.area==='消息'?<DesktopInbox  state={state} rows={mail} prefs={prefs} setPrefs={setPrefs}
+    hideHistory={hideHistory} back={tools.leave} dispatch={dispatchMail} notice={onMarkNoticeRead} />:
+    tools.area==='小铃'?<BellDesk  state={state} bell={bell} back={tools.leave} dispatch={dispatchMail} recap={(recapId,classId,doubtId)=>fromBell({level:'class_recap_detail',classId,recapId,doubtId})}
+    quiz={(classId,note)=>pushHomeView({level:'quiz_setup',classId,note,ids:[],origin:'lesson_post'})}/>:tools.area?
+    <Account key={tools.area}  state={state} area={tools.area} show={tools.show} back={tools.leave} switchRole={onSwitchRole} items={teacherSpaceItems} count={pendingTaskReviewCount} primary={()=>openSpacePage({level:'class_performance',classId:firstClassId})} pending={()=>openSpacePage({level:'global_review_list'})}/>:null);
+  const mobile = (
     <div
       ref={phone}
       className={`${shellCls} ${surface} teacher-mobile text-[#25222a] flex flex-col relative`}
@@ -466,12 +487,11 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
         <>
           <MobileAssistantHeader framed={framed} onBack={() => setAgentSheetOpen(false)} />
           <AssistantChat
-            mobile
             audience="teacher"
             greeting={`${state.opsConfig.teacherName.slice(0, 1)}老师好，我是小铃`}
             subtitle={`《${state.opsConfig.courseTitle}》· ${classLabel}（共 ${totalStudentsCount} 人），今天想从哪里开始？`}
             messages={messages}
-            busy={copilotLoading}
+            busy={!!copilotLoading}
             draft={promptInput}
             onDraft={setPromptInput}
             onSend={runCopilot}
@@ -498,6 +518,7 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
               else setAgentSheetOpen(true);
             }}
             onPublishQuests={onPublishQuests}
+            onDesktopQuiz={setAuthoring}
             onPublishTaskPackage={onPublishTaskPackage}
             onReviewTaskSubmission={onReviewTaskSubmission}
             onBatchConfirmAIReview={onBatchConfirmAIReview}
@@ -517,6 +538,7 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
             unreadNotices={unreadNoticeTotal}
             view={currentProfileSubView}
             fromProfile
+            onDesktopQuiz={setAuthoring}
             onPushView={pushProfileView}
             onPopView={popProfileView}
             onReplaceView={replaceProfileView}
@@ -549,7 +571,6 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
             onPush={(next) => setServiceStack((s) => [...s, next])}
             onPop={() => setServiceStack((s) => s.slice(0, -1))}
             onSwitchRole={onSwitchRole}
-            onBackToLanding={onBackToLanding}
           />
         )}
       </div>
@@ -594,14 +615,14 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
                 students: totalStudentsCount,
               }}
               items={teacherSpaceItems}
-              primary={() => pushProfileView({ level: 'class_performance', classId: firstClassId })}
+              primary={() => openSpacePage({ level: 'class_performance', classId: firstClassId })}
               service={(v) => setServiceStack([v])}
             />
           )}
         </main>
       )}
 
-      {!isRenderingServiceSubpage && (
+      {!desktop && !isRenderingServiceSubpage && (
         <MobileDock
           role="教师"
           items={[
@@ -715,5 +736,84 @@ export const TeacherMobileApp: React.FC<TeacherMobileAppProps> = ({
         mode="teacher"
       />
     </div>
+  );
+
+  return (
+    <>
+      {desktop && (
+        <TeacherDesktop
+          tools={desk}
+          workspace={pageIndex ? {
+            section: progressSection(homeStack[pageIndex]) || (homeStack[pageIndex].level === 'class_live' ? '实时课堂' : teacherWork(homeStack[pageIndex]) ? '作业批阅' : homeStack[pageIndex].level === 'materials' ? '我的资料' : '我的课程'),
+            home: () => {setOrigin(undefined);setHomeStack([{ level: 'home' }])},
+            pages: homeStack.map((view, index) => teacherPage(view) && (
+              <section className="cu-page" key={index + ':' + view.level} hidden={index !== pageIndex || !!tools.area}>
+                {
+                  view.level === 'class_live' ? <LiveRoom
+                    state={state} classId={view.classId} actions={liveActions} visible={!tools.area && index === pageIndex && !panel && !authoring}
+                    back={desktopBack} open={pushHomeView} replace={replaceHomeView}
+                    upload={onUploadResource}
+                  /> : teacherProgress(view) ? <TeacherProgress nested={index>1} state={state} view={view} actions={liveActions}
+                    back={desktopBack} open={pushHomeView} replace={replaceHomeView} ask={runCopilot} nudge={onTriggerNudge}/>
+                  : teacherWork(view) ? <TeacherReviews
+                  view={view} state={state} back={desktopBack} open={pushHomeView}
+                  review={onReviewTaskSubmission} batch={onBatchConfirmAIReview} nudge={onTriggerNudge}
+                /> : <TeacherCourses
+                  view={view}
+                  state={state}
+                  back={desktopBack}
+                  open={pushHomeView}
+                  replace={replaceHomeView}
+                  root={() => {
+                    const at = homeStack.findIndex(v => v.level === 'courses');
+                    if (at >= 0) setHomeStack(homeStack.slice(0, at + 1));
+                    else desktopOpen({ level: 'courses' });
+                  }}
+                  liveActions={liveActions}
+                  ask={runCopilot}
+                  upload={onUploadResource}
+                  grant={onGrantClassResource}
+                  mount={onToggleMountAI}
+                  nudge={onTriggerNudge}
+                />}
+              </section>
+            )),
+          } : undefined}
+          state={state}
+          panel={panel}
+          liveActions={liveActions}
+          pending={pendingTaskReviewCount}
+          unread={mail.filter(c=>c.unread&&!prefs[c.id]?.muted).length+state.systemNotices.filter(n=>n.unread).length}
+          {...tools.actions}
+          askBell={query => {
+            bell.start(undefined, query);
+            tools.actions.assistant();
+          }}
+          open={next=>{setOrigin(undefined);desktopOpen(next)}}
+          switchRole={onSwitchRole}
+          close={() => {
+            navigate('home');
+            setHomeStack(homeStack.slice(0, pageIndex + 1));
+            setProfileStack([]);
+            setServiceStack([]);
+            setMessagesOpen(false);
+            setBroadcastOpen(false);
+          }}
+        />
+      )}
+      {(!desktop || panel) && mobile}
+      {authoring && <TeacherQuiz
+        state={state} request={authoring} publish={onPublishTaskPackage}
+        from={panel ? '返回' : currentHomeView.level==='materials' ? '我的资料' : currentHomeView.level==='class_materials' ? '课程资料' : currentHomeView.level==='class_live' ? '实时课堂' : '返回'}
+        close={(message) => { setAuthoring(null); setPublished(message || ''); }}
+      />}
+      {published && <div className="cu-toast qa-receipt" role="status">
+        <span>{published}</span>
+        {desktop && <button onClick={()=>{
+          tools.leave();setOrigin(undefined);navigate('home');desktopOpen({level:'global_review_list'});
+        }}>查看批阅</button>}
+        <button onClick={()=>setPublished('')} aria-label="关闭回执"><X size={16}/></button>
+      </div>}
+    </>
   );
 };

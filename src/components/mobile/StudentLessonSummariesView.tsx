@@ -1,4 +1,4 @@
-import './st-journal.css';
+import {summarizePoll} from '../../services/lesson';
 import React, { useMemo, useState } from 'react';
 import { AfterBellBunnySprite } from './AfterBellMotionUI';
 import {
@@ -22,7 +22,7 @@ function compactSize(sizeLabel: string): string {
 }
 
 /** 严格只产出面向学生的纯学科知识要点，绝不泄漏任何教师出勤或同频统计！ */
-function deriveTakeawaysForLesson(recap: LessonRecapRecord): string[] {
+export function deriveTakeawaysForLesson(recap: LessonRecapRecord): string[] {
   const title = recap.lessonTitle;
   if (title.includes('正弦') || title.includes('相量') || title.includes('谐振')) {
     return [
@@ -232,9 +232,10 @@ export const StudentLessonSummaryDetailView: React.FC<{
 
   const parts = recap.lessonTitle.split(' · ');
   const { dateLine, timeLine } = splitDateLabelForColumn(recap.dateLabel);
-  const myAnswer = recap.pollSummary?.studentResponses?.find(
-    (item) => item.studentId === student.id
-  )?.answerLabel;
+  const answers = (recap.polls?.length ? recap.polls.map(p => summarizePoll(p)) :
+    recap.pollSummary ? [recap.pollSummary] : []).map(p => ({
+      question:p.question, text:p.studentResponses.find(a => a.studentId === student.id)?.answerLabel
+    })).filter(a => a.text);
   return (
     <div className="muse-subpage st-page st-journal-entry">
       <MuseSubpageHeader
@@ -365,18 +366,18 @@ export const StudentLessonSummaryDetailView: React.FC<{
             </section>
           </>
         )}
-        {recap.pollSummary?.question && myAnswer && (
+        {answers.length > 0 && (
           <>
             <div className="st-section">
               <h2>我的快答</h2>
             </div>
-            <article className="st-journal-answer">
+            {answers.map((answer, i) => <article className="st-journal-answer" key={i}>
               <h3>
                 <MessageCircle size={17} />
-                {recap.pollSummary.question}
+                {answer.question}
               </h3>
-              <p>{myAnswer}</p>
-            </article>
+              <p>{answer.text}</p>
+            </article>)}
           </>
         )}
         {recap.doubtsSummary.length > 0 && (

@@ -15,6 +15,7 @@ export const themeNames = { sunny: '晴日', studio: '光序' } as const;
 type Theme = keyof typeof themeNames;
 type Sheet = 'subject' | 'theme' | null;
 type Preferences = {
+  desktop: boolean;
   theme: Theme;
   courseTitle: string;
   openTheme: () => void;
@@ -22,6 +23,7 @@ type Preferences = {
 };
 const storageKey = 'afterbell.mobile.appearance.v1';
 const Context = createContext<Preferences>({
+  desktop: false,
   theme: 'sunny',
   courseTitle: '',
   openTheme: () => {},
@@ -40,11 +42,15 @@ function readAppearance(): Theme {
 
 // The same mobile tree stays mounted when the appearance changes, including editors and the live room.
 export function MobileAppearance({
+  teacher = false,
   children,
+  desktop = false,
   framed,
   courseTitle,
 }: {
   children: ReactNode;
+  teacher?: boolean;
+  desktop?: boolean;
   framed: boolean;
   courseTitle: string;
 }) {
@@ -96,7 +102,12 @@ export function MobileAppearance({
       opener.current = null;
       return;
     }
-    if (!el.open) el.show();
+    // An editor opened with showModal() sits above ordinary dialogs and makes
+    // them inert. Keep the framed mobile sheet local when no modal is active.
+    if (!el.open) {
+      if (document.querySelector('.mobile-content dialog[open]')) el.showModal();
+      else el.show();
+    }
     el.querySelector('button')?.focus({ preventScroll: true });
     function keydown(e: KeyboardEvent) {
       if (e.key === 'Escape') close();
@@ -117,6 +128,7 @@ export function MobileAppearance({
   return (
     <Context.Provider
       value={{
+        desktop,
         courseTitle,
         theme,
         openSubject: (onCourses) => {
@@ -126,7 +138,10 @@ export function MobileAppearance({
         openTheme: () => open('theme'),
       }}
     >
-      <div className={'mobile-appearance' + (framed ? ' is-framed' : '')} data-theme={theme}>
+      <div
+        className={'mobile-appearance' + (desktop ? ' is-desktop' : framed ? ' is-framed' : '')}
+        data-theme={theme}
+      >
         <div className="mobile-viewport">
           <div className="mobile-content" inert={!!sheet}>
             {children}
@@ -136,6 +151,10 @@ export function MobileAppearance({
             aria-modal="true"
             aria-labelledby="appearance-title"
             className={'pref-modal ' + (sheet || '')}
+            onCancel={(event) => {
+              event.preventDefault();
+              close();
+            }}
             onClick={(event) => {
               if (event.target === dialog.current) close();
             }}
@@ -147,7 +166,68 @@ export function MobileAppearance({
                   <X size={21} />
                 </button>
               </header>
-              {sheet === 'theme' ? (
+              {desktop && sheet === 'theme' ? (
+                <section className="de-appearance">
+                  <div className="de-preview" data-view={theme} aria-hidden="true">
+                    <aside>
+                      <b>铃后</b>
+                      {[
+                        '首页',
+                        '我的课程',
+                        teacher ? '我的资料' : '我的作业',
+                        teacher ? '课堂复盘' : '往期小结',
+                        '消息',
+                        '小铃',
+                        '个人中心',
+                      ].map((t) => (
+                        <span key={t}>{t}</span>
+                      ))}
+                    </aside>
+                    <article>
+                      <strong>个人中心</strong>
+                      <div>
+                        <b>{teacher ? '教学空间' : '学习空间'}</b>
+                        {courseTitle}
+                      </div>
+                      <section>
+                        {[
+                          teacher ? '平时分台账' : '我的学情档案',
+                          '我的课程',
+                          teacher ? '作业批阅' : '我的作业',
+                          '个性化',
+                          '消息通知',
+                          '通用设置',
+                        ].map((t) => (
+                          <span key={t}>
+                            {t}
+                            <ChevronRight size={13} />
+                          </span>
+                        ))}
+                      </section>
+                    </article>
+                  </div>
+                  <div>
+                    <h2>选择外观</h2>
+                    {(['sunny', 'studio'] as const).map((t) => (
+                      <button
+                        type="button"
+                        key={t}
+                        className={'view-' + t}
+                        aria-pressed={theme === t}
+                        onClick={() => setTheme(t)}
+                      >
+                        <i />
+                        <b>{themeNames[t]}</b>
+                        {theme === t && <Check size={19} />}
+                      </button>
+                    ))}
+                    <p>此设备上的师生端共用</p>
+                    <button className="pref-done" onClick={close}>
+                      完成
+                    </button>
+                  </div>
+                </section>
+              ) : sheet === 'theme' ? (
                 <>
                   <h2>外观</h2>
                   <div className="pref-themes">

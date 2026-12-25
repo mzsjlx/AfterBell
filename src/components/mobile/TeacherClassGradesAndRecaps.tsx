@@ -1,5 +1,7 @@
+import {summarizePoll} from '../../services/lesson';
+import { weights as share } from '../../services/progress';
 import { QuestionDiagram } from './QuestionDiagram';
-import './sun-ledger.css';
+import { DesktopMembers } from '../desktop/DesktopMembers';
 import {
   MessageCircleQuestion,
   NotebookText,
@@ -70,7 +72,7 @@ export const TeacherSubmissionPaperView: React.FC<{
   pkg: TaskPackage;
   sub: TaskClassSubmission;
   onClose: () => void;
-  onConfirmReview: (status: 'teacher_confirmed' | 'needs_revision', score: number, comment?: string) => void;
+  onConfirmReview: (status: 'teacher_confirmed' | 'needs_revision', score: number, comment?: string) => boolean;
 }> = ({ framed, pkg, sub, onClose, onConfirmReview }) => {
   const [scoreNum, setScoreNum] = useState<number>(sub.teacherScore ?? sub.aiScore);
   const [commentInput, setCommentInput] = useState(sub.teacherComment || '');
@@ -154,7 +156,11 @@ export const TeacherSubmissionPaperView: React.FC<{
             {scoreNum}
             <small>分</small>
           </strong>
-          {(sub.uncertainReason || sub.aiNote) && (
+          {sub.reviewStatus === 'needs_revision' ? (
+            <p className="whitespace-pre-wrap break-all">
+              <MessageSquareText size={16} /> {sub.teacherComment || '已退回订正'}
+            </p>
+          ) : (sub.uncertainReason || sub.aiNote) && (
             <p>
               <MessageSquareText size={16} /> {sub.uncertainReason || sub.aiNote}
             </p>
@@ -211,12 +217,12 @@ export const TeacherSubmissionPaperView: React.FC<{
                       <b>学生作答</b>
                       <p>
                         {(typeof rawVal === 'string' && rawVal.trim()) ||
-                          (q.kind === 'short' && sub.shortAnswerText) ||
+                          (q.kind === 'short' && !sub.answers && sub.shortAnswerText) ||
                           '未填写文字'}
                       </p>
-                      {q.kind === 'short' && !!sub.attachmentImages?.length && (
+                      {q.kind === 'short' && !!(sub.questionImages ? sub.questionImages[q.id] : sub.attachmentImages)?.length && (
                         <div className="flex items-center gap-2.5 overflow-x-auto no-scrollbar mt-2">
-                          {sub.attachmentImages.map((src, imIdx) => (
+                          {(sub.questionImages ? sub.questionImages[q.id] : sub.attachmentImages)?.map((src, imIdx) => (
                             <AfterBellExpandableImage
                               key={imIdx}
                               layoutId={['paper-img', sub.id, q.id, imIdx].join('-')}
@@ -241,58 +247,62 @@ export const TeacherSubmissionPaperView: React.FC<{
           })}
         </div>
       </div>
-      <footer className="tg-checkbar">
-        <div>
-          <label className="tg-stepper">
-            <button type="button" aria-label="减一分" onClick={() => setScoreNum((v) => Math.max(0, v - 1))}>
-              −
-            </button>
+      {sub.reviewStatus === 'needs_revision' ? (
+        <footer className="tg-checkbar text-center" role="status">已退回，等待学生重新提交</footer>
+      ) : (
+        <footer className="tg-checkbar">
+          <div>
+            <label className="tg-stepper">
+              <button type="button" aria-label="减一分" onClick={() => setScoreNum((v) => Math.max(0, v - 1))}>
+                −
+              </button>
+              <input
+                type="number"
+                inputMode="numeric"
+                min={0}
+                max={100}
+                value={scoreNum}
+                aria-label="批阅分数"
+                onChange={(e) => setScoreNum(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+              />
+              <button
+                type="button"
+                aria-label="加一分"
+                onClick={() => setScoreNum((v) => Math.min(100, v + 1))}
+              >
+                +
+              </button>
+            </label>
             <input
-              type="number"
-              inputMode="numeric"
-              min={0}
-              max={100}
-              value={scoreNum}
-              aria-label="批阅分数"
-              onChange={(e) => setScoreNum(Math.min(100, Math.max(0, Number(e.target.value) || 0)))}
+              value={commentInput}
+              onChange={(e) => setCommentInput(e.target.value)}
+              placeholder="评语或订正说明（选填）"
             />
+          </div>
+          <div>
             <button
               type="button"
-              aria-label="加一分"
-              onClick={() => setScoreNum((v) => Math.min(100, v + 1))}
+              onClick={() => {
+                if (onConfirmReview('needs_revision', scoreNum, commentInput.trim() || '请按标注复核步骤后重交')) onClose();
+                else window.alert('未能保存，请检查本机存储及答卷状态。');
+              }}
             >
-              +
+              退回订正
             </button>
-          </label>
-          <input
-            value={commentInput}
-            onChange={(e) => setCommentInput(e.target.value)}
-            placeholder="评语或订正说明（选填）"
-          />
-        </div>
-        <div>
-          <button
-            type="button"
-            onClick={() => {
-              onConfirmReview('needs_revision', scoreNum, commentInput.trim() || '请按标注复核步骤后重交');
-              onClose();
-            }}
-          >
-            退回订正
-          </button>
-          <button
-            type="button"
-            className="tg-primary"
-            onClick={() => {
-              onConfirmReview('teacher_confirmed', scoreNum, commentInput.trim() || undefined);
-              onClose();
-            }}
-          >
-            <Check size={17} />
-            确认批阅 · {scoreNum} 分
-          </button>
-        </div>
-      </footer>
+            <button
+              type="button"
+              className="tg-primary"
+              onClick={() => {
+                if (onConfirmReview('teacher_confirmed', scoreNum, commentInput.trim() || undefined)) onClose();
+                else window.alert('未能保存，请检查本机存储及答卷状态。');
+              }}
+            >
+              <Check size={17} />
+              确认批阅 · {scoreNum} 分
+            </button>
+          </div>
+        </footer>
+      )}
     </div>
   );
 };
@@ -344,6 +354,8 @@ const SORT_OPTIONS: { key: 'no' | 'score_desc' | 'score_asc' | 'bonus'; label: s
 ];
 
 export const TeacherClassMembersAndGradesView: React.FC<{
+  renderLedger?: (props: React.ComponentProps<typeof DesktopMembers>) => React.ReactNode;
+  desktopTable?: boolean;
   framed: boolean;
   cls: ClassGroup;
   allClasses?: ClassGroup[];
@@ -369,6 +381,8 @@ export const TeacherClassMembersAndGradesView: React.FC<{
   students,
   packages,
   initialFocus = 'grades',
+  renderLedger,
+  desktopTable = false,
   onBack,
   onTriggerNudge,
   onOpenTargetedQuiz,
@@ -485,6 +499,7 @@ export const TeacherClassMembersAndGradesView: React.FC<{
       showExportToast('请允许弹出窗口后再试');
       return;
     }
+    const filteredAverage = Math.round(filtered.reduce((sum, row) => sum + row.gb.finalRegularScore, 0) / Math.max(1, filtered.length));
     const rowsHtml = filtered
       .map(
         ({ student, gb }, i) =>
@@ -492,7 +507,7 @@ export const TeacherClassMembersAndGradesView: React.FC<{
       )
       .join('');
     w.document.write(
-      `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${cls.name} 平时成绩单</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:28px;color:#181722}h1{font-size:20px;margin:0 0 6px}p{font-size:12px;color:#666;margin:0 0 18px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #e5e5ea;padding:7px 8px;text-align:center}th{background:#f7f7fa}</style></head><body><h1>${courseTitle} · ${cls.name} 平时成绩单</h1><p>${semester} · 主讲：${teacherName} · 共 ${filtered.length} 人 · 均分 ${classAvg} 分</p><table><thead><tr><th>#</th><th>学号</th><th>姓名</th><th>出勤</th><th>课堂</th><th>加分</th><th>作业</th><th>测试</th><th>考试</th><th>总评</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`
+      `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><title>${cls.name} 平时成绩单</title><style>body{font-family:system-ui,-apple-system,sans-serif;padding:28px;color:#181722}h1{font-size:20px;margin:0 0 6px}p{font-size:12px;color:#666;margin:0 0 18px}table{width:100%;border-collapse:collapse;font-size:12px}th,td{border:1px solid #e5e5ea;padding:7px 8px;text-align:center}th{background:#f7f7fa}</style></head><body><h1>${courseTitle} · ${cls.name} 平时成绩单</h1><p>${semester} · 主讲：${teacherName} · 共 ${filtered.length} 人 · 均分 ${filteredAverage} 分</p><table><thead><tr><th>#</th><th>学号</th><th>姓名</th><th>出勤</th><th>课堂</th><th>加分</th><th>作业</th><th>测试</th><th>考试</th><th>总评</th></tr></thead><tbody>${rowsHtml}</tbody></table></body></html>`
     );
     w.document.close();
     w.focus();
@@ -510,14 +525,22 @@ export const TeacherClassMembersAndGradesView: React.FC<{
           ? '低分优先'
           : '加分优先';
 
-  const share = [
-    { label: '课堂表现与出勤', short: '课堂', weight: 20, key: 'classroomScore' },
-    { label: '课后作业均分', short: '作业', weight: 35, key: 'homeworkScore' },
-    { label: '随堂与阶段测试', short: '测试', weight: 20, key: 'testScore' },
-    { label: '阶段综合考试', short: '考试', weight: 25, key: 'examScore' },
-  ] as const;
   const maxCount = Math.max(1, ...brackets.map((r) => r.count));
   const gradesFocus = initialFocus === 'performance';
+  if (desktopTable || renderLedger) {
+    const table = <DesktopMembers
+      filtered={filtered} total={students.length} brackets={brackets} share={share}
+      query={query} search={setQuery} band={band} filter={setBand} sort={sortBy} order={setSortBy}
+      csv={handleExportCSV} pdf={handleExportPDF} message={exportToast}
+      ask={st => onAskAssistant('分析 ' + st.name + ' 的' + courseTitle + '四维成绩与薄弱点')}
+      quiz={onOpenTargetedQuiz}
+      remind={st => {
+        onTriggerNudge(st.id, packages[0]?.title);
+        showExportToast('已向 ' + st.name + ' 发送消息提醒');
+      }}
+    />;
+    return renderLedger ? renderLedger(table.props) : table;
+  }
   return (
     <div className="muse-subpage tf-page tg-page">
       {exportToast && (
@@ -838,6 +861,7 @@ export const TeacherLessonRecapArchiveView: React.FC<{
   const [classPickerOpen, setClassPickerOpen] = useState(false);
   const [detailTab, setDetailTab] = useState<'ai' | 'poll' | 'interact' | 'doubts'>('ai');
 
+  const [roundId, selectRound] = useState('');
   const [internalRecapId, setInternalRecapId] = useState<string | null>(null);
   const activeRecapId = selectedRecapId !== undefined ? selectedRecapId : internalRecapId;
   const setActiveRecapId = (next: string | null) => {
@@ -866,7 +890,9 @@ export const TeacherLessonRecapArchiveView: React.FC<{
 
   if (activeRecap) {
     const r = activeRecap;
-    const poll = r.pollSummary;
+    const rounds = r.polls || [];
+    const round = rounds.find(p => p.id === roundId);
+    const poll = round && round !== rounds[rounds.length - 1] ? summarizePoll(round) : r.pollSummary;
     const responses = poll?.studentResponses || [];
     const insights = r.aiRecap;
     const notable = r.interactionRecords;
@@ -907,8 +933,7 @@ export const TeacherLessonRecapArchiveView: React.FC<{
               </div>
               <div>
                 <b>
-                  {r.paceGoodPct}
-                  <sub>%</sub>
+                  {r.paceCount === 0 ? '暂无反馈' : <>{r.paceGoodPct}<sub>%</sub></>}
                 </b>
                 同频
               </div>
@@ -971,6 +996,11 @@ export const TeacherLessonRecapArchiveView: React.FC<{
                 empty('本堂未发起随堂快问')
               ) : (
                 <div className="tg-responses">
+                  {r.polls && r.polls.length > 1 && (
+                    <select aria-label="选择快问轮次" className="w-full py-2" value={round?.id || r.polls[r.polls.length-1].id} onChange={e=>selectRound(e.target.value)}>
+                      {r.polls.map((p,i)=><option key={p.id} value={p.id}>第 {i+1} 轮　{p.sentAt}</option>)}
+                    </select>
+                  )}
                   <section>
                     <b>
                       随堂快问 <small>{poll.answeredCount} 份作答</small>
@@ -1128,7 +1158,7 @@ export const TeacherLessonRecapArchiveView: React.FC<{
                   <strong>{rec.lessonTitle}</strong>
                   <span>
                     {rec.presentCount}/{rec.totalCount} 到课 <em />{' '}
-                    {open > 0 ? <b>{open} 个待跟进</b> : rec.paceGoodPct + '% 同频'}
+                    {open > 0 ? <b>{open} 个待跟进</b> : rec.paceCount === 0 ? '暂无反馈' : rec.paceGoodPct + '% 同频'}
                   </span>
                 </span>
                 <ChevronRight size={16} />

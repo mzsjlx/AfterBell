@@ -74,152 +74,7 @@
   font-variant-numeric: tabular-nums;
 }
 
-.select-clean {
-  appearance: none !important;
-  -webkit-appearance: none !important;
-  -moz-appearance: none !important;
-  background-image: none !important;
-}
-
-/* Signature Brand Gradient Hairline (#6C5CE7 -> #8FA8FF -> #FFD9A8) */
-.brand-gradient-bar {
-  background: var(--brand-gradient);
-}
-
-/* Melodify-style Vertical Section Accent Pill */
-.melodify-bar {
-  width: 3.5px;
-  height: 16px;
-  border-radius: 999px;
-  background: var(--brand-gradient-v);
-  shrink: 0;
-}
-
-/* ==========================================================================
-   Melodify-Inspired True Two-Tier Frosted Glass System
-   Fixed Atmospheric Backdrop + True 62%~68% Translucent Glass Panels
-   ========================================================================== */
-
-.melodify-glass {
-  position: relative;
-  background-color: rgba(255, 255, 255, 0.62);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border: 1px solid rgba(255, 255, 255, 0.72);
-  border-radius: 22px;
-  box-shadow:
-    0 2px 10px -2px rgba(35, 41, 77, 0.06),
-    0 12px 32px -18px rgba(68, 58, 148, 0.16),
-    inset 0 1px 0 rgba(255, 255, 255, 0.88);
-  transition:
-    transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
-    box-shadow 280ms ease,
-    background-color 220ms ease,
-    border-color 220ms ease;
-}
-
-.melodify-glass-hover:hover {
-  transform: translateY(-4px);
-  background-color: rgba(255, 255, 255, 0.76);
-  border-color: rgba(var(--accent-rgb), 0.28);
-  box-shadow:
-    0 10px 30px -8px rgba(var(--accent-rgb), 0.24),
-    0 2px 8px rgba(35, 41, 77, 0.06),
-    inset 0 1px 0 rgba(255, 255, 255, 0.96);
-}
-
-.melodify-nav-scrolled {
-  background-color: rgba(255, 255, 255, 0.64) !important;
-  backdrop-filter: saturate(180%) blur(20px) !important;
-  -webkit-backdrop-filter: saturate(180%) blur(20px) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.68);
-  box-shadow: 0 4px 24px rgba(35, 41, 77, 0.06);
-}
-
-/* Full-Bleed Rich Brand Gradient Hero Banner (Exact Image 1 & Image 2!) */
-.afterbell-hero-banner {
-  position: relative;
-  overflow: hidden;
-  background: var(--hero-banner-bg);
-  border: 1px solid rgba(255, 255, 255, 0.56);
-  border-radius: 26px;
-  box-shadow:
-    0 22px 48px -20px rgba(var(--accent-rgb), 0.42),
-    0 8px 22px -10px rgba(255, 198, 134, 0.26),
-    inset 0 1px 1px rgba(255, 255, 255, 0.65);
-}
-
-/* Sidebar Bottom Full-Bleed Gradient Promo Card (Exact Image 1!) */
-.afterbell-promo-card {
-  position: relative;
-  overflow: hidden;
-  background: var(--promo-card-bg);
-  border: 1px solid rgba(255, 255, 255, 0.48);
-  border-radius: 20px;
-  box-shadow:
-    0 16px 34px -16px rgba(var(--accent-rgb), 0.42),
-    inset 0 1px 1px rgba(255, 255, 255, 0.55);
-}
-
-/* Translucent Architectural Desktop Shell over Blurred Sunrise Horizon */
-.liquid-shell {
-  background: var(--shell-bg);
-  backdrop-filter: saturate(175%) blur(24px);
-  -webkit-backdrop-filter: saturate(175%) blur(24px);
-  border: 1px solid var(--shell-border);
-  border-radius: 30px;
-  box-shadow: var(--shell-shadow);
-}
-
-.header-wash {
-  background: var(--header-wash);
-}
-
-.hero-glass-card {
-  position: relative;
-  overflow: hidden;
-  background: var(--hero-banner-bg);
-  border: 1px solid rgba(255, 255, 255, 0.56);
-  border-radius: 26px;
-  box-shadow:
-    0 20px 44px -20px rgba(var(--accent-rgb), 0.40),
-    inset 0 1px 1px rgba(255, 255, 255, 0.65);
-}
-
-/* Translucent Soft-Glass Pastel Surfaces */
-.bento-mint,
-.bento-blue,
-.bento-warm {
-  position: relative;
-  overflow: hidden;
-  backdrop-filter: saturate(165%) blur(18px);
-  -webkit-backdrop-filter: saturate(165%) blur(18px);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  border-radius: 22px;
-  box-shadow: var(--shadow-card);
-  transition: transform 260ms cubic-bezier(0.22, 1, 0.36, 1), box-shadow 260ms ease;
-}
-
-.bento-mint {
-  background: var(--bento-mint-bg);
-}
-
-.bento-blue {
-  background: var(--bento-blue-bg);
-}
-
-.bento-warm {
-  background: var(--bento-warm-bg);
-}
-
-.bento-mint:hover,
-.bento-blue:hover,
-.bento-warm:hover {
-  transform: translateY(-3px);
-  box-shadow: var(--shadow-hover);
-}
-
-/* Workspace Standard Card (Melodify 66% Frosted Glass Card) */
+/* Shared surfaces for course materials and messages */
 .surface-card {
   position: relative;
   background-color: var(--l1-surface);
@@ -235,13 +90,6 @@
     background-color 180ms ease;
 }
 
-.surface-card-interactive:hover {
-  background-color: var(--l1-hover);
-  border-color: rgba(var(--accent-rgb), 0.28);
-  box-shadow: var(--shadow-hover);
-  transform: translateY(-3px);
-}
-
 /* Floating High-Refraction Popover / Modal / Drawer (L2) */
 .surface-elevated {
   background-color: var(--l2-elevated);
@@ -250,29 +98,6 @@
   border: 1px solid rgba(255, 255, 255, 0.88);
   border-radius: 24px;
   box-shadow: var(--shadow-elevated);
-}
-
-/* Frosted Glass Bar */
-.surface-glass {
-  background-color: var(--glass-bg);
-  backdrop-filter: saturate(180%) blur(20px);
-  -webkit-backdrop-filter: saturate(180%) blur(20px);
-  border-color: rgba(255, 255, 255, 0.68);
-}
-
-/* Soft Frosted Segmented Control */
-.segmented-track {
-  background: rgba(255, 255, 255, 0.48);
-  backdrop-filter: blur(12px);
-  border: 1px solid rgba(255, 255, 255, 0.78);
-  box-shadow: inset 0 1px 2px rgba(35, 41, 77, 0.05);
-}
-
-.segmented-thumb {
-  background: rgba(255, 255, 255, 0.94);
-  box-shadow:
-    0 4px 12px -4px rgba(68, 60, 142, 0.22),
-    0 1px 2px rgba(35, 41, 77, 0.06);
 }
 
 /* Soft Inset Frosted Input Well */
@@ -332,36 +157,6 @@
   box-shadow: 0 8px 20px -10px rgba(var(--accent-rgb), 0.24);
 }
 
-/* Clean Hairline Table */
-.hairline-table {
-  width: 100%;
-  border-collapse: collapse;
-}
-
-.hairline-table thead th {
-  text-align: left;
-  font-size: 11.5px;
-  font-weight: 500;
-  letter-spacing: 0.04em;
-  color: var(--text-muted);
-  padding: 13px 18px;
-  border-bottom: 1px solid var(--border);
-}
-
-.hairline-table tbody td {
-  padding: 14px 18px;
-  border-bottom: 1px solid var(--border);
-  vertical-align: middle;
-}
-
-.hairline-table tbody tr {
-  transition: background-color 160ms ease;
-}
-
-.hairline-table tbody tr:hover {
-  background-color: rgba(255, 255, 255, 0.55);
-}
-
 @keyframes drawCheck {
   from {
     stroke-dashoffset: 24;
@@ -405,19 +200,6 @@
   animation: viewEnter 240ms cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-@keyframes gentleFloat {
-  0%, 100% {
-    transform: translateY(0px);
-  }
-  50% {
-    transform: translateY(-6px);
-  }
-}
-
-.animate-float-slow {
-  animation: gentleFloat 6s ease-in-out infinite;
-}
-
 .no-scrollbar::-webkit-scrollbar {
   display: none;
 }
@@ -429,7 +211,6 @@
 
 /* ===================================================================== */
 /* SCOPED STUDENT MOBILE DUSK-LAVENDER DESIGN SYSTEM (.student-dusk-app) */
-/* Exact Reference Visual Parity — Teacher & Desktop Untouched           */
 /* ===================================================================== */
 .student-dusk-app {
   background: linear-gradient(180deg, #F4EAF3 0%, #F6EEF6 44%, #F7F2F6 100%);
@@ -620,24 +401,6 @@
 }
 .teacher-mobile button { cursor: pointer; }
 .teacher-mobile button:disabled { cursor: default; }
-.teacher-theme { position: relative; z-index: 10; }
-.teacher-theme > div > button {
-  border: none;
-  background: transparent;
-  box-shadow: none;
-  width: 32px;
-  height: 32px;
-  padding: 5px;
-}
-.teacher-theme > div > button > span { display: none; }
-.teacher-theme > div > button > svg { width: 20px; height: 20px; color: #27213b; }
-.teacher-theme .surface-elevated {
-  width: min(338px, calc(100vw - 40px));
-  max-height: calc(100dvh - 158px);
-  overflow-y: auto;
-  padding: clamp(12px, 4vw, 20px);
-}
-.teacher-theme button[title="恢复默认"] { flex-shrink: 0; white-space: nowrap; }
 
 /* Profile Featured Banner Card (我的学习档案) */
 .student-profile-archive-card {
@@ -652,101 +415,10 @@
   box-shadow: 0 8px 22px -14px rgba(90, 72, 146, 0.14), 0 1px 3px rgba(90, 72, 146, 0.04);
 }
 
-/* ===================================================================== */
-/* SCOPED TEACHER EDITORIAL WORKSPACE (.teacher-editorial-shell)         */
-/* Pure Warm-Alabaster Architectural Paper — Student UI Untouched        */
-/* ===================================================================== */
-.teacher-editorial-shell {
-  background: linear-gradient(125deg, #FBF8F7 0%, #FAF8FC 54%, #F7F7FC 100%);
-  color: #1A1D32;
-  font-family: "IBM Plex Sans", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
-  -webkit-font-smoothing: antialiased;
-  text-rendering: optimizeLegibility;
-}
-
-.teacher-editorial-sidebar {
-  background: linear-gradient(180deg, #FCF8F6 0%, #FBF8F7 65%, #FAF7F6 100%);
-  border-right: 1px solid #EFECEB;
-}
-
-.teacher-editorial-serif {
-  font-family: "Noto Serif SC", "Source Han Serif SC", "Songti SC", "STSong", Georgia, serif;
-}
-
-.teacher-nav-active {
-  background: linear-gradient(90deg, #EEEBF9 0%, #F4F2FC 100%);
-  color: #20233D;
-  font-weight: 600;
-}
-
-.teacher-hero-cta {
-  background: linear-gradient(96deg, #6558E4 0%, #584CE0 54%, #7A73F2 100%);
-  color: #FFFFFF;
-  clip-path: polygon(22px 0, 100% 0, 100% 100%, 0 100%);
-  box-shadow:
-    0 12px 26px -10px rgba(88, 76, 224, 0.55),
-    inset 0 1px 0 rgba(255, 255, 255, 0.28);
-  transition: filter 160ms ease, transform 160ms ease;
-}
-
-.teacher-hero-cta:hover {
-  filter: brightness(1.06);
-  transform: translateY(-1px);
-}
-
-.teacher-hero-cta:active {
-  transform: scale(0.985);
-}
-
-.teacher-activity-card {
-  background: linear-gradient(112deg, #EFF0FC 0%, #F3F4FD 46%, #E8ECFC 100%);
-  border: 1px solid rgba(255, 255, 255, 0.92);
-  box-shadow:
-    0 10px 28px -18px rgba(78, 86, 168, 0.22),
-    0 1px 3px rgba(78, 86, 168, 0.05);
-}
-
-/* Harmonize legacy surface cards inside Teacher sub-views to serene editorial paper */
-.teacher-editorial-shell .surface-card {
-  background-color: rgba(255, 255, 255, 0.88);
-  backdrop-filter: none;
-  -webkit-backdrop-filter: none;
-  border: 1px solid #ECEAF3;
-  border-radius: 18px;
-  box-shadow: 0 8px 24px -18px rgba(36, 40, 82, 0.14);
-}
-
-.teacher-editorial-shell .surface-card-interactive:hover {
-  background-color: #FFFFFF;
-  border-color: rgba(98, 88, 224, 0.28);
-  box-shadow: 0 12px 28px -16px rgba(88, 76, 224, 0.18);
-  transform: translateY(-1px);
-}
-
-.teacher-editorial-shell .surface-elevated {
-  background-color: rgba(255, 255, 255, 0.98);
-  border: 1px solid #E9E7F2;
-  border-radius: 20px;
-  box-shadow: 0 20px 48px -18px rgba(30, 34, 72, 0.18);
-}
-
-.teacher-editorial-shell .surface-recessed {
-  background-color: #F4F3F8;
-  border: 1px solid #EAE8F1;
-  box-shadow: none;
-}
-
-.teacher-editorial-shell .surface-recessed:focus-within {
-  background-color: #FFFFFF;
-  border-color: rgba(98, 88, 224, 0.36);
-  box-shadow: 0 0 0 3px rgba(98, 88, 224, 0.1);
-}
-
 @media (prefers-reduced-motion: reduce) {
   .view-enter,
   .lattice-dot,
-  .animate-status-mark,
-  .animate-float-slow {
+  .animate-status-mark {
     animation: none !important;
   }
   *,

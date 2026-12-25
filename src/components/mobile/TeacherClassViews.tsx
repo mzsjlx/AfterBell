@@ -1,5 +1,4 @@
 import { computeStudentGradeBreakdown } from '../../data/rosterGenerator';
-import './sun-folio.css';
 import React, { useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -838,8 +837,8 @@ export const TeacherPackageReviewDetailView: React.FC<{
     status: 'teacher_confirmed' | 'needs_revision',
     score?: number,
     comment?: string
-  ) => void;
-  onBatchConfirmAI: (packageId: string) => void;
+  ) => boolean;
+  onBatchConfirmAI: (packageId: string) => boolean;
   onTriggerNudge: (studentId: string, contextTitle?: string) => void;
 }> = ({
   framed,
@@ -887,11 +886,12 @@ export const TeacherPackageReviewDetailView: React.FC<{
         sub={inspectingSub}
         onClose={() => setInspectingSubId(null)}
         onConfirmReview={(status, score, comment) => {
-          onReviewSubmission(pkg.id, inspectingSub.id, status, score, comment);
+          if (!onReviewSubmission(pkg.id, inspectingSub.id, status, score, comment)) return false;
           showToast(
             inspectingSub.studentName +
               (status === 'teacher_confirmed' ? ' · 已批阅 ' + score + ' 分' : ' · 已退回订正')
           );
+          return true;
         }}
       />
     );
@@ -978,8 +978,7 @@ export const TeacherPackageReviewDetailView: React.FC<{
               <button
                 type="button"
                 onClick={() => {
-                  onBatchConfirmAI(pkg.id);
-                  showToast('已全部采纳 AI 初审分数');
+                  showToast(onBatchConfirmAI(pkg.id) ? '已全部采纳 AI 初审分数' : '未能保存，请重试');
                 }}
                 className="text-[#aa4e22] font-medium cursor-pointer"
               >
@@ -1025,9 +1024,9 @@ export const TeacherPackageReviewDetailView: React.FC<{
                     </div>
                   )}
 
-                  {sub.attachmentImages && sub.attachmentImages.length > 0 && (
+                  {!!(sub.questionImages ? Object.values(sub.questionImages).flat() : sub.attachmentImages)?.length && (
                     <div className="tf-notepaper">
-                      {sub.attachmentImages.map((img, i) => (
+                      {(sub.questionImages ? Object.values(sub.questionImages).flat() : sub.attachmentImages)?.map((img, i) => (
                         <AfterBellExpandableImage
                           key={i}
                           layoutId={`review-pending-img-${sub.id}-${i}`}
@@ -1050,8 +1049,8 @@ export const TeacherPackageReviewDetailView: React.FC<{
                     <button
                       type="button"
                       onClick={() => {
-                        onReviewSubmission(pkg.id, sub.id, 'teacher_confirmed', sub.aiScore);
-                        showToast(`已采纳 ${sub.studentName} ${sub.aiScore} 分`);
+                        showToast(onReviewSubmission(pkg.id, sub.id, 'teacher_confirmed', sub.aiScore)
+                          ? `已采纳 ${sub.studentName} ${sub.aiScore} 分` : '未能保存，请重试');
                       }}
                       className="h-9.5 px-4 rounded-full bg-[#f6f2eb] text-[#372e29] text-[13px] font-medium cursor-pointer tabular-nums"
                     >

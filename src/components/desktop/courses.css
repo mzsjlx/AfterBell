@@ -1,0 +1,1276 @@
+/* Course workspaces own their scroll areas, leaving search, breadcrumbs and actions in place. */
+.cu-page {
+  --cu-fill: #fff1d6;
+  --cu-paper: #fffdf9;
+  --cu-accent: #a94d00;
+  --cu-btn: linear-gradient(#ffdb7b, #ffbc35);
+  --cu-active: #ffae17;
+  --cu-on: #241804;
+  height: 100%;
+  max-width: 1620px;
+  margin: auto;
+  padding: 0 calc(var(--pad) + 0.65em) 1.15em;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  background: linear-gradient(166deg, #fff6, #fffd 72%);
+}
+.pc-main:has(.cu-page) {
+  background: #fefdfb;
+}
+.pc-studio .pc-main:has(.cu-page) {
+  background: #fff;
+}
+.pc-studio .cu-page {
+  --cu-fill: #edf3fc;
+  --cu-paper: #fafbfe;
+  --cu-accent: #9c4305;
+  --cu-btn: linear-gradient(145deg, #303034, #17171a);
+  --cu-active: #24242a;
+  --cu-on: white;
+  --hover: #f4f7fc;
+  background: linear-gradient(168deg, #fafafd, #fff 43%);
+}
+.cu-page[hidden],
+.pc-page[hidden] {
+  display: none;
+}
+.cu-page :is(section, div, button, nav, header, span, article) {
+  min-width: 0;
+}
+.cu-page button:not(:disabled):hover {
+  color: var(--cu-accent);
+}
+.cu-page button:disabled {
+  opacity: 0.44;
+  cursor: not-allowed;
+}
+.cu-page :is(h1, h2, h3, p, strong, span, small) {
+  overflow-wrap: anywhere;
+}
+.cu-page h1 {
+  font-size: 2em;
+  letter-spacing: -0.034em;
+  line-height: 1.32;
+  font-weight: 760;
+}
+.cu-page h2 {
+  font-size: 1.47em;
+  font-weight: 730;
+  line-height: 1.4;
+  letter-spacing: -0.025em;
+}
+.cu-page h3 {
+  font-size: 1.13em;
+  font-weight: 670;
+  line-height: 1.54;
+}
+.cu-page p {
+  color: #49454b;
+  line-height: 1.75;
+}
+.cu-page em {
+  color: var(--cu-accent);
+  font-style: normal;
+  font-weight: 570;
+}
+.cu-page small,
+.cu-page time {
+  color: var(--sub);
+  font-size: 0.925em;
+}
+.cu-page small {
+  display: block;
+  line-height: 1.6;
+}
+.cu-page svg.lucide {
+  width: 1.34em;
+  height: 1.34em;
+}
+.cu-page :is(input, select) {
+  font: inherit;
+  min-width: 0;
+  max-width: 100%;
+  color: inherit;
+  caret-color: var(--ink);
+}
+.cu-page select,
+.cu-find,
+.cu-upload > fieldset > label input {
+  padding: 0 1em;
+  height: 2.65em;
+  min-height: 38px;
+  border: 1px solid #22242d25;
+  border-radius: 2em;
+  background: #ffffffa8;
+  font-size: 0.95em;
+}
+.cu-page select {
+  max-width: 15em;
+  cursor: pointer;
+  padding-right: 0.6em;
+}
+.cu-page .cu-end {
+  margin-left: auto;
+}
+.cu-head,
+.cu-section,
+.cu-bar,
+.cu-trail,
+.cu-btn,
+.cu-window header,
+.cu-page footer,
+.cu-find,
+.cu-tabs,
+.cu-tabletop,
+.cu-pager,
+.cu-pager span,
+.cu-trail nav {
+  display: flex;
+  align-items: center;
+  gap: 0.86em;
+  flex: none;
+}
+.cu-head {
+  min-height: 5.5em;
+}
+.cu-head.small {
+  min-height: 4.4em;
+}
+.cu-head > small,
+.cu-head > button,
+.cu-section > button,
+.cu-bar > button,
+.cu-trail > button {
+  flex: none;
+  white-space: nowrap;
+}
+.cu-head > small {
+  font-size: 1em;
+}
+.cu-head .cu-find {
+  margin-left: auto;
+}
+.cu-find {
+  width: min(37%, 25em);
+  gap: 0.65em;
+}
+.cu-find:focus-within {
+  border-color: var(--cu-accent);
+}
+.cu-find input {
+  width: 100%;
+  outline: none !important;
+}
+.cu-find input::placeholder {
+  color: #737276;
+  font-weight: 400;
+}
+.cu-page .cu-icon {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 2.45em;
+  height: 2.45em;
+  border-radius: 50%;
+}
+.cu-page .cu-icon:hover {
+  background: var(--hover);
+}
+.cu-page .cu-btn {
+  font-size: 0.96em;
+  font-weight: 535;
+  border-radius: 2em;
+  min-height: 2.68em;
+  justify-content: center;
+  gap: 0.5em;
+  white-space: nowrap;
+  padding: 0.55em 1.18em;
+  color: var(--ink);
+  border: 1px solid #2725282e;
+  background: white;
+}
+.cu-page .cu-btn.main {
+  border-color: transparent;
+  background: var(--cu-btn);
+  color: var(--cu-on);
+  font-weight: 620;
+}
+.cu-page .cu-btn.main:hover {
+  color: var(--cu-on);
+  box-shadow: 0 5px 17px #3828171c;
+  filter: brightness(1.05);
+}
+.cu-page .cu-btn svg {
+  width: 1.2em;
+  height: 1.2em;
+}
+.cu-page .cu-btn:focus-visible {
+  outline-offset: 2px;
+}
+.cu-trail {
+  height: 4.55em;
+  gap: 0.5em;
+  margin-left: -0.52em;
+}
+.cu-trail nav {
+  margin-right: auto;
+  flex: 1;
+  gap: 0.85em;
+  overflow: hidden;
+}
+.cu-trail nav > * {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+  overflow: hidden;
+}
+.cu-trail nav > :not(:last-child) {
+  flex: none;
+  max-width: 28%;
+}
+.cu-trail nav > * + *::before {
+  content: '/';
+  display: inline-block;
+  margin-right: 0.86em;
+  color: #9f9c9a;
+  font-weight: 400;
+}
+.cu-trail button {
+  font-size: 1.04em;
+}
+.cu-section {
+  min-height: 3.3em;
+  margin: 0.18em 0;
+}
+.cu-section > button:last-child {
+  margin-left: auto;
+  display: flex;
+  gap: 0.35em;
+  align-items: center;
+  color: var(--sub);
+  font-size: 0.95em;
+}
+.cu-section > button:last-child svg {
+  width: 1.12em;
+}
+.cu-bar {
+  min-height: 4.1em;
+  border-bottom: 1px solid var(--line);
+  padding-bottom: 0.52em;
+}
+.cu-bar .pc-tabs {
+  background: #fff;
+}
+.cu-bar .pc-tabs button {
+  font-size: 1em;
+  gap: 0.5em;
+  display: flex;
+  align-items: center;
+}
+.cu-tabs {
+  align-self: stretch;
+  gap: 1.9em;
+  margin-bottom: -0.52em;
+  overflow: auto;
+  scrollbar-width: thin;
+}
+.cu-tabs.wide {
+  width: 100%;
+  justify-content: space-between;
+  gap: 1em;
+}
+.cu-tabs button {
+  position: relative;
+  flex: none;
+  height: 100%;
+  font-weight: 480;
+  letter-spacing: 0.01em;
+}
+.cu-tabs button[aria-pressed='true'] {
+  font-weight: 700;
+}
+.cu-tabs button[aria-pressed='true']::after {
+  content: '';
+  position: absolute;
+  left: 0.05em;
+  right: 0.05em;
+  bottom: 0;
+  height: 3px;
+  background: var(--cu-active);
+  border-radius: 1em;
+}
+.cu-page .cu-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: #cfcdd0 transparent;
+}
+.cu-pager {
+  flex-wrap: wrap;
+  gap: 0.3em;
+  justify-content: flex-end;
+  border-top: 1px solid var(--line);
+  padding-top: 0.7em;
+  margin-top: 0.5em;
+}
+.cu-pager small {
+  margin-right: auto;
+}
+.cu-pager button {
+  display: grid;
+  place-items: center;
+  height: 2.08em;
+  min-width: 2.08em;
+  font-size: 0.94em;
+  border-radius: 9px;
+}
+.cu-pager button[aria-current='page'] {
+  background: var(--sel);
+  font-weight: 670;
+}
+.cu-pager svg {
+  width: 1em;
+}
+.cu-empty {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  align-items: center;
+  gap: 1.15em;
+  padding: 2.6em 0;
+}
+.cu-bun {
+  width: 7.4em;
+  aspect-ratio: 1;
+  background: url('/student-assets/desktop/sun-poses.webp') left bottom/200% no-repeat;
+}
+.cu-toast {
+  position: absolute;
+  z-index: 3;
+  bottom: 4.2em;
+  left: 50%;
+  transform: translateX(-50%);
+  padding: 0.72em 1.5em;
+  border-radius: 2em;
+  background: #23232a;
+  color: white !important;
+  box-shadow: 0 4px 10px #0002;
+  max-width: 70vw;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+}
+.cu-shelf {
+  position: relative;
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 3.4%;
+  padding: 2.3em 3.3% 1.9em;
+}
+.cu-shelf:after {
+  content: '';
+  position: absolute;
+  bottom: 3.1em;
+  left: 0;
+  right: 0;
+  height: 1em;
+  z-index: 0;
+  background: linear-gradient(#fffdf9, #f5ede6 47%, #fff 48%, #ead8c1 85%, #dccbb6);
+  border-radius: 4px;
+  box-shadow: 0 8px 20px #a16d4038;
+}
+.pc-studio .cu-shelf:after {
+  background: linear-gradient(#f2f5fb, #fff 55%, #ced5e0);
+  box-shadow: 0 8px 16px #7d839522;
+}
+.cu-shelf button {
+  z-index: 1;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  gap: 1em;
+}
+.cu-shelf .cu-cover {
+  width: min(100%, 13.4em);
+  aspect-ratio: 0.79;
+  transition: translate 0.18s;
+}
+.cu-shelf button:hover .cu-cover {
+  translate: 0 -0.4em;
+}
+.cu-shelf button > span {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 0.93em;
+  width: min(100%, 14em);
+  gap: 4px;
+  color: var(--sub);
+}
+.cu-cover {
+  box-shadow:
+    inset 0 0 0 1px #18173508,
+    inset 0 -2px 2px #18264422,
+    0 8px 12px -4px #18182927;
+  border-radius: 5px 8px 8px 5px;
+}
+.cu-cover::after {
+  width: 7%;
+}
+.cu-page .cu-cover strong {
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  line-height: 1.34;
+  margin: 14% 6% 0 13%;
+  text-align: left;
+  font-size: 1.28em;
+  font-weight: 740;
+  letter-spacing: -0.015em;
+}
+.cu-page .cu-cover small {
+  text-align: left;
+  margin: 4% 6% 0 13%;
+  color: #3e3d49;
+}
+.cu-schedule button {
+  display: grid;
+  grid-template-columns: 1.6fr 2fr 0.8fr 1fr auto;
+  gap: 1em;
+  width: 100%;
+  align-items: center;
+  text-align: left;
+  padding: 1.45em 0.85em;
+  border-bottom: 1px solid var(--line);
+}
+.cu-schedule strong {
+  font-size: 1.15em;
+}
+.cu-plan {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 3fr);
+  flex: 1;
+  min-height: 0;
+  gap: 2em;
+  padding: 2em;
+  background: white;
+  border: 1px solid #ddd3ca48;
+  border-radius: 1.5em;
+  box-shadow: 0 5px 26px #58412907;
+}
+.cu-plan > section {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 1.55em;
+  border-right: 1px solid var(--line);
+  padding-right: 2em;
+}
+.cu-volume {
+  width: min(98%, 43vh, 24em);
+  aspect-ratio: 0.72;
+  border-radius: 8px 12px 12px 8px;
+  position: relative;
+  color: #202331;
+  background:
+    linear-gradient(165deg, #eef5ffdb, transparent 62%),
+    linear-gradient(#dbedff 30%, #a9d4ff 52%, #fff1de 90%);
+  box-shadow:
+    inset 0 -3px 3px #32434924,
+    0 12px 20px -6px #34385130;
+  overflow: hidden;
+}
+.cu-volume::before {
+  position: absolute;
+  inset: 0;
+  content: '';
+  z-index: 1;
+  background: linear-gradient(90deg, #0001, transparent 3%, #fff9 4%, #0002 5%, transparent 7%);
+}
+.pc-sunny .cu-volume::after {
+  content: '';
+  position: absolute;
+  inset: 23% 0 0;
+  background: url('/student-assets/desktop/sun-class.webp') 78% center/auto 100% no-repeat;
+  mask-image: linear-gradient(transparent, black 13%, black 89%, transparent);
+}
+.cu-volume :is(h2, p) {
+  position: relative;
+  z-index: 1;
+}
+.cu-volume h2 {
+  margin: 16% 8% 2% 13%;
+  font-size: clamp(1.65em, 2.45vw, 2.62em);
+  font-weight: 780;
+  line-height: 1.23;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.cu-volume p {
+  margin-left: 13%;
+  font-size: 1.1em;
+}
+.pc-studio .cu-plan {
+  border: none;
+  box-shadow: none;
+  padding-inline: 0.5em;
+  background: transparent;
+}
+.pc-studio .cu-volume {
+  background: radial-gradient(ellipse at 70% 98%, #e7ecf8 48%, #fff 49%, #ffeddd 65%, #f9faff 66%);
+  box-shadow:
+    0 14px 31px #39364e20,
+    inset 0 0 0 1px #1922560c;
+}
+.pc-studio .cu-volume::after {
+  content: '';
+  position: absolute;
+  bottom: 7%;
+  right: 5%;
+  height: 53%;
+  aspect-ratio: 1;
+  background: url('/student-assets/desktop/sun-poses.webp') right top/200% no-repeat;
+  filter: drop-shadow(0 6px 6px #6842241c);
+}
+.cu-plan .cu-section {
+  margin-bottom: 1em;
+}
+.cu-day {
+  padding: 0.8em 0;
+  border-bottom: 1px solid var(--line);
+}
+.cu-page .cu-class {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  text-align: left;
+  padding: 1.35em 0.35em;
+  gap: 1.32em;
+  border-bottom: 1px solid var(--line);
+}
+.cu-class time,
+.cu-class strong {
+  font-size: 1.17em;
+  color: var(--ink);
+  font-weight: 650;
+}
+.cu-class time {
+  align-self: flex-start;
+  display: flex;
+  align-items: center;
+  gap: 0.65em;
+}
+.cu-class time::before {
+  content: '';
+  width: 0.6em;
+  height: 0.6em;
+  border-radius: 50%;
+  background: var(--cu-active);
+  box-shadow: 0 0 0 3px var(--cu-fill);
+}
+.cu-class span {
+  flex: 1;
+}
+.cu-class small {
+  margin-top: 0.25em;
+}
+.cu-scene {
+  border-radius: 1.35em;
+  min-height: clamp(16.8em, 34vh, 21em);
+  display: flex;
+  align-items: center;
+  position: relative;
+  isolation: isolate;
+  padding: 1.8em 4.1%;
+  overflow: hidden;
+  background: #ffe3c3;
+}
+.cu-scene::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+}
+.pc-sunny .cu-study::before {
+  left: auto;
+  aspect-ratio: 16/9;
+  max-width: 65%;
+  background: url('/student-assets/desktop/sun-read.webp') right center/cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent, black 38%);
+}
+.cu-classroom {
+  background: linear-gradient(107deg, #fff1db 2%, #ffe9d0 41%, #f5d7b7);
+}
+.cu-classroom::before {
+  background: url('/afterbell-horizon.jpg') 78% 58% / cover no-repeat;
+  mask-image: linear-gradient(90deg, transparent 23%, #0002 39%, black 66%);
+}
+.pc-studio .cu-scene {
+  background: radial-gradient(ellipse at 75% 30%, #fff 0%, #f2f5fb 36%, #fff6ec 63%, #fdfdff 78%);
+  border-radius: 1em;
+}
+.pc-studio .cu-scene::before {
+  inset: 4% 8% 7% auto;
+  aspect-ratio: 1;
+  background: url('/student-assets/desktop/sun-poses.webp') left bottom/200% no-repeat;
+  mask-image: none;
+  filter: drop-shadow(0 0.65em 0.9em #79542423);
+}
+.pc-studio .cu-classroom::before {
+  background-position: right top;
+}
+.cu-scene > div {
+  max-width: 62%;
+}
+.cu-scene h1 {
+  font-size: clamp(2em, 3vw, 3.1em);
+  font-weight: 760;
+  margin: 0.15em 0;
+}
+.cu-scene p {
+  display: flex;
+  align-items: center;
+  gap: 0.43em;
+  font-size: 1.07em;
+  color: var(--ink);
+}
+.cu-scene .cu-btn {
+  margin-top: 1.15em;
+  min-height: 2.65em;
+  padding-inline: 1.6em;
+  font-size: 1.08em;
+}
+.cu-columns {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  margin: 1.75em 0 0;
+  padding: 0 0.6em 1em;
+  gap: 2em;
+}
+.cu-columns > section + section {
+  padding-left: 2em;
+  border-left: 1px solid var(--line);
+}
+.cu-page .cu-link,
+.cu-page .cu-lead {
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  width: 100%;
+  text-align: left;
+  padding: 0.95em 0.35em;
+  min-height: 4.36em;
+  font-size: 1.06em;
+  font-weight: 580;
+  border-bottom: 1px solid var(--line);
+}
+.cu-link span,
+.cu-lead span {
+  flex: 1;
+}
+.cu-link > small {
+  margin-left: auto;
+}
+.cu-link small,
+.cu-lead small {
+  font-size: 0.87em;
+  margin-top: 0.2em;
+}
+.cu-page .cu-lead {
+  padding-block: 0.75em;
+}
+.cu-lead .cu-cover {
+  flex: none;
+  width: 4.6em;
+}
+.cu-page .cu-lead .cu-cover strong {
+  font-size: 0.6em;
+}
+.cu-link > svg:last-child,
+.cu-lead > svg:last-child,
+.cu-class > svg:last-child {
+  width: 1em;
+}
+.cu-metrics {
+  display: flex;
+  width: 100%;
+  padding: 0.65em 0 1.25em;
+  text-align: center;
+  justify-content: center;
+  font-size: 0.92em;
+}
+.cu-metrics span {
+  flex: 1;
+  color: var(--sub);
+}
+.cu-metrics span + span {
+  border-left: 1px solid var(--line);
+}
+.cu-metrics b {
+  display: block;
+  color: var(--ink);
+  font-size: 2.1em;
+  font-weight: 630;
+}
+.cu-divider {
+  padding-top: 1em;
+  margin: 1em 0 0.6em;
+  border-top: 1px solid var(--line);
+}
+.cu-chart {
+  display: flex;
+  align-items: flex-end;
+  height: 8.8em;
+  gap: 2%;
+  text-align: center;
+}
+.cu-chart div {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 100%;
+  gap: 0.35em;
+}
+.cu-chart i {
+  margin: 0 8%;
+  background: #d7e5f7;
+  border-radius: 8px 8px 0 0;
+}
+.cu-chart div:nth-last-child(2) i {
+  background: #ffe29d;
+}
+.cu-chart div:last-child i {
+  background: #ffbf44;
+}
+.pc-studio .cu-chart div:nth-last-child(2) i {
+  background: #a0b3cd;
+}
+.pc-studio .cu-chart div:last-child i {
+  background: #506588;
+}
+.cu-recent {
+  display: flex;
+  gap: 1.5em;
+  padding: 0.35em 0 1.1em;
+}
+.cu-recent .cu-lead {
+  border: none;
+  width: 47%;
+  min-height: 0;
+}
+.cu-recent .cu-lead .cu-cover {
+  width: 3.8em;
+}
+.cu-split {
+  display: grid;
+  grid-template-columns: minmax(0, 1.44fr) minmax(0, 1fr);
+  gap: 1.55em;
+  min-height: 0;
+  flex: 1;
+  padding-top: 1.15em;
+}
+.cu-split.full {
+  display: flex;
+  flex-direction: column;
+}
+.cu-list,
+.cu-side {
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  flex: 1;
+  min-width: 0;
+}
+.cu-side {
+  border-left: 1px solid var(--line);
+  padding-left: 1.6em;
+}
+.cu-side > .cu-scroll {
+  padding: 0 0.4em;
+}
+.cu-side > .cu-scroll > .cu-cover {
+  aspect-ratio: auto;
+  height: clamp(8em, 21vh, 13em);
+  margin: 0.5em 0.4em 1.3em;
+  border-radius: 0.58em;
+}
+.cu-side .cu-scroll > .cu-cover strong {
+  font-size: 1.47em;
+  margin: 0 3% 0 10%;
+  padding-top: 1.04em;
+}
+.cu-side .cu-scroll > .cu-cover small {
+  margin: 0.6em 0 0 10%;
+}
+.cu-side .cu-scroll > .cu-section {
+  min-height: 2.4em;
+}
+.cu-page footer {
+  justify-content: flex-end;
+  flex-wrap: wrap;
+  gap: 0.65em;
+  border-top: 1px solid var(--line);
+  padding-top: 1.1em;
+  margin-top: 0.9em;
+}
+.cu-page .cu-tabletop {
+  justify-content: space-between;
+  font-weight: 450;
+  color: var(--sub);
+  padding: 0.5em 1em 0.85em;
+  border-bottom: 1px solid var(--line);
+  font-size: 0.93em;
+  min-height: 2.8em;
+}
+.cu-page .cu-tabletop label {
+  display: flex;
+  align-items: center;
+  gap: 0.62em;
+  cursor: pointer;
+}
+.cu-page input[type='checkbox'] {
+  width: 1.18em;
+  height: 1.18em;
+  accent-color: var(--cu-active);
+}
+.cu-file,
+.cu-file > button:first-child {
+  display: flex;
+  align-items: center;
+  gap: 0.9em;
+  text-align: left;
+}
+.cu-file {
+  min-height: 3.8em;
+  border-bottom: 1px solid var(--line);
+  padding: 0.25em 0.78em;
+}
+.cu-file > button:first-child,
+.cu-file > span,
+.cu-file > button > span {
+  flex: 1;
+}
+.cu-file > button:first-child {
+  min-height: 3.15em;
+  padding: 0.35em 0;
+}
+.cu-file span {
+  font-weight: 590;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.cu-file small {
+  font-size: 0.85em;
+  font-weight: 400;
+}
+.cu-file .cu-cover {
+  flex: none;
+  width: 4.1em;
+  height: 3.45em;
+  margin: 0.18em 0.2em 0.32em 0;
+}
+.cu-page .cu-file .cu-cover strong {
+  font-size: 0.56em;
+}
+.cu-side .cu-file {
+  padding: 0.78em 0.28em;
+}
+.cu-file[data-active='true'],
+.cu-row[aria-pressed='true'] {
+  background: var(--cu-fill);
+  border-color: transparent;
+  border-radius: 0.73em;
+}
+.cu-file:not([data-active='true']):hover,
+.cu-row:not([aria-pressed='true']):hover,
+.cu-class:hover,
+.cu-schedule button:hover,
+.cu-folder:hover {
+  background: var(--hover);
+}
+.cu-file time,
+.cu-file small {
+  flex: none;
+}
+.cu-reading .cu-tabletop {
+  font-size: 1em;
+  padding-inline: 0.78em 4.58em;
+}
+.cu-reading .cu-tabletop button {
+  text-align: left;
+}
+.cu-reading .cu-tabletop button,
+.cu-reading .cu-file time {
+  width: 6.85rem;
+}
+.full .cu-reading .cu-tabletop,
+.full .cu-reading .cu-file > button:first-child {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 18% 13% 6.85rem;
+  gap: 1.2em;
+}
+.full .cu-reading .cu-file > button:first-child {
+  grid-template-columns: 1.34em minmax(0, 1fr) 18% 13% 6.85rem;
+}
+.cu-reading .cu-file small {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  font-size: 0.925em;
+}
+.cu-reading .cu-scroll {
+  scrollbar-gutter: stable;
+}
+.cu-tick {
+  display: grid;
+  place-items: center;
+  flex: none;
+  width: 1.15em;
+  height: 1.15em;
+  border: 1px solid #999;
+  border-radius: 4px;
+}
+.cu-tick svg.lucide {
+  width: 1.1em;
+  height: 1.1em;
+}
+.cu-file[data-active='true'] .cu-tick {
+  background: var(--cu-active);
+  color: var(--cu-on);
+  border-color: var(--cu-active);
+}
+.cu-page .cu-folder,
+.cu-page .cu-switch {
+  display: flex;
+  align-items: center;
+  text-align: left;
+  gap: 0.85em;
+  width: 100%;
+  padding: 0.92em 0.8em;
+  min-height: 3.42em;
+}
+.cu-folder strong {
+  font-weight: 605;
+}
+.cu-folder svg:first-child {
+  color: #cc7a14 !important;
+}
+.cu-folder[aria-expanded='true'] {
+  background: linear-gradient(110deg, var(--cu-fill), var(--cu-paper));
+  border-radius: 0.85em;
+}
+.cu-folder[aria-expanded='false'] {
+  border-bottom: 1px solid var(--line);
+}
+.cu-folder[aria-expanded='false'] svg:last-child {
+  transform: rotate(-90deg);
+}
+.cu-folder small {
+  margin-left: auto;
+  white-space: nowrap;
+}
+.cu-group .cu-folder ~ .cu-file {
+  margin-left: 1.7em;
+}
+.cu-classlist {
+  overflow: auto;
+  max-height: 14em;
+  scrollbar-width: thin;
+}
+.cu-classlist label {
+  display: flex;
+  gap: 0.75em;
+  align-items: center;
+  padding: 0.52em 0.18em;
+  cursor: pointer;
+}
+.cu-classlist .cu-section {
+  position: sticky;
+  top: 0;
+  background: var(--cu-paper);
+}
+.cu-classlist .cu-find {
+  width: 60%;
+}
+.cu-classlist button[aria-pressed='true'] {
+  font-weight: bold;
+  color: var(--cu-accent);
+}
+.cu-page .cu-switch {
+  padding: 1.2em 0;
+  margin-top: 0.85em;
+  border-top: 1px solid var(--line);
+}
+.cu-switch i {
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  background: #d1d1d5;
+  padding: 0.18em;
+  width: 2.64em;
+  height: 1.49em;
+  margin-left: auto;
+  border-radius: 1em;
+}
+.cu-switch i::before {
+  content: '';
+  background: white;
+  width: 1.16em;
+  height: 1.16em;
+  border-radius: 100%;
+  box-shadow: 0 1px 5px #35334322;
+}
+.cu-switch[aria-checked='true'] i {
+  background: var(--cu-active);
+  justify-content: flex-end;
+}
+.cu-window {
+  margin: auto;
+  padding: 1.7em 2em;
+  border: 0;
+  border-radius: 1.42em;
+  color: var(--ink);
+  width: min(34em, 92vw);
+  max-height: 94dvh;
+  box-shadow: 0 8px 54px #16172921;
+}
+.cu-window[open] {
+  display: flex;
+  flex-direction: column;
+}
+.cu-window::backdrop {
+  background: #23263445;
+  backdrop-filter: blur(3px);
+}
+.cu-window.side {
+  margin: 0 0 0 auto;
+  width: min(40em, 60vw);
+  border-radius: 0;
+  height: 100dvh;
+  max-height: 100dvh;
+}
+.cu-window header {
+  justify-content: space-between;
+  padding-bottom: 1.35em;
+}
+.cu-upload {
+  flex: 1;
+  min-height: 0;
+  display: flex;
+  flex-direction: column;
+}
+.cu-upload fieldset {
+  min-width: 0;
+  padding: 0 0.5em;
+}
+.cu-upload fieldset > label {
+  display: grid;
+  grid-template-columns: 6em 1fr;
+  align-items: center;
+  gap: 0.75em;
+  margin-bottom: 0.92em;
+}
+.cu-upload fieldset > label :is(input, select) {
+  max-width: none;
+  border-radius: 0.67em;
+  width: 100%;
+  height: 2.95em;
+}
+.cu-upload .cu-pick {
+  background: var(--hover);
+  border-radius: 0.84em;
+  padding: 1.06em;
+  display: flex;
+  align-items: center;
+  gap: 1em;
+  width: 100%;
+  text-align: left;
+  margin-bottom: 1.65em;
+}
+.cu-pick b {
+  margin-left: auto;
+  flex: none;
+  font-weight: 570;
+}
+.cu-page [role='alert'] {
+  color: #b23128;
+}
+.cu-list .cu-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.4fr) 1fr 1fr 0.7fr;
+  width: 100%;
+  align-items: center;
+  gap: 0.6em;
+  text-align: center;
+  padding: 0.73em 1em;
+  border-bottom: 1px solid var(--line);
+  font-size: 1em;
+}
+.cu-row span:first-child {
+  text-align: left;
+}
+.cu-row b {
+  font-size: 1.16em;
+}
+.cu-row small {
+  font-size: 0.86em;
+}
+.cu-grade,
+.cu-log {
+  display: flex;
+  align-items: center;
+  gap: 1.4em;
+  padding: 0.42em 0.3em;
+}
+.cu-log {
+  align-items: flex-start;
+  border-bottom: 1px solid var(--line);
+  padding-block: 0.8em;
+}
+.cu-log time {
+  white-space: nowrap;
+}
+.cu-grade progress {
+  flex: 1;
+  appearance: none;
+  height: 0.45em;
+  border-radius: 1em;
+  overflow: hidden;
+}
+.cu-grade progress::-webkit-progress-bar {
+  background: var(--line);
+}
+.cu-grade progress::-webkit-progress-value {
+  background: #95bcef;
+  border-radius: 1em;
+}
+.cu-grade progress::-moz-progress-bar {
+  background: #95bcef;
+}
+@media (max-height: 800px) {
+  .cu-head {
+    min-height: 4.55em;
+  }
+  .cu-head.small {
+    min-height: 3.4em;
+  }
+  .cu-bar {
+    min-height: 3.66em;
+  }
+  .cu-trail {
+    height: 3.85em;
+  }
+  .cu-split {
+    padding-top: 0.8em;
+  }
+  .cu-file .cu-cover {
+    height: 2.95em;
+  }
+  .cu-file > button:first-child {
+    padding: 0.2em 0;
+  }
+  .cu-columns {
+    margin-top: 1.1em;
+  }
+  .cu-scene {
+    min-height: 14.5em;
+    padding-block: 1.2em;
+  }
+  .cu-scene h1 {
+    font-size: 2.25em;
+  }
+  .cu-page .cu-link {
+    min-height: 3.9em;
+    padding-block: 0.76em;
+  }
+  .cu-side .cu-metrics b {
+    font-size: 1.78em;
+  }
+  .cu-list .cu-row {
+    padding-block: 0.54em;
+  }
+  .cu-shelf .cu-cover {
+    width: min(100%, 10.9em);
+  }
+  .cu-shelf {
+    padding-top: 1.45em;
+    padding-bottom: 1em;
+  }
+  .cu-shelf:after {
+    bottom: 2.15em;
+  }
+  .cu-page footer {
+    margin-top: 0.5em;
+    padding-top: 0.7em;
+  }
+}
+@media (max-width: 1199px) {
+  .cu-page {
+    padding-inline: 1.24em;
+  }
+  .cu-page h1 {
+    font-size: 1.72em;
+  }
+  .cu-page .cu-btn {
+    font-size: 0.925em;
+    padding-inline: 0.9em;
+  }
+  .cu-page .cu-head,
+  .cu-page .cu-bar {
+    gap: 0.64em;
+  }
+  .cu-split {
+    gap: 1em;
+    grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr);
+  }
+  .cu-side {
+    padding-left: 1em;
+  }
+  .cu-page .cu-tabs {
+    gap: 1.16em;
+  }
+  .cu-plan {
+    padding: 1.35em;
+  }
+  .cu-file {
+    gap: 0.45em;
+    padding-inline: 0.4em;
+  }
+  .cu-file > button:first-child {
+    gap: 0.6em;
+  }
+  .cu-page footer {
+    gap: 0.4em;
+  }
+  .cu-side .cu-btn {
+    padding-inline: 0.78em;
+  }
+  .cu-head .cu-find {
+    max-width: 32%;
+  }
+  .cu-scene > div {
+    max-width: 68%;
+  }
+  .cu-columns {
+    gap: 1.25em;
+  }
+  .cu-columns > section + section {
+    padding-left: 1.25em;
+  }
+  .cu-list .cu-row {
+    padding-inline: 0.6em;
+  }
+}
+@media (min-width: 2210px) {
+  .cu-page {
+    max-width: 1790px;
+  }
+}

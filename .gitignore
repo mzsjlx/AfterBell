@@ -7,6 +7,10 @@ dist-ssr/
 *.local
 *.tsbuildinfo
 
+# Local browser snapshots and recordings
+/output/playwright/
+/.playwright-cli/
+
 # Logs
 logs/
 *.log

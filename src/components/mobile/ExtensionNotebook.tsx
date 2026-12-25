@@ -14,7 +14,6 @@ import { MuseSubpageHeader } from './MobileHomeChrome';
 import { QuestionDiagram } from './QuestionDiagram';
 import { BunnyIcon } from '../assistant/Bunny';
 import type { TaskPackage, TaskQuestion, TaskQuestionKind } from '../../types';
-import './extension-notebook.css';
 
 const suggestions = [
   '试着换一种方法回答原题，你会从哪里入手？',
@@ -22,13 +21,13 @@ const suggestions = [
   '举一个例子，说明你的理解。',
 ];
 
-function promptsOf(question: TaskQuestion) {
+export function promptsOf(question: TaskQuestion) {
   return question.extensions?.length ? question.extensions : suggestions;
 }
 export function countExtensions(pkg: TaskPackage) {
   return pkg.questions.reduce((sum, question) => sum + promptsOf(question).length, 0);
 }
-const answerKey = (question: TaskQuestion, i: number) => question.id + '-ext-' + i;
+export const answerKey = (question: TaskQuestion, i: number) => question.id + '-ext-' + i;
 
 interface Props {
   framed: boolean;

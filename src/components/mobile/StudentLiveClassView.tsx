@@ -1,3 +1,4 @@
+import {useLessonField} from '../useLessonField';
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
@@ -13,7 +14,6 @@ import { MuseSubpageHeader } from './MobileHomeChrome';
 import { getDisplayExt, MuseFileTypeIcon } from './MuseFileIcon';
 import { AfterBellSoundBars, SPRING_SNAPPY } from './AfterBellMotionUI';
 
-import './daylight-live.css';
 import { AfterBellBunnySprite } from './AfterBellMotionUI';
 import {
   ArrowUp,
@@ -199,7 +199,7 @@ export function RoomWall({
 
 export type StudentLiveTool = 'checkin' | 'interact' | 'quick_ans' | 'summary';
 
-function pureStudentTakeaways(lessonTitle: string): string[] {
+export function pureStudentTakeaways(lessonTitle: string): string[] {
   if (lessonTitle.includes('正弦') || lessonTitle.includes('相量') || lessonTitle.includes('谐振')) {
     return [
       '正弦稳态分析用相量把微积分方程化为复代数方程，列式前先统一各支路关联参考方向。',
@@ -357,15 +357,16 @@ export const StudentLiveClassView: React.FC<{
     return 'checkin';
   };
 
-  const [tool, setTool] = useState<StudentLiveTool>(computeDefaultTool);
+  const [tool, setTool] = useLessonField<StudentLiveTool>('student.tool.'+(liveSession?.startedAtMs || 0), computeDefaultTool());
   const [elapsedSec, setElapsedSec] = useState(() =>
     liveSession?.active ? Math.max(0, Math.floor((Date.now() - liveSession.startedAtMs) / 1000)) : 0
   );
   const [codeInput, setCodeInput] = useState('');
   const [checkinErr, setCheckinErr] = useState<string | null>(null);
-  const [quickDraft, setQuickDraft] = useState(() => myQuickResp?.text || '');
-  const [editingQuick, setEditingQuick] = useState(false);
-  const [doubtDraft, setDoubtDraft] = useState('');
+  const draftId = student.id + '.' + (liveSession?.activePoll?.id || 'none');
+  const [quickDraft, setQuickDraft] = useLessonField('answer.'+draftId, myQuickResp?.text || '');
+  const [editingQuick, setEditingQuick] = useLessonField('editing.'+draftId, false);
+  const [doubtDraft, setDoubtDraft] = useLessonField('doubt.'+student.id+'.'+(liveSession?.startedAtMs || 0),'');
   const [summaryTab, setSummaryTab] = useState<'notes' | 'materials' | 'doubts'>('notes');
 
   useEffect(() => {
@@ -376,11 +377,6 @@ export const StudentLiveClassView: React.FC<{
     const timer = window.setInterval(update, 1000);
     return () => window.clearInterval(timer);
   }, [liveSession?.active, liveSession?.startedAtMs]);
-
-  useEffect(() => {
-    setQuickDraft(myQuickResp?.text || '');
-    setEditingQuick(false);
-  }, [liveSession?.activePoll?.id]);
 
   const mm = String(Math.floor(elapsedSec / 60)).padStart(2, '0');
   const ss = String(elapsedSec % 60).padStart(2, '0');
@@ -422,7 +418,7 @@ export const StudentLiveClassView: React.FC<{
     const clean = quickDraft.trim();
     if (!clean) return;
     if (liveActions.studentSubmitQuickAnswer) {
-      liveActions.studentSubmitQuickAnswer(clean);
+      if (!liveActions.studentSubmitQuickAnswer(clean)) return;
     } else {
       liveActions.studentVotePoll(clean);
     }
@@ -869,8 +865,7 @@ export const StudentLiveClassView: React.FC<{
                   onSubmit={(e) => {
                     e.preventDefault();
                     if (!doubtDraft.trim()) return;
-                    liveActions.studentSubmitDoubt(doubtDraft);
-                    setDoubtDraft('');
+                    if (liveActions.studentSubmitDoubt(doubtDraft)) setDoubtDraft('');
                   }}
                 >
                   <input

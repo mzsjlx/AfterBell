@@ -1,6 +1,11 @@
+import { loadPage } from './components/loadPage';
+import { circuitExamples } from './data/circuitExamples';
+import { filesForLesson, summarizePoll, lessonId, paceOf, recapText, roundsOf } from './services/lesson';
+import { analyzeArchive } from './services/progress';
+import {applyMail} from './services/mailbox';
 import { MobileAppearance } from './preferences';
-import React, { useEffect, useMemo, useState } from 'react';
-import { Check, Copy, Globe, Monitor, Smartphone, X } from 'lucide-react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { canWrite, submitPaper, reviewPaper, batchReview, type Review, type BatchReview } from './services/taskSubmission';
 import { INITIAL_STATE } from './data/initialData';
 import {
   computeStudentGradeBreakdown,
@@ -8,8 +13,8 @@ import {
   ensureRealisticClassRoster,
   INITIAL_LESSON_RECAPS,
 } from './data/rosterGenerator';
-import { changeGrant, inMyLibrary, LOCAL_TEACHER, migrateMaterials, sharedWith } from './services/materialLibrary';
-import { formatYMD, formatYMDHM, normalizeAppStateDates } from './utils/dateFormat';
+import { changeGrant, inMyLibrary, migrateMaterials, sharedWith } from './services/materialLibrary';
+import { formatYMDHM, normalizeAppStateDates } from './utils/dateFormat';
 import {
   AppState,
   LessonRecapRecord,
@@ -21,48 +26,22 @@ import {
   ResourceFile,
   RollCallEvalTag,
   TaskPackage,
-  TeacherNavKey,
-  TeacherRoleMode,
 } from './types';
-import { generateTeacherReport, preGradeSubmission } from './services/aiService';
-import { ThemeProvider } from './context/ThemeContext';
-import { ProductLandingPage } from './components/landing/ProductLandingPage';
-import { TeacherShell } from './components/teacher/TeacherShell';
-import { TeacherMobileApp } from './components/teacher/TeacherMobileApp';
-import { WorkbenchView } from './components/teacher/WorkbenchView';
-import { ClassHubTabKey, ClassManagementHub } from './components/teacher/ClassManagementHub';
-import { AIAssistantView } from './components/teacher/AIAssistantView';
-import { ResourcesView } from './components/teacher/ResourcesView';
-import { PlazaView } from './components/teacher/PlazaView';
-import { GradingView } from './components/teacher/GradingView';
-import { MessageCenterView } from './components/teacher/MessageCenterView';
-import { CommandPalette } from './components/shared/CommandPalette';
-import { MessageCenterDrawer } from './components/shared/MessageCenterDrawer';
-import { InlineThemeSwitcher, LatticeLoader, SpecularButton } from './components/ui/Primitives';
-import { AfterBellLockup } from './components/ui/AfterBellBrand';
+import { preGradeSubmission } from './services/aiService';
 import { AtmosphericBackdrop } from './components/ui/AtmosphericBackdrop';
-import { StudentApp } from './components/student/StudentApp';
-import { StudentDesktopPortal } from './components/student/StudentDesktopPortal';
-import { OpsPortal } from './components/ops/OpsPortal';
 
 const STATE_KEY = 'afterbell_v4_app_state';
 
 type UserRole = 'teacher' | 'student';
-type DeviceMode = 'web' | 'mobile';
 
-function detectInitialEntry(): { landing: boolean; role: UserRole } {
-  if (typeof window === 'undefined') return { landing: true, role: 'teacher' };
-  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (hash.startsWith('student')) return { landing: false, role: 'student' };
-  if (hash.startsWith('teacher')) return { landing: false, role: 'teacher' };
-  return { landing: true, role: 'teacher' };
+function currentRole(): UserRole {
+  return /^#\/?teacher(?:\/|$)/i.test(window.location.hash) ? 'teacher' : 'student';
 }
 
-function detectInitialDevice(): DeviceMode {
-  if (typeof window === 'undefined') return 'web';
-  const hash = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-  if (hash.includes('mobile')) return 'mobile';
-  return window.innerWidth < 768 ? 'mobile' : 'web';
+function currentLayout() {
+  if (window.innerWidth < 768) return 'phone';
+  if (window.innerWidth < 1024 || /\/mobile(?:\/|$)/i.test(window.location.hash)) return 'framed';
+  return 'desktop';
 }
 
 function loadState(): AppState {
@@ -114,26 +93,8 @@ function loadState(): AppState {
           roster.students
         );
 
-        let upgradedLive = parsed.liveSession || null;
-        if (upgradedLive && upgradedLive.active) {
-          const clsStudents = roster.students.filter((s) => s.classId === upgradedLive!.classId);
-          let presentIds = upgradedLive.presentIds || [];
-          if (presentIds.length <= 6 && clsStudents.length >= 30) {
-            const curStuId = parsed.currentStudentId || 'stu-01';
-            presentIds = clsStudents
-              .filter((s, idx) => s.id !== curStuId && idx !== 4 && idx !== 11 && idx !== 19)
-              .map((s) => s.id);
-          }
-          const startedAtMs =
-            Date.now() - upgradedLive.startedAtMs > 45 * 60 * 1000
-              ? Date.now() - 14 * 60 * 1000
-              : upgradedLive.startedAtMs;
-          upgradedLive = {
-            ...upgradedLive,
-            presentIds,
-            startedAtMs,
-          };
-        }
+        // Existing check-ins and lesson timestamps belong to this run, even after a long break.
+        const upgradedLive = parsed.liveSession || null;
 
         const mergedRecaps = (() => {
           const saved = Array.isArray(parsed.lessonRecaps) && parsed.lessonRecaps.length > 0
@@ -191,84 +152,19 @@ function loadState(): AppState {
     })
   );
 }
+const TeacherMobileApp = loadPage(() => import('./components/teacher/TeacherMobileApp').then(m => m.TeacherMobileApp));
+const StudentApp = loadPage(() => import('./components/student/StudentApp').then(m => m.StudentApp));
 
-const AppContent: React.FC = () => {
-  const initialEntry = useMemo(() => detectInitialEntry(), []);
-  const [showLanding, setShowLanding] = useState<boolean>(initialEntry.landing);
-  const [role, setRole] = useState<UserRole>(initialEntry.role);
-  const [device, setDevice] = useState<DeviceMode>(() => detectInitialDevice());
-  const [opsOpen, setOpsOpen] = useState<boolean>(false);
-  const [isMobileViewport, setIsMobileViewport] = useState<boolean>(() =>
-    typeof window !== 'undefined' ? window.innerWidth < 768 : false
-  );
-  const [state, setState] = useState<AppState>(() => loadState());
-
-  // Teacher Web State (Workbench = 1st classroom mockup; Classes = 6-tab Class Management Hub)
-  const [classHubTab, setClassHubTab] = useState<ClassHubTabKey>(() => {
-    const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-    if (h.includes('grades')) return 'grades';
-    if (h.includes('materials')) return 'materials';
-    if (h.includes('assignments')) return 'assignments';
-    if (h.includes('students')) return 'students';
-    if (h.includes('attendance')) return 'attendance';
-    return 'analytics';
-  });
-  const [teacherNav, setTeacherNav] = useState<TeacherNavKey>(() => {
-    const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-    if (h.startsWith('teacher/resources')) return 'resources';
-    if (
-      h.startsWith('teacher/classes') ||
-      h.startsWith('teacher/analytics') ||
-      h.startsWith('teacher/grades') ||
-      h.startsWith('teacher/materials') ||
-      h.startsWith('teacher/assignments') ||
-      h.startsWith('teacher/students') ||
-      h.startsWith('teacher/attendance') ||
-      h.startsWith('teacher/class')
-    ) {
-      return 'classes';
-    }
-    if (h.startsWith('teacher/ai')) return 'ai_assistant';
-    if (h.startsWith('teacher/grading')) return 'grading';
-    if (h.startsWith('teacher/plaza')) return 'plaza';
-    if (h.startsWith('teacher/messages')) return 'messages';
-    return 'workbench';
-  });
-  const [selectedClassId, setSelectedClassId] = useState<string>('all');
-  const [roleMode, setRoleMode] = useState<TeacherRoleMode>('course_lead');
-  const [selectedMajor, setSelectedMajor] = useState<string>(INITIAL_STATE.classes[0].major);
-
-  const [jumpQuery, setJumpQuery] = useState<string>('');
-  const [jumpKpId, setJumpKpId] = useState<string>('all');
-  const [jumpEntityId, setJumpEntityId] = useState<string | undefined>(undefined);
-  const [jumpPrompt, setJumpPrompt] = useState<string | undefined>(undefined);
-  const [materialPromptId, setMaterialPromptId] = useState<string>();
-
-  const [searchOpen, setSearchOpen] = useState(false);
-  const [messagesOpen, setMessagesOpen] = useState(false);
-  const [reportModal, setReportModal] = useState<{ open: boolean; loading: boolean; content: string; copied: boolean }>({
-    open: false,
-    loading: false,
-    content: '',
-    copied: false,
-  });
+export default function App() {
+  const [role, setRole] = useState<UserRole>(currentRole);
+  const [layout, setLayout] = useState(currentLayout);
+  const [state, setState] = useState<AppState>(loadState);
 
   useEffect(() => {
-    const onResize = () => {
-      const mobile = window.innerWidth < 768;
-      setIsMobileViewport(mobile);
-      if (mobile) setDevice('mobile');
-    };
+    const onResize = () => setLayout(currentLayout());
     const onHash = () => {
-      const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-      if (h.startsWith('student')) {
-        setShowLanding(false);
-        setRole('student');
-      } else if (h.startsWith('teacher')) {
-        setShowLanding(false);
-        setRole('teacher');
-      }
-      if (h.includes('mobile')) setDevice('mobile');
+      setRole(currentRole());
+      onResize();
     };
     window.addEventListener('resize', onResize);
     window.addEventListener('hashchange', onHash);
@@ -278,49 +174,50 @@ const AppContent: React.FC = () => {
     };
   }, []);
 
-  useEffect(() => {
+  const [saveFailed, setSaveFailed] = useState(false);
+  const lastSaved = useRef('');
+  const writeState = (next:AppState) => {
     try {
-      localStorage.setItem(STATE_KEY, JSON.stringify(state));
+      const raw = JSON.stringify(next);
+      if (lastSaved.current !== raw) localStorage.setItem(STATE_KEY, raw);
+      lastSaved.current = raw;
+      setSaveFailed(false);
+      return true;
     } catch {
-      // ignore
+      setSaveFailed(true);
+      return false;
     }
-  }, [state]);
+  };
+  useEffect(() => { writeState(state); }, [state]);
 
-  // Cross-tab real-time sync so Teacher & Student tabs stay live-synced
   useEffect(() => {
     const onStorage = (e: StorageEvent) => {
-      if (e.key === STATE_KEY && e.newValue) {
-        setState(loadState());
-      }
+      if (e.key !== STATE_KEY || !e.newValue || saveFailed) return;
+      // Read the latest snapshot once, even when a fast typist queued multiple events.
+      const latest = loadState();
+      lastSaved.current = JSON.stringify(latest);
+      setState(latest);
     };
     window.addEventListener('storage', onStorage);
     return () => window.removeEventListener('storage', onStorage);
-  }, []);
+  }, [saveFailed]);
 
-  useEffect(() => {
-    if (showLanding || role !== 'teacher' || device !== 'web' || opsOpen) return;
-    const onKey = (e: KeyboardEvent) => {
-      if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') {
-        e.preventDefault();
-        setSearchOpen((v) => !v);
-      }
-    };
-    window.addEventListener('keydown', onKey);
-    return () => window.removeEventListener('keydown', onKey);
-  }, [showLanding, role, device, opsOpen]);
-
-  const unreadTeacherMessages = useMemo(
-    () => state.teacherInbox.filter((t) => t.unreplied).length + state.systemNotices.filter((n) => n.unread).length,
-    [state.teacherInbox, state.systemNotices]
-  );
-
-  const pendingGradingCount = useMemo(
-    () =>
-      state.submissions.filter(
-        (s) => s.status === 'pending_review' && (selectedClassId === 'all' || s.classId === selectedClassId)
-      ).length,
-    [state.submissions, selectedClassId]
-  );
+  // A receipt or a move to the next paper requires a successful local write.
+  function commitTask(id:string, update:(pkg:TaskPackage, studentId:string)=>TaskPackage|null) {
+    const pkg=state.taskPackages.find(p=>p.id===id);
+    const student=state.students.find(s=>s.id===state.currentStudentId)||state.students[0];
+    if(!pkg||!student||saveFailed)return false;
+    const changed=update(pkg,student.id);
+    if(!changed)return false;
+    const next={...state,taskPackages:state.taskPackages.map(p=>p===pkg?changed:p)};
+    try {
+      const current=localStorage.getItem(STATE_KEY);
+      if(current && current!==lastSaved.current && JSON.stringify(loadState())!==lastSaved.current)return false;
+    }catch{return false}
+    if(!writeState(next))return false;
+    setState(next);
+    return true;
+  }
 
   /* ---------- Mutations ---------- */
   const handleApproveDraft = (draftId: string) =>
@@ -333,35 +230,6 @@ const AppContent: React.FC = () => {
         ),
       },
     }));
-
-  const handleDiscardDraft = (draftId: string) =>
-    setState((prev) => ({
-      ...prev,
-      dailyRun: {
-        ...prev.dailyRun,
-        toolDrafts: prev.dailyRun.toolDrafts.map((d) => (d.id === draftId ? { ...d, status: 'discarded' } : d)),
-      },
-    }));
-
-  const handleRerunDailyJob = () => {
-    setState((prev) => ({ ...prev, dailyRun: { ...prev.dailyRun, status: 'running' } }));
-    window.setTimeout(() => {
-      setState((prev) => ({
-        ...prev,
-        dailyRun: { ...prev.dailyRun, status: 'completed', runTime: new Date().toTimeString().slice(0, 5) },
-      }));
-    }, 900);
-  };
-
-  const handleAddStudentNote = (studentId: string, text: string) => {
-    const today = new Date().toLocaleDateString('zh-CN', { month: '2-digit', day: '2-digit' }).replace('/', '-');
-    setState((prev) => ({
-      ...prev,
-      students: prev.students.map((s) =>
-        s.id === studentId ? { ...s, privateNotes: [{ id: `n-${Date.now()}`, date: today, text }, ...s.privateNotes] } : s
-      ),
-    }));
-  };
 
   const handleTriggerNudge = (studentId: string, contextTitle?: string) => {
     const now = new Date().toTimeString().slice(0, 5);
@@ -458,7 +326,12 @@ const AppContent: React.FC = () => {
   const handlePublishTaskPackage = (pkg: TaskPackage | TaskPackage[]) => {
     const list = Array.isArray(pkg) ? pkg : [pkg];
     const now = new Date().toTimeString().slice(0, 5);
-    setState((prev) => {
+    return persistChange((prev) => {
+      if (!list.length || list.some(p =>
+        !prev.classes.some(c => c.id === p.classId && c.name === p.className) ||
+        prev.taskPackages.some(old => old.id === p.id) ||
+        p.sourceMaterialIds?.some(id => !prev.resources.some(r => r.id === id))
+      )) return prev;
       const curStudent = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
       const forMyClass = list.find((p) => p.classId === curStudent?.classId);
       const nextFriends = forMyClass
@@ -492,7 +365,7 @@ const AppContent: React.FC = () => {
     setState((prev) => ({
       ...prev,
       taskPackages: (prev.taskPackages || []).map((pkg) =>
-        pkg.id === packageId
+        pkg.id === packageId && canWrite(pkg, prev.currentStudentId)
           ? { ...pkg, studentAnswers: { ...(pkg.studentAnswers || {}), [questionId]: answer } }
           : pkg
       ),
@@ -502,107 +375,18 @@ const AppContent: React.FC = () => {
     setState((prev) => ({
       ...prev,
       taskPackages: (prev.taskPackages || []).map((pkg) =>
-        pkg.id === packageId
+        pkg.id === packageId && canWrite(pkg, prev.currentStudentId)
           ? { ...pkg, studentAttachments: { ...(pkg.studentAttachments || {}), [questionId]: images } }
           : pkg
       ),
     }));
 
-  const handleSubmitTaskPackage = (packageId: string) => {
-    const now = new Date().toTimeString().slice(0, 5);
-    setState((prev) => {
-      const curStudent = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
-      return {
-        ...prev,
-        taskPackages: (prev.taskPackages || []).map((pkg) => {
-          if (pkg.id !== packageId) return pkg;
-          const ans = pkg.studentAnswers || {};
-          const atts = pkg.studentAttachments || {};
-          const shortQs = pkg.questions.filter((q) => q.kind === 'short');
-          const shortTexts = shortQs
-            .map((q) => (typeof ans[q.id] === 'string' ? ans[q.id] : ''))
-            .filter(Boolean)
-            .join('；');
-          const allImgs = shortQs.flatMap((q) => atts[q.id] || []);
-          const hasShortOrImg = shortQs.length > 0 && (allImgs.length > 0 || shortTexts.length > 0);
-          const aiScore = Math.min(96, 78 + Object.keys(ans).length * 4 + (allImgs.length > 0 ? 4 : 0));
-          const newRecord = {
-            id: `tcs-stu-${Date.now()}`,
-            studentId: curStudent.id,
-            studentName: curStudent.name,
-            studentNo: curStudent.studentNo,
-            submittedAt: formatYMDHM(),
-            answers: { ...ans },
-            shortAnswerText: shortTexts || undefined,
-            attachmentImages: allImgs.length > 0 ? allImgs : undefined,
-            aiScore,
-            aiNote: hasShortOrImg
-              ? '客观题已自动批阅；简答题及上传图片已由 AI 完成初审并给出建议分。'
-              : '客观题与填空题已由 AI 自动核对完毕。',
-            aiConfidence: hasShortOrImg ? ('uncertain' as const) : ('high' as const),
-            uncertainReason: hasShortOrImg
-              ? allImgs.length > 0
-                ? '包含拍照上传的手写解题图，AI 对局部公式化简步骤把握度一般，请老师过目确认。'
-                : '简答题表述较精炼，AI 建议老师复核推导细节是否给满分。'
-              : undefined,
-            reviewStatus: hasShortOrImg ? ('needs_teacher' as const) : ('ai_passed' as const),
-          };
-          const existing = (pkg.classSubmissions || []).filter((s) => s.studentId !== curStudent.id);
-          return {
-            ...pkg,
-            submitted: true,
-            submittedAt: formatYMDHM(),
-            classSubmissions: [newRecord, ...existing],
-          };
-        }),
-      };
-    });
-  };
-
-  const handleReviewTaskSubmission = (
-    packageId: string,
-    submissionId: string,
-    reviewStatus: 'teacher_confirmed' | 'needs_revision',
-    teacherScore?: number,
-    teacherComment?: string
-  ) =>
-    setState((prev) => ({
-      ...prev,
-      taskPackages: (prev.taskPackages || []).map((pkg) =>
-        pkg.id === packageId
-          ? {
-              ...pkg,
-              classSubmissions: (pkg.classSubmissions || []).map((sub) =>
-                sub.id === submissionId
-                  ? {
-                      ...sub,
-                      reviewStatus,
-                      teacherScore: teacherScore ?? sub.aiScore,
-                      teacherComment: teacherComment ?? sub.teacherComment,
-                    }
-                  : sub
-              ),
-            }
-          : pkg
-      ),
-    }));
-
-  const handleBatchConfirmAIReview = (packageId: string) =>
-    setState((prev) => ({
-      ...prev,
-      taskPackages: (prev.taskPackages || []).map((pkg) =>
-        pkg.id === packageId
-          ? {
-              ...pkg,
-              classSubmissions: (pkg.classSubmissions || []).map((sub) =>
-                sub.reviewStatus === 'needs_teacher' || sub.reviewStatus === 'ai_passed'
-                  ? { ...sub, reviewStatus: 'teacher_confirmed', teacherScore: sub.teacherScore ?? sub.aiScore }
-                  : sub
-              ),
-            }
-          : pkg
-      ),
-    }));
+  const handleSubmitTaskPackage = (id: string) => commitTask(id, (pkg, studentId) =>
+    submitPaper(pkg, state.students.find(s=>s.id===studentId)!)
+  );
+  const handleReviewTaskSubmission:Review = (id, subId, status, score, comment) =>
+    commitTask(id, (pkg, studentId) => reviewPaper(pkg, studentId, subId, status, score, comment));
+  const handleBatchConfirmAIReview:BatchReview = (id, ids) => commitTask(id, pkg=>batchReview(pkg, ids));
 
   const handleSaveExtensionAnswer = (packageId: string, extKey: string, answer: string) =>
     setState((prev) => ({
@@ -614,43 +398,11 @@ const AppContent: React.FC = () => {
       ),
     }));
 
-  const handleSaveToResources = (title: string, content: string, kpId?: string) => {
-    const kp = state.knowledgePoints.find((k) => k.id === kpId) || state.knowledgePoints[0];
-    const newRes: ResourceFile = {
-      id: crypto.randomUUID(),
-      ownerId: LOCAL_TEACHER,
-      grants: [],
-      textContent: content,
-      modifiedAt: Date.now(),
-      sizeBytes: new Blob([content]).size,
-      createdWithAI: true,
-      name: title.replace(/\.md$/i, ''),
-      fileType: 'MD',
-      sizeLabel: Math.max(1, Math.ceil(new Blob([content]).size / 1024)) + ' KB',
-      kpId: kp.id,
-      chapter: kp.chapter,
-      source: '本校',
-      uploaderName: state.opsConfig.teacherName,
-      uploadedAt: formatYMD(),
-      summary: content.replace(/[#*\n]+/g, ' ').slice(0, 38),
-      publishedToPlaza: false,
-      mountedToAI: true,
-      likes: 0,
-    };
-    setState((prev) => ({ ...prev, resources: [newRes, ...prev.resources] }));
-  };
-
   const handleToggleMountAI = (id: string, mounted: boolean) =>
     setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, mountedToAI: mounted } : r)) }));
 
-  const handleTogglePublishPlaza = (id: string, published: boolean) =>
-    setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, publishedToPlaza: published } : r)) }));
-
   const handleUploadResource = (file: ResourceFile) =>
     setState((prev) => ({ ...prev, resources: [file, ...prev.resources] }));
-
-  const handleToggleBookmark = (id: string) =>
-    setState((prev) => ({ ...prev, resources: prev.resources.map((r) => (r.id === id ? { ...r, bookmarked: !r.bookmarked } : r)) }));
 
   const handleCreatePlazaPost = (payload: { topic: PlazaDiscussionTopic; chapter: string; title: string; content: string }) =>
     setState((prev) => ({
@@ -683,14 +435,7 @@ const AppContent: React.FC = () => {
       ),
     }));
 
-  const handleToggleBookmarkPlazaPost = (postId: string) =>
-    setState((prev) => ({
-      ...prev,
-      plazaPosts: prev.plazaPosts.map((p) => (p.id === postId ? { ...p, bookmarked: !p.bookmarked } : p)),
-    }));
-
   const handleReplyPlazaPost = (postId: string, text: string) => {
-    const now = new Date().toTimeString().slice(0, 5);
     setState((prev) => ({
       ...prev,
       plazaPosts: prev.plazaPosts.map((p) =>
@@ -767,12 +512,6 @@ const AppContent: React.FC = () => {
   const handleMarkNoticeRead = (noticeId: string) =>
     setState((prev) => ({ ...prev, systemNotices: prev.systemNotices.map((n) => (n.id === noticeId ? { ...n, unread: false } : n)) }));
 
-  const handleExportReport = async () => {
-    setReportModal({ open: true, loading: true, content: '', copied: false });
-    const md = await generateTeacherReport('mastery', state);
-    setReportModal({ open: true, loading: false, content: md, copied: false });
-  };
-
   const handleGrantClassResource = (resourceId: string, classId: string, enabled: boolean) =>
     setState((prev) => ({
       ...prev,
@@ -809,7 +548,7 @@ const AppContent: React.FC = () => {
     }) => {
       const curStudent = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
       const kp = state.knowledgePoints.find((k) => k.id === kpId);
-      setState((prev) => ({
+      return persistChange((prev) => ({
         ...prev,
         questions: [
           {
@@ -840,15 +579,16 @@ const AppContent: React.FC = () => {
         ...prev,
         microQuests: prev.microQuests.map((mq) => (mq.id === questId ? { ...mq, completed: true, selectedIndex } : mq)),
       })),
-    onBookLabSlot: (slotId: string) =>
-      setState((prev) => ({
-        ...prev,
-        labSlots: prev.labSlots.map((slot) =>
-          slot.id === slotId
-            ? { ...slot, booked: !slot.booked, seatsLeft: slot.booked ? slot.seatsLeft + 1 : Math.max(0, slot.seatsLeft - 1) }
-            : slot
-        ),
-      })),
+    onBookLabSlot: (slotId: string, booked: boolean) =>
+      persistChange((prev) => {
+        const target = prev.labSlots.find(slot => slot.id === slotId);
+        if (!target || target.booked !== booked || (!booked && target.seatsLeft <= 0)) return prev;
+        return {
+          ...prev,
+          labSlots: prev.labSlots.map(slot => slot !== target ? slot :
+            { ...slot, booked: !booked, seatsLeft: slot.seatsLeft + (booked ? 1 : -1) }),
+        };
+      }),
     onSubmitHomework: (assignmentId: string, content: string, aiRes: Awaited<ReturnType<typeof preGradeSubmission>>) => {
       const curStudent = state.students.find((s) => s.id === state.currentStudentId) || state.students[0];
       setState((prev) => ({
@@ -974,65 +714,12 @@ const AppContent: React.FC = () => {
   const buildRecapFromSession = (prev: AppState, sess: LiveClassSession): LessonRecapRecord => {
     const classStudents = prev.students.filter((s) => s.classId === sess.classId);
     const elapsedMin = Math.max(1, Math.round((Date.now() - sess.startedAtMs) / 60000));
-    const goodCount = Object.values(sess.paceVotes || {}).filter((v) => v === 'good').length;
-    const slowCount = Object.values(sess.paceVotes || {}).filter((v) => v === 'slow').length;
-    const paceGoodPct =
-      goodCount + slowCount > 0 ? Math.round((goodCount / (goodCount + slowCount)) * 100) : 88;
-
-    let pollSummary: LessonRecapRecord['pollSummary'] = undefined;
-    if (sess.activePoll) {
-      const poll = sess.activePoll;
-      if (poll.kind === 'free_text' || (poll.responses && poll.responses.length > 0)) {
-        const resps = poll.responses || [];
-        pollSummary = {
-          question: poll.question,
-          answeredCount: resps.length,
-          topOptionLabel: `已收 ${resps.length} 份自由作答`,
-          studentResponses: resps.map((r) => ({
-            studentId: r.studentId,
-            studentName: r.studentName,
-            answerLabel: r.text,
-          })),
-        };
-      } else {
-        const entries = Object.entries(poll.votes || {});
-        const studentResponses = entries.map(([sid, optId]) => {
-          const st = prev.students.find((s) => s.id === sid);
-          const opt = poll.options.find((o) => o.id === optId);
-          return {
-            studentId: sid,
-            studentName: st?.name || '同学',
-            answerLabel: opt?.label || optId || '',
-          };
-        });
-        const counts = poll.options.map((o) => ({
-          label: o.label,
-          cnt: entries.filter(([, v]) => v === o.id).length,
-        }));
-        counts.sort((a, b) => b.cnt - a.cnt);
-        const top = counts[0];
-        pollSummary = {
-          question: poll.question,
-          answeredCount: entries.length,
-          topOptionLabel: top ? `${top.label}（${top.cnt} 人）` : '暂无作答',
-          studentResponses,
-        };
-      }
-    }
-
+    const pace = paceOf(sess);
+    const pollSummary = sess.activePoll ? summarizePoll(sess.activePoll, classStudents) : undefined;
     const nowStamp = formatYMDHM();
-    const aiRecap = sess.aiRecapDraft || {
-      generatedAt: nowStamp,
-      highlights: `本堂实到 ${sess.presentIds.length}/${classStudents.length} 人，课堂同频度 ${paceGoodPct}%；累计完成 ${sess.rollHistory.length} 人次课堂互动加分记录。`,
-      painPoints:
-        sess.doubts.length > 0
-          ? `课堂集中疑问聚焦于「${sess.doubts[0].text.slice(0, 22)}…」（共 ${sess.doubts[0].upvoterIds.length} 人同问）。`
-          : '课堂节奏平稳，未出现集中卡点疑问。',
-      nextAdvice: `建议下课后基于本堂高频互动点下发 3~4 题「课后巩固」练习，并在下节课前用 3 分钟快速回顾易混边界。`,
-    };
-
+    const aiRecap = recapText(sess, classStudents.length, nowStamp);
     return {
-      id: `recap-live-${sess.classId}-${new Date().toISOString().slice(0, 10)}`,
+      id: lessonId(sess),
       classId: sess.classId,
       className: sess.className,
       courseName: sess.courseName,
@@ -1045,17 +732,20 @@ const AppContent: React.FC = () => {
         ? '习题课'
         : '新授课',
       dateLabel: nowStamp,
-      durationLabel: `${Math.min(45, elapsedMin)} 分钟`,
+      durationLabel: elapsedMin + ' 分钟',
       room: sess.room,
       presentCount: sess.presentIds.length,
+      presentIds: [...sess.presentIds],
       totalCount: classStudents.length,
-      paceGoodPct,
-      materialCount: prev.resources.filter(
-        (r) =>
-          (r.lessonTitle && sess.lessonTitle && r.lessonTitle.includes(sess.lessonTitle.slice(0, 4))) ||
-          r.grants?.some((g) => g.kind === 'class' && g.target === sess.classId)
-      ).length,
+      paceGoodPct: pace.pct,
+      paceCount: pace.count,
+      paceGoodCount: pace.count - pace.slow,
+      polls: roundsOf(sess).map(p => ({ ...p, active: false })),
+      studentTakeawaySaved: sess.studentNoteSaved,
+      materialCount: filesForLesson(prev.resources, sess.classId, sess.lessonTitle).length,
       interactionRecords: sess.rollHistory.map((r) => ({
+        recordId: r.id,
+        time: r.time,
         studentId: r.studentId,
         studentName: r.studentName,
         modeLabel: r.mode === 'rush' ? '抢答' : r.mode === 'direct' ? '点名互动' : '随机互动',
@@ -1074,10 +764,54 @@ const AppContent: React.FC = () => {
     };
   };
 
+  // Acknowledge publishing and classroom actions only after the complete write.
+  function persistChange(update: (prev: AppState) => AppState) {
+    if (saveFailed && !writeState(state)) return false;
+    let prev = state;
+    try {
+      const raw = localStorage.getItem(STATE_KEY);
+      if (raw && raw !== lastSaved.current) {
+        prev = loadState();
+        lastSaved.current = JSON.stringify(prev);
+        setState(prev);
+      }
+    } catch {
+      setSaveFailed(true);
+      return false;
+    }
+    const next = update(prev);
+    if (next === prev || !writeState(next)) return false;
+    setState(next);
+    return true;
+  }
+
+  function changeLive(update: (prev: AppState) => AppState) {
+    return persistChange(prev =>
+      prev.liveSession?.startedAtMs !== state.liveSession?.startedAtMs ||
+      prev.liveSession?.active !== state.liveSession?.active ? prev : update(prev));
+  }
+
+  function saveLesson(end: boolean, generate = false) {
+    let saved: LessonRecapRecord | null = null;
+    const ok = changeLive(prev => {
+      const session = prev.liveSession;
+      if (!session?.active) return prev;
+      const recap = buildRecapFromSession(prev, session);
+      saved = recap;
+      const liveSession = end ? {
+        ...session, active: false, checkinOpen: false, endedAtMs: Date.now(),
+        activePoll: session.activePoll && { ...session.activePoll, active: false },
+      } : generate ? { ...session, aiRecapDraft: recap.aiRecap } : session;
+      return { ...prev, liveSession,
+        lessonRecaps: [recap, ...(prev.lessonRecaps || []).filter(r => r.id !== recap.id)] };
+    });
+    return ok ? saved : null;
+  }
+
   const liveActions: LiveClassActions = {
     startClass: (classId: string) => {
-      setState((prev) => {
-        if (prev.liveSession?.active && prev.liveSession.classId === classId) return prev;
+      changeLive((prev) => {
+        if (prev.liveSession?.active) return prev;
         const cls = prev.classes.find((c) => c.id === classId) || prev.classes[0];
         const classStudents = prev.students.filter((s) => s.classId === cls.id);
         const existingCur = prev.students.find((s) => s.id === prev.currentStudentId);
@@ -1096,7 +830,9 @@ const AppContent: React.FC = () => {
           .forEach((s, idx) => {
             seedPace[s.id] = idx % 8 === 3 ? 'slow' : 'good';
           });
-        const prevSameClass = prev.liveSession && prev.liveSession.classId === cls.id ? prev.liveSession : null;
+        const prevSameClass = prev.liveSession && !prev.liveSession.endedAtMs &&
+          prev.liveSession.classId === cls.id && !prev.lessonRecaps?.some(r=>r.id === lessonId(prev.liveSession!))
+          ? prev.liveSession : null;
         if (prevSameClass?.paceVotes[matchedStudentId]) {
           seedPace[matchedStudentId] = prevSameClass.paceVotes[matchedStudentId];
         }
@@ -1118,121 +854,63 @@ const AppContent: React.FC = () => {
             checkinOpen: true,
             presentIds: seedPresent,
             lateRequestIds: [],
-            raisedHandIds: prevSameClass?.raisedHandIds || ['stu-03'],
+            raisedHandIds: prevSameClass?.raisedHandIds || classStudents.filter(s => s.id === 'stu-03').map(s=>s.id),
             approvedRushIds: prevSameClass?.approvedRushIds || [],
             activePoll: null,
             paceVotes: seedPace,
             doubts:
               prevSameClass && prevSameClass.doubts.length > 0
                 ? prevSameClass.doubts
-                : buildStandbySession(prev, cls.id).doubts,
+                : prev.opsConfig.courseTitle === '电路原理' && cls.id === 'cls-ee2401' ? buildStandbySession(prev, cls.id).doubts : [],
             currentRollCall: null,
             rollHistory: [],
           },
         };
       });
     },
-    endClass: () => {
-      let created: LessonRecapRecord | null = null;
-      setState((prev) => {
-        if (!prev.liveSession) return prev;
-        const recap = buildRecapFromSession(prev, prev.liveSession);
-        created = recap;
-        const others = (prev.lessonRecaps || []).filter((r) => r.id !== recap.id);
-        return {
-          ...prev,
-          lessonRecaps: [recap, ...others],
-          liveSession: { ...prev.liveSession, active: false, checkinOpen: false },
-        };
-      });
-      return created;
-    },
-    saveRecapSnapshot: () => {
-      let saved: LessonRecapRecord | null = null;
-      setState((prev) => {
-        if (!prev.liveSession) return prev;
-        const recap = buildRecapFromSession(prev, prev.liveSession);
-        saved = recap;
-        const others = (prev.lessonRecaps || []).filter((r) => r.id !== recap.id);
-        return {
-          ...prev,
-          lessonRecaps: [recap, ...others],
-        };
-      });
-      return saved;
-    },
+    endClass: () => saveLesson(true),
+    saveRecapSnapshot: () => saveLesson(false),
     generateAIRecap: (recapId?: string) => {
       const nowStamp = formatYMDHM();
-      setState((prev) => {
-        if (recapId) {
+      if (!recapId) {
+        saveLesson(false, true);
+        return;
+      }
+      changeLive((prev) => {
           return {
             ...prev,
             lessonRecaps: (prev.lessonRecaps || []).map((r) => {
               if (r.id !== recapId) return r;
               return {
                 ...r,
-                aiRecap: {
-                  generatedAt: nowStamp,
-                  highlights: `本堂到课 ${r.presentCount}/${r.totalCount} 人，同频度 ${r.paceGoodPct}%；${
-                    r.interactionRecords.length > 0
-                      ? `${r.interactionRecords.map((x) => x.studentName).slice(0, 3).join('、')}等同学积极抢答获加分`
-                      : '课堂推进有序'
-                  }${r.pollSummary ? `，快答已收集 ${r.pollSummary.answeredCount} 份反馈` : ''}。`,
-                  painPoints:
-                    r.doubtsSummary.length > 0
-                      ? `学生主要困惑集中在「${r.doubtsSummary[0].text.slice(0, 24)}…」（${r.doubtsSummary[0].upvotes} 人同问），部分同学对耦合支路边界仍需强化。`
-                      : '本讲基础概念吸收良好，个别同学需加强多步骤推导熟练度。',
-                  nextAdvice: `建议下发 3~4 题「课后巩固」专项作业，下节课前花 3 分钟结合典型错例快速复盘。`,
-                },
+                aiRecap: analyzeArchive(r, nowStamp),
               };
             }),
           };
-        }
-        if (!prev.liveSession) return prev;
-        const sess = prev.liveSession;
-        const total = prev.students.filter((s) => s.classId === sess.classId).length;
-        const goodCount = Object.values(sess.paceVotes || {}).filter((v) => v === 'good').length;
-        const slowCount = Object.values(sess.paceVotes || {}).filter((v) => v === 'slow').length;
-        const pct = goodCount + slowCount > 0 ? Math.round((goodCount / (goodCount + slowCount)) * 100) : 88;
-        const pollCnt = sess.activePoll ? Object.keys(sess.activePoll.votes).length : 0;
-        const draft = {
-          generatedAt: nowStamp,
-          highlights: `本堂实到 ${sess.presentIds.length}/${total} 人，课堂同频度 ${pct}%；已完成 ${sess.rollHistory.length} 人次课堂互动${pollCnt > 0 ? `，快答实时回收 ${pollCnt} 份学生提交` : ''}。`,
-          painPoints:
-            sess.doubts.length > 0
-              ? `高频疑问集中在「${sess.doubts[0].text.slice(0, 24)}…」（${sess.doubts[0].upvoterIds.length} 人同问）${slowCount > 2 ? `，且有 ${slowCount} 名同学希望放慢推导节奏` : ''}。`
-              : '课堂整体吸收顺畅，建议重点检验换路与受控源边界应用。',
-          nextAdvice: `已归档本节学情快照；建议下课时直接生成 4 题「课后巩固」推送给 ${sess.className}。`,
-        };
-        const updatedSess = { ...sess, aiRecapDraft: draft };
-        const recap = buildRecapFromSession(prev, updatedSess);
-        const others = (prev.lessonRecaps || []).filter((r) => r.id !== recap.id);
-        return {
-          ...prev,
-          liveSession: updatedSess,
-          lessonRecaps: [recap, ...others],
-        };
       });
     },
     refreshCheckinCode: () => {
-      const nextCode = String(1000 + Math.floor(Math.random() * 9000));
-      setState((prev) =>
+      const oldCode = state.liveSession?.checkinCode;
+      const candidate = String(1000 + Math.floor(Math.random() * 9000));
+      const nextCode = candidate === oldCode ? String(1000 + ((Number(candidate) - 999) % 9000)) : candidate;
+      changeLive((prev) =>
         prev.liveSession
           ? { ...prev, liveSession: { ...prev.liveSession, checkinCode: nextCode, checkinOpen: true } }
           : prev
       );
     },
     toggleCheckinOpen: () => {
-      setState((prev) =>
+      changeLive((prev) =>
         prev.liveSession
           ? { ...prev, liveSession: { ...prev.liveSession, checkinOpen: !prev.liveSession.checkinOpen } }
           : prev
       );
     },
     toggleStudentPresent: (studentId: string) => {
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         const exists = prev.liveSession.presentIds.includes(studentId);
+        if (exists !== state.liveSession?.presentIds.includes(studentId)) return prev;
         return {
           ...prev,
           liveSession: {
@@ -1250,8 +928,9 @@ const AppContent: React.FC = () => {
       if (!sess || !sess.active) return { ok: false, reason: '老师尚未开始上课签到' };
       if (!sess.checkinOpen) return { ok: false, reason: '签到已收口，可点击下方申请补签' };
       if (code.trim() !== sess.checkinCode) return { ok: false, reason: '口令不对，请核对四位数字' };
-      setState((prev) => {
-        if (!prev.liveSession) return prev;
+      if (sess.presentIds.includes(state.currentStudentId)) return { ok: true };
+      const ok = changeLive((prev) => {
+        if (!prev.liveSession?.active || !prev.liveSession.checkinOpen || prev.liveSession.checkinCode !== code.trim()) return prev;
         if (prev.liveSession.presentIds.includes(prev.currentStudentId)) return prev;
         return {
           ...prev,
@@ -1262,13 +941,13 @@ const AppContent: React.FC = () => {
           },
         };
       });
-      return { ok: true };
+      return ok ? { ok: true } : { ok: false, reason: '签到未保存，请核对最新口令后重试' };
     },
     studentRequestLateCheckin: () => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         const cur = sess.lateRequestIds || [];
-        if (cur.includes(prev.currentStudentId)) return prev;
+        if (!sess.active || sess.checkinOpen || sess.presentIds.includes(prev.currentStudentId) || cur.includes(prev.currentStudentId)) return prev;
         return {
           ...prev,
           liveSession: {
@@ -1279,8 +958,9 @@ const AppContent: React.FC = () => {
       });
     },
     studentToggleRaiseHand: () => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
+        if (sess.endedAtMs) return prev;
         const cur = sess.raisedHandIds || [];
         const has = cur.includes(prev.currentStudentId);
         return {
@@ -1299,10 +979,10 @@ const AppContent: React.FC = () => {
     },
     approveStudentRush: (studentId: string) => {
       const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         const target = prev.students.find((s) => s.id === studentId);
-        if (!target) return prev;
+        if (!target || !sess.active || !sess.raisedHandIds?.includes(studentId)) return prev;
         const rec = {
           id: `rc-rush-${Date.now()}`,
           studentId: target.id,
@@ -1310,7 +990,7 @@ const AppContent: React.FC = () => {
           time: now,
           mode: 'rush' as const,
           approvalStatus: 'approved' as const,
-          acknowledged: true,
+          acknowledged: false,
         };
         const approvedSet = new Set([...(sess.approvedRushIds || []), studentId]);
         return {
@@ -1320,7 +1000,7 @@ const AppContent: React.FC = () => {
             raisedHandIds: (sess.raisedHandIds || []).filter((id) => id !== studentId),
             approvedRushIds: Array.from(approvedSet),
             currentRollCall: rec,
-            rollHistory: [rec, ...sess.rollHistory.filter((r) => r.id !== rec.id)].slice(0, 20),
+            rollHistory: [rec, ...sess.rollHistory.filter((r) => r.id !== rec.id)],
           },
         };
       });
@@ -1328,24 +1008,27 @@ const AppContent: React.FC = () => {
     pushPoll: (question: string, options?: string[]) => {
       const now = new Date().toTimeString().slice(0, 5);
       const cleanQ = question.trim();
-      if (!cleanQ) return;
-      setState((prev) => {
+      if (!cleanQ) return false;
+      return changeLive((prev) => {
         if (!prev.liveSession) return prev;
+        if (!prev.liveSession.active || prev.liveSession.activePoll?.id !== state.liveSession?.activePoll?.id) return prev;
+        const pollHistory = roundsOf(prev.liveSession).map(p => ({ ...p, active: false }));
         const isChoice = Array.isArray(options) && options.length > 0;
         const peers = prev.students
           .filter((s) => s.classId === prev.liveSession!.classId && s.id !== prev.currentStudentId)
-          .slice(0, 14);
+          .slice(0, prev.liveSession.courseName === '电路原理' ? 14 : 0);
 
         if (isChoice) {
           const opts = options!.map((label, idx) => ({ id: `opt-${idx}`, label }));
           const peerVotes: Record<string, string> = {};
           peers.forEach((s, idx) => {
-            peerVotes[s.id] = opts[idx % 4 === 0 ? 1 : idx % 7 === 0 ? Math.min(2, opts.length - 1) : 0].id;
+            peerVotes[s.id] = opts[idx % 4 === 0 ? Math.min(1, opts.length - 1) : idx % 7 === 0 ? Math.min(2, opts.length - 1) : 0].id;
           });
           return {
             ...prev,
             liveSession: {
               ...prev.liveSession,
+              pollHistory,
               activePoll: {
                 id: `poll-${Date.now()}`,
                 question: cleanQ,
@@ -1360,26 +1043,12 @@ const AppContent: React.FC = () => {
           };
         }
 
-        const sampleFreeAnswers = [
-          '受控源表征的是电路内部的耦合控制关系，并非外部独立激励，所以求等效电阻时只能将独立源置零，保留受控源并在端口外加测试电源 u_0，通过求解伏安比 u_0/i_0 得到 R_eq。',
-          '独立源置零（电压源短路、电流源开路），受控源必须保留原支路，再外加测试激励求端口比值。',
-          '因为电容储存的电场能量有限，端电压 u_C 不能突变；但在 0+ 换路瞬间回路拓扑改变，电阻支路重新分压，所以电容电流 i_C = C·du_C/dt 可以瞬间跃变。',
-          '外加测试电源法最稳妥，特别遇到无独立源单口网络时，开路电压和短路电流都是 0，只有外加测试源才能算出真实的等效阻值（甚至可能出现负阻）。',
-          '先标清关联参考方向，再保留控制量支路列 KCL/KVL 方程，不然很容易算反负号。',
-          '串联谐振时感抗与容抗数值相等、相位相反，二者压降互相抵消，总阻抗达到最小值 R，电流剧增，所以电感和电容两端的电压有效值都会放大为电源电压的 Q 倍。',
-          '我理解的是：独立源像电池可以拆掉，受控源像内部齿轮联动拆不掉，所以必须带入端口方程一起消元。',
-          '步骤：1）所有独立源置零；2）保留受控源及其控制量支路；3）端口施加测试电压 U_0 或电流 I_0；4）列写节点或网孔方程消去控制量，最终求 R_eq = U_0 / I_0。',
-          '先判断稳态初值 u_C(0-)，由换路定则得 u_C(0+)，把电容画成恒压源代入 0+ 电路就能直接解出初始电流。',
-          '纯电感和纯电容一个周期内前半周期从电源吸能、后半周期把等量能量回馈给电源，所以平均有功功率严格为零，只存在无功功率交换。',
-          '注意控制量支路不要在化简时误合并，保留原支路变量才好代换。',
-          '我觉得用开路电压除以短路电流在有独立源时挺快，但如果出现零比零就必须改用外加测试电源法。',
-          '换路定则只约束电容电压和电感电流连续，其他支路电流和电阻电压都可以突变。',
-          '实验时探头地线共地，采样电阻要放接地端，否则会直接把电容支路短接掉。',
-        ];
-        const responses = peers.map((s, idx) => ({
+        const examples = circuitExamples(cleanQ);
+        const responses = (examples.length ? peers : []).map((s, idx) => ({
           studentId: s.id,
           studentName: s.name,
-          text: sampleFreeAnswers[idx % sampleFreeAnswers.length],
+          text: examples[idx % examples.length],
+          simulated: true,
           time: now,
         }));
         const peerVotes: Record<string, string> = {};
@@ -1391,6 +1060,7 @@ const AppContent: React.FC = () => {
           ...prev,
           liveSession: {
             ...prev.liveSession,
+            pollHistory,
             activePoll: {
               id: `poll-${Date.now()}`,
               question: cleanQ,
@@ -1406,8 +1076,8 @@ const AppContent: React.FC = () => {
       });
     },
     closePoll: () => {
-      setState((prev) =>
-        prev.liveSession?.activePoll
+      changeLive((prev) =>
+        prev.liveSession?.activePoll?.active && prev.liveSession.activePoll.id === state.liveSession?.activePoll?.id
           ? {
               ...prev,
               liveSession: {
@@ -1419,8 +1089,8 @@ const AppContent: React.FC = () => {
       );
     },
     studentVotePoll: (optionId: string) => {
-      setState((prev) => {
-        if (!prev.liveSession?.activePoll) return prev;
+      changeLive((prev) => {
+        if (!prev.liveSession?.activePoll?.active || prev.liveSession.activePoll.id !== state.liveSession?.activePoll?.id) return prev;
         const restVotes = { ...prev.liveSession.activePoll.votes };
         delete restVotes[prev.currentStudentId];
         return {
@@ -1440,10 +1110,10 @@ const AppContent: React.FC = () => {
     },
     studentSubmitQuickAnswer: (text: string) => {
       const clean = text.trim();
-      if (!clean) return;
+      if (!clean) return false;
       const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
-        if (!prev.liveSession?.activePoll) return prev;
+      return changeLive((prev) => {
+        if (!prev.liveSession?.activePoll?.active || prev.liveSession.activePoll.id !== state.liveSession?.activePoll?.id) return prev;
         const me = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
         const existing = prev.liveSession.activePoll.responses || [];
         const restResponses = existing.filter((r) => r.studentId !== me.id);
@@ -1458,7 +1128,7 @@ const AppContent: React.FC = () => {
               kind: 'free_text',
               votes: { [me.id]: clean, ...restVotes },
               responses: [
-                { studentId: me.id, studentName: me.name, text: clean, time: now },
+                { studentId: me.id, studentName: me.name, text: clean, time: now, bonusAwarded: existing.find(r=>r.studentId===me.id)?.bonusAwarded },
                 ...restResponses,
               ],
             },
@@ -1467,15 +1137,18 @@ const AppContent: React.FC = () => {
       });
     },
     awardQuickAnswerBonus: (studentId: string, delta = 1) => {
-      const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
-        if (!prev.liveSession?.activePoll) return prev;
+      changeLive((prev) => {
+        if (!prev.liveSession?.active || !prev.liveSession.activePoll ||
+            prev.liveSession.activePoll.id !== state.liveSession?.activePoll?.id ||
+            !prev.liveSession.activePoll.responses?.some(r=>r.studentId===studentId)) return prev;
         const responses = (prev.liveSession.activePoll.responses || []).map((r) => {
           if (r.studentId !== studentId) return r;
           const nextBonus = (r.bonusAwarded || 0) > 0 ? 0 : delta;
           return { ...r, bonusAwarded: nextBonus };
         });
         const targetResp = (prev.liveSession.activePoll.responses || []).find((r) => r.studentId === studentId);
+        const seen = state.liveSession?.activePoll?.responses?.find(r=>r.studentId===studentId);
+        if (targetResp?.bonusAwarded !== seen?.bonusAwarded || targetResp?.text !== seen?.text) return prev;
         const diff = (targetResp?.bonusAwarded || 0) > 0 ? -(targetResp?.bonusAwarded || 0) : delta;
         const nextStudents = prev.students.map((st) => {
           if (st.id !== studentId) return st;
@@ -1518,7 +1191,7 @@ const AppContent: React.FC = () => {
       });
     },
     studentVotePace: (pace: 'good' | 'slow') => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         return {
           ...prev,
@@ -1534,8 +1207,8 @@ const AppContent: React.FC = () => {
     },
     studentSubmitDoubt: (text: string) => {
       const clean = text.trim();
-      if (!clean) return;
-      setState((prev) => {
+      if (!clean) return false;
+      return changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         const me = prev.students.find((s) => s.id === prev.currentStudentId) || prev.students[0];
         return {
@@ -1559,7 +1232,7 @@ const AppContent: React.FC = () => {
       });
     },
     studentUpvoteDoubt: (doubtId: string) => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         return {
           ...prev,
@@ -1579,8 +1252,22 @@ const AppContent: React.FC = () => {
         };
       });
     },
+    setArchivedDoubt: (recapId, doubtId, resolved) => persistChange(prev => {
+      const rec = prev.lessonRecaps?.find(r => r.id === recapId);
+      if (!rec?.doubtsSummary.some(d => d.id === doubtId)) return prev;
+      const session = prev.liveSession;
+      return {
+        ...prev,
+        lessonRecaps: prev.lessonRecaps?.map(r => r.id !== recapId ? r : {
+          ...r, doubtsSummary: r.doubtsSummary.map(d => d.id === doubtId ? {...d, resolved} : d)
+        }),
+        liveSession: session && lessonId(session) === recapId ? {
+          ...session, doubts: session.doubts.map(d => d.id === doubtId ? {...d, resolved} : d)
+        } : session,
+      };
+    }),
     resolveDoubt: (doubtId: string) => {
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         return {
           ...prev,
@@ -1595,10 +1282,10 @@ const AppContent: React.FC = () => {
     },
     rollCallStudent: (studentId: string, mode: 'random' | 'direct' | 'rush' = 'direct') => {
       const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         const target = prev.students.find((s) => s.id === studentId);
-        if (!target) return prev;
+        if (!target || target.classId !== prev.liveSession.classId || !prev.liveSession.active) return prev;
         const rec = {
           id: `rc-${Date.now()}`,
           studentId: target.id,
@@ -1614,14 +1301,13 @@ const AppContent: React.FC = () => {
             ...prev.liveSession,
             raisedHandIds: (prev.liveSession.raisedHandIds || []).filter((id) => id !== studentId),
             currentRollCall: rec,
-            rollHistory: [rec, ...prev.liveSession.rollHistory].slice(0, 20),
+            rollHistory: [rec, ...prev.liveSession.rollHistory],
           },
         };
       });
     },
     evaluateRollCall: (recordId: string, payload: { tag?: RollCallEvalTag; bonusPoints?: number }) => {
-      const now = new Date().toTimeString().slice(0, 5);
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         const targetRec =
           prev.liveSession.currentRollCall?.id === recordId
@@ -1679,7 +1365,7 @@ const AppContent: React.FC = () => {
       });
     },
     tagRollCall: (recordId: string, tag: '流畅' | '需引导') => {
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession) return prev;
         const current =
           prev.liveSession.currentRollCall?.id === recordId
@@ -1696,9 +1382,10 @@ const AppContent: React.FC = () => {
       });
     },
     studentAckRollCall: () => {
-      setState((prev) => {
+      changeLive((prev) => {
         if (!prev.liveSession?.currentRollCall) return prev;
-        if (prev.liveSession.currentRollCall.studentId !== prev.currentStudentId) return prev;
+        if (prev.liveSession.currentRollCall.studentId !== prev.currentStudentId ||
+            prev.liveSession.currentRollCall.id !== state.liveSession?.currentRollCall?.id) return prev;
         const updated = { ...prev.liveSession.currentRollCall, acknowledged: true };
         return {
           ...prev,
@@ -1711,10 +1398,12 @@ const AppContent: React.FC = () => {
       });
     },
     toggleStudentLessonNoteSaved: () => {
-      setState((prev) => {
+      changeLive((prev) => {
         const sess = prev.liveSession || buildStandbySession(prev);
         return {
           ...prev,
+          lessonRecaps: sess.endedAtMs ? prev.lessonRecaps?.map(r => r.id === lessonId(sess)
+            ? { ...r, studentTakeawaySaved: !sess.studentNoteSaved } : r) : prev.lessonRecaps,
           liveSession: {
             ...sess,
             studentNoteSaved: !sess.studentNoteSaved,
@@ -1723,8 +1412,11 @@ const AppContent: React.FC = () => {
       });
     },
     toggleRecapTakeawaySaved: (recapId: string) => {
-      setState((prev) => ({
+      changeLive((prev) => ({
         ...prev,
+        liveSession: prev.liveSession && lessonId(prev.liveSession) === recapId
+          ? { ...prev.liveSession, studentNoteSaved: !prev.lessonRecaps?.find(r=>r.id === recapId)?.studentTakeawaySaved }
+          : prev.liveSession,
         lessonRecaps: (prev.lessonRecaps || []).map((r) =>
           r.id === recapId ? { ...r, studentTakeawaySaved: !r.studentTakeawaySaved } : r
         ),
@@ -1732,460 +1424,67 @@ const AppContent: React.FC = () => {
     },
   };
 
-  function switchMobileRole(next: UserRole) {
+  function switchRole(next: UserRole) {
     setRole(next);
-    window.history.replaceState(window.history.state, '', `#${next}/mobile`);
+    const suffix = /\/mobile(?:\/|$)/i.test(window.location.hash) ? '/mobile' : '';
+    window.history.replaceState(window.history.state, '', `#${next}${suffix}`);
   }
 
-  /* ---------- DEFAULT ENTRY: BRAND PRODUCT SHOWCASE LANDING PAGE (IMAGE 3 + MELODIFY GLASS + PROMINENT LOGIN) ---------- */
-  if (showLanding) {
-    return (
-      <ProductLandingPage
-        onLogin={(nextRole, nextDevice) => {
-          if (isMobileViewport || nextDevice === 'mobile') switchMobileRole(nextRole);
-          else setRole(nextRole);
-          setDevice(isMobileViewport ? 'mobile' : nextDevice);
-          setShowLanding(false);
-          window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
-        }}
+  const framed = layout === 'framed';
+  const screen =
+    role === 'teacher' ? (
+      <TeacherMobileApp
+        state={personalState}
+        framed={framed}
+        onSwitchRole={() => switchRole('student')}
+        onAnswerQuestion={(id, text, previous) => persistChange(prev => {
+          const target = prev.questions.find(q => q.id === id);
+          if (!target || !text.trim() || target.officialReply !== previous) return prev;
+          return {
+            ...prev,
+            questions: prev.questions.map(q => q !== target ? q :
+              { ...q, officialReply: text.trim(), status: 'teacher_answered', studentConfirmed: 'pending' }),
+          };
+        })}
+        onApproveDraft={handleApproveDraft}
+        onReviewSubmission={handleReviewSubmission}
+        onBatchApproveNormal={handleBatchApproveNormal}
+        onToggleMountAI={handleToggleMountAI}
+        onPublishQuests={handlePublishQuests}
+        onPublishTaskPackage={handlePublishTaskPackage}
+        onReviewTaskSubmission={handleReviewTaskSubmission}
+        onBatchConfirmAIReview={handleBatchConfirmAIReview}
+        onUploadResource={handleUploadResource}
+        onGrantClassResource={handleGrantClassResource}
+        onTriggerNudge={handleTriggerNudge}
+        onReplyThread={handleReplyTeacherThread}
+        dispatchMail={op=>persistChange(prev=>applyMail(prev,true,op))}
+        onMarkNoticeRead={handleMarkNoticeRead}
+        onCreatePlazaPost={handleCreatePlazaPost}
+        onToggleLikePlazaPost={handleToggleLikePlazaPost}
+        onReplyPlazaPost={handleReplyPlazaPost}
+        liveActions={liveActions}
+      />
+    ) : (
+      <StudentApp
+        {...studentSharedProps}
+        dispatchMail={op=>persistChange(prev=>applyMail(prev,false,op))}
+        liveActions={liveActions}
+        framed={framed}
+        onSwitchRole={() => switchRole('teacher')}
       />
     );
-  }
 
-  /* ---------- Ops Overlay ---------- */
-  if (opsOpen) {
-    return (
-      <div className="relative min-h-dvh">
-        <AtmosphericBackdrop blurPx={18} veilOpacity={0.38} />
-        <div className="relative z-10">
-          <OpsPortal
-            state={state}
-            onBackToTeacher={() => setOpsOpen(false)}
-            onUpdateOpsConfig={(fn) => setState((prev) => ({ ...prev, opsConfig: fn(prev.opsConfig) }))}
-            onUpdateAIConfig={(fn) => setState((prev) => ({ ...prev, aiConfig: fn(prev.aiConfig) }))}
-            onResolveBug={(bugId) =>
-              setState((prev) => ({ ...prev, bugReports: prev.bugReports.map((b) => (b.id === bugId ? { ...b, severity: '已解决' } : b)) }))
-            }
-          />
-        </div>
-      </div>
-    );
-  }
-
-  /* ---------- MOBILE MODE (IMAGE 2 REDESIGN OVER MELODIFY ATMOSPHERIC BACKDROP) ---------- */
-  if (device === 'mobile' || isMobileViewport) {
-    const returnToLanding = () => {
-      window.history.replaceState(window.history.state, '', window.location.pathname + window.location.search);
-      setShowLanding(true);
-    };
-    const phoneScreen =
-      role === 'teacher' ? (
-        <TeacherMobileApp
-          state={personalState}
-          framed={!isMobileViewport}
-          onSwitchRole={() => switchMobileRole('student')}
-          onBackToLanding={returnToLanding}
-          onApproveDraft={handleApproveDraft}
-          onReviewSubmission={handleReviewSubmission}
-          onBatchApproveNormal={handleBatchApproveNormal}
-          onToggleMountAI={handleToggleMountAI}
-          onPublishQuests={handlePublishQuests}
-          onPublishTaskPackage={handlePublishTaskPackage}
-          onReviewTaskSubmission={handleReviewTaskSubmission}
-          onBatchConfirmAIReview={handleBatchConfirmAIReview}
-          onUploadResource={handleUploadResource}
-          onGrantClassResource={handleGrantClassResource}
-          onTriggerNudge={handleTriggerNudge}
-          onReplyThread={handleReplyTeacherThread}
-          onMarkNoticeRead={handleMarkNoticeRead}
-          onCreatePlazaPost={handleCreatePlazaPost}
-          onToggleLikePlazaPost={handleToggleLikePlazaPost}
-          onReplyPlazaPost={handleReplyPlazaPost}
-          liveActions={liveActions}
-        />
-      ) : (
-        <StudentApp
-          {...studentSharedProps}
-          liveActions={liveActions}
-          framed={!isMobileViewport}
-          onSwitchRole={() => switchMobileRole('teacher')}
-          onBackToLanding={returnToLanding}
-        />
-      );
-
-    const mobileContent = (
-      <MobileAppearance framed={!isMobileViewport} courseTitle={personalState.opsConfig.courseTitle}>
-        {phoneScreen}
-      </MobileAppearance>
-    );
-
-    if (isMobileViewport) {
-      return (
-        <div className="min-h-dvh w-full relative flex justify-center">
-          <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />
-          <div className="relative z-10 w-full flex justify-center">{mobileContent}</div>
-        </div>
-      );
-    }
-
-    // Desktop Stage Showing Image 2 Soft-Neumorphic Mobile App over Melodify Frosted Horizon
-    return (
-      <div className="h-dvh w-full text-[var(--text-primary)] flex flex-col p-4 gap-3.5 overflow-hidden relative">
-        <AtmosphericBackdrop blurPx={16} veilOpacity={0.32} />
-
-        <header className="relative z-30 max-w-[1440px] w-full mx-auto h-[62px] shrink-0 liquid-shell rounded-full px-5 flex items-center justify-between gap-3">
-          <div className="flex items-center gap-3 min-w-0 overflow-hidden">
-            <button
-              type="button"
-              onClick={returnToLanding}
-              className="text-left cursor-pointer hover:opacity-85 transition-opacity min-w-0 overflow-hidden"
-              title="返回铃后产品宣传官网"
-            >
-              <AfterBellLockup
-                size="sm"
-                subtitle={`${state.opsConfig.courseTitle} · ${role === 'teacher' ? '教师端' : '学生端'}`}
-              />
-            </button>
-          </div>
-
-          <div className="flex items-center gap-2.5 shrink-0">
-            <button
-              type="button"
-              onClick={returnToLanding}
-              className="h-9 px-3.5 rounded-full specular-btn-secondary text-[12px] font-medium inline-flex items-center gap-1.5 whitespace-nowrap shrink-0 cursor-pointer"
-            >
-              <Globe size={13} className="text-[var(--accent)]" />
-              <span>产品官网</span>
-            </button>
-
-            <InlineThemeSwitcher />
-
-            <div className="h-9 p-1 rounded-full segmented-track flex items-center text-[12px] shrink-0">
-              <button
-                type="button"
-                onClick={() => switchMobileRole('teacher')}
-                className={`h-7 px-3 rounded-full whitespace-nowrap cursor-pointer transition-all ${
-                  role === 'teacher'
-                    ? 'segmented-thumb text-[var(--brand-ink)] font-semibold'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                教师端
-              </button>
-              <button
-                type="button"
-                onClick={() => switchMobileRole('student')}
-                className={`h-7 px-3 rounded-full whitespace-nowrap cursor-pointer transition-all ${
-                  role === 'student'
-                    ? 'segmented-thumb text-[var(--brand-ink)] font-semibold'
-                    : 'text-[var(--text-secondary)] hover:text-[var(--text-primary)]'
-                }`}
-              >
-                学生端
-              </button>
-            </div>
-
-            <div className="h-9 p-1 rounded-full segmented-track flex items-center text-[12px] shrink-0">
-              <button
-                type="button"
-                onClick={() => setDevice('web')}
-                className="h-7 px-3 rounded-full text-[var(--text-secondary)] hover:text-[var(--text-primary)] inline-flex items-center gap-1.5 whitespace-nowrap cursor-pointer transition-colors"
-              >
-                <Monitor size={13} />
-                <span>网页端</span>
-              </button>
-              <span className="h-7 px-3 rounded-full specular-btn-primary font-semibold inline-flex items-center gap-1.5 whitespace-nowrap">
-                <Smartphone size={13} />
-                <span>手机端</span>
-              </span>
-            </div>
-          </div>
-        </header>
-
-        <div className="flex-1 min-h-0 flex items-center justify-center px-4 relative z-10">
-          {mobileContent}
-        </div>
-      </div>
-    );
-  }
-
-  /* ---------- STUDENT DESKTOP WEB (IMAGE 1 REDESIGN OVER MELODIFY GLASS BACKDROP) ---------- */
-  if (role === 'student') {
-    return (
-      <div className="relative h-dvh w-full overflow-hidden">
-        <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />
-        <div className="relative z-10 h-full w-full">
-          <StudentDesktopPortal
-            {...studentSharedProps}
-            onSwitchRole={() => setRole('teacher')}
-            onSwitchViewport={() => setDevice('mobile')}
-            onBackToLanding={() => setShowLanding(true)}
-          />
-        </div>
-      </div>
-    );
-  }
-
-  /* ---------- TEACHER DESKTOP WEB (EDITORIAL WARM-ALABASTER WORKSPACE) ---------- */
   return (
-    <div className="relative h-dvh w-full overflow-hidden">
-      <div className="relative z-10 h-full w-full">
-        <TeacherShell
-          activeNav={teacherNav}
-          onSelectNav={(nav) => {
-            setJumpQuery('');
-            setJumpKpId('all');
-            setJumpEntityId(undefined);
-            setJumpPrompt(undefined);
-            setMaterialPromptId(undefined);
-            setTeacherNav(nav);
-          }}
-          classes={state.classes}
-          selectedClassId={selectedClassId}
-          onSelectClassId={setSelectedClassId}
-          roleMode={roleMode}
-          onChangeRoleMode={(next) => {
-            setRoleMode(next);
-            if (next === 'course_lead') setSelectedClassId('all');
-          }}
-          selectedMajor={selectedMajor}
-          onChangeMajor={setSelectedMajor}
-          unreadMessageCount={unreadTeacherMessages}
-          pendingGradingCount={pendingGradingCount}
-          onOpenSearch={() => setSearchOpen(true)}
-          onOpenMessages={() => setMessagesOpen(true)}
-          onSwitchToStudentWeb={() => setRole('student')}
-          onSwitchToTeacherPhone={() => setDevice('mobile')}
-          onBackToLanding={() => setShowLanding(true)}
-          onOpenOps={() => setOpsOpen(true)}
-          onExportReport={handleExportReport}
-          teacherName={state.opsConfig.teacherName}
-          courseTitle={state.opsConfig.courseTitle}
-        >
-          {teacherNav === 'workbench' && (
-            <WorkbenchView
-              state={state}
-              selectedClassId={selectedClassId}
-              onSelectClassId={setSelectedClassId}
-              onNavigate={(nav, extra) => {
-                setJumpKpId(extra?.kpId || 'all');
-                setJumpEntityId(extra?.studentId);
-                setJumpPrompt(extra?.prompt);
-                if (nav === 'analytics') {
-                  setClassHubTab('analytics');
-                  setTeacherNav('classes');
-                  return;
-                }
-                if (nav === 'grading') {
-                  setClassHubTab('assignments');
-                  setTeacherNav('classes');
-                  return;
-                }
-                setTeacherNav(nav);
-              }}
-              onApproveDraft={handleApproveDraft}
-              onDiscardDraft={handleDiscardDraft}
-              onRerunDailyJob={handleRerunDailyJob}
-            />
-          )}
-
-          {teacherNav === 'ai_assistant' && (
-            <AIAssistantView
-              key={`ai-${jumpPrompt || ''}`}
-              state={personalState}
-              materialId={materialPromptId}
-              selectedClassId={selectedClassId}
-              initialPrompt={jumpPrompt}
-              onPublishQuests={handlePublishQuests}
-              onSaveToResources={handleSaveToResources}
-              onApproveDraft={handleApproveDraft}
-              onDiscardDraft={handleDiscardDraft}
-              onTriggerNudge={handleTriggerNudge}
-              onNavigate={setTeacherNav}
-            />
-          )}
-
-          {(teacherNav === 'classes' || teacherNav === 'analytics') && (
-            <ClassManagementHub
-              state={state}
-              activeTab={classHubTab}
-              onChangeTab={setClassHubTab}
-              selectedClassId={selectedClassId}
-              onSelectClassId={setSelectedClassId}
-              onNavigate={(nav, extra) => {
-                setJumpKpId(extra?.kpId || 'all');
-                setJumpEntityId(extra?.studentId);
-                setJumpPrompt(extra?.prompt);
-                setTeacherNav(nav);
-              }}
-              onApproveDraft={handleApproveDraft}
-              onDiscardDraft={handleDiscardDraft}
-              onRerunDailyJob={handleRerunDailyJob}
-              onTriggerNudge={handleTriggerNudge}
-            />
-          )}
-
-          {teacherNav === 'resources' && (
-            <ResourcesView
-              key={`res-${jumpQuery}`}
-              state={state}
-              initialQuery={jumpQuery}
-              onToggleMountAI={handleToggleMountAI}
-              onTogglePublishPlaza={handleTogglePublishPlaza}
-              onToggleBookmark={handleToggleBookmark}
-              onUploadResource={handleUploadResource}
-              shareClasses={state.classes.filter(c => roleMode === 'course_lead' || c.major === selectedMajor)}
-              onUpdate={(ids, fields) => setState(prev => ({ ...prev, resources: prev.resources.map(r =>
-                ids.includes(r.id) && (inMyLibrary(r) || (r.removedFromLibrary && fields.removedFromLibrary === false))
-                  ? { ...r, ...fields, modifiedAt: fields.removedFromLibrary === undefined ? Date.now() : r.modifiedAt }
-                  : r) }))}
-              onCreateFolder={name => setState(prev => ({ ...prev, materialFolders: [...new Set([...(prev.materialFolders ?? []), name])] }))}
-              onGrant={(id, kind, target, enabled) => setState(prev => ({ ...prev, resources: prev.resources.map(r =>
-                r.id === id ? changeGrant(r, kind, target, enabled) : r) }))}
-              onUseAI={(id, task) => {
-                setMaterialPromptId(id);
-                const source = personalState.resources.find(r => r.id === id && r.mountedToAI);
-                if (!source) return;
-                setJumpPrompt(`依据《${source.name}》${task}`);
-                setTeacherNav('ai_assistant');
-              }}
-            />
-          )}
-
-          {teacherNav === 'plaza' && (
-            <PlazaView
-              key={`plaza-${jumpQuery}`}
-              state={state}
-              initialQuery={jumpQuery}
-              initialTab={(() => {
-                const h = window.location.hash.replace(/^#\/?/, '').toLowerCase();
-                if (h.includes('plaza/resources')) return 'resources';
-                if (h.includes('plaza/essays') || h.includes('plaza/experience')) return 'essays';
-                if (h.includes('plaza/topics')) return 'topics';
-                return 'feed';
-              })()}
-              onCreatePost={handleCreatePlazaPost}
-              onBookmarkMaterial={handleToggleBookmark}
-              onToggleLikePost={handleToggleLikePlazaPost}
-              onToggleBookmarkPost={handleToggleBookmarkPlazaPost}
-              onReplyPost={handleReplyPlazaPost}
-              onSendToAI={(prompt) => {
-                setMaterialPromptId(undefined);
-                setJumpPrompt(prompt);
-                setTeacherNav('ai_assistant');
-              }}
-            />
-          )}
-
-          {teacherNav === 'grading' && (
-            <GradingView
-              key={`grade-${jumpQuery}-${jumpEntityId || ''}`}
-              state={state}
-              selectedClassId={selectedClassId}
-              initialQuery={jumpQuery}
-              initialSubmissionId={jumpEntityId}
-              onReviewSubmission={handleReviewSubmission}
-              onBatchApproveNormal={handleBatchApproveNormal}
-            />
-          )}
-
-          {teacherNav === 'messages' && (
-            <MessageCenterView
-              teacherName={state.opsConfig.teacherName}
-              onOpenAssignment={() => {
-                setClassHubTab('assignments');
-                setTeacherNav('classes');
-              }}
-              onNavigate={setTeacherNav}
-            />
-          )}
-        </TeacherShell>
-
-        <CommandPalette
-          open={searchOpen}
-          onClose={() => setSearchOpen(false)}
-          state={personalState}
-          onJump={(nav, q, entityId) => {
-            setJumpQuery(q || '');
-            setJumpEntityId(entityId);
-            setTeacherNav(nav);
-          }}
-        />
-
-        <MessageCenterDrawer
-          open={messagesOpen}
-          onClose={() => setMessagesOpen(false)}
-          threads={state.teacherInbox}
-          notices={state.systemNotices}
-          onReplyThread={handleReplyTeacherThread}
-          onMarkNoticeRead={handleMarkNoticeRead}
-          onNavigate={setTeacherNav}
-          mode="teacher"
-        />
-
-        {reportModal.open && (
-          <div
-            className="fixed inset-0 z-50 bg-black/40 backdrop-blur-sm flex items-center justify-center p-4"
-            onClick={() => setReportModal((r) => ({ ...r, open: false }))}
-          >
-            <div
-              className="surface-elevated view-enter w-full max-w-[640px] max-h-[82vh] flex flex-col p-6"
-              onClick={(e) => e.stopPropagation()}
-            >
-              <div className="flex items-center justify-between pb-3 border-b border-[var(--border)]">
-                <h3 className="text-[16px] font-semibold">教务学情报告</h3>
-                <button
-                  type="button"
-                  onClick={() => setReportModal((r) => ({ ...r, open: false }))}
-                  className="w-8 h-8 rounded-full flex items-center justify-center text-[var(--text-muted)] hover:bg-[var(--neutral-soft)] cursor-pointer"
-                >
-                  <X size={15} />
-                </button>
-              </div>
-              <div className="flex-1 overflow-y-auto py-4">
-                {reportModal.loading ? (
-                  <div className="py-12 flex justify-center">
-                    <LatticeLoader label="正在生成报告…" />
-                  </div>
-                ) : (
-                  <pre className="whitespace-pre-wrap text-[13px] leading-[1.7] font-sans">{reportModal.content}</pre>
-                )}
-              </div>
-              <div className="pt-3 border-t border-[var(--border)] flex justify-end">
-                <SpecularButton
-                  variant="primary"
-                  size="sm"
-                  disabled={reportModal.loading}
-                  onClick={() => {
-                    navigator.clipboard?.writeText(reportModal.content);
-                    setReportModal((r) => ({ ...r, copied: true }));
-                  }}
-                >
-                  {reportModal.copied ? (
-                    <>
-                      <Check size={13} />
-                      <span>已复制</span>
-                    </>
-                  ) : (
-                    <>
-                      <Copy size={13} />
-                      <span>复制全文</span>
-                    </>
-                  )}
-                </SpecularButton>
-              </div>
-            </div>
-          </div>
-        )}
+    <div className="relative flex min-h-dvh w-full items-center justify-center">
+      {layout !== 'desktop' && <AtmosphericBackdrop blurPx={16} veilOpacity={0.34} />}
+      <div className="relative z-10 flex w-full justify-center">
+        <MobileAppearance teacher={role==='teacher'} desktop={layout === 'desktop'} framed={framed} courseTitle={personalState.opsConfig.courseTitle}>
+          {screen}
+          {saveFailed && <div className="hw-save-error" role="alert">本机存储不足或不可用，修改尚未保存。请勿刷新。
+            <button onClick={()=>writeState(state)}>重试保存</button></div>}
+        </MobileAppearance>
       </div>
     </div>
-  );
-};
-
-export default function App() {
-  return (
-    <ThemeProvider>
-      <AppContent />
-    </ThemeProvider>
   );
 }
