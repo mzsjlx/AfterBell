@@ -1,0 +1,60 @@
+name: afterbell-local
+
+x-postgres: &postgres
+  image: postgres:16
+  healthcheck:
+    test: ["CMD-SHELL", "pg_isready -h 127.0.0.1 -U postgres -d $$POSTGRES_DB"]
+    interval: 2s
+    timeout: 3s
+    retries: 30
+    start_period: 5s
+
+services:
+  db:
+    <<: *postgres
+    environment:
+      POSTGRES_DB: afterbell_dev
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+    ports:
+      - "127.0.0.1:${AFTERBELL_DEV_PORT:-55432}:5432"
+    secrets:
+      - source: dev_admin
+        target: admin
+      - source: dev_roles
+        target: roles
+    volumes:
+      - dev_data:/var/lib/postgresql/data
+      - ./infra/postgres/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    networks: [development]
+  db-test:
+    <<: *postgres
+    profiles: [test]
+    environment:
+      POSTGRES_DB: afterbell_test
+      POSTGRES_PASSWORD_FILE: /run/secrets/admin
+    ports:
+      - "127.0.0.1:${AFTERBELL_TEST_PORT:-55433}:5432"
+    secrets:
+      - source: test_admin
+        target: admin
+      - source: test_roles
+        target: roles
+    volumes:
+      - test_data:/var/lib/postgresql/data
+      - ./infra/postgres/roles.sql:/docker-entrypoint-initdb.d/01-roles.sql:ro
+    networks: [testing]
+volumes:
+  dev_data:
+  test_data:
+networks:
+  development:
+  testing:
+secrets:
+  dev_admin:
+    file: ${AFTERBELL_LOCAL_DIR:-.afterbell}/dev-admin
+  dev_roles:
+    file: ${AFTERBELL_LOCAL_DIR:-.afterbell}/dev-roles
+  test_admin:
+    file: ${AFTERBELL_LOCAL_DIR:-.afterbell}/test-admin
+  test_roles:
+    file: ${AFTERBELL_LOCAL_DIR:-.afterbell}/test-roles

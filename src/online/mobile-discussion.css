@@ -1,0 +1,80 @@
+/* 051, 067 and 068 share the original dl-* structure and classroom theme. */
+.mr-room .md-bunny {
+  display:inline-block; flex:none; width:112px; height:112px;
+  pointer-events:none; background:url('../../public/student-assets/desktop/sun-poses.webp') 0 100% / 200% 200% no-repeat;
+  filter:drop-shadow(0 10px 14px #2a1e4e2b);
+}
+.mr-room .md-bunny[data-ling=greet] { background-position:100% 100%; }
+.mr-room .md-bunny[data-ling=smile] { background-position:100% 0; width:40px; height:40px; }
+[data-theme=studio] .mr-room .md-bunny { background-image:var(--nova-pet); filter:none; }
+[data-theme=studio] .mr-room .md-bunny[data-ling=curious] { background-position:100% 0; }
+.mr-room .dl-onstage .md-bunny { width:118px; height:118px; }
+@media (prefers-reduced-motion:no-preference) {
+  .mr-room .md-bunny:not([data-ling=greet]) { animation:md-float 4.2s ease-in-out infinite; }
+  @keyframes md-float { 50% { transform:translateY(-3.5px) rotate(-2deg); } }
+}
+.mr-room .md-hands .dl-pending .dl-contact b { min-width:0; flex:0 1 auto; }
+.mr-room .md-hands .dl-pending .dl-contact small { min-width:0; margin-top:0; }
+.mr-room .md-hands .dl-search input { padding:0; border:none; }
+.mr-room .md-hands .dl-portraits { scrollbar-width:none; }
+.mr-room .md-hands .dl-portraits button { max-width:6em; overflow-wrap:anywhere; }
+.mr-room .md-hands .dl-portraits.is-expanded button { min-width:0; }
+.mr-room .md-hands .dl-raised .dl-buzzer { gap:4px; }
+.mr-room .md-hands .dl-raised h2 { margin:0; font-size:21px; }
+.mr-room .md-hands .dl-curtain h2 { margin:4px 0 14px; font-size:clamp(23px,6.6cqw,28px); }
+@media (prefers-reduced-motion:reduce) {
+  .mr-room .dl-ripple:before { animation:none; transform:scale(1.06); opacity:.6; }
+  .mr-room .dl-ripple:after { animation:none; transform:scale(1.26); opacity:.26; }
+}
+.mr-room .md-hands .dl-buzzer .md-bunny { max-width:65%; }
+.mr-room .md-hands .dl-drawcard { flex:none; }
+.mr-room .md-hands .dl-curtain>div:first-child { min-width:0; }
+.mr-room .md-prompt { margin:0 0 14px; white-space:pre-wrap; font-weight:600; }
+.mr-room .md-manual,.mr-room .md-more {
+  display:flex; flex-wrap:wrap; gap:8px 12px; align-items:center; border-top:1px solid var(--rule); padding-top:12px; margin-top:12px;
+}
+.mr-room .md-more .dl-link { margin-left:auto; }
+.mr-room .md-more .dl-silent { padding:7px 14px; min-height:40px; font-size:14px; }
+.mr-room .md-hands select {
+  min-width:0; max-width:100%; min-height:40px; padding:4px 10px; background:var(--wash);
+  border:none; border-radius:12px; font-size:14px; color:inherit;
+}
+.mr-room .md-manual select { flex:1; }
+.mr-room .md-hands>.ia-response { margin-top:15px; }
+.mr-room .md-hands .ia-score select { flex:1 1 6em; }
+.mr-room .md-hands .ia-score .ia-button { flex:0 0 auto; padding:0 10px; }
+.mr-room .md-panel,.mr-room .md-links { display:grid; grid-template-columns:minmax(0,1fr); gap:13px; }
+.mr-room .md-panel:not(:first-child),.mr-room .md-links { margin-top:18px; }
+.mr-room .md-panel .ia-card { padding:0 0 12px; border:none; border-radius:0; background:none; gap:12px; }
+.mr-room .md-panel .ia-column { gap:13px; }
+.mr-room .md-panel .ia-column>.ia-card+.ia-card { border-top:1px solid var(--rule); padding-top:18px; }
+.mr-room .md-panel .ia-response { padding-top:15px; gap:7px; }
+.mr-room .md-panel .ia-control,.mr-room .md-panel .ia-heading button { font-size:13px; min-height:36px; }
+.mr-room .md-panel .ia-card .ia-heading>strong { font-size:17px; }
+.mr-room .md-panel .ia-card .ia-pace { gap:8px; }
+.mr-room .md-panel .ia-card .ia-pace .ia-button {
+  font-size:14px; border:none; border-radius:14px; background:var(--rail); padding:5px;
+}
+.mr-room .md-panel .ia-card .ia-pace .ia-button[aria-pressed=true] {
+  color:var(--primary-ink); background:var(--primary);
+}
+.mr-room .md-panel .ia-heading select { flex:1; }
+.mr-room .md-panel .ia-card textarea {
+  padding:14px; background:var(--rail); border:0; font-size:15px; line-height:1.7;
+}
+.mr-room .md-panel .dl-brief { margin:0; }
+.mr-room .md-panel .ia-card .primary,.mr-room .md-links .primary { min-height:44px; border-radius:24px; }
+.mr-room .md-links .edu-wide { min-width:0; }
+.mr-room .dl-page .dl-ask { justify-content:flex-start; }
+.mr-room .dl-page li p { min-width:0; white-space:pre-wrap; }
+.mr-room .dl-ledger .dl-stats b { white-space:normal; text-align:center; }
+.mr-room .dl-ledger .dl-stats>div { min-width:0; padding-inline:2px; }
+@container(max-width:350px) {
+  .mr-room .md-hands .dl-portraits.is-expanded { grid-template-columns:repeat(4,minmax(0,1fr)); }
+  .mr-room .md-hands .dl-search { flex:1; min-width:0; }
+  .mr-room .md-hands .dl-curtain { padding:17px; }
+  .mr-room .md-hands .dl-curtain .dl-main { padding-inline:12px; }
+  .mr-room .md-more { gap:7px; }
+  .mr-room .md-more .dl-silent { padding:6px 10px; }
+  .mr-room .dl-ledger .dl-stats b { font-size:16px; }
+}

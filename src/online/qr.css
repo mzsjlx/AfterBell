@@ -1,0 +1,150 @@
+.entry .login-methods { gap: clamp(12px, 4vw, 30px); flex-wrap: wrap; }
+.qr-guide {
+  display: grid;
+  justify-items: center;
+  gap: 10px;
+  padding: 18px 8px;
+  text-align: center;
+  border-radius: var(--radius);
+  background: #fff;
+  border: 1px solid var(--line);
+}
+.qr-guide p { font-size: 14px; }
+.qr-guide svg { max-width: 100%; }
+.qr-match { letter-spacing: .16em; color: var(--accent); font-size: 20px; }
+.qr-dialog { overflow-wrap: anywhere; }
+.qr-dialog h2 { display: flex; align-items: center; gap: 10px; }
+.qr-prompt {
+  position: fixed;
+  z-index: 4;
+  top: max(env(safe-area-inset-top), 10px);
+  left: 50%;
+  translate: -50% 0;
+  width: min(490px, 94vw);
+  padding: 4px 16px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  background: var(--canvas);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  font-size: 14px;
+}
+.qr-prompt button { flex: none; min-height: 44px; color: var(--accent); }
+/* U07.4 · 扫码使用账号与安全的核对卡和分组行。桌面仍用原来的登录栏。 */
+@media (max-width: 1023px), (max-aspect-ratio: 1/1) {
+  main[data-state="signed-out"]:has(> .qr-prompt) {
+    display: flex;
+    flex-direction: column;
+  }
+  main[data-state="signed-out"] > .qr-prompt {
+    position: static;
+    translate: none;
+    order: -1;
+    width: min(92vw, 430px);
+    margin: max(8px, env(safe-area-inset-top)) auto 0;
+    background: var(--wash);
+    border: none;
+  }
+  .qr-prompt button { min-width: 44px; }
+  .qr-computer .qr-guide {
+    padding: 16px;
+    border-radius: 21px;
+    border-color: #eee9e1;
+    color: #372e29;
+  }
+  .qr-guide [role="img"] { border-radius: 12px; }
+  .qr-guide .qr-match { color: inherit; }
+  .qr-dialog[open] {
+    display: flex;
+    flex-direction: column;
+    width: min(390px, calc(100vw - 32px));
+    max-height: calc(100dvh - 32px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+    background: #fffdf9;
+    color: #372e29;
+    padding: 19px clamp(16px, 5.15vw, 23px) 12px;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .qr-dialog[open] > * { flex: none; }
+  .qr-dialog h2 { order: -2; justify-content: center; font-size: 17px; }
+  .qr-dialog h2 svg { width: 19px; }
+  .qr-dialog .qr-check {
+    order: -1;
+    position: relative;
+    isolation: isolate;
+    overflow: hidden;
+    padding: 19px 18px;
+    margin: 17px 0 14px;
+    color: #654018;
+    background: linear-gradient(115deg, #ffe6af, #fff1d1);
+    border-radius: 23px;
+    font-size: 13px;
+    line-height: 1.45;
+  }
+  .qr-check::before {
+    content: "";
+    position: absolute;
+    z-index: -1;
+    width: 105%;
+    aspect-ratio: 1;
+    border: 26px solid #fff5;
+    right: -52%;
+    top: 0;
+    border-radius: 50%;
+  }
+  [data-theme="sunny"] .qr-check::after {
+    content: "";
+    z-index: -1;
+    position: absolute;
+    right: 2%;
+    bottom: 2%;
+    width: min(39%, 110px);
+    aspect-ratio: 1;
+    background: url('../../public/student-assets/desktop/inside-poses.webp') 100% 100% / 200% 200% no-repeat;
+  }
+  .qr-check .qr-match {
+    display: block;
+    width: fit-content;
+    color: inherit;
+    margin-top: 10px;
+    font-size: clamp(28px, 8vw, 34px);
+    line-height: 1.35;
+  }
+  .qr-dialog .qr-info {
+    background: white;
+    border: 1px solid #eee9e1;
+    border-radius: 21px;
+    padding-inline: 15px;
+  }
+  .qr-info p {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin: 0;
+    min-height: 54px;
+    padding-block: 10px;
+    color: inherit;
+    line-height: 1.45;
+  }
+  .qr-info p + p { border-top: 1px solid #553d2611; }
+  .qr-info bdi { max-width: 60%; color: var(--sub); font-size: 13px; text-align: right; }
+  .qr-dialog .qr-warning { margin-inline: 4px; font-size: 13px; line-height: 1.6; }
+  .qr-dialog .primary { margin-top: 16px; min-height: 48px; border-radius: 24px; }
+  .qr-dialog .back-login { margin-top: 5px; }
+  [data-theme="studio"] .qr-dialog { background: white; color: #1d1d20; }
+  [data-theme="studio"] :is(.qr-dialog .qr-info, .qr-computer .qr-guide) {
+    border: 0;
+    background: #f5f6f8;
+    border-radius: 18px;
+    color: #1d1d20;
+  }
+  [data-theme="studio"] .qr-check {
+    border-radius: 19px;
+    color: inherit;
+    background: linear-gradient(100deg,#f6f7fa 2%,#f7f9fb9e 52%,#fdf1e61a),
+      radial-gradient(ellipse 92% 137% at 95% 12%,#e8eefa 12%,#edf1fa 44%,#fff 45%,#f7f8fe 48%,#fff2e9 71%,#fff 72%,#f7f9fb 99%);
+  }
+}

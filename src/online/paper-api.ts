@@ -1,0 +1,23 @@
+import type { components } from './generated/api';
+
+type Schemas = components['schemas'];
+export type PaperSource = Schemas['PaperInfoDto']['source'];
+export type PaperMaterialRef = Schemas['PaperMaterialRefDto'];
+export type PaperQuestion = Schemas['PaperQuestionDto'];
+export type TeacherQuestion = Schemas['TeacherQuestionDto'];
+export type PaperInfo = Schemas['PaperInfoDto'];
+export type Paper = Schemas['PaperDto'];
+export type PaperGroup = Schemas['PaperGroupDto'];
+export type AssignmentTarget = Schemas['AssignmentTargetDto'];
+export type PaperPreview = Schemas['PaperPreviewDto'];
+export type AssignmentInfo = Schemas['AssignmentInfoDto'];
+export type PaperCatalog = Schemas['PaperCatalogDto'];
+export type StudentTask = Schemas['StudentTaskDto'];
+export type PaperRecipient = Schemas['PaperRecipientDto'];
+export type Assignment = Schemas['AssignmentDto'];
+export type StudentTasks = Schemas['StudentTasksDto'];
+export type AnswerDraft = Schemas['AnswerDraftDto'];
+export type Submission = Schemas['SubmissionDto'];
+export type StudentPaper = Schemas['StudentPaperDto'];
+export type GeneratedQuestions = Schemas['GeneratedQuestionsDto'];
+export type AnswerImage = Schemas['AnswerImageDto'];

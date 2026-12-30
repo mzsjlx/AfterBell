@@ -1,0 +1,11 @@
+<resources>
+    <style name="AfterBell" parent="android:style/Theme.Material.Light.NoActionBar">
+        <item name="android:colorAccent">#965010</item>
+        <item name="android:windowBackground">#FCF9F6</item>
+        <item name="android:statusBarColor">#E2F1FF</item>
+        <item name="android:navigationBarColor">#FCF9F6</item>
+        <item name="android:windowLightStatusBar">true</item>
+        <item name="android:windowLightNavigationBar">true</item>
+    </style>
+    <color name="sky">#DAEDFF</color>
+</resources>

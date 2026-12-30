@@ -1,0 +1,51 @@
+/* The live-only workbench keeps tasks and approval separate from conversation. */
+.fusion-mobile .bell-work {
+  --bw-fill:#f7f3ec;--bw-mark:#985019;--bw-cta:#ffcf60;--bw-label:#402b14;
+  --bw-cover:linear-gradient(115deg,#e3f1ff,#fff5df 82%);
+  --bw-radius:18px;
+  color:var(--fusion-ink);font-size:var(--fusion-size);line-height:1.55;
+}
+[data-theme=studio] .fusion-mobile .bell-work {
+  --bw-fill:#f5f6f8;--bw-mark:#8a4d21;--bw-cta:#1d1d20;--bw-label:#fff;
+  --bw-cover:linear-gradient(115deg,#eaf0fb,#f5f5f8 52%,#fff4eb);
+  --bw-radius:15px;
+}
+.fusion-mobile .bell-work .ag-head {
+  display:grid;grid-template-columns:1fr 1fr;gap:4px 14px;
+  align-items:center;border-radius:var(--bw-radius);background:var(--bw-cover);padding:14px 16px 8px;
+}
+.fusion-mobile .bell-work .ag-head>.pet {display:none}
+.fusion-mobile .bell-work .ag-head>label {grid-column:1/-1;max-width:100%;font-size:12px;color:var(--fusion-muted);gap:3px}
+.fusion-mobile .bell-work .ag-head select {width:100%;color:var(--fusion-ink);font-weight:650;
+  background:none;font-size:1.08rem;padding:0 3px 0 0;min-height:35px;border:none;border-radius:0}
+.fusion-mobile .bell-work .ag-head .mat-link {font-size:13px;color:var(--fusion-ink);padding:0;font-weight:500}
+.fusion-mobile .bell-work .ag-head .mat-link:last-child {justify-content:end}
+.fusion-mobile .bell-work .ag-tabs {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;
+  margin:2px 0 15px;padding:4px 0;border-bottom:1px solid var(--fusion-line);background:none;border-radius:0}
+.fusion-mobile .bell-work .ag-tabs button {min-height:43px;font-size:.9em;padding:0;color:var(--fusion-muted);white-space:normal}
+.fusion-mobile .bell-work .ag-tabs svg {display:none}
+.fusion-mobile .bell-work .ag-tabs button[aria-pressed=true] {color:var(--fusion-ink)}
+.fusion-mobile .bell-work .ag-tabs button[aria-pressed=true]::after {width:27px;margin:auto;background:var(--bw-cta)}
+.fusion-mobile .bell-work :is(.ag-work, .ag-work .ag-stack, .ag-stack.ag-answer, form.ag-stack) {
+  display:grid;grid-template-columns:minmax(0,1fr);gap:14px
+}
+.fusion-mobile .bell-work .mat-panel.ag-stack {border:none;padding:0;margin:0;background:none;box-shadow:none}
+.fusion-mobile .bell-work .mat-field {font-weight:600;font-size:.9em;gap:7px;color:var(--fusion-ink)}
+.fusion-mobile .bell-work .ag-stack .mat-field :is(select,textarea),.fusion-mobile .bell-work .ag-search input {
+  background:var(--bw-fill);color:var(--fusion-ink);font-weight:400;line-height:1.6;border:none;border-radius:14px;
+  padding:11px 14px;font-size:max(16px,var(--fusion-size));min-height:46px
+}
+.fusion-mobile .bell-work .ag-starter {background:transparent;padding:0 3px;line-height:1.6;color:var(--bw-mark);font-size:.87em}
+.fusion-mobile .bell-work .ag-stack>.mat-primary,.fusion-mobile .bell-work form.ag-stack>.mat-actions .mat-primary {
+  min-height:48px;border-radius:28px;background:var(--bw-cta);color:var(--bw-label);font-size:1em;border:none;box-shadow:none;
+  display:flex;align-items:center;justify-content:center;gap:7px;flex:1;
+}
+.fusion-mobile .bell-work .ag-intro {display:none}
+.fusion-mobile .bell-work .ag-stack small {font-size:.8em;color:var(--fusion-muted);line-height:1.55}
+.fusion-mobile .bell-work .ag-answer {border-top:1px solid var(--fusion-line);padding-top:14px}
+.fusion-mobile .bell-work .ag-answer .ag-quote {background:var(--bw-fill);border-radius:18px 6px 18px 18px}
+.fusion-mobile .bell-work .ag-answer .ag-pair article:first-child {border-radius:var(--bw-radius);border-color:var(--fusion-line);font-size:.92em}
+.fusion-mobile .bell-work .ag-history summary {background:var(--bw-fill);border-radius:var(--bw-radius);padding:14px}
+.fusion-mobile .bell-work .ag-history summary small {display:block;margin:5px 0 0 17px}
+.fusion-mobile .bell-work .ag-history[open] summary {margin-bottom:12px}
+.fusion-mobile .bell-work .ag-list label {font-size:.93em;border-color:var(--fusion-line)}

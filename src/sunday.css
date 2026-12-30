@@ -162,3 +162,5 @@
 .mobile-viewport .student-dusk-app .student-dusk-subcard:has(input[type=checkbox])>div>div>div:first-child{font-size:15px;font-weight:600}
 .mobile-viewport .student-dusk-app .student-dusk-subcard:has(input[type=checkbox])>div>div>div:last-child{font-size:12px}
 .mobile-viewport .student-dusk-app .student-dusk-subcard label:has(input[type=checkbox]){scale:1.2;padding:6px}
+
+.muse-subpage.dl-room { --dl-class-art:url('/student-assets/sun-class.png'); --dl-read-art:url('/student-assets/sun-read.png'); }

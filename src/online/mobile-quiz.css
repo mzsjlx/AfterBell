@@ -1,0 +1,33 @@
+/* U04 · 052, A19, A20. The main layout is the original dl-qa.
+   Keep desktop response borders and the online defaults out of these rows. */
+.mr-room .dl-qa .dl-response.ia-response { display:block; border-top:0; }
+.mr-room .dl-qa .dl-heading h2 { margin:0; font-size:clamp(21px,5.8cqw,26px); }
+.mr-room.dl-room .dl-qa>h2 { margin:16px 0 19px; font-size:clamp(19px,5.3cqw,25px); line-height:1.56; }
+.mr-room .dl-qa :is(.dl-answer,.dl-response) p { color:var(--ink); }
+.mr-room .dl-qa .dl-paper textarea { border:none; font-weight:inherit; font-size:16px; }
+.mr-room .dl-qa .dl-paper textarea:focus-visible { outline:1px solid #b57e45; outline-offset:1px; }
+.mr-room .dl-qa :is(.dl-row,.dl-group,.dl-actions) { flex-wrap:wrap; }
+.mr-room .dl-qa .dl-search { min-width:min(136px,100%); }
+.mr-room .dl-qa .dl-prompts button>div { min-width:0; }
+.mr-room .dl-qa .dl-response .dl-row small { flex-shrink:0; }
+.mr-room .dl-qa .dl-response .dl-row b { min-width:0; flex-shrink:1; }
+.mr-room .dl-qa .dl-response .dl-like:disabled { opacity:.8; }
+.mr-room .dl-qa .ia-draft { margin:12px 0; }
+.mr-room .dl-qa .ia-draft p { white-space:pre-wrap; }
+.mr-room .mq-round,.mr-room .mq-scoring {
+  display:flex; flex-wrap:wrap; align-items:center; gap:8px;
+  color:var(--dim); font-size:13px;
+}
+.mr-room .mq-round { margin-bottom:12px; justify-content:space-between; }
+.mr-room .mq-scoring { margin:8px 0 0 43px; }
+.mr-room .mq-scoring strong { color:var(--accent); }
+.mr-room :is(.mq-round,.mq-scoring) select {
+  min-height:38px; min-width:0; max-width:100%; padding:0 8px; font:inherit;
+  color:var(--ink); background:var(--rail); border:0; border-radius:12px;
+}
+.mr-room .dl-qa :is(.mq-collect,.mq-more) { width:100%; }
+.mr-room .mq-pet { width:min(144px,56%); background-position:0 100%; }
+@container (max-width:350px) {
+  .mr-room .mq-scoring { margin-left:0; }
+  .mr-room .dl-qa .dl-response .dl-row b { flex:1; }
+}

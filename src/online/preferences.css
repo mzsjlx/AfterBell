@@ -1,0 +1,88 @@
+/* Saved reading settings live in the signed-in tree. Draft choices only
+   affect the sample, and the next account starts at the system defaults. */
+body[data-density="compact"] main[data-state="signed-in"] {
+  --pf-size: 14px;
+  --pf-gap: 10px;
+  --pf-line: 1.44;
+}
+body[data-density="comfortable"] main[data-state="signed-in"] {
+  --pf-size: 18px;
+  --pf-gap: 18px;
+  --pf-line: 1.67;
+}
+body[data-density]:not([data-density="standard"]) .account-body :is(.acc-root,.edu-wide,.acc-row,.mat-field,
+  .mat-field > input,.mat-field > textarea,.mat-field > select,.mat-text,.sp-text,.pf-root,.pf-toggle,.pf-nav) {
+  font-size: var(--pf-size);
+  line-height: var(--pf-line);
+  overflow-wrap: anywhere;
+}
+body[data-density]:not([data-density="standard"]) .account-body :is(.edu-wide,.acc-row,.pf-toggle,.pf-nav) {
+  padding-block: var(--pf-gap);
+  min-height: 46px;
+}
+body[data-density]:not([data-density="standard"]) .account-body :is(.edu-board,.pf-stack) { gap: var(--pf-gap); }
+body[data-eye-care="on"] main[data-state="signed-in"] {
+  --canvas: #fbf4e5;
+  --rail: #f7efdc;
+  --line: #e3d9c7;
+}
+body[data-eye-care="on"] .account-body :is(.pf-panel,.acc-group,.mat-panel,.edu-wide,.edu-list,
+  .sp-text,.mat-text,.mat-field input,.mat-field textarea,.mat-field select) { background-color:#fffaf0; }
+.pf-root { margin-top: 22px; overflow-wrap: anywhere; min-width: 0; }
+.pf-root :is(.pf-stack,.pf-panel) { min-width: 0; }
+.pf-stack { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; }
+.account-body .pf-stack h2 { margin:10px 0 0; }
+.pf-panel,.pf-preview {
+  padding: 4px 17px;
+  background: white;
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+}
+.pf-panel > :is(small,strong,p,.mat-action,.mat-link) { margin-block: 12px; }
+.pf-nav,.pf-toggle,.pf-line,.pf-faq summary,.pf-ticket summary {
+  display:flex;
+  align-items:center;
+  gap:12px;
+  justify-content:space-between;
+  text-align:left;
+  width:100%;
+  min-width:0;
+  min-height:50px;
+  padding:12px 0;
+}
+.pf-panel > * + :is(.pf-nav,.pf-toggle,.pf-faq) { border-top:1px solid var(--line); }
+.pf-nav small { margin-left:auto; text-align:right; }
+.pf-nav { justify-content:flex-start; }
+.pf-toggle { cursor:pointer; }
+.pf-toggle input { width:21px; height:21px; margin:0; flex:none; accent-color:var(--accent); }
+.pf-time { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(130px,100%),1fr)); gap:10px; }
+.pf-root .mat-field > :is(input,textarea,select) { max-width:100%; min-width:0; height:auto; min-height:46px; }
+.pf-choice { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); padding:4px; border-radius:14px; background:var(--wash); }
+.pf-choice button { min-height:44px; padding:6px 2px; border-radius:11px; font-size:.94em; overflow-wrap:anywhere; }
+.pf-choice button[aria-pressed="true"] { background:white; box-shadow:0 2px 5px #29201b12; color:var(--accent); font-weight:650; }
+.pf-preview { padding:1.25em; font-size:16px; line-height:1.55; }
+.pf-preview[data-size="compact"] { font-size:14px; line-height:1.44; }
+.pf-preview[data-size="comfortable"] { font-size:18px; line-height:1.67; }
+.pf-preview[data-warm="true"] { background:#fffaf0; }
+.pf-preview strong { display:block; margin:.8em 0 .35em; }
+.pf-root summary { cursor:pointer; list-style:none; }
+.pf-root summary::-webkit-details-marker { display:none; }
+.pf-faq[open] summary svg { transform:rotate(180deg); }
+.privacy-edition { line-height:1.65; overflow-wrap:anywhere; margin-block:14px; }
+.privacy-edition summary { cursor:pointer; font-weight:600; }
+.privacy-edition details { border-top:1px solid var(--line); }
+.privacy-edition p { margin-block:0 12px; }
+.privacy-edition p:first-child { color:var(--accent); font-size:.9em; }
+.pf-event > small { display:block; margin-top:4px; }
+.pf-faq .mat-actions { margin:12px 0; }
+.pf-ticket summary { flex-wrap:wrap; }
+.pf-ticket summary strong { color:var(--accent); }
+.pf-ticket p { white-space:pre-wrap; }
+.pf-event { margin:14px 0; padding-left:12px; border-left:3px solid var(--line); }
+.pf-ticket form { padding:12px 0; }
+.pf-root .mat-action { white-space:normal; min-width:0; }
+@media (max-width:380px) {
+  .pf-panel { padding-inline:12px; }
+  .pf-choice button { font-size:14px; }
+  .pf-nav,.pf-line,.pf-toggle { gap:8px; }
+}

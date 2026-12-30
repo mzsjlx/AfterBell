@@ -1,0 +1,94 @@
+.school-admin {
+  display: grid;
+  gap: 20px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+.school-admin nav {
+  display: grid;
+  gap: 6px;
+  padding: 5px;
+  background: var(--rail);
+  border-radius: var(--radius);
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+}
+.school-admin nav button {
+  min-height: 42px;
+  padding: 6px;
+  gap: 7px;
+  justify-content: center;
+  border-radius: calc(var(--radius) - 4px);
+  font-size: 14px;
+}
+.school-admin nav button[aria-pressed=true] {
+  color: var(--primary-ink);
+  background: var(--primary);
+  font-weight: 650;
+}
+.school-admin .school-panel {
+  display: grid;
+  gap: 16px;
+  padding: clamp(14px, 3cqw, 24px);
+  border: 1px solid var(--line);
+  border-radius: var(--radius);
+  background: #fff;
+  min-width: 0;
+  max-width: none;
+}
+.school-panel h3 { font-size: 17px; margin: 0; }
+.school-panel p { line-height: 1.65; font-size: 14px; }
+.school-panel label {
+  min-width: 0;
+  display: grid;
+  gap: 7px;
+  color: var(--sub);
+  font-size: 14px;
+}
+.school-panel :is(select, input:not([type=checkbox]), textarea) {
+  display: block;
+  width: 100%;
+  min-width: 0;
+  box-sizing: border-box;
+  padding: 12px;
+  border: 1px solid var(--line);
+  border-radius: 11px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--ink);
+  background: var(--canvas);
+}
+.school-panel textarea { line-height: 1.6; resize: vertical; }
+.school-panel :is(input, textarea, select):focus-visible { outline: 2px solid var(--accent); }
+.school-panel .primary { margin-top: 0; }
+.school-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+.school-subtitle, .school-list li {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.school-list li { padding: 12px 0; }
+.school-list li + li { border-top: 1px solid var(--line); }
+.school-list li:last-child { padding-bottom: 0; }
+.school-list small { margin-top: 4px; }
+.school-list button, .school-minor {
+  color: var(--accent);
+  min-height: 42px;
+  font-weight: 600;
+  font-size: 14px;
+}
+.school-alert, .school-panel .school-alert { color: #a43a26; }
+.school-admin .school-note {
+  background: var(--wash);
+  padding: 14px;
+  border-radius: 12px;
+  display: grid;
+  gap: 8px;
+}
+.school-note code { font-size: 16px; user-select: all; }
+.school-panel .school-check { display: flex; min-height: 42px; gap: 9px; align-items: center; }
+@media (max-width: 620px) {
+  .school-admin nav button { display: grid; justify-items: center; gap: 4px; padding: 8px 2px; font-size: 13px; }
+  .school-grid { grid-template-columns: 1fr; }
+}

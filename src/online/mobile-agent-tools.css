@@ -1,0 +1,109 @@
+/* U07.2 · Teacher-only forms. Follow 039 for delivery rows and 076/078
+   for the editable fields. The workbench owns the header and page inset. */
+.fusion-mobile .bell-work :is(.agent-approval,.agent-finish,.weekly-panel) {
+  --ba-fill:#f7f3ec; --ba-mark:#9c4a13;
+  --ba-cover:linear-gradient(110deg,#fff0d4,#fff6e6);
+  --ba-cta:#ffcf60; --ba-text:#462c12; --ba-shadow:none;
+  --ba-picked:#e6f1ff; --ba-blue:#365d8c; --ba-radius:19px;
+  display:grid; grid-template-columns:minmax(0,1fr); gap:14px;
+  margin:0; padding:0 0 16px; border:none; border-radius:0; background:transparent;
+  font-size:var(--fusion-size); line-height:1.5; color:var(--fusion-ink); overflow-wrap:anywhere;
+
+  & :is(div,form,label,strong,section,input,select,textarea,button) { min-width:0; max-width:100% }
+  & strong { font-weight:650 }
+  & p { margin:0; font-size:.9375em; line-height:1.65; color:var(--fusion-ink) }
+  & small { color:var(--fusion-muted); font-size:.8125em; line-height:1.6 }
+  & [role=alert] { color:#ad3821; font-size:.875em }
+  & .mat-field { gap:7px; font-size:.875em; font-weight:600 }
+  & :is(select,textarea,input[type=search],input[type=datetime-local]) {
+    display:block; width:100%; padding:10px 12px; border:0; border-radius:12px;
+    min-height:46px; color:var(--fusion-ink); background:var(--ba-fill);
+    font:inherit; font-size:max(16px,var(--fusion-size)); font-weight:400; text-overflow:ellipsis;
+  }
+  & textarea { line-height:1.7; resize:vertical }
+  & input[type=checkbox] { flex:none; width:19px; height:19px; accent-color:var(--ba-blue) }
+  & button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-height:44px }
+  & .mat-actions { gap:8px }
+  & button.mat-link { color:var(--ba-mark); font-size:.875em; font-weight:550 }
+  & button.mat-action { border:none; background:var(--ba-fill); font-size:.875em; border-radius:24px }
+  & button.mat-primary, & button.mat-primary:not(:disabled):hover {
+    min-height:48px; padding:9px 14px; border:none; border-radius:26px;
+    font-size:.9375em; font-weight:650; background:var(--ba-cta); color:var(--ba-text);
+    box-shadow:var(--ba-shadow);
+  }
+  & button.mat-primary:disabled { box-shadow:none; opacity:.5 }
+  & :is(.aa-summary,.weekly-plan,.ag-list) {
+    padding:17px; border-radius:var(--ba-radius); background:var(--ba-cover);
+  }
+}
+[data-theme=studio] .fusion-mobile .bell-work :is(.agent-approval,.agent-finish,.weekly-panel) {
+  --ba-fill:#f5f6f8; --ba-mark:#a2541d; --ba-radius:14px;
+  --ba-cover:radial-gradient(ellipse 62% 138% at 8% 15%,#fff5e8ae,transparent 88%),
+    radial-gradient(ellipse 84% 126% at 99% 34%,#eaf2ffb8,transparent 94%),#fafafb;
+  --ba-cta:linear-gradient(171deg,#383a40 0%,#18181b 68%,#1c1d21); --ba-text:white;
+  --ba-shadow:inset 0 1px 1px #fff5,0 1px 2px #15161917,0 5px 10px -6px #0005;
+  --ba-picked:#edf3fd; --ba-blue:#4e70be;
+}
+
+.fusion-mobile .bell-work .agent-approval {
+  & .mat-tabs {
+    display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:0;
+    border-radius:26px; padding:3px; background:var(--ba-fill);
+  }
+  & .mat-tabs button { padding:3px; border-radius:24px; min-height:39px; font-size:.875em }
+  & fieldset { gap:12px }
+  & fieldset > button.mat-link { justify-self:start }
+  & .aa-class {
+    gap:0; padding:0 14px; border:0; border-radius:var(--ba-radius); background:var(--ba-fill);
+  }
+  & .aa-class label { min-height:56px; padding-block:9px; justify-content:space-between; font-weight:600 }
+  & .aa-class input[type=checkbox] { order:1 }
+  & .aa-class:has(:checked) { background:var(--ba-picked); padding-bottom:12px }
+  & .aa-class input[type=datetime-local] { background:#fff; padding-inline:8px; font-size:.9375em }
+  & .aa-group { font-size:1.0625em }
+  & .aa-find { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:6px 12px }
+  & .aa-find small { grid-column:1/-1; color:var(--ba-mark); font-weight:600 }
+  & .aa-people { max-height:min(240px,36dvh); border-radius:var(--ba-radius); padding-inline:13px; background:var(--ba-fill) }
+  & .aa-people label { min-height:48px; font-size:.9375em }
+  & .aa-people label+label { border-top:1px solid var(--fusion-line) }
+  & .aa-people > small { padding-block:14px }
+  & .aa-people label small { margin-left:auto }
+  & .aa-summary { font-size:1.125em; line-height:1.5 }
+  & .aa-summary svg { color:var(--ba-mark) }
+  & .aa-destination { gap:4px; padding-top:13px; border-color:var(--fusion-line) }
+  & .mat-text { padding:14px 16px; border-radius:var(--ba-radius); background:var(--ba-fill) }
+  & .aa-expires { color:var(--ba-mark) }
+  & .aa-actions { border-top:1px solid var(--fusion-line); padding-top:14px; gap:15px }
+  & .aa-actions button.mat-primary { flex:1 1 8em }
+}
+
+.fusion-mobile .bell-work .agent-finish {
+  & > .ag-line strong { font-size:1.125em }
+  & .ag-list .ag-line { gap:4px 12px; font-size:.9375em }
+  & .ag-list .ag-line+.ag-line { margin-top:12px; padding-top:12px; border-top:1px solid var(--fusion-line) }
+  & .ag-list strong { flex:none }
+  & .af-warning { color:var(--ba-mark); font-size:.875em }
+  & > strong[role=status] { color:var(--ba-mark); text-align:center }
+}
+
+.fusion-mobile .bell-work .weekly-panel {
+  & h2.mat-label { font-size:1.125em; color:var(--fusion-ink); margin:0 auto 0 0 }
+  & .weekly-scope { font-size:.9375em }
+  & .weekly-scope span { color:var(--fusion-muted); font-size:.875em }
+  & .weekly-consent { grid-template-columns:minmax(0,1fr); gap:16px }
+  & .weekly-options { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  & .weekly-options label:first-child { grid-column:1/-1 }
+  & .weekly-check {
+    border-top:1px solid var(--fusion-line); padding-top:14px; gap:10px;
+    font-size:.875em; line-height:1.65; cursor:pointer;
+  }
+  & .weekly-plan { gap:10px; grid-template-columns:minmax(0,1fr) }
+  & .weekly-plan .weekly-scope strong { font-size:1.1875em }
+  & .weekly-plan:not([data-state=active]) { background:var(--ba-fill) }
+  & .weekly-plan .mat-actions { border-top:1px solid var(--fusion-line); padding-top:12px }
+  & .weekly-plan .mat-actions span { flex-basis:100%; font-size:.875em }
+  & .weekly-plan button.mat-action { flex:1; background:white; font-weight:600 }
+  & .weekly-plan button:is(.mat-link,.mat-primary) { flex:1 1 6.5em }
+  & .weekly-run { gap:8px; padding-block:16px; border-color:var(--fusion-line) }
+  & .weekly-run p { white-space:pre-wrap }
+}

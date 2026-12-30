@@ -1,0 +1,18 @@
+.mat-panel.weekly-panel, .weekly-consent, .weekly-plan {
+  display: grid;
+  min-width: 0;
+  gap: 12px;
+}
+.mat-panel.weekly-panel { padding-block: 14px 20px; overflow-wrap: anywhere; }
+.weekly-panel h2.mat-label { margin: 0 auto 0 0; font-size: 17px; }
+.weekly-panel p { margin: 0; font-size: 14px; line-height: 1.65; }
+.weekly-panel small { color: var(--sub); font-size: 13px; line-height: 1.6; }
+.weekly-options { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(140px,100%),1fr)); gap: 12px; }
+.weekly-options .mat-field, .weekly-options select { min-width: 0; width: 100%; }
+.weekly-plan { padding: 14px; gap: 7px; border-radius: var(--radius); background: var(--wash); }
+.weekly-scope { display: flex; flex-wrap: wrap; gap: 6px 12px; align-items: center; justify-content: space-between; font-size: 15px; }
+.weekly-scope span { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; color: var(--sub); }
+.weekly-panel .weekly-check { display: flex; gap: 10px; line-height: 1.6; font-size: 14px; align-items: flex-start; }
+.weekly-panel .weekly-check input[type=checkbox] { flex: none; width: 18px; height: 18px; margin-top: 2px; accent-color: var(--accent); }
+.weekly-run { display: grid; gap: 4px; padding-block: 12px; border-top: 1px solid var(--line); }
+.weekly-run:last-child { padding-bottom: 0; }

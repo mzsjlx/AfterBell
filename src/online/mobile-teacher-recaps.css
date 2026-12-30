@@ -1,0 +1,124 @@
+/* TeacherLessonRecapArchiveView · 047 / 048. sun-ledger.css keeps the diary
+   and tab metrics. Use document scroll so the account stack restores the row. */
+.fusion-mobile .edu-body.tr-body {display:block;padding:0;gap:0;container-type:inline-size}
+.fusion-mobile .tr-page {
+  --ink:var(--mp-ink);--muted:#776d64;--blue:#355b8e;--sky:#e7f3ff;--sun:#ffcf60;
+  --edge:var(--fusion-pad);--paper:var(--mp-head);--line:var(--mp-line);
+  padding-inline:0;color:var(--ink);font-size:14px;line-height:1.5;
+}
+.tr-page .mp-top {
+  margin:0;font-size:16px;position:sticky;top:env(safe-area-inset-top,0px);z-index:4;background:var(--mp-head);
+}
+.tr-page .tg-tabs {
+  top:calc(58px + env(safe-area-inset-top,0px));display:flex;gap:15px;
+}
+.tr-page .tg-tabs.tg-types {gap:10px}
+.tr-page .tg-tabs button {min-height:48px;padding:0;gap:4px;justify-content:center}
+.tr-page .tg-heading>small {display:flex}
+.tr-page .tg-heading h1 {letter-spacing:0}
+.tr-page .tg-reading h3 {font-size:15px;font-weight:650;line-height:1.5}
+.tr-page .tg-reading {overflow:visible}
+.tr-page .tg-reading p,.tr-page .tg-reading h3 {margin-block:0}
+.tr-page .tg-archive {
+  background-image:linear-gradient(90deg,#fff0d8cb 10%,transparent 70%),
+    url('../../public/student-assets/desktop/sun-read.webp');
+}
+.tr-page .tg-heading:before {background-image:url('../../public/student-assets/desktop/sun-poses.webp')}
+.fusion-mobile .account-body:has(.tr-record) > .ls-float {bottom:calc(80px + var(--fusion-safe))}
+.tr-page .tg-diary button {display:flex;gap:14px;color:var(--ink);white-space:normal}
+.tr-page .tg-diary button>span>span {flex-wrap:wrap;row-gap:1px}
+.tr-page .tg-diary button>span {overflow-wrap:anywhere}
+.tr-page .tg-diary svg,.tr-page .tg-heading svg {flex:none}
+.tr-page .tg-facts sub {vertical-align:baseline}
+.tr-page .tg-insights p,.tr-page .tg-responses article p,.tr-page .tg-doubts article p {margin-top:4px;white-space:pre-wrap}
+.tr-page .tg-insights details {margin-block:14px}
+.tr-page .tg-insights>div,.tr-page .tg-doubts article p {flex-wrap:wrap}
+.tr-page .tg-insights>div button {margin-left:auto}
+.tr-page .tg-responses select {
+  padding:10px 4px;margin-bottom:10px;width:100%;max-width:100%;background:none;border:0;
+  color:var(--muted);font:inherit;text-overflow:ellipsis;
+}
+.tr-page .tg-segment article>div {min-width:0}
+.tr-page .tg-recap-foot {padding:12px var(--edge) max(12px,var(--fusion-safe))}
+.tr-page .tg-recap-foot .tg-primary {gap:7px}
+.tr-page .tr-tools,.tr-filters .tr-tools {
+  display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px 12px;
+  margin:24px var(--edge) 0;border-top:1px solid var(--mp-line);padding-top:10px;
+}
+/* Give the recap the space between the 58px header and the fixed action.
+   The extra connected controls follow the recap and stay reachable by scrolling. */
+.tr-record .tr-review:has(.tg-insights) {
+  display:flow-root;
+  min-height:calc(100dvh - 58px - 59px - max(12px,var(--fusion-safe)) - env(safe-area-inset-top,0px));
+}
+.tr-tools button,.tr-tools select {background:none;border:0;color:var(--mp-muted);font-weight:520;font-size:13px;min-height:42px}
+.tr-filters label,.tr-filters [role=group] button {
+  display:flex;align-items:center;justify-content:space-between;gap:10px;min-height:50px;
+  width:100%;font-size:15px;text-align:left;padding-block:10px;border-bottom:1px solid var(--mp-line);
+}
+.tr-filters label :is(input,select) {
+  min-width:0;width:55%;background:none;border:0;text-align:right;font-size:14px;color:var(--mp-muted);
+}
+.tr-filters [role=group] button[aria-pressed=true] {color:var(--mp-accent);font-weight:620}
+.tr-filters [role=group] svg {flex:none}
+[data-theme=studio] .fusion-mobile .tr-page {
+  --muted:#686974;--blue:#4b70cd;--sky:#edf3fd;--ochre:var(--mp-accent);--rust:var(--ochre);
+  --panel-light:radial-gradient(ellipse 62% 138% at 8% 15%,#fff5e8ae,transparent 88%),
+    radial-gradient(ellipse 84% 126% at 99% 34%,#eaf2ffb8,transparent 94%),#fafafb;
+  --rim:inset 0 1px #ffffffad,inset 0 0 0 .6px #3436440a;
+  --segment:0 1px 4px #15152519,0 0 0 .5px #14162506;
+  --nova-wave:radial-gradient(ellipse 92% 137% at 95% 12%,#e8eefa 12%,#edf1fa 44%,#fff 45%,#f7f8fe 48%,#fff2e9 71%,#fff 72%,#f7f9fb 99%);
+  --nova-panel:#f5f6f8;font-variant-numeric:tabular-nums;
+}
+[data-theme=studio] .tr-page .tg-tabs button i {height:2px;left:10%;right:10%;background:var(--ochre)}
+[data-theme=studio] .tr-page :is(.tg-primary,.tg-empty button) {
+  background:var(--mp-active);color:#fff;font-weight:590;box-shadow:var(--mp-shadow);border-radius:28px;
+}
+[data-theme=studio] .tr-page .tg-archive {
+  margin:5px 0 0;border-radius:0;
+  background:linear-gradient(#fff,transparent 40%,transparent 90%,#fff),linear-gradient(90deg,#fff 4%,#fff8 55%,#fff0),
+    var(--nova-wave) center 70% / cover;
+  padding:18px var(--edge) 26px;color:var(--ink);
+}
+[data-theme=studio] .tr-page .tg-archive button {
+  background:#fffc;box-shadow:var(--segment);color:var(--ink);border-radius:22px;margin-bottom:8px;
+}
+[data-theme=studio] .tr-page .tg-archive h1 {
+  font-size:clamp(28px,8.1cqw,38px);letter-spacing:-.035em;line-height:1.2;
+  margin:8px 0 12px;font-weight:690;color:var(--ink);
+}
+[data-theme=studio] .tr-page .tg-archive p {color:#606169}
+[data-theme=studio] .tr-page .tg-diary button:nth-child(n) time {background:none;color:var(--muted);padding:0;width:56px;font-size:11px;gap:2px}
+[data-theme=studio] .tr-page .tg-diary time b {font-weight:520;font-size:30px;letter-spacing:-.04em;color:var(--ink)}
+[data-theme=studio] .tr-page .tg-diary button>span {border-left:1px solid var(--line);padding-left:17px}
+[data-theme=studio] .tr-page .tg-diary button>span em {background:var(--muted)}
+[data-theme=studio] .tr-page .tg-diary strong {font-size:16px;margin:6px 0;text-wrap:balance}
+[data-theme=studio] .tr-page .tg-diary svg {color:var(--muted)}
+[data-theme=studio] .tr-page .tg-heading {background:var(--panel-light);box-shadow:var(--rim);color:var(--ink);padding:18px;border-radius:18px}
+[data-theme=studio] .tr-page .tg-heading:before {content:none}
+[data-theme=studio] .tr-page .tg-heading h1 {padding-right:0;font-size:clamp(20px,5.8cqw,26px)}
+[data-theme=studio] .tr-page .tg-heading>small {color:var(--muted)}
+[data-theme=studio] .tr-page .tg-facts {border-top:1px solid var(--line);color:var(--muted);padding-top:16px;margin-top:16px}
+[data-theme=studio] .tr-page .tg-facts div+div {border-color:var(--line)}
+[data-theme=studio] .tr-page .tg-facts b {font-size:25px;font-weight:540;color:var(--ink);margin-bottom:5px}
+[data-theme=studio] .tr-page .tg-insights section {gap:13px;padding-bottom:23px}
+[data-theme=studio] .tr-page .tg-insights section i {width:25px;height:25px;color:var(--ink);background:none}
+[data-theme=studio] .tr-page .tg-insights section i svg {width:21px;height:21px}
+[data-theme=studio] .tr-page .tg-insights section:nth-child(-n+2)::after {border-left:1px solid var(--line);left:12px;top:35px}
+[data-theme=studio] .tr-page .tg-insights p,
+[data-theme=studio] .tr-page .tg-responses article p {color:#42434a;line-height:1.78}
+[data-theme=studio] .tr-page .tg-responses section {background:var(--nova-panel);border-radius:16px}
+[data-theme=studio] .tr-page .tg-responses h3 {color:var(--ink)}
+[data-theme=studio] .tr-page .tg-doubts article>b {background:none;color:var(--ochre);font-size:20px}
+[data-theme=studio] .tr-page .tg-doubts article small {font-size:12px}
+[data-theme=studio] .tr-page .tg-interactions strong {white-space:nowrap}
+[data-theme=studio] .tr-page .tg-recap-foot {
+  background:linear-gradient(180deg,#ffffffed,#f8f8fbd9);border-top:1px solid #ececf0;
+  backdrop-filter:saturate(125%) blur(18px);-webkit-backdrop-filter:saturate(125%) blur(18px);
+}
+@container(max-width:352px) {
+  [data-theme=studio] .tr-page .tg-diary button>span {padding-left:12px}
+  [data-theme=studio] .tr-page .tg-facts {font-size:11px}
+  .tr-page .tg-tabs.tg-types,.tr-page .tg-overview {gap:7px}
+  .tr-page .tg-types button,.tr-page .tg-overview button {font-size:13px}
+}

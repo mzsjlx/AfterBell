@@ -1,0 +1,33 @@
+/* U07.4 — use the existing entry artwork and 077 identity pass. */
+main[data-verifying] > :not(.recovery-check) {visibility:hidden;pointer-events:none}
+.recovery-check {
+  position:fixed;inset:0;z-index:60;background:var(--canvas);
+  display:flex;align-items:center;justify-content:center;gap:10px;color:var(--sub);
+}
+.recovery-start h1 {margin-bottom:8px}
+.entry .recovery-start p {font-size:15px}
+.entry .recovery-start .primary {margin-top:24px}
+.recovery-note,.account-layout .recovery-line {
+  display:flex;align-items:center;gap:9px;min-height:46px;flex:none;
+  font-size:13px;line-height:1.55;font-weight:550;
+  padding:2px 4px 2px 14px;background:#fff1d7;color:#724315;border-radius:15px;
+}
+.recovery-note {margin:20px 0 12px}
+.recovery-line {margin:10px auto;width:min(100%,550px)}
+.fusion-mobile .recovery-line {width:min(90%,550px)}
+[data-theme=studio] :is(.recovery-note,.recovery-line) {
+  color:#30343f;background:linear-gradient(115deg,#f5f5f7,#ebeff6 80%,#f7f2ed);
+}
+:is(.recovery-line,.recovery-note) button {
+  flex:none;margin-left:auto;min-height:44px;min-width:42px;font-size:13px;font-weight:650;
+}
+.recovery-line button {padding:0 9px}
+.mp-shell .mp-viewport .space-pass :is(strong,span) {overflow-wrap:anywhere}
+.mp-shell .mp-viewport .space-pass strong {font-size:clamp(20px,5.65vw,24px);line-height:1.36}
+.mp-shell[data-account=spaces] .acc-row-copy {white-space:normal;overflow-wrap:anywhere;min-width:0}
+.mp-shell[data-account=spaces] .acc-row[aria-pressed=true] {opacity:1;color:var(--ink)}
+.mp-shell[data-account=spaces] .acc-row[aria-pressed=true] > svg:last-child {color:var(--accent)}
+@media (max-width:360px) {
+  .account-layout .recovery-line {padding-left:9px;gap:6px;font-size:12px}
+  .recovery-line button {padding-inline:5px}
+}

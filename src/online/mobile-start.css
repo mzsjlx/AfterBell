@@ -1,0 +1,244 @@
+/* Course header and shortcut strip. MobileHomeChrome, sunday.css and nova-opal.css
+   define the proportions. Keep this surface independent from the local demo tree. */
+.fusion-mobile[data-home=true] { --canvas:#fffdf9; }
+body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:#fbf4e5; }
+.fusion-mobile .fs-board {
+  display:block; margin:0 var(--fusion-bleed); container-type:inline-size;
+  background:var(--fusion-air); color:var(--fusion-ink);
+}
+.fusion-profile-tools { margin-top:20px; }
+.fs-cover,.fs-empty {
+  color:var(--fusion-home-ink); position:relative; isolation:isolate;
+  height:clamp(230px,63cqw,290px); touch-action:pan-y pinch-zoom;
+}
+.fs-empty { display:grid; place-items:center; }
+.fs-sky {
+  position:absolute; pointer-events:none; inset:-24px 0 0; z-index:-1;
+  background:var(--sky) center bottom/100% 100% no-repeat;
+  mask-image:linear-gradient(transparent,#000 17%);
+}
+[data-teacher=true] .fs-sky { background-image:var(--teacher) }
+.fs-story { position:absolute; left:6.05%; top:13%; width:49%; }
+.fs-story>div,.fs-story p,.fs-story small,.fs-title strong,.fs-time strong,.fs-time small {
+  overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;
+}
+.fs-story>div { font-size:clamp(12px,3.46cqw,15px); font-weight:600; }
+.fs-story>div svg { vertical-align:-2px; margin-right:5px; }
+.fs-title {
+  display:flex; max-width:100%; justify-content:flex-start; margin:7px 0 6px; gap:2px;
+  font-size:clamp(26px,8.6cqw,37px); line-height:1.23; letter-spacing:.2px;
+}
+.fs-title strong { font-weight:800; }
+[data-teacher=true] .fs-title,.fs-title[data-long=true] {
+  font-size:clamp(20px,5.95cqw,27px); margin:11px 0 8px; letter-spacing:-.5px;
+}
+.fs-story p { color:inherit; opacity:.85; font-size:clamp(12px,3.46cqw,15px); line-height:1.55; }
+.account-body .fs-story small,.fs-links svg { display:none; }
+/* Student classroom only. Keep the room beside short topics, or wrap it as a unit. */
+[data-theme=sunny] [data-teacher=false] .fs-cover[data-classroom=true] .fs-story:has(>small) {
+  display:flex; flex-wrap:wrap; align-items:baseline; column-gap:1em; overflow:hidden;
+  top:10%;
+  & > div, & > .fs-title { flex-basis:100%; }
+  & > .fs-title { margin:4px 0; }
+  & p span, & small svg { display:none; }
+  & small { display:block; opacity:.85; font-size:clamp(12px,3.46cqw,15px); line-height:1.45; }
+  & p { line-height:1.45; }
+  /* The separator sits in the gap and clips away when the room starts a line. */
+  & small::before { content:'·'; position:absolute; margin-left:-.75em; }
+  &:has(.fs-title[data-long=true]) { top:6%; }
+  & .fs-title[data-long=true] { font-size:clamp(19px,5.35cqw,24px); margin:2px 0; }
+}
+.fs-cover .fs-enter {
+  position:absolute; left:6%; top:58%; height:43px; gap:9px; padding-inline:19px; border-radius:28px;
+  background:#ffcf62; color:#47301b; font-size:15px; font-weight:700;
+  box-shadow:inset 0 1px 1px #fff8, 0 4px 12px #af702519;
+}
+[data-teacher=true] .fs-enter { background:#fffdf8; color:#5e3819; }
+.fs-dots { position:absolute; display:flex; align-items:center; bottom:6%; left:5%; height:30px; }
+.fs-dots button { height:34px; width:17px; }
+.fs-dots button[aria-pressed=true] { width:23px; }
+.fs-dots i { width:6px; height:6px; background:currentColor; opacity:.23; border-radius:8px; }
+.fs-dots [aria-pressed=true] i { width:17px; opacity:.8; }
+.fs-main { position:relative; margin-top:-5px; padding:10px 0 16px; border-radius:28px 28px 0 0; background:var(--canvas); font-size:var(--fusion-size); }
+.fs-links { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:7px 9px 18px; }
+.fs-links button { display:grid; justify-items:center; gap:7px; padding:2px 0 6px; font-size:min(4.1cqw,.875em); line-height:1.45; font-weight:550; }
+@media(min-height:810px) {
+  .fs-main { padding-top:17px; }
+  .fs-links { padding-bottom:24px; }
+}
+@media(max-height:730px) {
+  .fs-cover,.fs-empty { height:clamp(211px,58cqw,245px); }
+  .fs-links { padding-bottom:11px; }
+}
+/* StudentLiveIslandBanner and TeacherHomeFlow place this between cover and shortcuts. */
+.fs-rooms,.fs-board .fs-live {
+  display:flex; align-items:center; width:calc(100% - 32px); margin:4px 16px 7px;
+  text-align:left; padding:12px 14px; gap:12px; border-radius:19px; background:#ffefcf; color:#493020;
+}
+.fs-rooms { font:inherit; font-size:.875em; min-height:44px; background:var(--canvas); color:inherit; }
+.fs-bars { flex:none; display:flex; align-items:flex-end; justify-content:center; gap:2.5px;
+  width:36px; height:36px; padding-bottom:11px; border-radius:50%; background:#fffaf2; color:#b65724; }
+.fs-bars i { width:2.5px; height:6px; border-radius:5px; background:currentColor; transform-origin:bottom; }
+.fs-bars i:nth-child(2) { height:12px; animation-delay:-.6s; }
+.fs-bars i:nth-child(3) { height:8px; animation-delay:-.3s; }
+.fs-now { flex:1; min-width:0; }
+.fs-now strong,.fs-live .fs-now small { display:block; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+.fs-now strong { font-size:.90625em; line-height:1.25; font-weight:600; }
+.fs-live .fs-now small { margin-top:2px; color:#796452; font-size:.75em; line-height:1.55; }
+.fs-resume { display:flex; align-items:center; gap:2px; flex:none; border-radius:24px; background:#ffce60;
+  padding:0 12px; min-height:32px; color:#372e29; font-size:.75em; font-weight:600; }
+[data-teacher=true] .fs-live {
+  margin-block:0 12px; padding-inline:16px; background:#44658a; color:white; border-radius:20px;
+  box-shadow:0 14px 26px -16px #38286c80; gap:10px;
+}
+[data-teacher=true] .fs-bars { color:#ffdfc7; background:none; width:13px; height:13px; padding:0; }
+[data-teacher=true] .fs-now strong { font-size:.875em; }
+[data-teacher=true] .fs-resume { background:white; min-height:28px; }
+[data-theme=studio] .fs-main .fs-live {
+  background:linear-gradient(120deg,#f7f8fa,#eef3fb); box-shadow:inset 0 1px 1px #ffffff10;
+  border-radius:17px; color:#1e1e22;
+}
+[data-theme=studio] .fs-live .fs-resume { background:#1c1d21; color:white; }
+[data-theme=studio] .fs-live .fs-bars { background:none; color:#a2541d; }
+[data-theme=studio] .fs-live .fs-now small { color:#575961; }
+.fs-links i { width:clamp(51px,14.4cqw,68px); aspect-ratio:1; clip-path:inset(1px); background:url('../../public/student-assets/sun-icons.png') 0 0/200% 200% no-repeat; }
+.fs-links button:nth-child(2) i { background-position:100% 0; }
+.fs-links button:nth-child(3) i { background-position:0 100%; }
+.fs-links button:nth-child(4) i { background-position:100% 100%; }
+.fs-heading,.fs-time,.fs-teacher-tools,.fs-extra { margin-inline:var(--fusion-pad); }
+.fs-heading { display:flex; align-items:center; justify-content:space-between; }
+.fs-heading strong { position:relative; font-size:1.3em; font-weight:750; isolation:isolate; }
+.fs-heading strong::after { content:''; position:absolute; bottom:1px; left:1px; right:-2px; transform:rotate(-2deg); border-radius:50%; height:8px; background:#ffe395; z-index:-1; }
+.fs-heading button { font-size:.83em; color:var(--fusion-muted); gap:1px; min-height:44px; }
+.fs-board button.fs-time,.fs-teacher-tools button {
+  display:flex; width:calc(100% - 2 * var(--fusion-pad)); border-radius:0; border:0;
+  background:none; padding:12px 0; min-height:78px; justify-content:flex-start; align-items:center;
+  color:var(--fusion-ink); text-align:left; gap:10px; border-bottom:1px solid var(--fusion-line);
+}
+.fs-board button.fs-time>span { display:block; min-width:0; }
+.fs-board button.fs-time strong { display:block; font-size:clamp(14px,4.1cqw,18px); color:inherit; }
+.fs-board button.fs-time small,.fs-teacher-tools button small { display:block; font-size:.79em; color:var(--fusion-muted); margin-top:4px; }
+.fs-board button.fs-time>span.fs-number { display:none; }
+.fs-board button.fs-time .fs-hour { flex:none; margin-left:auto; font-size:.8em; color:var(--accent); }
+.fs-time>svg:last-child { display:none; }
+.fs-board .fs-time>svg:first-child { margin-left:0; }
+.fs-board .fs-time>span:not(.fs-number,.fs-hour) { flex:1; }
+.fs-extra { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:10px; }
+.fs-extra button,.fs-teacher-tools button { min-height:48px; justify-content:flex-start; font-size:.9em; }
+.fs-extra svg { width:18px; }
+.fs-teacher-tools button { width:100%; }
+.fs-teacher-tools button small { margin:0 0 0 auto; }
+.fs-none { text-align:center; padding:24px; font-size:.9em; }
+.fs-more { margin-top:22px; }
+.mf-feed:has(.mf-row:nth-of-type(3)) + .fs-more { margin-top:clamp(32px,100svh - 752px,92px); }
+.fs-story b { display:none; }
+.fs-story strong { display:block; font-size:1.7em; margin:8px 0; }
+.fs-story .fs-title strong { font-size:1em; margin:0; }
+.fs-empty .fs-story { top:25%; }
+.fs-empty .fs-story .primary { width:auto; min-height:42px; padding-inline:13px; font-size:.875em; border-radius:24px; }
+.fs-empty .edu-empty { z-index:1; background:var(--canvas); border-radius:15px; padding:12px; max-width:75%; }
+.fs-wait .ms-body { padding:20px 5px; }
+.fs-wait p { display:flex; align-items:center; gap:8px; margin:10px 0; color:var(--fusion-muted); }
+.fs-wait p[role=status] { color:inherit; margin-top:18px; }
+.fs-wait .ms-head h2, .fs-wait .ms-body { overflow-wrap:anywhere; min-width:0; }
+.fs-cover[data-classroom=false] .fs-story p { white-space:normal; display:-webkit-box; -webkit-box-orient:vertical; -webkit-line-clamp:2; }
+.fs-cover[data-classroom=false] .fs-story p span { display:block; }
+.fs-cover[data-classroom=false] .fs-enter { top:auto; bottom:19%; }
+
+/* Opal has its own cover, date/count gutter, spacing and unframed glyphs. */
+[data-theme=studio] .fusion-mobile[data-home=true] { --canvas:white; }
+[data-theme=studio] .fs-board {
+  --opal-top:#dee9fb; --opal-mid:#fff0e7; --opal-edge:#f7f8fb; background:white;
+}
+[data-theme=studio] [data-teacher=true] .fs-board { --opal-top:#fae5d2; --opal-mid:#e5e0f5; --opal-edge:#fcf8f5; }
+[data-theme=studio] :is(.fs-cover,.fs-empty) { height:clamp(260px,73cqw,337px); overflow:hidden; }
+[data-theme=studio] .fs-sky {
+  inset:0; mask-image:none; overflow:hidden;
+  background:linear-gradient(#fff,#fff0 33%,#fff0 76%,#fff 99%),
+    radial-gradient(ellipse 56% 74% at 95% 30%,var(--opal-top),transparent 93%),
+    radial-gradient(ellipse 40% 92% at 63% 72%,var(--opal-mid),transparent 98%),
+    linear-gradient(105deg,#fff 2%,#fafbfd 57%,var(--opal-edge));
+}
+[data-theme=studio] .fs-sky::before {
+  content:''; position:absolute; inset:-9% -16% 0 28%; transform:rotate(-10deg);
+  background:radial-gradient(ellipse 85% 83% at 92% 18%,#fff0 47%,#ffffff6b 57%,#fff9 58.5%,#fff4 59%,#e9ecfe19 59.5%,#fff0 63%,#fff0 73%,#fff7 75.5%,#fff0 84%);
+  mask-image:linear-gradient(to right,transparent,#000 48%);
+}
+[data-theme=studio] .fs-sky::after {
+  content:''; position:absolute; right:-10%; bottom:13.8%; width:68%; height:14%; filter:blur(5px); transform:rotate(-5deg);
+  background:radial-gradient(ellipse at center,#7152444a,#7457412e 22%,#8d77681c 34%,transparent 62%);
+}
+[data-theme=studio] .fs-companion {
+  position:absolute; width:50.3%; right:-1.7%; bottom:17.5%; aspect-ratio:1; pointer-events:none;
+  filter:drop-shadow(2px 4px 3px #5339290e);
+  background:url('../../public/student-assets/desktop/sun-poses.webp') 0 100%/200% 200% no-repeat;
+}
+[data-theme=studio] [data-teacher=true] .fs-companion { background-position:100% 0; width:47%; right:-1.9%; }
+[data-theme=studio] .fs-cover[data-classroom=false][data-slide="1"] .fs-companion { background-position:0 0; }
+[data-theme=studio] .fs-cover[data-classroom=false][data-slide="2"] .fs-companion { background-position:100% 100%; }
+[data-theme=studio] .fs-cover[data-classroom=false][data-slide="3"] .fs-companion { background-position:100% 0; }
+[data-theme=studio] .fs-story b { display:inline; font-weight:inherit; }
+[data-theme=studio] [data-teacher=true] .fs-cover[data-classroom=true] .fs-story>div>span { display:none; }
+[data-theme=studio] .fs-story { left:6.2%; top:14.2%; width:52%; }
+[data-theme=studio] .fs-story>div { color:#865123; font-size:min(3.7cqw,14px); font-weight:550; }
+[data-theme=studio] .fs-title { font-size:clamp(32px,10.6cqw,45px); line-height:1.19; letter-spacing:-.052em; color:#151619; margin:8px 0 10px; }
+[data-theme=studio] :is([data-teacher=true] .fs-title,.fs-title[data-long=true]) { font-size:clamp(22px,7.5cqw,32px); letter-spacing:-.025em; }
+[data-theme=studio] .fs-story p { color:#34353b; font-size:min(3.96cqw,15.5px); opacity:1; }
+[data-theme=studio] :is(.fs-title svg,.fs-story>div svg,.fs-story p span,.fs-links i) { display:none; }
+[data-theme=studio] .fs-heading strong::after { content:none; }
+[data-theme=studio] .account-body .fs-story small { display:block; color:#686970; margin-top:5px; font-size:min(3.35cqw,13px); }
+[data-theme=studio] .fs-story small svg { vertical-align:-2px; margin-right:3px; }
+[data-theme=studio] .fs-enter {
+  top:auto; bottom:16%; color:#fff; padding-inline:21px; gap:10px;
+  background:linear-gradient(170deg,#383a40,#17181b 68%,#1c1d21);
+  box-shadow:inset 0 1px 1px #fff5,inset 0 -.5px 1px #0006,0 1px 2px #15161917,0 5px 10px -6px #0005;
+}
+[data-theme=studio] .fs-dots { height:36px; bottom:-.7%; left:50%; transform:translateX(-50%); }
+[data-theme=studio] .fs-dots button { height:36px; width:19px; }
+[data-theme=studio] .fs-dots button[aria-pressed=true] { width:25px; }
+[data-theme=studio] .fs-dots i { width:5px; height:5px; }
+[data-theme=studio] .fs-dots [aria-pressed=true] i { width:15px; opacity:1; }
+[data-theme=studio] .fs-main { padding:0 0 14px; border-radius:0; margin:0; }
+[data-theme=studio] .fs-live:first-child { margin-top:0; }
+[data-theme=studio] .fs-main:has(.fs-live) { padding-top:4px; }
+[data-theme=studio] .fs-links { padding:12px 3.8% 25px; }
+[data-theme=studio] .fs-links button { font-size:min(4cqw,.85em); font-weight:500; gap:9px; letter-spacing:-.01em; }
+[data-theme=studio] .fs-links svg { display:block; stroke-width:1.6; }
+[data-theme=studio] .fs-heading { border-top:1px solid var(--fusion-line); padding-top:12px; }
+[data-theme=studio] .fs-time>svg:first-child,[data-theme=studio] .fs-board button.fs-time>span.fs-hour { display:none; }
+[data-theme=studio] .fs-board button.fs-time>span.fs-number {
+  display:block; flex:none; width:3em; font-weight:600; font-size:1.04em; text-align:center; color:#a2541d;
+}
+[data-theme=studio] .fs-board button.fs-time .fs-number small { margin:0; font-size:12px; }
+[data-theme=studio] .fs-time>svg:last-child { display:block; margin-left:auto; }
+[data-theme=studio] .fs-cover[data-classroom=false] .fs-enter { bottom:16%; }
+[data-theme=studio] .fs-cover[data-classroom=false] .fs-story p { -webkit-line-clamp:2; }
+[data-theme=studio] .fs-cover[data-classroom=false] .fs-story>div span { display:inline; }
+[data-theme=studio] .fs-cover[data-classroom=false] .fs-story p span { display:none; }
+.fs-story .fs-title[data-long=true] strong { display:-webkit-box; white-space:normal; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow-wrap:anywhere; }
+.fs-story .fs-title[data-long=true] { margin:5px 0; }
+.fs-cover[data-classroom=true]:has(.fs-title[data-long=true]) .fs-story { top:9%; }
+[data-theme=studio] .fs-cover[data-classroom=false] .fs-title { margin:9px 0 11px; font-size:clamp(24px,8.6cqw,37px); }
+@container (max-width:360px) {
+  .fs-cover[data-classroom=true] .fs-story .fs-title[data-long=true] { font-size:19px; }
+  .fs-cover .fs-story { width:52%; }
+  .fs-cover .fs-enter { font-size:14px; height:40px; }
+  .fs-board .fs-live { gap:7px; padding-inline:10px; }
+  .fs-resume { padding-inline:9px; }
+  .fs-now strong { white-space:normal; overflow-wrap:anywhere; }
+}
+@media(max-height:750px) {
+  [data-theme=studio] :is(.fs-cover,.fs-empty) { height:clamp(232px,65cqw,282px); }
+  [data-theme=studio] .fs-story { top:9%; }
+  [data-theme=studio] .fs-enter { bottom:15%; height:40px; }
+  [data-theme=studio] .fs-board .fs-companion { width:44.5%; }
+  [data-theme=studio] .fs-links { padding-block:7px 12px; }
+}
+@media(prefers-reduced-motion:no-preference){
+  .fs-bars i { animation:fs-sound 1.2s ease-in-out infinite; }
+  @keyframes fs-sound { 50% {transform:scaleY(.48)} }
+  .fs-story { animation:fs-reveal var(--fusion-motion); }
+  .fs-dots i { transition:width .2s ease; }
+  .fs-board button:active { scale:.972; }
+  @keyframes fs-reveal { from {opacity:0;translate:7px 0} to {opacity:1;translate:0 0} }
+}

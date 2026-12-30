@@ -1,0 +1,24 @@
+* { box-sizing: border-box }
+body { background: #fcf9f6; color: #272324; font: 500 16px/1.55 system-ui, sans-serif; margin: 0 }
+header { position: relative; height: clamp(194px, 36vh, 350px); max-height: 75vw; background: #bddcf9 }
+.sky { width: 100%; height: 100%; object-fit: cover; object-position: 68% 46% }
+.brand { position: absolute; top: 22px; left: max(6%, 50% - 210px); display: flex; align-items: center; gap: 6px; font-size: 22px; font-weight: 750; color: #313145 }
+.brand span { font-size: 15px; font-weight: 650; letter-spacing: -.5px }
+main { background: #fcf9f6; position: relative; border-radius: 26px 26px 0 0; margin-top: -24px; padding: 25px max(6%, 50% - 210px) 22px }
+h1 { font-size: 28px; letter-spacing: -.8px; margin: 0 0 3px }
+p, footer { color: #695d59; margin: 0; font-size: 14px }
+form { margin: 26px 0 20px }
+label { font-weight: 650; font-size: 15px }
+.host { display: flex; align-items: center; gap: 4px; margin-top: 8px; border: 1px solid #e3dcd8; background: white; border-radius: 15px; padding: 0 14px; color: #726965; font-variant-numeric: tabular-nums }
+.host:focus-within { border-color: #a05a0a; box-shadow: 0 0 0 2px #ffe6b2 }
+input { font: inherit; border: 0; color: #272324; min-width: 0; flex: 1; padding: 14px 0; outline: none }
+input::placeholder { color: #807571 }
+button { margin-top: 16px; width: 100%; font: inherit; font-weight: 650; min-height: 52px; border: 0; border-radius: 16px; background: #ffd16a; color: #33240f }
+button:active { filter: brightness(.95) }
+#warning { color: #a23320; margin-top: 8px }
+details { text-align: center; color: #70451c; font-size: 15px }
+summary { cursor: pointer; padding: 9px 0 }
+#usb { background: #ffedcd }
+footer { text-align: center; font-size: 13px; margin-top: 36px; line-height: 1.8 }
+@media (max-height: 560px) { header { height: 116px } .sky { object-position: 70% 40% } main { padding-top: 16px } form { margin: 12px 0 } }
+@media (min-width: 680px) { .sky { object-position: 60% 37% } }

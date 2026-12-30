@@ -1,38 +1,13 @@
-import { execFile } from 'node:child_process';
 import { readdir } from 'node:fs/promises';
-import { promisify } from 'node:util';
 import { preview } from 'vite';
+import { cli } from './local-browser.mjs';
 
-const run = promisify(execFile);
-const session = '-s=bell-' + process.pid;
 const base = '/AfterBell/';
 const scripts = (await readdir('tests')).filter((name) => name.endsWith('.playwright.js')).sort();
 const wanted = new Set(process.argv.slice(2));
 const cases = scripts.filter((name) => !wanted.size || wanted.has(name.replace('.playwright.js', '')));
 if (!cases.length || (wanted.size && cases.length !== wanted.size)) {
   throw Error('请选择 tests 目录中的脚本名，省略 .playwright.js');
-}
-
-async function cli(...args) {
-  const { stdout } = await run(
-    process.execPath,
-    [
-      process.env.npm_execpath,
-      'exec',
-      '--yes',
-      '--prefer-offline',
-      '--package=@playwright/cli@0.1.27',
-      '--',
-      'playwright-cli',
-      session,
-      ...args,
-    ],
-    { windowsHide: true, timeout: 8 * 60 * 1000 }
-  );
-  if (stdout.includes('### Error') || (args[0] === 'run-code' && !stdout.includes('### Result'))) {
-    throw Error(stdout || 'Playwright 未返回结果');
-  }
-  return stdout;
 }
 
 // Serve the built files at the same path as the repository's Pages site.

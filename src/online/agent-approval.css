@@ -1,0 +1,16 @@
+.agent-approval { min-width: 0; overflow-wrap: anywhere; }
+.agent-approval fieldset, .agent-approval .aa-item {
+  display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; min-width: 0;
+}
+.agent-approval fieldset { margin: 0; padding: 0; border: 0; }
+.agent-approval .aa-item { border-top: 1px solid var(--line); padding-top: 10px; gap: 6px; }
+.agent-approval .aa-item label, .agent-approval .aa-people label {
+  display: flex; align-items: center; gap: 8px; min-height: 42px; cursor: pointer;
+}
+.agent-approval .aa-people { max-height: 240px; overflow: auto; }
+.agent-approval input[type=checkbox] { width: 18px; height: 18px; flex-shrink: 0; accent-color: var(--accent); }
+.agent-approval input:not([type=checkbox]), .agent-approval select, .agent-approval textarea {
+  max-width: 100%; min-width: 0; width: 100%; box-sizing: border-box;
+}
+.agent-approval .mat-tabs button { font-size: 13px; padding-inline: 3px; }
+.agent-approval .mat-actions { justify-content: space-between; }

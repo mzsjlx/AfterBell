@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>连接课堂 · 铃后</title>
+  <link rel="stylesheet" href="connection.css">
+  <link rel="icon" href="bell.svg">
+  <script src="connection.js" defer></script>
+</head>
+<body>
+  <header>
+    <img class="sky" src="hero.webp" alt="">
+    <div class="brand"><img src="bell.svg" width="29" height="30" alt="">铃后<span>AfterBell</span></div>
+  </header>
+  <main>
+    <h1>连接课堂</h1>
+    <p>让手机和电脑连上同一个可信热点。</p>
+    <form novalidate>
+      <label for="host">电脑上的联调地址</label>
+      <div class="host">
+        <input id="host" placeholder="例如 192.168.137.1" autocapitalize="none" autocomplete="off"
+          spellcheck="false" required maxlength="32" enterkeyhint="go" aria-describedby="warning">
+        <span aria-hidden="true">:5184</span>
+      </div>
+      <p id="warning" role="alert" hidden></p>
+      <button type="submit">进入铃后</button>
+    </form>
+    <details>
+      <summary>使用 USB 连接</summary>
+      <p>请先在电脑上启动联网版，连接数据线并完成端口转发。</p>
+      <button type="button" id="usb">连接电脑 · USB</button>
+    </details>
+    <footer>内测版 0.12.5 · 12005<br>仅用虚构账号和资料，热点连接未加密。</footer>
+  </main>
+</body>
+</html>

@@ -1,0 +1,47 @@
+/* A17–A18 / 049–050 / 066. Keep the live roster hooks out of the desktop grid. */
+.mr-room .ma-roll.ls-roll {
+  padding:0; background:none; border:none; border-radius:0;
+}
+.mr-room .ma-roll .dl-contact {
+  display:flex; min-height:62px; padding-block:12px; gap:8px; border-top:0;
+}
+.mr-room .ma-roll .dl-contact b { min-width:0; flex:0 1 auto; }
+.mr-room .ma-roll .dl-contact small { min-width:0; margin-top:0; }
+.mr-room .ma-roll .dl-contact small:last-child { margin-left:auto; }
+.mr-room .ma-roll .dl-contact button { border:0; }
+.mr-room .ma-roll .dl-contact[data-status=pending] { flex-wrap:wrap; }
+.mr-room .ma-review { display:flex; margin-left:auto; gap:6px; }
+.mr-room .ma-roll .ma-filter {
+  position:relative; flex:none; display:grid; place-items:center;
+  color:var(--dim); width:34px; min-height:36px; border-radius:12px;
+}
+.mr-room .ma-filter[data-active=true] { background:var(--sand); color:var(--accent); }
+.mr-room .ma-filter:focus-within { outline:2px solid var(--accent); }
+.mr-room .ma-filter select {
+  cursor:pointer; opacity:0; position:absolute; inset:0; width:100%; height:100%;
+}
+.mr-room .ma-roll .ma-more { width:100%; min-height:44px; }
+.mr-room .ma-roll .ma-pending { margin:15px 0 -12px; }
+.mr-room .ma-roll .dl-search input { padding:0; border:none; }
+.mr-room .dl-pass .ma-expiry { display:block; text-align:center; margin-top:10px; color:var(--accent); }
+.mr-room .dl-number>span[data-ling=greet] {
+  flex:none; filter:drop-shadow(0 10px 14px #2a1e4e2b);
+}
+.mr-room .dl-digit-field.ls-input span { border:none; }
+.mr-room .dl-digit-field.ls-input span:empty::after { content:none; }
+.mr-room .dl-digit-field.ls-input input { height:100%; }
+.mr-room .dl-pass .dl-travel h2 { margin:9px 0 6px; font-size:clamp(20px,5.4cqw,26px); color:#2f4056; }
+[data-theme=studio] .mr-room .dl-pass .dl-travel h2 { color:#191a22; font-size:clamp(20px,5.55cqw,25px); }
+.mr-room .dl-pass .dl-arrival h2 { font-size:26px; margin:6px 0; }
+.mr-room .is-signed .dl-arrival :is(h2,p) { max-width:calc(100% - 90px); }
+.mr-room .dl-pass-id { max-width:60%; overflow-wrap:anywhere; }
+.mr-room .dl-pass .dl-dot { flex:none; }
+.mr-room .dl-info { flex-wrap:wrap; }
+.mr-room .dl-info .dl-meter { min-width:32px; }
+@container (width < 350px) {
+  .mr-room .ma-roll .ma-filter { width:28px; }
+  .mr-room .ma-roll .dl-filters { gap:4px; }
+  .mr-room .ma-roll .dl-search { padding-inline:8px; gap:4px; }
+  .mr-room .ma-review { margin-left:42px; }
+  .mr-room .is-signed .dl-arrival :is(h2,p) { max-width:calc(100% - 80px); }
+}

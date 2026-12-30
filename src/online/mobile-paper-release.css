@@ -1,0 +1,59 @@
+/* 039 · Original tf-send rows, with a separate sheet for course scope,
+   per-class deadlines and the explicit server confirmation. */
+.mp-page.pr-page {
+  --pr-picked:#e6f1ff; --pr-pill:#365d8c; --pr-corner:19px;
+}
+[data-theme=studio] .mp-page.pr-page {
+  --pr-picked:#edf3fd; --pr-pill:#4e70be; --pr-corner:12px;
+}
+.pr-page .pr-more { min-width:42px;min-height:42px;color:var(--mp-ink) }
+.pr-page .pr-deadline { font:inherit;color:inherit;text-align:left }
+.pr-header,.pr-actions { display:flex;align-items:center;justify-content:space-between;gap:8px }
+.pr-header { min-height:53px }
+.pr-header strong { font-size:.875em;font-weight:650;color:var(--mp-ink) }
+.pr-page .pr-action,.pr-page .pr-error button,.pr-actions button {
+  color:var(--mp-accent);font-size:.8125em;font-weight:630;min-height:42px;
+}
+.pr-page .pr-classes {
+  width:100%;background:var(--mp-panel);border-radius:var(--pr-corner);overflow:hidden;
+}
+.pr-classes>button {
+  width:100%;display:flex;align-items:center;justify-content:space-between;gap:8px;text-align:left;
+  min-height:76px;padding:15px 16px;transition:background-color .15s;
+}
+.pr-classes>button+button { border-top:1px solid var(--mp-line) }
+.pr-classes>button>span { min-width:0;overflow-wrap:anywhere }
+.pr-classes strong {
+  display:block;font-size:1.03125em;line-height:1.4;color:var(--mp-ink);font-weight:650;
+}
+.pr-classes>button small {
+  display:block;margin-top:2px;font-size:.8125em;line-height:1.4;color:var(--mp-muted);
+}
+.pr-classes .pr-unit {white-space:nowrap}
+.pr-classes b {
+  display:inline-flex;align-items:center;justify-content:center;gap:4px;flex:none;
+  min-height:30px;padding:0 14px;font-size:.78125em;font-weight:630;line-height:1.25;
+  color:var(--mp-muted);background:var(--mp-soft);border-radius:20px;
+}
+.pr-classes>button[aria-pressed=true] { background:var(--pr-picked) }
+.pr-classes>button[aria-pressed=true] b { background:var(--pr-pill);color:#fff }
+.pr-classes b svg { stroke-width:2.4 }
+.pr-page .pr-error { margin-block:12px;font-size:.9em;color:#aa3b20;overflow-wrap:anywhere }
+.pr-error button { margin-left:6px }
+.pr-sheet[open] { display:grid;grid-template-columns:minmax(0,1fr);gap:12px;overflow-wrap:anywhere }
+.pr-sheet>label { display:flex;flex-direction:column;gap:4px;font-size:.875em }
+.pr-sheet select,.pr-sheet input {
+  display:block;width:100%;min-width:0;max-width:100%;height:44px;box-sizing:border-box;
+  padding:0 10px;border:0;background:var(--mp-soft);color:var(--mp-ink);font:inherit;border-radius:12px;
+}
+.pr-sheet .mp-primary { width:100%;min-height:48px }
+.pr-targets { display:grid;gap:10px;margin-block:12px }
+.pr-targets>strong,.pr-targets>div { font-size:.94em }
+.pr-targets>div { padding-top:10px;border-top:1px solid var(--mp-line) }
+.pr-targets small,.pr-sheet>small { display:block;color:var(--mp-muted);font-size:.82em }
+.pr-sheet .pr-error { margin:0 }
+.pr-actions { flex-wrap:wrap }
+@media(max-width:360px) {
+  .pr-classes>button { padding-inline:12px }
+  .pr-classes b { padding-inline:9px }
+}

@@ -1,0 +1,79 @@
+/* 012, 056, 064, 072. Share the original mobile layers, gestures and assets. */
+@import '../components/assistant/chat.css';
+@import '../components/assistant/bunny.css';
+@import '../components/assistant/sun-listener.css';
+@import '../nova-social.css';
+@import '../line-icons.css';
+
+.fusion-mobile[data-dock=true] .account-body:has(.live-bell) {
+  padding:0 var(--fusion-gutter);
+  width:min(100%,610px);
+  display:flex;
+  flex-direction:column;
+}
+.fusion-mobile .acc-root:has(.live-bell),.fusion-mobile .live-bell,
+.live-bell .mobile-viewport,.live-bell .mobile-chat-surface {
+  display:flex;flex:1;min-height:0;flex-direction:column;position:relative;
+  width:100%;padding:0;margin:0;overflow:hidden;
+}
+.live-bell .mobile-chat-surface {
+  --nova-bg:white;--nova-ink:#1d1d20;--nova-muted:#68686f;--nova-line:#e9eaee;
+  --nova-gold:#a2541d;--nova-pet:url('../../public/student-assets/desktop/sun-poses.webp');
+  --line-icon:var(--fusion-icon);
+  padding-top:env(safe-area-inset-top,0px);
+  color:var(--fusion-ink);
+}
+.live-bell .mobile-chat-surface .bell-mobile .bunny-pose {
+  background-image:url('../../public/student-assets/desktop/sun-poses.webp');
+}
+.live-bell[data-theme=sunny] .bell-mobile .bell-bunny[data-state=listening] .bunny-pose,
+.live-bell[data-theme=sunny] .bell-mobile:has(.bell-voice[aria-pressed=true]) .bell-bunny:not([data-state=wave]) .bunny-pose {
+  background-image:url('../../public/student-assets/desktop/inside-poses.webp');
+}
+.live-bell .mobile-chat-surface :is(.bell-more,.bell-back) {
+  position:absolute;top:calc(12px + env(safe-area-inset-top,0px));width:43px;height:43px;
+  display:grid;place-items:center;z-index:4;background:none;box-shadow:none;
+  color:var(--fusion-icon);padding:0;
+}
+.live-bell .bell-more {right:13px}
+.live-bell .bell-chat h2,.live-bell .bell-chat p {margin-block-end:0}
+.live-bell .bell-chat .bell-field textarea {border:0;border-radius:0;box-shadow:none;min-height:0;font-size:max(16px,var(--fusion-size))}
+.live-bell .bell-chat .bell-bunny,.live-bell .bell-voice,.live-bell .bell-plus {padding:0;border:none}
+.live-bell .bell-chat .bell-bunny {background:none}
+.live-bell .bell-chat .bell-choices button {box-shadow:none;}
+.live-bell .bell-chat .bell-intro {min-width:0}
+.live-bell .bell-chat .bell-intro p {overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+.live-bell .bell-course {
+  position:absolute;z-index:3;pointer-events:auto;
+  display:grid;place-items:center;top:11px;right:55px;width:42px;height:44px;
+  color:var(--fusion-icon);cursor:pointer;
+}
+.live-bell .bell-course select {cursor:pointer;opacity:0;position:absolute;inset:0;width:100%;height:100%;min-width:0}
+.live-bell .bell-course:focus-within {outline:2px solid #a66826;border-radius:18px}
+.live-bell .bell-evidence {margin:12px 0 0;line-height:1.65;font-size:.875em;color:var(--fusion-muted);white-space:normal}
+.live-bell .bell-evidence small {font-size:13px}
+.live-bell .bell-evidence details {margin-top:7px;border-top:1px solid var(--fusion-line);padding-top:8px}
+.live-bell .bell-evidence summary {cursor:pointer;font-weight:550;color:var(--fusion-ink);min-height:30px}
+.live-bell .bell-evidence p {white-space:pre-wrap;margin:6px 0}
+.live-bell .bell-evidence button,.live-bell .bell-evidence label {display:flex;align-items:center;gap:9px;padding:9px 0;min-height:40px}
+.live-bell .bell-evidence input {width:17px;height:17px;flex:none;accent-color:var(--accent)}
+.live-bell .bell-warning {font-size:13px;line-height:1.4;color:#9f401e;max-height:4.2em;overflow:auto;text-align:center;padding:0 0 7px}
+.live-bell .edu-empty {margin:auto;display:grid;gap:14px;justify-items:center}
+.live-bell .mobile-chat-surface .bell-chat.bell-mobile .bell-compose {padding-bottom:16px}
+@container (height < 560px) {
+  .live-bell .mobile-chat-surface .bell-chat.bell-mobile .bell-compose {padding-bottom:7px}
+  .live-bell .mobile-chat-surface .bell-chat.bell-mobile .bell-choices {margin-bottom:8px;max-height:30cqh}
+  .live-bell .mobile-chat-surface .bell-chat.bell-mobile .bell-intro p {display:none}
+}
+@container (height < 370px) {
+  .live-bell .mobile-viewport .mobile-chat-surface .bell-chat.bell-mobile[data-started=false] .bell-intro {padding-top:40px;--pet:min(18cqh,58px)}
+  .live-bell .mobile-viewport .mobile-chat-surface .bell-chat.bell-mobile[data-started=false] h2 {display:none}
+  .live-bell .mobile-viewport .mobile-chat-surface .bell-chat.bell-mobile .bell-choices {max-height:20cqh}
+}
+
+.live-bell .bell-steps {color:var(--fusion-ink);font-size:max(16px,var(--fusion-size));margin:16px 0 12px}
+.live-bell .bell-steps strong {display:inline-block;margin:2px 0 9px}
+.live-bell .bell-steps label {cursor:pointer;gap:5px;line-height:1.75;align-items:baseline;position:relative;padding-right:28px}
+.live-bell .bell-steps label input {position:absolute;right:2px;top:14px;margin:0}
+.live-bell .bell-steps label:has(:checked) {text-decoration:line-through;color:var(--fusion-muted)}
+.live-bell .bell-steps span {font-variant-numeric:tabular-nums}

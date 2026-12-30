@@ -369,3 +369,35 @@
 .mobile-appearance .pref-paper {
   overscroll-behavior: contain;
 }
+/* In a short landscape preview, keep the notebook usable inside the phone frame. */
+@media (min-width: 760px) {
+  .mobile-viewport .writing[data-compact] {
+    overflow-y: auto;
+    overscroll-behavior: contain;
+  }
+  .mobile-viewport .writing[data-compact] .writing-paper {
+    min-height: calc(2 * var(--wr-leading) + 14px);
+  }
+  .mobile-viewport .writing[data-compact] .muse-sub-header {
+    min-height: 44px;
+    padding-block: 1px;
+  }
+  .mobile-viewport .writing[data-compact]:not([data-editing=true]):not([data-focus=true]) footer {
+    display: flex;
+    padding-block: 4px 8px;
+  }
+  .mobile-viewport .writing[data-compact] footer button {
+    min-height: 42px;
+  }
+  /* Keep the source and question switcher reachable below the writing tools. */
+  .mobile-viewport .writing[data-compact]:not([data-editing=true]) .writing-bases {
+    display: flex;
+    order: 1;
+  }
+  .mobile-viewport .writing[data-compact]:not([data-editing=true]) .writing-ref {
+    display: block;
+    order: 2;
+    flex: none;
+    margin-bottom: 14px;
+  }
+}

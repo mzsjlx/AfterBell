@@ -15,9 +15,16 @@ interface AssistantChatProps {
   draft: string;
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
+  live?: {
+    course: ReactNode;
+    notice?: ReactNode;
+    cancel: () => void;
+    blocked: boolean;
+    limit: number;
+  };
 }
 
-export function AssistantChat({ audience, greeting, subtitle, prompts, messages, busy, draft, onDraft, onSend }: AssistantChatProps) {
+export function AssistantChat({ audience, greeting, subtitle, prompts, messages, busy, draft, onDraft, onSend, live }: AssistantChatProps) {
   const [showPrompts, setShowPrompts] = useState(false);
   const [voiceError, setVoiceError] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -32,7 +39,7 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
   const finish = useCallback(() => setFinished(last?.id), [last?.id]);
   const mood = busy ? 'thinking' : draft.trim() ? 'listening' : revealing ? 'answering' : 'idle';
   const submit = (text: string) => {
-    if (!text.trim() || busy) return;
+    if (!text.trim() || busy || live?.blocked) return;
     setShowPrompts(false);
     onSend(text.trim());
   };
@@ -101,7 +108,7 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
     <div className="bell-choices">
       {prompts.map((p,i) => {
         const Icon = icons[i%icons.length];
-        return <button key={p} type="button" onClick={() => submit(p)} disabled={busy}>
+        return <button key={p} type="button" onClick={() => submit(p)} disabled={busy || live?.blocked}>
           <span><Icon size={20} strokeWidth={1.75}/></span>{p}<ArrowUpRight size={16}/>
         </button>;
       })}
@@ -123,6 +130,7 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
           </g>
           <circle cx="75" cy="75" r="4" fill="#fff"/><circle cx="321" cy="167" r="3" fill="#fff"/>
         </svg>}
+        {live?.course}
         <Bunny mood={mood} compact={started} />
         {started
           ? <strong>{busy ? '思考中' : '小铃'}</strong>
@@ -159,10 +167,11 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
         {copyFailed && <div className="bell-note" role="status">请长按回答，选择文字后复制。</div>}
         {voiceError && <div className="bell-note" role="status">语音暂不可用，请检查麦克风权限或用键盘输入。</div>}
         {(!started || showPrompts) && choices}
+        {live?.notice}
         <div className="bell-field">
           {started && <button type="button" className="bell-plus" aria-label="常用提问" aria-expanded={showPrompts}
             onClick={() => setShowPrompts(open => !open)}><Plus size={25} /></button>}
-          <textarea ref={input} rows={1} value={draft}
+          <textarea ref={input} rows={1} maxLength={live?.limit} readOnly={live && busy} value={draft}
             onChange={e => onDraft(e.target.value)}
             aria-label="给小铃发消息" placeholder={audience === 'teacher' ? '和小铃聊聊教学…' : '给小铃发消息…'}
             enterKeyHint="send"
@@ -174,13 +183,15 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
               }
             }}
           />
-          {draft.trim()
-            ? <button type="button" className="bell-send" aria-label="发送" disabled={busy}
+          {live && busy
+            ? <button type="button" className="bell-send" aria-label="取消生成" onClick={live.cancel}><span className="bell-finish" /></button>
+            : draft.trim()
+            ? <button type="button" className="bell-send" aria-label="发送" disabled={busy || live?.blocked}
                 onClick={() => submit(draft)}><ArrowUp size={22} strokeWidth={2.6}/></button>
             : revealing
               ? <button type="button" className="bell-send" aria-label="立即显示完整回复" title="立即显示完整回复"
                   onClick={finish}><span className="bell-finish" /></button>
-              : <Dictation onText={onDraft} onUnavailable={() => setVoiceError(true)} />}
+              : <Dictation onText={live ? text=>onDraft(text.slice(0,live.limit)) : onDraft} onUnavailable={() => setVoiceError(true)} />}
         </div>
       </div>
     </section>
