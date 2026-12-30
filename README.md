@@ -1,5 +1,31 @@
 # 铃后 AfterBell · 智慧课堂
 
+## 团队内测 · Android 0.12.5（12005）
+
+| 我想做什么 | 从这里开始 | 数据范围 |
+| --- | --- | --- |
+| 看学生端、教师端、晴日和光序 | [浏览器演示](https://mzsjlx.github.io/AfterBell/) 或下方本地演示 | 同一浏览器的两个标签页，共享演示数据 |
+| 参加安卓双机测试 | 向组织者领取签名试用包，下载 [Word 测试表](docs/mobile/fusion/铃后-安卓双机测试表-0.12.5.docx) 或 [备用 CSV](docs/mobile/fusion/测试记录.csv) | 教师电脑和两部安卓手机连接同一场临时课堂 |
+| 主持一轮联测 | 克隆后按 [双机联测步骤](docs/backend/android.md) 启动，端口 5184 | 需要 Docker，使用临时账号和虚构数据 |
+| 开发或调试后端 | [开发环境与数据库](docs/backend/local-development.md)，联网入口 5174，API 3100 | 本机开发库，与联测隔离 |
+
+新同学用 Git 和 Node.js 24，在空目录打开终端。Windows PowerShell 若拦截 npm 脚本，可把命令中的 `npm` 写成 `npm.cmd`。
+
+```sh
+git clone https://github.com/mzsjlx/AfterBell.git
+cd AfterBell
+npm ci
+npm run dev
+```
+
+按终端提示打开演示站，默认端口 5173。分别打开 [学生](http://localhost:5173/#student) 和 [教师](http://localhost:5173/#teacher) 标签页。跨手机联测请使用 [组织者流程](docs/backend/android.md)，无需启动演示站。公开仓库不分发内测 APK、签名私钥、账号文件或真实学校数据。
+
+**测试反馈**　下载后另存一份表格。先按 1.1–2.8 体验课堂，做完 2.3 顺手测 3.3。教师发「快问」，学生交「快答」。按编号记录机型、安卓版本、主题、实际结果和复现步骤，私下交给组织者。公开 Issue 请勿附账号、个人资料或未脱敏截图。
+
+## 功能范围
+
+默认前端仍为演示版。P11 联网版支持登录、个人中心、空间和设备管理、学校教务、课程、课表、班级名单、小铃课程查询、[签到与补签](docs/backend/lessons.md)、[互动、投影与复盘](docs/backend/activities.md)、[资料上传、分班共享和检索](docs/backend/materials.md)、[命题、发卷与交卷](docs/backend/papers.md)、[批阅、订正与成绩台账](docs/backend/grades.md)、[消息、催交、研学与设置](docs/backend/community.md)、[小铃工作台](docs/backend/agent.md)和[手机确认登录、隐私与协议](docs/backend/pilot.md)。当前[试点范围](docs/backend/pilot-scope.md)限于本机虚构数据演练。生成默认使用本地模板，教师确认后才执行发放、发送和下课。可从[本地启动](docs/backend/local-development.md)、[账号说明](docs/backend/accounts.md)、[教务试用](docs/backend/academics.md)和[当前进度](docs/backend/STATUS.md)开始。以下功能介绍以原有演示版为准。
+
 根地址默认进入学生端。浏览器宽度达到 1024 CSS 像素时打开 PC 首页，窄窗口自动使用手机布局。两种布局共用原有数据和外观设置。
 
 PC 端使用左侧导航。点击左下角头像可切换身份，点击调色盘可选择晴日或光序。
@@ -53,6 +79,8 @@ PC 端使用左侧导航。点击左下角头像可切换身份，点击调色�
 手机端在「我的 → 设置」切换身份，在「我的 → 个性化」切换外观。带 `/mobile` 的入口在电脑上也保留手机布局。
 
 ## 本地运行
+
+原演示版只需要前端依赖。使用联网入口时，先启动 Docker，再按[后端运行说明](docs/backend/local-development.md)执行。两种模式使用独立入口和构建目录。
 
 安装 Node.js 22 或 24，在项目目录中运行以下命令。
 

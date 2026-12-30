@@ -1,0 +1,130 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src 'self' file: data:">
+<link rel="icon" href="data:,">
+<title>铃后 · 双主题页面清点</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f6f6f4;color:#21242b;font:15px/1.6 "Microsoft YaHei",sans-serif}
+header,main{max-width:1380px;margin:auto;padding:20px 32px}
+header{padding-bottom:0}
+h1,h2,h3,p{margin:0 0 10px}h1{font-size:25px;letter-spacing:-.6px}h2{font-size:23px}h3{font-size:15px;margin:17px 0 6px}
+small,.muted{font-size:13px;color:#62666e}b.brand{font-size:14px;color:#965121;margin-right:15px;letter-spacing:2px}
+nav,.filters,.links{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+nav{margin:18px 0 10px}
+button,input,select,a{font:inherit;font-size:14px;color:inherit}
+button,input,select{min-height:40px;padding:7px 14px;border-radius:12px;background:white;border:1px solid #dededb}
+input{flex:1;min-width:150px}button,select{cursor:pointer}
+button:hover{background:#fff3d7}nav button[aria-pressed=true]{background:#26282e;color:white;border-color:#26282e}
+a{color:#79522d;text-underline-offset:4px}
+main{display:grid;grid-template-columns:300px minmax(0,1fr);gap:18px;padding-top:16px;align-items:start}
+aside,article{background:white;border-radius:18px;border:1px solid #e7e6e2;overflow:hidden}
+aside{position:sticky;top:10px;padding:10px 6px}
+aside>small{display:block;padding:2px 10px 8px}
+#items{max-height:calc(100vh - 270px);min-height:170px;overflow:auto}
+#items button{border:none;text-align:left;width:100%;padding:9px 12px;line-height:1.55}
+#items small{display:block;font-size:12px}
+#items [aria-current=true]{background:#ffecc3}
+article{padding:22px 26px;overflow-wrap:anywhere;min-width:0}
+article p{max-width:70em}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px;margin:14px 0}
+figure{margin:0;min-width:0;background:#f6f6f4;border-radius:14px;padding:12px;text-align:center}
+figcaption{font-size:13px;margin-bottom:10px;color:#5e616a}
+img{display:block;width:auto;max-width:100%;max-height:60vh;margin:auto;border-radius:7px}
+.links button{font-size:13px;background:#f6f6f4;border:none;min-height:34px}
+.links button:hover{background:#ffecc3}
+details{margin:14px 0}summary{cursor:pointer;font-weight:600}
+code{font:13px/1.8 Consolas,monospace;overflow-wrap:anywhere}
+@media(max-width:760px){header,main{padding:14px}header{padding-bottom:0}main{grid-template-columns:minmax(0,1fr)}article{padding:16px}aside{position:static}#items{max-height:140px;min-height:auto}h1{font-size:21px}h2{font-size:19px}nav button{padding:6px 10px}input{flex-basis:100%}.grid{gap:7px}figure{padding:6px}figcaption{font-size:12px}.filters select{max-width:46%}}
+</style>
+<header>
+<h1><b class="brand">铃后</b>晴日与光序 · 页面清点</h1>
+<div class="muted">U01　2026.12.28　·　安卓 0.12.1　·　定稿与历史记录供核对，均待融合验收</div>
+<nav><button>定稿 80</button><button>原清单 122</button><button>无直接图 44</button><button>联网入口及流程 53</button></nav>
+<div class="filters"><input type="search" id="search" placeholder="搜索当前清单中的编号、页面或操作" aria-label="搜索当前清单">
+<select id="phase" aria-label="阶段"><option value="">全部阶段</option><option>U02</option><option>U03</option><option>U04</option><option>U05</option><option>U06</option><option>U07</option></select>
+<select id="theme" aria-label="定稿外观"><option value="">两种外观</option><option>晴日</option><option>光序</option></select></div>
+</header>
+<main><aside><small id="count" aria-live="polite"></small><div id="items"></div></aside><article aria-live="polite"></article></main>
+<script>
+const data=/*U01_DATA*/null;
+const $=s=>document.querySelector(s), article=$('article'), list=$('#items'), tabs=[...document.querySelectorAll('nav button')];
+const search=$('#search'), phase=$('#phase'), theme=$('#theme');
+const escapeHTML=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;');
+const ids=s=>s==='—'?[]:s.split(' ');
+const make=(r,i)=>({r,id:r[0],label:i===0?r[1].slice(4,-4):i===3?r[5]:data.names[r[0]][3],
+  hint:i===0?r[5]+' · '+r[4]:i===3?r[2]+' · '+r[4]:data.names[r[0]][0]+' · '+data.names[r[0]][2],
+  phase:i===3?r[7]:r[6]});
+const sets=[data.screens,data.features,data.features.filter(r=>r[5]==='—'),data.online]
+  .map((rows,i)=>rows.map(r=>make(r,i)).sort((a,b)=>i===3?0:Number(a.id)-Number(b.id)));
+const link=(url,title)=>'<a href="'+escapeHTML(url)+'" target="_blank" rel="noopener">'+escapeHTML(title)+'</a>';
+const picture=(url,title)=>'<figure><figcaption>'+escapeHTML(title)+'</figcaption><a href="'+escapeHTML(url)+'" target="_blank" rel="noopener"><img alt="'+escapeHTML(title)+'" src="'+escapeHTML(url)+'"></a></figure>';
+const codes=r=>'<details><summary>源码定位</summary><code>'+r.map(escapeHTML).join('<br>').replaceAll(' | ','<br>')+'</code></details>';
+function jumps(i,numbers) {
+  return '<div class="links">'+ids(numbers).map(id=>{
+    const entry=sets[i].find(x=>x.id===id);
+    return '<button data-tab="'+i+'" data-ref="'+id+'">'+id+'　'+escapeHTML(entry.label)+'</button>';
+  }).join('')+'</div>';
+}
+const section=(heading,body)=>'<h3>'+heading+'</h3><p>'+escapeHTML(body)+'</p>';
+let tab=0;
+function show(x){
+  for(const b of list.children)b.setAttribute('aria-current',String(b.dataset.id===x.id));
+  const r=x.r, s=escapeHTML;
+  let html='<small>'+s(x.phase+'　·　'+x.hint)+'</small><h2>'+s(x.id+'　'+x.label)+'</h2>';
+  if(tab===0){
+    const current=r[11]!=='—';
+    html+='<p>'+s(r[9])+'</p><div class="links">';
+    if(r[10]!=='—')html+=link('restore/acceptance/'+r[10],'查看 12 月 22 日原版图组');
+    html+='</div><div class="grid">'+picture('restore/design/手机页面/'+r[1],'定稿原图 · '+r[5]);
+    html+=current?picture('restore/workspace/output/playwright/'+r[11],r[11].startsWith('p12-avd')?'安卓模拟器 · 0.12.1':'联网历史截图 · '+r[11].split('-')[0].toUpperCase()):
+      '<figure><figcaption>联网侧待补截图</figcaption><p class="muted">尚未选取对应截图。后续按同角色、外观与操作状态补拍。</p></figure>';
+    html+='</div><p class="muted">点图查看原件。历史截图的主题、视口或数据可能不同，不能据此判定通过。</p>';
+    html+='<h3>直接对应的功能</h3>'+jumps(1,r[7]);
+    if(r[8]!=='—')html+='<h3>还需联动检查</h3>'+jumps(1,r[8]);
+  }else if(tab===3){
+    html+=section('入口',r[2]+(r[3]==='—'?'':' · '+r[3]))+section('复验时检查',r[9])+codes([r[6]]);
+    if(r[8]!=='—')html+='<h3>相关原功能</h3>'+jumps(1,r[8]);
+  }else{
+    html+=section('差异与保留要求',r[7])+section('原版操作',r[1])+section('联网操作',r[3])+section('复验动作',r[8])+codes([r[2],r[4]]);
+    html+=r[5]==='—'?'<h3>无直接定稿</h3><p>保留现有操作，沿用相邻页面样式并标注待确认。</p>':'<h3>直接对应的定稿</h3>'+jumps(0,r[5]);
+    const related=data.online.filter(item=>ids(item[8]).includes(r[0]));
+    if(related.length)html+='<h3>联网入口及流程</h3>'+jumps(3,related.map(item=>item[0]).join(' '));
+  }
+  article.innerHTML=html;
+}
+function render(id){
+  tabs.forEach((el,i)=>el.setAttribute('aria-pressed',String(i===tab)));
+  theme.hidden=tab!==0;
+  const term=search.value.toLowerCase().trim();
+  const results=sets[tab].filter(x=>(!phase.value||phase.value===x.phase)&&(!theme.value||theme.value===x.r[5])&&
+    [x.id,x.label,x.hint,...x.r.slice(1,tab===0?10:undefined)].join(' ').toLowerCase().includes(term));
+  $('#count').textContent=results.length+' / '+sets[tab].length+' 项';
+  list.replaceChildren();
+  const selected=results.find(x=>x.id===id)||results[0];
+  for(const x of results){
+    const el=document.createElement('button');
+    el.dataset.id=x.id;
+    el.innerHTML='<small>'+escapeHTML(x.phase+'　'+x.hint)+'</small>'+escapeHTML(x.id+'　'+x.label);
+    el.onclick=()=>show(x);
+    list.append(el);
+  }
+  if(selected)show(selected);
+  else article.textContent='没有匹配项，请调整筛选条件。';
+  const active=list.querySelector('[aria-current=true]');
+  list.scrollTop=id&&active?active.offsetTop-list.offsetTop:0;
+}
+function openTab(i,id){
+  tab=i;
+  search.value=phase.value=theme.value='';
+  render(id);
+  window.scrollTo(0,0);
+}
+tabs.forEach((el,i)=>el.onclick=()=>openTab(i));
+article.onclick=e=>{const b=e.target.closest('[data-ref]');if(b)openTab(Number(b.dataset.tab),b.dataset.ref)};
+for(const el of [phase,theme,search])el.oninput=()=>render();
+render();
+</script>
+</html>

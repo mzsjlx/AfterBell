@@ -1,0 +1,55 @@
+﻿图号,身份,主对照主题,原索引外观,U08.1 结论,保留的具体差异,图册内对照路径
+007,学生,光序,光序,已确认差异,已开课，第 6 讲与本课练习、学习档案顺序对齐。往期小结显示时间，底部保留课程研学。,output/playwright/fidelity-eight/boards/02.png
+008,教师,光序,光序,已确认差异,第 6 讲、开始上课、三项工具、批阅与班级数据对齐。保留课程研学和合班上课入口，测试班 3 人。,output/playwright/fidelity-eight/boards/02.png
+010,学生,光序,光序,已确认差异,按左图核对语文小结。已有两讲，历史记录显示最近一次课堂与日期，未展示原图的第 5 讲及篇名。,output/playwright/fidelity-eight/boards/03.png
+013,学生,光序,光序,已确认差异,四门通识课程的色序和单列布局对齐。进度按学期起止时间计算，联测时均为 99%，页末显示日期范围。,output/playwright/fidelity-eight/boards/04.png
+014,学生,光序,光序,已确认差异,四门课按周分组，时间、教室与目录对应。课表沿用在线学期进度，末尾增加起止日期。,output/playwright/fidelity-eight/boards/04.png
+015,学生,光序,光序,已确认差异,语文第 6 讲、练习与三项档案对齐。课件 1 份，小结 2 讲，使用时间标识历史课堂，保留课程研学。,output/playwright/fidelity-eight/boards/04.png
+017,学生,光序,光序,已确认差异,课后巩固 3 份、完成 1/3。没有历史讲次快照的任务只标来源，不套用当前讲次。,output/playwright/fidelity-eight/boards/05.png
+019,学生,光序,光序,已确认差异,截止提醒卡在列表上方。联调另有语文任务，待完成从 3 项变为 4 项。,output/playwright/fidelity-eight/boards/05.png
+027,学生,光序,光序,已确认差异,电路原题与三个拓展子题保留，联调填写 219 字，原图为 223 字。,output/playwright/fidelity-eight/boards/07.png
+028,学生,光序,光序,已确认差异,电路专注页保留收起和存稿操作，正文 219 字与原图 223 字略有不同。,output/playwright/fidelity-eight/boards/07.png
+032,学生,光序,光序,已确认差异,总评按四项权重计算为 76.35。近期成绩展示六次已交作业，包含一次零分，原稿按讲次展示。,output/playwright/fidelity-eight/boards/08.png
+034,教师,光序,光序,已确认差异,个人库 11 份、八分类、搜索、多选、上传及出题入口保留。原视频示例改用受支持的 DOCX。,output/playwright/fidelity-eight/boards/09.png
+035,教师,光序,光序,已确认差异,按讲次折叠和合并出题保留。多班资料没有分班阅读数时显示个人共享。,output/playwright/fidelity-eight/boards/09.png
+036,教师,光序,光序,已确认差异,按原图选择电气 2401，班均 83.4 分，3 名学生。分段、搜索、排序和导出保留，另有教学班标识和成员管理。,output/playwright/fidelity-eight/boards/09.png
+039,教师,光序,光序,已确认差异,原图与实拍均为 35、34、32 人的三个班，共 101 人。旧索引所写四班与图不符。,output/playwright/fidelity-eight/boards/10.png
+041,教师,光序,光序,已确认差异,筛选和进度环、待过目 4 份一致。联调班级为 3 人，任务顺序和人数随数据。,output/playwright/fidelity-eight/boards/11.png
+042,教师,光序,光序,已确认差异,预置 79 分初审，预评说明、附件、单份及全部采纳入口齐全。已交由 31/35 变为 2/3，另有更多操作。,output/playwright/fidelity-eight/boards/11.png
+044,教师,光序,光序,已确认差异,原图和实拍都是 RC 实测记录附件，支持收起与点空白返回。旧索引的语文说明不符。,output/playwright/fidelity-eight/boards/11.png
+046,教师,光序,光序,已确认差异,个人成绩面板保留四项进度和三个底部操作。总评按实际精度显示 80.55，关闭后回到原位置。,output/playwright/fidelity-eight/boards/12.png
+049,教师,光序,光序,已确认差异,口令卡、到课进度和未签名单对齐。31/35 人到课，动态口令在实拍中遮挡，附件数按当堂资料显示。,output/playwright/fidelity-eight/boards/13.png
+050,学生,光序,光序,已确认差异,初始空口令、首格焦点、禁用确认和到课进度保留。标题为测试课次，右上角补充课堂工具。,output/playwright/fidelity-eight/boards/13.png
+051,教师,光序,光序,已确认差异,一人举手，点名卡和学生搜索保留。当前在场名单较短，下方增加轮次、结束与反馈操作。,output/playwright/fidelity-eight/boards/13.png
+052,教师,光序,光序,已确认差异,发题前显示题干、全班发送和三条常用提问。当前 3 人，角色栏为教师快问。,output/playwright/fidelity-eight/boards/13.png
+053,学生,光序,光序,已确认差异,学生收件箱分为未读与最近联系。头像采用姓名首字，底部补充通知、小组等工具。,output/playwright/fidelity-eight/boards/14.png
+055,教师,光序,光序,已确认差异,教师分组和 4 个未读会话对齐。最近联系按当前时间排列，保留发通知与底部工具。,output/playwright/fidelity-eight/boards/14.png
+057,学生,光序,光序,已确认差异,学生中轴名片与三项统计、学情档案保留。账号用姓名首字，课程、作业和班级按测试身份显示。,output/playwright/fidelity-eight/boards/15.png
+058,教师,光序,光序,已确认差异,教师中轴名片、平时分台账与三个快捷入口对齐。使用姓名首字，工号及班级数来自测试学校。,output/playwright/fidelity-eight/boards/15.png
+059,共用,光序,光序,已确认差异,语文已选中，弹层勾选和个性化入口对齐。电路排在前面，副标题为教学班名，增加全部课程入口。,output/playwright/fidelity-eight/boards/15.png
+060,共用,光序,光序,已确认差异,两张外观预览与完成按钮对齐。当前选中光序和语文合班，列表按联测课程顺序并显示教学班。,output/playwright/fidelity-eight/boards/15.png
+061,学生,晴日,晴日,已确认差异,语文第 6 讲，阅读小铃、进入课堂、练习与档案顺序对齐。合班 4 人，进度按学期计算，保留研学入口。,output/playwright/fidelity-eight/boards/16.png
+062,教师,晴日,晴日,已确认差异,看钟小铃、开课按钮、资源与批阅、班级数据对齐。实际为语文合班，保留研学、班级信息和邀请入口。,output/playwright/fidelity-eight/boards/16.png
+065,学生,光序,光序,已确认差异,课中签到提醒位于课程封面与四个入口之间。当前学校没有待交任务，动态为空，另测有任务滚动与浮条。,output/playwright/fidelity-eight/boards/17.png
+068,学生,光序,光序,已确认差异,课堂笔记、资料、提问与听课节奏保留。实际课堂加分、课件数和小结正文与样例不同。,output/playwright/fidelity-eight/boards/17.png
+069,学生,光序,光序,已确认差异,资料详情抽屉保留摘要、两项关联练习和小铃导读，另有关闭、查看文件与下载入口。,output/playwright/fidelity-eight/boards/18.png
+072,学生,光序,光序,已确认差异,同一错题上下文。原图为生成中，本轮为本地模板回复完成，提供清单、来源与复制。停止按钮另测。,output/playwright/fidelity-eight/boards/18.png
+073,教师,光序,光序,已确认差异,语文个人库 10 份、八分类一致。原列表第 4 行的 MP4 示例替换为 DOCX。,output/playwright/fidelity-eight/boards/19.png
+074,教师,光序,光序,已确认差异,上传抽屉保留选文件、分类及手选三班，个人库不跨班指定讲次，上传限制按服务端的 12 MiB 提示。,output/playwright/fidelity-eight/boards/19.png
+077,共用,光序,光序,已确认差异,身份卡与两组登录入口保留。手机号未绑定，设备数来自当前会话。底部额外保留注销入口。,output/playwright/fidelity-eight/boards/20.png
+079,共用,光序,光序,已确认差异,字号卡和通用设置分组保留。提示反馈初始值及缓存按设备显示，底部补充通知、隐私与帮助。,output/playwright/fidelity-eight/boards/20.png
+080,共用,光序,光序,已确认差异,系统权限与学情同步分组对齐。实拍未开放系统授权，另有同步记录与协议版本，未模拟授予权限。,output/playwright/fidelity-eight/boards/20.png
+A05,学生,晴日,晴日,已确认差异,晴日四门电类课保留双列插画书架。显示周几与时间，另有换课入口、学期日期及统一的学期进度。,output/playwright/fidelity-eight/boards/22.png
+A06,学生,光序,光序,已确认差异,光序四门电类课使用原版单列渐变。日期改为周几，增加换课与学期进度说明。,output/playwright/fidelity-eight/boards/22.png
+A07,学生,光序,光序,已确认差异,同 007 的电路课程详情，原操作图讲名为正弦稳态，实拍为正弦稳态与相量法。历史小结显示时间，保留研学。,output/playwright/fidelity-eight/boards/22.png
+A14,学生,晴日,晴日,已确认差异,晴日横线纸正文为 268 字，原图 267 字，已保存状态与附图入口保留。,output/playwright/fidelity-eight/boards/24.png
+A15,学生,光序,光序,已确认差异,光序专注页保留收起和功率关系公式换行，实拍存稿 268 字，原图 267 字。,output/playwright/fidelity-eight/boards/24.png
+A16,学生,晴日,光序,已确认差异,原图为暖黄边横线纸，索引标光序，两套并列核对。320×400 模拟键盘缩短视口，1950 字可回读，未测真机键盘。,output/playwright/fidelity-eight/boards/24.png
+A21,教师,光序,光序,已确认差异,全部任务与待过目 4 份保留，联调班级 3 人，任务排序与人数按实际记录。,output/playwright/fidelity-eight/boards/26.png
+A22,教师,光序,晴日,已确认差异,原图白底黑按钮，索引标晴日，两套并列核对。保留 79 分预评与采纳入口，附件和评语为联调样本。,output/playwright/fidelity-eight/boards/26.png
+A25,学生,光序,光序,已确认差异,两条未读与三个最近会话分组，实验学习小组与通知均可到达。联网版补充消息工具。,output/playwright/fidelity-eight/boards/27.png
+A26,学生,光序,光序,已确认差异,电路原理初次提问界面采用当前课程的常用提问，原版示例题文不同。历史和来源仍可打开。,output/playwright/fidelity-eight/boards/27.png
+A27,学生,光序,光序,已确认差异,有待交作业的学生名片，待交行保留在个性化上方。测试学校的课程与任务数不同。,output/playwright/fidelity-eight/boards/27.png
+A28,学生,晴日,晴日,已确认差异,首页打开的晴日外观抽屉，保留两套预览和完成按钮。联网版增加同一课程切换区，抽屉相应增高。,output/playwright/fidelity-eight/boards/27.png
+A29,学生,晴日,晴日,已确认差异,预约卡、分类和五项研学项目对齐。标题下保留当前教学班，四个时段可横滑，已复核预约和取消。,output/playwright/fidelity-eight/boards/28.png
+A31,学生,晴日,晴日,已确认差异,保留思路和教师解答两块内容。小铃入口取代原稿的示例回答，下方补充答疑记录与刷新，反馈可切换。,output/playwright/fidelity-eight/boards/28.png
