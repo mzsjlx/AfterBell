@@ -92,7 +92,21 @@ async page => {
     };
     const draft = '先求总电流，再计算功率。\n'.repeat(160);
     const box = await extension();
+    const checkWritingArea = async (mode) => {
+      for (const [width, height] of [[760, 360], [768, 360], [844, 390], [1023, 480], [390, 844]]) {
+        await writingTab.setViewportSize({width, height});
+        await writingTab.waitForFunction(() => {
+          const el = document.querySelector('#writing-draft');
+          if (!el || el.clientHeight < parseFloat(getComputedStyle(el).lineHeight)) return false;
+          const rect = el.getBoundingClientRect();
+          return document.elementFromPoint(rect.x + rect.width / 2, rect.y + rect.height / 2) === el;
+        });
+        check(await box.inputValue() === draft, mode + ' · ' + width + ' 旋转后书写框可用且草稿保留');
+      }
+    };
     await box.fill(draft);
+    await box.blur();
+    await checkWritingArea('晴日拓展');
     await tap(writingTab, '下一问');
     await tap(writingTab, '上一问');
     check(await box.inputValue() === draft, '拓展长文切题可恢复');
@@ -103,6 +117,7 @@ async page => {
     check(await restored.inputValue() === draft, '拓展长文换肤刷新可恢复');
     await button(writingTab, '展开专注书写');
     await text(writingTab, '专注书写').waitFor();
+    await checkWritingArea('光序专注书写');
     await writingTab.close();
     await tap(settings, '我的');
     await button(settings, '设置');

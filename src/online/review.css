@@ -1,0 +1,45 @@
+/* Keep all review actions reachable in the shared account rail and small screens. */
+.rv-body .rv-stages button { gap: 8px; font-size: 14px; }
+.rv-body .rv-stages button span { font-weight: 650; }
+.rv-body .rv-rows button { gap: 12px; }
+.rv-body .rv-rows button:disabled { opacity: 1; cursor: default; }
+.rv-body .rv-rows button > div { min-width: 0; flex: 1; }
+.rv-body .rv-rows button > div p { margin: 6px 0; font-size: 15px; color: var(--ink); }
+.rv-body .rv-rows button > span { text-align: right; display: grid; gap: 4px; }
+.rv-body .rv-rows button > span b { color: var(--accent); font-size: 14px; }
+.rv-body .rv-rows button:disabled > span b { color: var(--sub); }
+.rv-body .rv-check { display: flex; align-items: center; gap: 12px; padding-block: 14px; font-size: 15px; }
+.rv-body .rv-check input { flex: none; width: 19px; height: 19px; accent-color: var(--accent); }
+.rv-body .rv-check span { flex: 1; }
+.rv-body .rv-check span small { display: block; margin-top: 5px; }
+.rv-body .rv-check b { font-size: 14px; }
+.rv-body .rv-check + .rv-check { border-top: 1px solid var(--line); }
+.rv-body .sp-header .sp-row strong { font-size: clamp(17px, 3.75cqw, 22px); }
+.rv-body .rv-options, .rv-body .rv-answers, .rv-body .rv-answers > div, .rv-body .rv-note,
+.rv-body .rv-history, .rv-body .rv-edit { display: grid; gap: 8px; grid-template-columns: minmax(0, 1fr); }
+.rv-body .rv-options p { color: var(--sub); font-size: 15px; white-space: pre-wrap; }
+.rv-body .rv-answers { gap: 14px; }
+.rv-body .rv-answers > div { padding-inline-start: 14px; border-inline-start: 3px solid var(--primary); }
+.rv-body .rv-answers strong { font-size: 15px; line-height: 1.55; }
+.rv-body .rv-answers p { max-height: 42dvh; overflow: auto; }
+.rv-body .rv-note { padding: 14px; border-radius: 12px; background: var(--rail); }
+.rv-body .rv-history { border-top: 1px solid var(--line); padding-block: 14px; }
+.rv-body .rv-history b { color: var(--accent); }
+.rv-body .rv-history p { font-size: 14px; }
+.rv-body .rv-compare summary { display: flex; align-items: center; min-height: 40px; gap: 8px; font-size: 14px; }
+.rv-body .rv-compare[open] .rv-answers { margin: 6px 0 14px; }
+.rv-body .rv-edit, .rv-body .rv-actions { min-width: 0; border: 0; padding: 0; margin: 0; }
+.rv-body .rv-edit { gap: 14px; padding-top: 12px; border-top: 1px solid var(--line); }
+.rv-body .rv-edit .mat-actions { align-items: end; }
+.rv-body .rv-point { flex: 1 1 90px; max-width: 140px; }
+.rv-body .rv-actions { justify-content: flex-end; }
+.rv-body textarea { line-height: 1.65; min-height: 80px; max-height: 40dvh; field-sizing: content; }
+.rv-body .mat-field input[aria-invalid="true"] { border-color: #9b3627; }
+.rv-body input[type=datetime-local] { max-width: 100%; }
+@container (max-width: 460px) {
+  .rv-body .rv-stages button { gap: 3px; font-size: 13px; }
+  .rv-body .rv-actions button { flex: 1 1 auto; }
+  .rv-body .rv-actions .mat-primary { flex-basis: 100%; }
+  .rv-body .rv-edit .mat-action { padding-inline: 10px; }
+  .rv-body .rv-check { gap: 8px; }
+}

@@ -1,6 +1,10 @@
 // 根据本题描述决定是否展示串联 RC 换路示意图，避免不同学科复用题号时出现无关图形。
 export function QuestionDiagram({ prompt }: { prompt: string }) {
   if (!prompt.includes('一阶阻容串联电路') || !prompt.includes('换路')) return null;
+  return <SeriesRC />;
+}
+
+export function SeriesRC() {
   return (
     <figure className="rc-sketch">
       <svg viewBox="0 0 326 116" role="img" aria-label="直流电源、电阻与电容串联，开关 S 在零时刻闭合">

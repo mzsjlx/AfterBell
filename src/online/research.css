@@ -1,0 +1,34 @@
+.rs-body { font-variant-numeric: tabular-nums; }
+.rs-body :is(.rs-line, .rs-card, .rs-fields, .rs-slot, .rs-files, .mat-group > *, .rs-grid, .mat-pair, .edu-controls, form) {
+  min-width: 0; overflow-wrap: anywhere;
+}
+.rs-body .mat-group > strong { flex: 1; font-size: 15px; }
+.rs-body .edu-controls .edu-search { flex: 1 1 270px; }
+.rs-body .mat-filters select { flex: 1 1 110px; }
+.rs-body .rs-grid { display: grid; grid-template-columns: repeat(auto-fit,minmax(min(285px,100%),1fr)); gap: 12px; }
+.rs-body button.rs-card { min-width: 0; min-height: 155px; display: flex; flex-direction: column; align-items: stretch;
+  justify-content: flex-start; padding: 18px; text-align: left; background: #fff; border-radius: var(--radius);
+  border: 1px solid var(--line); gap: 10px; }
+.rs-body button.rs-card:hover, .rs-body button.rs-card:focus-visible { border-color: var(--accent); }
+.rs-body .rs-card > strong { font-size: 17px; line-height: 1.5; }
+.rs-body .rs-excerpt { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden;
+  font-size: 14px; line-height: 1.65; white-space: pre-line; }
+.rs-body .rs-card > :last-child { margin-top: auto; }
+.rs-body .rs-line, .rs-body .rs-line > span { display: flex; align-items: center; gap: 8px; }
+.rs-body .rs-line > :last-child { margin-left: auto; flex: none; }
+.rs-body .rs-card .rs-line { color: var(--accent); font-size: 14px; }
+.rs-body .rs-files summary { cursor: pointer; padding-block: 11px; font-size: 14px; color: var(--accent); }
+.rs-body .rs-files svg, .rs-body .rs-slot svg { vertical-align: middle; margin-right: 5px; }
+.rs-body .rs-fields, .rs-body .rs-slot { display: grid; grid-template-columns: minmax(0,1fr); gap: 14px; }
+.rs-body .rs-fields { margin: 0; padding: 0; border: none; }
+.rs-body .rs-slot { border-top: 1px solid var(--line); padding-block: 14px 6px; gap: 9px; }
+.rs-body .rs-slot > button { justify-self: start; }
+.rs-body .rs-response { border-left: 3px solid var(--accent); }
+.rs-body .rs-fields .ia-check { display: flex; align-items: center; gap: 7px; font-size: 14px; }
+.rs-body .rs-fields .ia-check input { flex: none; width: 18px; height: 18px; }
+.rs-body .rs-fields input[type=datetime-local] { appearance: none; min-width: 0; display: block; }
+@container (max-width: 540px) {
+  .rs-body .rs-fields .mat-pair { grid-template-columns: minmax(0, 1fr); }
+  .rs-body .rs-line { flex-wrap: wrap; }
+  .rs-body .rs-fields input[type=datetime-local] { padding-inline: 6px; font-size: 15px; }
+}

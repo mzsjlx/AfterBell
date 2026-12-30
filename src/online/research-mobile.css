@@ -1,0 +1,181 @@
+/* U06.1 A29–31. Reuse the demo's research.css. The signed-in route owns
+   the scrollport and dock, so only the content and mobile controls live here. */
+.account-layout.fusion-mobile .account-body:has(.mobile-lab) {
+  width:min(610px,100% - 2 * var(--fusion-gutter));
+  padding:0;
+  background:var(--mp-head);
+}
+.fusion-mobile .acc-root:has(.mobile-lab) {padding:0;overflow:visible}
+.fusion-mobile .edu-body.mobile-lab {
+  --ink-pref:var(--fusion-ink);
+  --mute:var(--fusion-muted);
+  --line-icon:var(--fusion-icon);
+  --paper:var(--mp-head);
+  --active-ink:var(--mp-accent);
+  display:block;
+  min-height:calc(100dvh - var(--fusion-dock));
+  padding-top:env(safe-area-inset-top, 0px);
+  font-size:var(--fusion-size);
+  font-weight:400;
+  line-height:1.5;
+}
+[data-theme=studio] .fusion-mobile .mobile-lab {--active-ink:var(--fusion-ink)}
+.fusion-mobile[data-dock=false] .mobile-lab {min-height:100dvh}
+.fusion-mobile .mobile-lab > header {min-height:104px}
+.fusion-mobile .mobile-lab > header > div {min-width:0}
+.fusion-mobile .mobile-lab > header h1 {font-size:1.4375em}
+.mobile-lab h1 button {position:relative;letter-spacing:inherit}
+.mobile-lab h1 button svg {position:absolute;right:100%;opacity:.72}
+.mobile-lab .lab-course {
+  position:relative;display:flex;align-items:center;gap:2px;
+  margin-top:2px;font-size:.8125em;color:var(--mute);
+}
+.mobile-lab .lab-course > span {min-width:0;overflow-wrap:anywhere;text-wrap:balance}
+.mobile-lab .lab-course > span > span {display:inline-block;max-width:100%}
+.mobile-lab .lab-course select {position:absolute;inset:-2px 0 -10px;width:100%;height:calc(100% + 12px);opacity:0}
+.mobile-lab .lab-course:focus-within {outline:2px solid var(--active-ink);outline-offset:2px}
+.fusion-mobile .mobile-lab nav {display:flex;gap:1px}
+.fusion-mobile .mobile-lab :is(nav button,.lab-option,.lab-action) {
+  font-size:.8125em;min-height:34px;border-radius:22px;justify-content:center;
+}
+.fusion-mobile .mobile-lab nav button {padding-inline:12px}
+[data-theme=studio] .fusion-mobile .mobile-lab .lab-filters button {border-radius:0}
+.mobile-lab .lab-main {padding-inline:16px}
+.mobile-lab .lab-main > * + * {margin-top:14px}
+.mobile-lab .lab-forum > * + * {margin-top:12px}
+.fusion-mobile .mobile-lab .lab-book h2 {font-size:1.0625em;margin:0 16px 13px;color:inherit}
+[data-theme=studio] .fusion-mobile .mobile-lab .lab-book h2 {margin-left:2px}
+.mobile-lab :is(.lab-days,.lab-filters) {scrollbar-width:none;overscroll-behavior-x:contain}
+.mobile-lab :is(.lab-days,.lab-filters)::-webkit-scrollbar {display:none}
+.mobile-lab .lab-days button {justify-items:start;white-space:nowrap;min-height:105px}
+.mobile-lab .lab-days small {max-width:12em;overflow:hidden;text-overflow:ellipsis;color:inherit;font-size:.75em}
+.mobile-lab .lab-days strong {font-size:.875em}
+.mobile-lab .lab-days span {font-size:.75em}
+.mobile-lab .lab-days em {font-size:.8125em}
+.mobile-lab .lab-book .mat-error {margin:10px 16px 0}
+.mobile-lab .lab-filters {position:relative}
+.mobile-lab .lab-line {display:flex;align-items:center;justify-content:space-between;gap:8px}
+.mobile-lab .lab-experiment {min-height:76px}
+.mobile-lab .lab-experiment > :last-child {min-width:0;flex:1}
+.mobile-lab .lab-experiment,.mobile-lab .lab-question {position:relative}
+.mobile-lab .lab-open {font-size:inherit;text-align:left;min-width:0;overflow-wrap:anywhere}
+.mobile-lab .lab-open::after {content:'';position:absolute;inset:0}
+.mobile-lab .lab-open strong {font-weight:inherit;min-width:0}
+.mobile-lab .lab-experiment .lab-open {font-size:.9375em;font-weight:600}
+.mobile-lab .lab-launch {position:relative;flex:none;font-size:.75em;color:var(--active-ink);gap:2px}
+.mobile-lab .lab-experiment p {
+  margin:2px 0 0;color:var(--mute);font-size:.8125em;
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;
+}
+.mobile-lab form.edu-search {
+  order:0;border:0;padding:0;margin:0;height:38px;background:#ffffffb8;border-radius:16px;
+  box-shadow:inset 0 1px 3px #392b2110,0 0 0 1px #382b2005;font-size:.8125em;
+}
+.mobile-lab form.edu-search button {order:-1;min-width:36px;color:var(--line-icon)}
+.mobile-lab form.edu-search svg {width:14px;height:14px}
+.mobile-lab form.edu-search input {padding-right:8px}
+.mobile-lab form.edu-search input::placeholder {color:#777f9a}
+[data-theme=studio] .mobile-lab form.edu-search {background:var(--lab-panel)}
+.mobile-lab .lab-forum > .lab-filters {gap:6px}
+.mobile-lab .lab-total > span {color:var(--mute);font-size:.6875em;flex:none}
+.mobile-lab .lab-total .lab-filters {gap:4px}
+.mobile-lab .lab-question h3 {font-size:1em;margin:0 0 10px}
+.mobile-lab .lab-question h3 button {display:block}
+.mobile-lab .lab-tags {font-size:.75em}
+.mobile-lab .lab-like {position:relative}
+.mobile-lab .lab-tools {display:grid;gap:14px;padding-block:12px}
+.mobile-lab .lab-tools .lab-line {flex-wrap:wrap;gap:6px}
+.mobile-lab .lab-tools select {
+  min-width:0;max-width:100%;padding:8px 6px;border:0;border-radius:9px;font:inherit;
+  font-size:.8125em;background:var(--lab-panel);color:var(--ink-pref);
+}
+.mobile-lab .lab-refresh,.mobile-lab button.mp-aux {font-size:.8125em;gap:5px;min-height:38px;color:var(--mute);margin:0}
+
+/* Authoring and project details still use their existing forms and live actions. */
+.fusion-mobile .lab-top {
+  display:flex;align-items:center;justify-content:space-between;
+  gap:12px;min-height:52px;padding:4px 16px;background:#ffffffdc;font-size:.875em;color:var(--mute);
+}
+.fusion-mobile .lab-back {flex:none;gap:4px;min-height:42px;font-size:12.5px;color:var(--active-ink,var(--accent))}
+.mobile-lab.lab-detail .lab-main {padding-top:16px}
+.fusion-mobile .mobile-lab.lab-detail h2 {color:var(--ink-pref);font-size:1.3125em;font-weight:620;line-height:1.375;margin:0}
+[data-theme=sunny] .fusion-mobile .mobile-lab.lab-detail h2 {color:#1e1a2d}
+.mobile-lab.lab-detail .lab-main > p,.mobile-lab .lab-response p {
+  white-space:pre-wrap;color:var(--ink-pref);font-size:.9375em;line-height:1.625;
+}
+.mobile-lab .lab-response > b {display:block;font-size:.75em;font-weight:600;color:var(--active-ink);margin-bottom:6px}
+.mobile-lab .lab-response button {min-height:36px;font-size:.9375em;gap:3px}
+.mobile-lab .lab-feedback {display:flex;gap:8px}
+.mobile-lab .lab-feedback [aria-pressed=true] {opacity:1}
+.mobile-lab .lab-sr {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden;white-space:nowrap}
+.mobile-lab .lab-meta {border-top:1px solid var(--lab-edge);padding-top:16px;display:grid;gap:6px}
+.mobile-lab .lab-meta p {font-size:.8125em;color:var(--mute)}
+.mobile-lab.lab-detail > :is(.mat-panel,.edu-quiet) {margin:16px}
+.fusion-mobile .mobile-lab.lab-detail > form.mat-panel {width:auto}
+.mobile-lab.lab-detail > button.mp-aux {display:flex;margin:18px auto 0}
+@media(max-width:355px) {
+  .fusion-mobile .mobile-lab > header h1 {font-size:1.28em}
+  .fusion-mobile .mobile-lab nav button {padding-inline:9px}
+}
+@media(max-width:380px) {
+  .fusion-mobile .mobile-lab header {flex-wrap:wrap}
+  .fusion-mobile .mobile-lab header > div {flex:1 1 5.25em}
+  .fusion-mobile .mobile-lab header nav {margin-left:auto}
+}
+
+/* U06.2 · Teacher tools share the workshop and discussion layout. */
+.fusion-mobile .mobile-lab[data-lab-teacher] {
+  overflow-wrap:anywhere;
+  > header {flex-wrap:wrap}
+  > header > div {flex:1 1 7em}
+  > header nav {margin-left:auto}
+  .lab-line .edu-search {flex:1;max-width:none}
+  .lab-days em {margin-top:3px}
+  .lab-total .lab-filters {min-width:0}
+  .lab-experiment .lab-tags {margin-top:6px}
+  .lab-experiment .lab-line > svg {color:var(--mute);flex:none}
+  .lab-byline,.lab-readers {color:var(--mute);font-size:.75em}
+  .lab-byline {margin-bottom:6px}
+  .lab-readers {display:inline-flex;gap:5px;flex:none;align-items:center}
+  .lab-question .rs-excerpt {margin-block:-4px 10px;color:var(--mute);font-size:.875em}
+  .lab-top > span {text-align:right;overflow-wrap:anywhere}
+  .mat-panel {margin:16px;padding:0;border:none;border-radius:0;background:transparent}
+  .mat-panel > small,.rs-slot > p {font-size:.8125em;color:var(--mute)}
+  .mat-panel .mat-text {color:var(--ink-pref);font-size:.9375em;line-height:1.65}
+  .mat-link,.rs-files summary {color:var(--active-ink);font-size:.875em}
+  .mat-action,.mat-primary {border-radius:24px;font-size:.875em}
+  .mat-primary {background:var(--mp-active);color:var(--mp-active-ink);box-shadow:var(--mp-shadow);font-weight:620}
+  .mat-field {font-size:.875em}
+  .mat-field :is(input,textarea,select) {border-color:var(--lab-edge);background:var(--paper);font-size:1.06em}
+  .mat-field textarea {resize:vertical;line-height:1.65}
+  .mat-field :is(input,textarea,select):focus-visible {outline-color:var(--active-ink)}
+  .lab-subject,.lab-project {gap:8px;margin-bottom:18px}
+  .lab-subject .rs-line small {font-size:.8125em;color:var(--active-ink);font-weight:600}
+  .lab-subject h2 {margin-block:10px 4px}
+  .lab-subject > .rs-line:last-child {border-bottom:1px solid var(--lab-edge);padding:3px 0 8px}
+  .lab-subject > .rs-line:last-child small {color:var(--mute);font-weight:500}
+  .rs-response {background:var(--lab-panel);padding:16px;gap:8px;border-radius:16px}
+  .rs-response > strong {font-size:.8125em;color:var(--active-ink)}
+  .rs-response button {justify-self:end}
+  .lab-compose {gap:8px;position:relative}
+  .lab-compose > small {position:absolute;top:0;right:0}
+  .lab-compose label {font-size:1em;font-weight:630;gap:12px}
+  .lab-compose textarea {min-height:176px;font-size:.9375em;font-weight:400;border-radius:16px;padding:14px}
+  .lab-compose .mat-actions {justify-content:end}
+  .lab-compose .mat-primary {flex:1}
+  .lab-preview > small {display:block;margin:8px 0;color:var(--mute)}
+  .lab-preview .mat-text {margin-block:12px 18px;padding:14px;border-radius:16px;background:var(--lab-panel)}
+  .lab-preview .mat-actions {position:sticky;bottom:0;background:var(--mp-sheet)}
+  .lab-project > strong,.lab-new-project > strong {font-size:1.3125em;line-height:1.375}
+  .lab-project .mat-actions {padding-top:8px}
+  .lab-new-project .rs-fields {gap:18px}
+  .rs-slot {padding-block:14px;gap:8px}
+  .rs-fields > .rs-files {padding:0 14px;border-radius:14px;background:var(--lab-panel)}
+  .rs-fields .rs-files[open] {padding-bottom:14px}
+  .rs-slot .rs-files p {padding:8px 0;border-top:1px solid var(--lab-edge)}
+  .rs-slot .rs-line {flex-wrap:wrap}
+  .rs-slot .rs-line small {font-size:.8125em}
+  .lab-roster {gap:6px}
+  .lab-roster > .rs-line {font-size:1.1em}
+  .lab-roster > small {margin-top:-10px}
+}

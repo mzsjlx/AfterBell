@@ -1,0 +1,123 @@
+/* U05.4 · StudentHomeFlow 024 / A12, extending the U05.3 assignment cover and map. */
+.fb-page {--fb-red:#ac3f32;--fb-blue:#2f629b;--fb-gold:#885523;--fb-sky:#dfedff;--fb-rose:#ffe3dc;--fb-gold-bg:#ffedc7}
+[data-theme=studio] .fb-page {--fb-blue:#4169a3;--fb-gold:#a2541d;--fb-sky:#eaf2ff;--fb-rose:#fff1ef;--fb-gold-bg:#fff5e9}
+.fb-page .fb-cover[data-graded=true] {background:linear-gradient(130deg,#fff0ca,#ffda91)}
+.fb-page .fb-cover[data-graded=true]:before {display:none}
+.fb-page .fb-cover[data-graded=true]>div:first-child :is(small,span) {color:#86603b}
+.fb-cover[data-graded=true] :is(small,strong) {width:68%}
+.fb-cover em {
+  position:absolute;right:21px;top:19px;color:#aa4717;font-size:.9375em;
+  transform:rotate(-7deg);font-style:normal;white-space:nowrap;
+}
+.fb-cover em b {font-size:2.8em;letter-spacing:-1.5px;font-weight:730}
+.fb-cover em:after {content:'';height:8px;display:block;border-top:3px solid #d47535;border-radius:50%;transform:rotate(-3deg)}
+[data-theme=studio] .fb-page .fb-cover[data-graded=true] {
+  background:radial-gradient(ellipse 60% 100% at 97% 18%,#ffecd5ad,transparent),var(--mt-feature);
+}
+[data-theme=studio] .fb-page .fb-cover[data-graded=true] small {color:var(--fb-gold)}
+[data-theme=studio] .fb-page .fb-cover[data-graded=true]>div:first-child span {color:var(--mt-sub)}
+[data-theme=studio] .fb-page .fb-cover[data-graded=true] strong {width:72%}
+[data-theme=studio] .fb-cover em {transform:none;color:var(--fb-gold);right:17px;top:26px}
+[data-theme=studio] .fb-cover em b {font-size:2.34em;font-weight:500}
+[data-theme=studio] .fb-cover em:after {display:none}
+.fb-page .fb-cover[data-graded=true][data-wide=true] em {display:block;position:static;transform:none;line-height:1.2}
+.fb-cover[data-wide=true] em:after {display:none}
+.fb-page .fb-cover[data-graded=true][data-wide=true] :is(small,strong) {width:100%}
+.fb-page .mt-notice {margin-bottom:17px}
+.fb-received {
+  display:flex;gap:5px;align-items:center;min-height:55px;justify-content:center;color:var(--mp-muted);font-size:.75em
+}
+.fb-received i {
+  flex:none;width:20px;height:20px;border-radius:50%;display:grid;place-items:center;
+  background:var(--mt-soft);font-style:normal;
+}
+.fb-received i:first-child {background:var(--fb-sky);color:var(--fb-blue)}
+.fb-received i:nth-of-type(2) {background:#ffcf60;color:#584332}
+.fb-received span {flex:1;max-width:25px;height:2px;background:var(--mp-line)}
+.fb-letter {
+  background:linear-gradient(#fffbef,#fff5df);padding:17px 17px 15px;border-radius:15px;
+  box-shadow:0 6px 13px #8c70450c;position:relative;margin-top:16px;
+}
+.fb-letter:before {
+  content:'';position:absolute;right:26px;top:-6px;width:42px;height:15px;background:#ffcf62a8;transform:rotate(5deg)
+}
+.rv-body .fb-letter h3 {display:flex;align-items:center;gap:7px;color:#9f4f1c;font-weight:650;font-size:.875em;margin:0}
+.rv-body .fb-letter p {font-size:.9375em;line-height:1.7;margin:7px 0;white-space:pre-wrap;color:var(--mp-ink)}
+.rv-body .fb-letter small,.rv-body .fb-submissions>small {
+  display:block;font-size:.8125em;line-height:1.55;color:var(--mp-muted)
+}
+[data-theme=studio] .fb-letter {box-shadow:none;background:#f5f6f8;border-radius:16px}
+[data-theme=studio] .fb-letter h3 {color:#a2541d}
+[data-theme=studio] .fb-letter h3 svg {color:var(--mp-ink)}
+[data-theme=studio] .fb-letter:before {display:none}
+.fb-page .mt-heading {flex-wrap:wrap}
+.fb-key {display:flex;gap:11px;font-size:.75em;color:var(--mp-muted)}
+.fb-key span:before {
+  content:'';display:inline-block;width:7px;height:7px;margin:0 5px 1px 0;
+  border-radius:50%;background:var(--fb-blue)
+}
+.fb-key span:nth-child(2):before {background:var(--fb-red)}
+.fb-key span:nth-child(3):before {background:#a478db}
+.fb-key span:last-child:before {background:var(--fb-gold)}
+.fb-page .mt-kind button {position:relative}
+.fb-page .mt-kind sup {position:absolute;right:4px;top:5px;font-size:.65em;line-height:1}
+.fb-page .mt-kind button:is([data-result=yes],[data-result=filled]) {color:var(--fb-blue);background:var(--fb-sky)}
+.fb-page .mt-kind button[data-result=no] {color:var(--fb-red);background:var(--fb-rose)}
+.fb-page .mt-kind button[data-result=short] {color:var(--fb-gold);background:var(--fb-gold-bg)}
+.fb-page .mt-kind button[data-result=partial] {color:#7444a8;background:#f4edff}
+.fb-page .mt-kind button[aria-current] {box-shadow:inset 0 0 0 1.5px currentColor}
+.fb-page .mp-bottom button.mt-secondary {flex:1.2}
+.fb-card .mt-heading {margin-top:9px}
+.fb-card .mt-heading strong {display:none}
+.fb-card .mt-heading {justify-content:end}
+
+/* 071 shares the solve surface, but all marks and student answers are read-only. */
+.fb-solve .sl-no>span:last-child {margin-left:auto}
+.fb-solve .sl-options button {align-items:center}
+.fb-solve .sl-options button[data-mark=yes] {background:#edf4ff;color:#345c8c;border-color:#94b6e8}
+.fb-solve .sl-options button[data-mark=no] {background:#fff2f0;color:#953c31;border-color:#f6b7ae}
+.fb-solve .sl-options button[data-mark] i {background:#456da3;box-shadow:none;color:#fff}
+.fb-solve .sl-options button[data-mark=no] i {background:#aa493d}
+.fb-solve .sl-options em {flex:none;font-style:normal;font-weight:600;font-size:.75em}
+.fb-analysis {
+  border-radius:14px;padding:16px;margin-top:15px;color:var(--sl-hint);background:var(--sl-neutral);
+  font-size:.875em;line-height:1.75;white-space:pre-wrap;
+}
+.fb-analysis b {color:var(--mp-accent)}
+.fb-analysis b[data-mark=yes] {color:#4169a3}
+.fb-analysis b[data-mark=no] {color:#ac3f32}
+.rv-body .fb-analysis p {font:inherit;color:inherit;margin:7px 0 0}
+.rv-body .fb-analysis p:first-child {margin:0}
+[data-theme=studio] .fb-analysis {border-radius:12px;background:#f5f6f8;color:#62636d}
+.fb-solve .sl-coach button {display:flex;align-items:center}
+.fb-solve .sl-coach button+button {padding-inline:13px}
+.fb-submissions {border-top:1px solid var(--mp-line);margin-top:10px;padding:14px 0}
+.fb-submissions .mt-heading {margin-top:5px}
+.fb-submissions>small+small {margin-top:5px}
+.fb-submissions .fb-versions button[aria-pressed=true] {background:var(--mp-active);color:var(--mp-active-ink)}
+.fb-submissions .fb-earlier summary,.fb-submissions .rv-compare summary {
+  display:flex;align-items:center;gap:8px;min-height:44px;font-size:.875em;color:var(--mp-ink);
+}
+.fb-answer {display:grid;grid-template-columns:minmax(0,1fr);gap:10px;padding:15px;border-radius:15px;background:var(--mp-soft);margin-top:12px}
+.fb-answer>b,.fb-answer>button {font-size:.9375em;justify-self:start;color:var(--mp-accent);font-weight:640}
+.fb-answer>button {min-height:42px}
+.rv-body .fb-answer .rv-answers>div {padding:0;border:0}
+.rv-body :is(.fb-submissions,.fb-answer) .rv-answers p {
+  margin:0;max-height:none;overflow:visible;font-size:.96em;line-height:1.75;white-space:pre-wrap;color:var(--mp-ink)
+}
+.fb-submissions .rv-history {border-color:var(--mp-line)}
+.fb-submissions .rv-history .sp-row {flex-wrap:wrap}
+.fb-submissions .rv-history b {color:var(--mp-accent)}
+.fb-submissions .rv-history p {margin:0;white-space:pre-wrap}
+@media(max-width:355px) {
+  .fb-page .fb-cover[data-graded=true] :is(small,strong) {width:64%}
+  .fb-page .fb-cover em {right:12px;font-size:.83em}
+  .fb-key {gap:7px}
+  .fb-solve .sl-options button {padding-inline:10px;gap:8px}
+  .fb-solve .sl-options em {white-space:normal;max-width:2em}
+}
+
+[data-theme=studio] .fb-page .fb-cover[data-graded=true]>div:first-child {padding-block:22px 23px}
+[data-theme=studio] .fb-page .fb-cover[data-graded=true]>div:last-child {color:var(--mt-sub)}
+[data-theme=studio] .fb-page .fb-cover[data-graded=true]>div:last-child span {color:inherit}
+[data-theme=studio] .fb-page .fb-cover[data-graded=true]>div:first-child span {color:var(--mt-sub)}

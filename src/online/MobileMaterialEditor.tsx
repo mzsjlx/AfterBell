@@ -1,0 +1,193 @@
+import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
+import { Bookmark, Check, ChevronRight, Download, NotebookPen, SwatchBook } from 'lucide-react';
+import { BunnyIcon } from '../components/assistant/Bunny';
+import { BookCoverArt } from '../components/mobile/BookCoverArt';
+import { SoftCloseIcon, SoftFolderPlusIcon } from '../components/mobile/MuseIcons';
+import { TEACHER_MATERIAL_GROUPS } from '../types';
+import { requestKey } from './auth';
+import type { MaterialDetail } from './material-api';
+import { fileSize, groupName, stamp, type MaterialGroup, type MaterialProps } from './MaterialTools';
+import { errorText, useAcademic } from './study';
+import type { StudentTasks } from './paper-api';
+import './mobile-material-editor.css';
+
+export const InMaterialSheet = createContext(false);
+
+export function MobileMaterialSheet({ title, busy, back, onAppearance, children }: {
+  title: string; busy: boolean; children: ReactNode;
+} & Pick<MaterialProps, 'back' | 'onAppearance'>) {
+  const ref = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const sheet = ref.current!;
+    sheet.showModal();
+    return () => sheet.close();
+  }, []);
+  function dismiss() {
+    if (!busy && !ref.current?.querySelector('[data-delivering], .mat-editor fieldset:disabled')) back();
+  }
+  return <dialog className="me-sheet mat-body" ref={ref} aria-label={title}
+    onCancel={event => { if (event.target !== event.currentTarget) return; event.preventDefault(); dismiss(); }}
+    onClick={event => {
+      if (event.currentTarget !== event.target) return;
+      const box = event.currentTarget.getBoundingClientRect();
+      if (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right) dismiss();
+    }}>
+    <div className="me-handle" aria-hidden="true" />
+    <div className="me-tools">
+      <button type="button" aria-label="切换外观" onClick={onAppearance}><SwatchBook size={16} /></button>
+      <button type="button" aria-label="返回" title="关闭" disabled={busy} onClick={dismiss}><SoftCloseIcon /></button>
+    </div>
+    <InMaterialSheet.Provider value={true}>{children}</InMaterialSheet.Provider>
+  </dialog>;
+}
+
+export function MobileFileDetail({ auth, user, item, saving, bookmark, download, go }: {
+  item: MaterialDetail; saving: boolean; bookmark: () => void; download: () => void;
+} & Pick<MaterialProps, 'go' | 'auth' | 'user'>) {
+  const { groupId, id, revision, body, summary } = item;
+  const format = item.format.toUpperCase();
+  const plain = /^(txt|md)$/i.test(format);
+  const guide = item.retrieve && groupId && (body || summary);
+  const { data, error, reload } = useAcademic<StudentTasks>(auth, '/papers/tasks',
+    { groupId, materialId:id, materialRevision:revision }, user.active?.role==='student');
+  // A previous API may return all tasks. Only a scoped response can supply these links.
+  const tasks = data?.materialId===id ? data.items : [];
+  const related = tasks.length>0;
+  const content = <div className="me-content">
+    <p>{body || '暂无正文'}</p>
+    <small>{item.category} · {item.folder}</small>
+    <small>{item.filename} · {stamp(item.updatedAt)} 更新</small>
+    <small>{item.retrieve && body ? '允许小铃检索正文' : '小铃无法检索此资料的正文'}</small>
+  </div>;
+  const permission = item.download ? '下载原件' : '未开放原件下载';
+  const info = fileSize(item.byteSize) + '　·　' + format;
+  return <article className="me-file">
+    <div className="me-top">
+      <div className="me-cover" aria-hidden="true">
+        <BookCoverArt index={0} circuits={false} /><b>{format}</b>
+      </div>
+      <div>
+        <small>{item.lessonAt ? '关联课次 · ' + stamp(item.lessonAt) : item.folder?.split(' · ')[0] || item.category}</small>
+        <h2>{item.title}</h2>
+        {related ? <button type="button" className="me-original" aria-label={permission} disabled={saving || !item.download}
+          onClick={download}>{info}{item.download ? <Download size={15}/> : ' · 仅阅读'}</button> : <small>{info}</small>}
+      </div>
+      <button type="button" disabled={saving} aria-pressed={item.saved}
+        aria-label={item.saved ? '取消收藏' : '收藏'} onClick={bookmark}>
+        <Bookmark size={22} fill={item.saved ? 'currentColor' : 'none'} />
+      </button>
+    </div>
+    {related ? <>
+      <details open={plain && !!body && body.length <= 160}>
+        <summary className="me-summary" aria-label={'查看正文 · ' + (summary || item.title)}>
+          {summary || '查看正文'}<ChevronRight size={16}/>
+        </summary>
+        {content}
+      </details>
+      {tasks.map(task=><button type="button" className="me-link" key={task.recipientId}
+        aria-label={'打开作业 '+task.title} onClick={()=>go({page:'answer',recipientId:task.recipientId})}>
+        <NotebookPen size={18}/><span>{task.title}</span><small>{task.count} 题</small><ChevronRight size={16}/>
+      </button>)}
+    </> : <>
+      <p className="me-summary">{summary || '暂无摘要'}</p>
+      <details open={plain && !!body && body.length <= 160}>
+        <summary className="me-link"><NotebookPen size={18} /><span>{plain ? '解析正文' : '补充正文'}</span>
+          <small>{body ? body.length + ' 字' : '暂无正文'}</small><ChevronRight size={16} />
+        </summary>
+        {content}
+      </details>
+      <button type="button" className="me-link" disabled={saving || !item.download}
+        aria-label={permission} onClick={download}>
+        <Download size={18} /><span>{permission}</span><small>V{revision}</small><ChevronRight size={16} />
+      </button>
+      {error && <button type="button" className="me-link" onClick={reload}>重新加载关联作业</button>}
+    </>}
+    {guide && <button type="button" className="me-cta" aria-label="小铃导读"
+      onClick={() => go({ page: 'agent', kind: 'outline', groupId, materialId: id, agentRevision: revision })}>
+      <BunnyIcon size={20} strokeWidth={2} />让小铃导读这份资料
+    </button>}
+  </article>;
+}
+
+// 074. The real extension is read from the selected file. The seven preset
+// categories are shortcuts, not a restriction on the existing custom field.
+export function MobileUploadStart({ target, file, fileError, pick, title, name, category, setCategory, edit }: {
+  target: string; file?: File; fileError?: string; pick: (file?: File) => void;
+  title: string; name: (value: string) => void; category: string; setCategory: (value: string) => void;
+  edit: () => void;
+}) {
+  return <>
+    <div className="me-heading"><strong>上传资料</strong><small>{target}</small></div>
+    <label className="me-choose">
+      <SoftFolderPlusIcon size={20} />
+      <span><strong>{file ? file.name : '课件或文档'}</strong>
+        <small>{file ? fileSize(file.size) + ' · ' + file.name.split('.').at(-1)?.toUpperCase() :
+          '文档或图片 · 单份上限 12 MiB'}</small></span>
+      <b>{file ? '重新选择' : '选择文件'}</b>
+      <input required type="file" aria-label="选择本机文件" accept=".txt,.md,.pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg"
+        onChange={e => pick(e.target.files?.[0])} />
+    </label>
+    {fileError && <p role="alert" className="mat-error">{fileError}</p>}
+    <input value={title} required type="text" name="title" aria-label="资料名称" placeholder="资料名称"
+      maxLength={120} onChange={e => name(e.target.value)} />
+    <div className="me-options">资料分类
+      <div>{TEACHER_MATERIAL_GROUPS.map(option => <button type="button" key={option}
+        aria-pressed={category === option} onClick={() => { setCategory(option); edit(); }}>{option}</button>)}</div>
+    </div>
+  </>;
+}
+
+export function MobileTargets({ groups, selected, toggle }: {
+  groups: MaterialGroup[]; selected: string[]; toggle: (id: string) => void;
+}) {
+  const unique = new Set(groups.map(g => g.name)).size === groups.length;
+  return <div className="me-options me-targets">下发班级
+    <div>{groups.map(g => <button key={g.id} type="button" aria-pressed={selected.includes(g.id)}
+      aria-label={groupName(g)} onClick={() => toggle(g.id)}>
+      {selected.includes(g.id) && <Check size={12} />}<span>{unique ? g.name : groupName(g)}</span>
+    </button>)}</div>
+  </div>;
+}
+
+type Rights = Pick<MaterialDetail, 'download' | 'quiz' | 'retrieve'>;
+export type Delivery = { item: MaterialDetail; groups: MaterialGroup[]; rights: Rights };
+
+// Upload has already committed. One receipt key per grant lets the teacher
+// retry an interrupted request without uploading again or replaying other grants.
+export function DeliverMaterial({ delivery, auth, go }: Pick<MaterialProps, 'auth' | 'go'> & { delivery: Delivery }) {
+  const { item, groups, rights } = delivery;
+  const [keys] = useState(() => groups.map(() => requestKey()));
+  const [index, advance] = useState(0);
+  const [problem, report] = useState('');
+  const client = useRef({ auth, go });
+  client.current = { auth, go };
+  useEffect(() => {
+    if (problem) return;
+    const controller = new AbortController();
+    const { signal } = controller;
+    const group = groups[index];
+    void client.current.auth.academic<MaterialDetail>('/materials/grant', {
+      id: item.id, revision: item.revision, groupId: group.id, active: true, ...rights,
+    }, signal, keys[index]).then(result => {
+      if (signal.aborted) return;
+      if (!result.grants.some(g => g.groupId === group.id && g.active)) {
+        report('当前共享状态已变化，请在资料详情核对。');
+      } else if (index + 1 < groups.length) {
+        advance(index + 1);
+      } else {
+        client.current.go({ page: 'material', materialId: item.id }, true);
+        client.current.auth.notify('已上传并下发 ' + groups.length + ' 个班');
+      }
+    }, e => { if (!signal.aborted) report(errorText(e)); });
+    return () => controller.abort();
+  }, [groups, index, item, keys, problem, rights]);
+  return <div className="me-delivery" data-delivering={problem ? undefined : ''} role="status">
+    <strong>{item.title} 已保存至我的资料</strong>
+    <p>已确认 {index} / {groups.length} 个班 · {groupName(groups[index])}</p>
+    {problem ? <>
+      <p role="alert" className="mat-error">{problem}</p>
+      <button type="button" className="me-cta" onClick={() => report('')}>重试并继续下发</button>
+      <button type="button" onClick={() => go({ page: 'material', materialId: item.id }, true)}>查看资料和共享状态</button>
+    </> : <p>正在下发…</p>}
+  </div>;
+}

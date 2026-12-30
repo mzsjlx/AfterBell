@@ -1,0 +1,93 @@
+/* Gradebook, student record and the two-level score editor. */
+.lg-body { font-variant-numeric: tabular-nums; }
+.lg-body :is(form,fieldset,details,.mat-actions,.lg-row > *,.lg-line > span,.edu-controls) { min-width: 0; }
+.lg-body .ia-check input { flex: none; }
+.lg-body .lg-trail { flex: 1; font-size: 15px; }
+.lg-body .lg-line, .lg-fold summary { display: flex; align-items: center; gap: 10px; justify-content: space-between; }
+.lg-line > :last-child { flex-shrink: 0; }
+.lg-body .lg-heading { gap: 10px; padding: clamp(18px,4cqw,30px); }
+.lg-heading > small, .lg-body .lg-accent { color: var(--accent); }
+.lg-heading .mat-actions { padding-top: 6px; gap: 8px; }
+.lg-heading .mat-action { border-color: transparent; }
+.lg-heading .lg-line strong { font-size: clamp(31px,6cqw,42px); letter-spacing: -.02em; }
+.lg-body .lg-meta { font-size: 14px; }
+.lg-body .lg-roster { padding-inline: clamp(10px,2.5cqw,20px); }
+.lg-body .lg-row { display: grid; align-items: center; gap: 6px; font-size: 14px; text-align: end;
+  grid-template-columns: minmax(0,1.6fr) minmax(0,1.1fr) repeat(5, minmax(0,1fr)) 16px; }
+.lg-row > :is(:first-child,:nth-child(2)) { text-align: left; }
+.lg-roster button.lg-row { border-top: 1px solid var(--line); }
+.lg-roster button.lg-row:hover { background: var(--rail); }
+.lg-row b { font-size: 16px; }
+.lg-row small { margin-top: 4px; font-size: 12px; }
+.lg-body .lg-labels { font-size: 13px; padding-block: 14px; color: var(--sub); }
+.lg-body .lg-export button { gap: 7px; }
+.lg-body .lg-release { padding: 12px; border-radius: var(--radius); background: var(--rail); }
+.lg-body .lg-fold { font-size: 14px; }
+.lg-body .lg-fold > summary { appearance: none; cursor: pointer; list-style: none; font-weight: 650;
+  min-height: 44px; padding-block: 8px; flex-wrap: wrap; }
+.lg-fold summary::-webkit-details-marker { display: none; }
+.lg-fold summary > svg { margin-left: auto; transform: rotate(-90deg); }
+.lg-fold[open] summary > svg { transform: none; }
+.lg-body .lg-fold + .lg-fold { border-top: 1px solid var(--line); }
+.lg-body .lg-fold > .edu-wide { width: 100%; margin-bottom: 6px; padding: 12px; overflow-wrap: anywhere; }
+.lg-body .lg-fold > .edu-wide svg { flex-shrink: 0; }
+.lg-body .lg-fold[open] > :is(p,small) { margin-bottom: 6px; }
+.lg-body .lg-fold > .lg-pref { gap: 8px; margin: 0; padding-bottom: 16px; }
+.lg-body .lg-pref > button { justify-self: end; }
+.lg-body .lg-item { margin-top: 9px; padding-block: 7px; font-size: 14px; }
+.lg-body .lg-item small { margin-top: 3px; }
+.lg-body .lg-reason { white-space: pre-wrap; }
+.lg-body .lg-parts, .lg-body .lg-marks {
+  display: grid; grid-template-columns: repeat(4,minmax(0,1fr)); gap: 10px;
+}
+.lg-body .lg-marks { grid-template-columns: repeat(3,minmax(0,1fr)); }
+.lg-heading .lg-parts { border-top: 1px solid #594b3b24; padding-top: 15px; }
+.lg-heading .lg-parts b { display: block; margin-top: 4px; font-size: 18px; }
+.lg-body .lg-missing legend { font-size: 14px; font-weight: 650; }
+.lg-body .lg-sample, .lg-body .lg-alert { padding: 14px 16px; background: var(--rail); border-radius: var(--radius); }
+.lg-body .lg-alert { font-size: 14px; color: var(--accent); }
+.lg-body .lg-sample b { display: block; margin-block: 5px; font-size: 26px; }
+.lg-body .lg-guide { display: grid; gap: 8px; font-size: 14px; padding-left: 18px; color: var(--sub); }
+.lg-body .lg-topic { border-top: 1px solid var(--line); padding-top: 12px; font-size: 14px; }
+.lg-topic progress { width: 100%; height: 7px; appearance: none; border: none; border-radius: 6px;
+  accent-color: var(--primary); overflow: hidden; margin-block: 8px; background: var(--rail); }
+.lg-topic progress::-webkit-progress-bar { background: var(--rail); }
+.lg-topic progress::-webkit-progress-value { background: var(--primary); }
+.lg-trend > div { display: flex; align-items: flex-end; height: 115px; padding-top: 18px;
+  border-bottom: 1px solid var(--line); gap: 5px; }
+.lg-trend span { display: flex; flex: 1; max-width: 90px; height: 100%; align-items: center;
+  justify-content: flex-end; flex-direction: column; font-size: 12px; }
+.lg-trend i { background: var(--primary); width: 65%; min-height: 2px; border-radius: 5px 5px 0 0; flex-shrink: 0; }
+@container (max-width: 575px) {
+  .lg-body .lg-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0,.85fr) 16px; }
+  .lg-row > .lg-cell { display: none; }
+  .lg-body .lg-export { gap: 6px; }
+  .lg-body .lg-export button, .lg-heading .mat-action { padding-inline: 9px; gap: 5px; }
+  .lg-body .lg-parts { grid-template-columns: repeat(2,minmax(0,1fr)); }
+  .lg-body .lg-marks input { padding-inline: 6px; }
+  .lg-body .lg-marks { gap: 7px; }
+  .lg-body .lg-marks label { font-size: 13px; }
+  .lg-body .lg-trend > div { gap: 3px; }
+  .lg-trend span { min-width: 0; font-size: 11px; }
+}
+@container (max-width: 370px) {
+  .lg-body .lg-export .mat-label { flex-basis: 100%; }
+  .lg-body .lg-release .mat-primary, .lg-body .lg-export .mat-action { flex: 1; }
+  .lg-body .lg-marks { grid-template-columns: minmax(0,1fr); }
+  .lg-trend b { writing-mode: vertical-rl; }
+  .lg-trend > div { padding-top: 36px; height: 142px; }
+  .lg-body .lg-heading .mat-action { flex: 1; padding-inline: 5px; font-size: 13px; }
+}
+
+/* Restrict paper output to the rechecked export payload. */
+.lg-print { display: none; }
+@media print {
+  body:has(> .lg-print) > :not(.lg-print) { display: none !important; }
+  body:has(> .lg-print) { background: white; color: black; font-weight: 400; }
+  .lg-print { display: block; font-size: 9pt; }
+  .lg-print p { padding-block: 12pt; }
+  .lg-print table { width: 100%; border-collapse: collapse; }
+  .lg-print thead { display: table-header-group; }
+  .lg-print tr { break-inside: avoid; }
+  .lg-print :is(td,th) { border: 1px solid #bbb; padding: 5pt; overflow-wrap: anywhere; text-align: left; }
+}

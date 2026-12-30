@@ -4,12 +4,30 @@ node_modules/
 # Build output
 dist/
 dist-ssr/
+dist-online/
+.afterbell/
+*.dump
+/output/
+*.apk
+*.aab
+*.jks
+*.keystore
+*.p12
+*.pfx
+*.key
+*.pem
 *.local
 *.tsbuildinfo
 
 # Local browser snapshots and recordings
-/output/playwright/
 /.playwright-cli/
+
+# Local meeting notes, design sources and test credentials
+/智能纪要*.docx
+/设计稿/
+lesson-trial.json
+dev-accounts.json
+dev-sms.json
 
 # Logs
 logs/

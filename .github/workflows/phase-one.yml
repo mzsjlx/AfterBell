@@ -1,0 +1,74 @@
+name: AfterBell checks
+
+on:
+  pull_request:
+  push:
+    branches: [main, 'codex/**']
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  contract:
+    name: API and generated client
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: apps/api/package-lock.json
+      - run: npm run api:install
+      - run: npm run api:check
+
+  database:
+    name: PostgreSQL, API and online entry
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      AFTERBELL_PROJECT: afterbell-ci
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            apps/api/package-lock.json
+      - run: npm ci
+      - run: npm run api:install
+      - name: Create development schema in a separate volume
+        run: npm run db:up
+      - name: Migrate twice and test two-school isolation, roles and API recovery
+        run: npm run db:test
+      - name: Verify independent restore, permissions and source integrity
+        run: npm run db:restore-check
+      - uses: actions/upload-artifact@v4
+        with:
+          name: restore-verification
+          path: |
+            output/verification/restore.json
+            output/verification/p11-load.json
+            output/verification/p11-suspension.json
+          if-no-files-found: error
+      - name: Verify built online entry against the local test API
+        run: npm run verify:online
+      - if: always()
+        run: npm run db:stop
+
+  demo:
+    name: Original desktop and mobile demo
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 24
+          cache: npm
+      - run: npm ci
+      - run: npm run verify:release

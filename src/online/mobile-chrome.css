@@ -1,0 +1,345 @@
+/* U02 · 001–004. Scope all overrides to the signed-in mobile layout. */
+.account-layout.fusion-mobile {
+  --fusion-size: var(--pf-size, 1rem);
+  --fusion-pad: clamp(16px, 5.13vw, 30px);
+  --fusion-top: 61px;
+  --fusion-ink: #332d29;
+  --fusion-muted: #746f6b;
+  --fusion-line: #eeeae3;
+  --fusion-icon: #514941;
+  --fusion-air: #b9dcfa;
+  --fusion-home-ink: #2d3a4a;
+  --fusion-home-bg: var(--fusion-air);
+  --fusion-motion: .26s cubic-bezier(.22,1,.36,1);
+  --fusion-safe: env(safe-area-inset-bottom, 0px);
+  --fusion-gutter: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --fusion-dock-height: max(66px, calc(44px + 1.2 * var(--fusion-size)));
+  --fusion-dock: calc(var(--fusion-dock-height) + 1px + max(4px, var(--fusion-safe)));
+  --fusion-bleed: calc(50% - min(50vw - var(--fusion-gutter), 305px));
+  font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+  color: var(--fusion-ink);
+}
+.account-layout.fusion-mobile[data-teacher="true"] {
+  --fusion-air: #fbd1a8;
+  --fusion-home-ink: #483128;
+}
+[data-theme="studio"] .account-layout.fusion-mobile {
+  --fusion-top: 60px;
+  --fusion-ink: #1d1d20;
+  --fusion-muted: #68686f;
+  --fusion-line: #e9eaee;
+  --fusion-icon: #25262b;
+  --fusion-home-ink: #191a20;
+  --fusion-home-bg: var(--canvas);
+  --fusion-dock-height: max(64px, calc(42px + 1.2 * var(--fusion-size)));
+  --fusion-dock: calc(var(--fusion-dock-height) + 3px + max(12px, var(--fusion-safe)));
+  font-family: -apple-system, BlinkMacSystemFont, "SF Pro Display", "Helvetica Neue", "PingFang SC", Arial, "Microsoft YaHei UI", sans-serif;
+}
+.account-layout.fusion-mobile .account-body {
+  width: min(90%, 550px, 100% - 2 * var(--fusion-gutter) - 24px);
+  padding-top: 0;
+}
+/* Match the original mobile viewport. Only the page scrolls, so the last row
+   and the glass dock never share a tap target, even with a bottom safe inset. */
+.account-layout.fusion-mobile[data-dock="true"] {
+  display: flex;
+  flex-direction: column;
+  height: 100vh;
+  height: 100dvh;
+  min-height: 0;
+}
+.fusion-mobile[data-dock="true"] .account-body {
+  flex: 1;
+  min-height: 0;
+  width: 100%;
+  padding-inline: max(5%, 50% - 275px, var(--fusion-gutter) + 12px);
+  padding-bottom: 12px;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.fusion-mobile[data-dock="true"] .account-body::-webkit-scrollbar { display: none; }
+.fusion-mobile[data-dock="true"] > .ls-float {
+  position: relative;
+  bottom: auto;
+  flex: none;
+  margin: 6px auto 8px;
+  max-width: min(90%, 550px);
+}
+.fusion-mobile :is(.fusion-homebar, .fusion-pagebar, .fusion-dock) button {
+  touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+}
+.fusion-mobile :is(.fusion-homebar, .fusion-pagebar, .fusion-dock) button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+
+/* The wordmark doubles as the online build's direct appearance switch. */
+.fusion-homebar {
+  display: flex;
+  align-items: center;
+  min-height: calc(var(--fusion-top) + env(safe-area-inset-top, 0px));
+  margin-inline: var(--fusion-bleed);
+  padding: calc(6px + env(safe-area-inset-top, 0px)) 15px 0 19px;
+  background: var(--fusion-home-bg);
+  color: var(--fusion-home-ink);
+  font-size: var(--fusion-size);
+  line-height: 1.2;
+}
+.fusion-homebar h1 {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+.fusion-homebar button {
+  position: relative;
+  flex: none;
+  min-height: 44px;
+  width: 41px;
+  color: inherit;
+}
+.fusion-homebar button svg { color: var(--fusion-icon); stroke-width: 1.8; }
+.fusion-homebar .fusion-wordmark {
+  width: auto;
+  color: var(--fusion-home-ink);
+  gap: 4px;
+  white-space: nowrap;
+  font-weight: 850;
+  font-size: min(1.4375em, 27px);
+  letter-spacing: .4px;
+}
+.fusion-wordmark i {
+  width: 32px;
+  height: 35px;
+  background: url('../../public/student-assets/desktop/sun-poses.webp') 100% 100% / 200% 200% no-repeat;
+}
+.fusion-homebar .fusion-course {
+  flex: auto;
+  width: auto;
+  min-width: 0;
+  justify-content: start;
+  color: var(--fusion-icon);
+  font-size: max(12px, .75em);
+  font-weight: 550;
+  gap: 3px;
+  padding-left: 9px;
+}
+.fusion-course span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.fusion-homebar .fusion-course svg { opacity: .68; stroke-width: 1.95; }
+.fusion-homebar .fusion-avatar {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 1.5px solid #fffe;
+  border-radius: 50%;
+  font-size: clamp(13px, .875em, 17px);
+  font-weight: 650;
+  color: #334f70;
+  background: linear-gradient(148deg,#f1f7ff,#bdd7ee);
+}
+.fusion-homebar[data-teacher="true"] .fusion-avatar {
+  color: #6e4025;
+  background: linear-gradient(148deg,#fff6e9,#f5c4a4);
+}
+.fusion-mobile :is(.fusion-homebar,.fusion-dock) .mail-alert {
+  position: absolute;
+  inset: 10px 9px auto auto;
+  padding: 0;
+  width: 7px;
+  height: 7px;
+  overflow: hidden;
+  background: #e45134;
+  color: transparent;
+  border: 1px solid white;
+  border-radius: 50%;
+}
+[data-theme="studio"] .fusion-homebar { padding-inline: clamp(14px,6vw,36px) clamp(9px,3.5vw,21px); }
+[data-theme="studio"] .fusion-homebar .fusion-wordmark { font-weight: 760; font-size: min(1.5em, 27px); letter-spacing: -1px; }
+[data-theme="studio"] .fusion-wordmark i { display: none; }
+[data-theme="studio"] .fusion-homebar button.fusion-course { padding-left: 10px; font-size: max(12px, .84375em); color: #57585e; }
+.fusion-mobile .fusion-homebar button.fusion-course:not(:disabled):hover { color:var(--fusion-home-ink); }
+[data-theme="studio"] .fusion-homebar button > svg { stroke-width: 1.73; }
+[data-theme="studio"] .fusion-homebar .mail-alert { background: #fe6748; width: 8px; height: 8px; }
+[data-theme="studio"] .fusion-homebar .fusion-avatar { border: 1px solid #0001; width: 31px; height: 31px; }
+.fusion-mobile .fusion-homebar button.fusion-wordmark:hover { color: var(--fusion-home-ink); }
+
+/* Keep secondary titles centred even when the trailing action is absent. */
+.fusion-pagebar {
+  --bar-edge: 44px;
+  display: grid;
+  grid-template-columns: var(--bar-edge) minmax(0,1fr) var(--bar-edge);
+  align-items: center;
+  min-height: calc(58px + env(safe-area-inset-top, 0px));
+  padding-top: env(safe-area-inset-top, 0px);
+  margin: 0 -10px 12px;
+  font-size: var(--fusion-size);
+}
+.fusion-pagebar:has(> div > :nth-child(2)) { --bar-edge: 88px; }
+.fusion-pagebar > div { display: flex; justify-content: flex-end; }
+.fusion-pagebar button:not([hidden]) { min-height: 44px; min-width: 44px; color: var(--fusion-icon); }
+.fusion-pagebar button[hidden] { display: none; }
+.fusion-pagebar svg { stroke-width: 1.95; }
+.fusion-pagebar h1 {
+  text-align: center;
+  font-size: 1.0625em;
+  font-weight: 650;
+  letter-spacing: -.02em;
+  line-height: 1.32;
+  overflow-wrap: anywhere;
+}
+.fusion-pagebar h1 small {
+  display:block; font-size:.74em; font-weight:450; line-height:1.35; margin-top:4px; color:var(--fusion-muted);
+}
+.fusion-pagebar[data-root="true"] {
+  grid-template-columns: minmax(0,1fr) auto;
+  min-height: calc(66px + env(safe-area-inset-top, 0px));
+  margin-left: 0;
+}
+.fusion-pagebar[data-root="true"] h1 { text-align: start; font-size: 1.625em; font-weight: 750; }
+
+.fusion-dock-wrap { flex: none; }
+.fusion-dock-rail {
+  position: relative;
+  z-index: 3;
+  isolation: isolate;
+  padding: 0 max(7px, var(--fusion-gutter)) max(4px, var(--fusion-safe));
+  background: white;
+  border-top: 1px solid #f1eee9;
+  font-size: var(--fusion-size);
+}
+.fusion-mobile nav.fusion-dock {
+  position: relative;
+  grid-template-columns: repeat(4,minmax(0,1fr));
+  max-width: 550px;
+  gap: 0;
+  margin: auto;
+  height: var(--fusion-dock-height);
+}
+.fusion-mobile .fusion-dock button {
+  position: relative;
+  flex-direction: column;
+  justify-content: center;
+  gap: 4px;
+  min-height: 0;
+  padding: 0;
+  background: transparent;
+  border-radius: 32px;
+  font-size: max(11.5px, .71875em);
+  line-height: 1.3;
+  color: #766f69;
+}
+.fusion-mobile nav.fusion-dock button[aria-current] {
+  color: var(--fusion-icon);
+  font-weight: 700;
+  background: transparent;
+}
+.fusion-dock > i { position: absolute; inset: 0 auto 0 0; width: 25%; pointer-events: none; }
+.fusion-dock > i::after {
+  display: block;
+  content: '';
+  height: 3px;
+  width: 19%;
+  margin: auto;
+  border-radius: 0 0 4px 4px;
+  background: #edaa2a;
+}
+.fusion-dock button > span { position: relative; display: flex; }
+.fusion-dock svg { color: var(--fusion-icon); stroke-width: 1.95; opacity: .75; }
+.fusion-dock [aria-current] svg { opacity: 1; stroke-width: 2.35; }
+.fusion-dock [aria-current] span { transform: translateY(-1px) scale(1.06); }
+.fusion-mobile .fusion-dock .mail-alert {
+  inset: 0 -2px auto auto;
+  width: 6px;
+  height: 6px;
+  border: 0;
+  box-shadow: 0 0 0 2px white;
+  background: #ef7763;
+}
+.fusion-mobile:has(.fusion-dock-wrap:not([hidden])) ~ .message {
+  bottom: calc(max(12px, env(safe-area-inset-bottom)) + 78px);
+}
+.fusion-mobile :is(input,textarea,select,[contenteditable="true"]) { scroll-margin-block: 20px var(--fusion-dock); }
+
+/* 光序 · 002 / 004. The backdrop only covers the floating navigation. */
+[data-theme="studio"] .fusion-dock-rail {
+  padding: 3px max(5%, var(--fusion-gutter)) max(12px, var(--fusion-safe));
+  background: transparent;
+  border-top: none;
+}
+[data-theme="studio"] .fusion-dock-rail::before {
+  position: absolute;
+  content: '';
+  inset: -14px 0 0;
+  z-index: -1;
+  background:
+    radial-gradient(ellipse 55% 100% at 18% 100%,#e0e7f674,transparent 95%),
+    radial-gradient(ellipse 49% 65% at 84% 86%,#fbe9d768,transparent 93%);
+  pointer-events: none;
+}
+[data-theme="studio"] .fusion-dock {
+  overflow: hidden;
+  border-radius: 39px;
+  border: 1px solid #fffc;
+  background: linear-gradient(155deg,#fff9,#f3f5f955 47%,#ffffffb5);
+  -webkit-backdrop-filter: saturate(155%) blur(20px);
+  backdrop-filter: saturate(155%) blur(20px);
+  box-shadow: inset 0 1px 1px white,inset 1px 0 1px #fff9,inset -1px -1px 1px #c9d0d844,
+    0 0 0 .6px #d7dde188,0 9px 24px -5px #1a2b4128,0 2px 5px -1px #191e2c0b;
+}
+@supports not (backdrop-filter: blur(1px)) {
+  [data-theme="studio"] .fusion-dock { background: #fafbfe; }
+}
+[data-theme="studio"] .fusion-dock i::after {
+  width: calc(100% - 8px);
+  height: calc(100% - 8px);
+  margin-top: 4px;
+  border-radius: 35px;
+  background: linear-gradient(114deg,#e5e8efa8,#e4e8eef0);
+  box-shadow: inset 0 1px 1px #c7cbd43a,inset 0 -1px 0 #ffffffac;
+}
+[data-theme="studio"] .fusion-dock button {
+  gap: 2px;
+  --fusion-icon: #45464e;
+  color: var(--fusion-icon);
+  line-height: 1.25;
+}
+[data-theme="studio"] .fusion-dock button[aria-current] { --fusion-icon: #151619; }
+[data-theme="studio"] .fusion-dock svg { width: 23px; height: 23px; stroke-width: 1.85; opacity: 1; }
+[data-theme="studio"] .fusion-dock [aria-current] svg { stroke-width: 2; }
+
+@media (max-height: 730px) {
+  .account-layout.fusion-mobile { --fusion-top: 54px; }
+}
+@media (max-width: 360px) {
+  .fusion-homebar { padding-inline: 12px; }
+  .fusion-homebar button { width: 36px; }
+  .fusion-mobile .fusion-homebar .fusion-wordmark { font-size: min(1.25em, 22px); }
+  .fusion-wordmark i { width: 25px; height: 28px; }
+  .fusion-mobile .fusion-homebar button.fusion-course { padding-left: 5px; font-size: max(11px,.6875em); }
+  [data-theme="studio"] .fusion-homebar { padding-inline: 14px 7px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .fusion-mobile :is(.fusion-homebar,.fusion-pagebar,.fusion-dock) button {
+    transition: none;
+    transform: none;
+  }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .fusion-mobile[data-home=false] .acc-root { animation:fusion-arrive var(--fusion-motion); }
+  @keyframes fusion-arrive { from { opacity:.52; } to { opacity:1; } }
+  .fusion-dock > i { transition: transform .4s cubic-bezier(.22,1,.36,1); }
+  .fusion-dock button span { transition: transform var(--fusion-motion); }
+  .fusion-dock button:not(:disabled):active span { transform: scale(.84); }
+  .fusion-mobile :is(.fusion-homebar,.fusion-pagebar) button {
+    transition: transform .2s cubic-bezier(.25,.75,.25,1), opacity .2s;
+  }
+  .fusion-mobile :is(.fusion-homebar,.fusion-pagebar) button:not(:disabled):active {
+    transform: scale(.972);
+    transition-duration: .07s;
+  }
+}

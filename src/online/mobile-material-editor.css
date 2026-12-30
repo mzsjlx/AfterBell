@@ -1,0 +1,125 @@
+/* 069 / 074. Keep the sheet in the browser top layer. Scrolling a long
+   document, a grant list or the upload form never moves the library. */
+html:has(.me-sheet[open]) { overflow:hidden; }
+dialog.me-sheet {
+  --paper:#fffdf9; --panel:#f6f2e9; --quiet:#786955; --edge:#eee6db;
+  --ink:var(--fusion-ink); --muted:var(--quiet); --icon:var(--fusion-icon);
+  --dark:linear-gradient(165deg,#494039,#29231e 75%); --pick:#ffce60; --pick-ink:#452c11;
+  --dash:#d99847; --drop:#fff7e9; --label:#aa4e22;
+  position:fixed; inset:auto 0 0; margin:0 auto;
+  max-width:540px; width:100%; max-height:calc(94dvh - env(safe-area-inset-top, 0px));
+  color:var(--ink); font-size:var(--fusion-size); line-height:1.5;
+  padding:10px max(21px,var(--fusion-gutter)) max(22px,var(--fusion-safe));
+  background:var(--paper); border:1px solid var(--edge); border-radius:27px 27px 0 0;
+  overflow:auto; overflow-wrap:anywhere; overscroll-behavior:contain; scrollbar-width:none;
+  scroll-padding-block:20px 72px; box-shadow:0 -6px 40px #24252e12;
+}
+.me-sheet::backdrop { background:#3d30234d; -webkit-backdrop-filter:blur(3px); backdrop-filter:blur(3px); }
+[data-theme=studio] dialog.me-sheet {
+  --paper:#fbfbfc; --panel:#f5f6f8; --quiet:#555965; --edge:#e9eaed;
+  --dark:linear-gradient(165deg,#393b42,#191a1e 75%); --pick:var(--dark); --pick-ink:#fff;
+  --dash:#ec902e; --drop:#fff3e6; --label:#aa4c10;
+}
+[data-theme=studio] dialog.me-sheet:has(.mat-editor) { --paper:#f5f6f8; --panel:#f1f2f5; }
+.me-sheet .me-handle { height:4px; width:39px; border-radius:12px; background:#dfd5c7; margin:0 auto; }
+[data-theme=studio] .me-sheet .me-handle { background:#c9c9ce; }
+[data-theme=studio] .me-sheet:has(.mat-editor) .me-handle { background:#777987; }
+.me-sheet .me-tools { position:absolute; inset:1px 12px auto; display:flex; justify-content:space-between; }
+.me-sheet .me-tools button { width:40px; height:40px; color:var(--icon); }
+.me-sheet:has(.mat-editor) .me-tools { inset:31px 12px auto auto; }
+.me-sheet:has(.mat-editor) .me-heading { padding-right:80px; }
+.me-sheet .edu-empty, .me-sheet .edu-quiet { margin-block:36px 12px; }
+.me-sheet .mat-panel, .me-sheet > .mat-actions, .me-sheet .edu-drop { margin-top:14px; }
+.me-sheet .me-delivery { display:grid; gap:10px; padding-top:30px; }
+.me-sheet p { margin:0; }
+.me-sheet .me-notice { text-align:center; color:var(--label); font-size:.85em; margin-top:10px; }
+.me-sheet .me-cta, .me-sheet.mat-body .mat-editor .primary {
+  width:100%; min-height:49px; background:var(--dark); color:#fff; border-radius:36px;
+  display:flex; align-items:center; justify-content:center; gap:8px; font-size:.96875em; font-weight:650;
+}
+.me-sheet .me-cta { margin-top:23px; }
+.me-file .me-top { display:flex; gap:15px; align-items:center; margin:33px 0 14px; }
+.me-top>div:nth-child(2) { min-width:0; flex:1; }
+.account-body .acc-root .me-top h2 { color:inherit; font-size:1.25em; line-height:1.4; font-weight:680; margin:5px 0; }
+.me-file .me-top button { align-self:flex-start; width:40px; min-height:40px; flex:none; color:var(--icon); }
+.me-top small, .me-file .me-content small { font-size:.8125em; color:var(--quiet); }
+.me-top .me-cover {
+  isolation:isolate; position:relative; width:77px; height:100px; background:#ffe2b1; color:#743f21;
+  border-radius:4px 12px 12px 4px; box-shadow:0 3px 0 #efdcca,0 5px 9px #83551d18; overflow:hidden; flex:none;
+}
+.me-cover:before { content:''; position:absolute; inset:0 auto 0 5px; width:2px; background:#712e171f; z-index:1; }
+.me-cover b { display:block; margin:16px 0 0 14px; font-size:.875em; }
+.me-cover .st-cover-art { position:absolute; width:100%; bottom:0; left:0; }
+[data-theme=studio] .me-cover {
+  background:linear-gradient(#ffffffab,#f6f6f928),radial-gradient(ellipse 92% 137% at 95% 12%,
+    #e8eefa 12%,#edf1fa 44%,#fff 45%,#f7f8fe 48%,#fff2e9 71%,#fff 72%,#f7f9fb 99%);
+  color:var(--ink); box-shadow:inset 0 0 0 1px #d8dbe550; border-radius:13px;
+}
+[data-theme=studio] .me-cover:before, [data-theme=studio] .me-cover svg { display:none; }
+.me-file .me-summary, .me-file .me-content p {
+  line-height:1.75; font-size:.9375em; padding:11px 14px; border-radius:12px; color:var(--quiet);
+  background:var(--panel); margin-bottom:15px; white-space:pre-wrap;
+}
+.me-file .me-content { padding-bottom:14px; }
+.me-file .me-content p { color:var(--ink); }
+.me-file .me-link {
+  width:100%; min-height:54px; display:flex; align-items:center; padding:14px 0; gap:10px; text-align:left;
+  color:var(--ink); font-size:.875em; border-top:1px solid var(--edge); cursor:pointer;
+}
+.me-link::-webkit-details-marker { display:none; }
+.me-file .me-link span { flex:1; font-weight:580; }
+.me-link small { font-size:.93em; color:var(--quiet); }
+.me-link svg { color:var(--icon); }
+.me-file details[open] .me-link svg:last-child { transform:rotate(90deg); }
+.me-sheet .mat-editor .fields { display:grid; grid-template-columns:minmax(0,1fr); gap:14px; padding-top:14px; }
+.me-heading strong { display:block; font-size:1.0625em; font-weight:650; }
+.me-heading small { margin-top:2px; font-size:.75em; }
+.me-choose {
+  position:relative; display:flex; gap:10px; align-items:center; min-height:65px; padding:12px 16px;
+  border:1px dashed var(--dash); background:var(--drop); border-radius:16px;
+}
+.me-choose span { min-width:0; flex:1; }
+.me-choose strong { display:block; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:.84375em; }
+.me-choose small { font-size:.7375em; }
+.me-choose b { font-size:.75em; color:var(--label); }
+.me-choose input { position:absolute; inset:0; width:100%; height:100%; opacity:0; cursor:pointer; }
+.me-choose:focus-within { outline:2px solid var(--label); outline-offset:2px; }
+.me-sheet .mat-editor .mat-field, .me-options { gap:6px; font-size:.78125em; color:var(--quiet); }
+.me-sheet .mat-field[hidden] { display:none; }
+.me-sheet .mat-editor :is(.mat-field,.fields)>:is(input,select,textarea) {
+  width:100%; min-width:0; min-height:42px; padding:9px 14px; background:var(--panel); color:var(--ink);
+  font-size:calc(var(--fusion-size) * .875); border:0; border-radius:14px;
+}
+.me-sheet .mat-editor .mat-field :is(select,input) { min-height:36px; padding:7px 10px; }
+.me-sheet .mat-editor .mat-pair { gap:6px; }
+.me-options>div { display:grid; gap:6px; grid-template-columns:repeat(4,minmax(0,1fr)); margin-top:6px; }
+.me-options button { font-size:inherit; min-height:36px; color:inherit; background:var(--panel); border-radius:12px; padding:4px; }
+.me-options button[aria-pressed=true] { color:var(--pick-ink); background:var(--pick); }
+.me-targets>div { grid-template-columns:repeat(3,minmax(0,1fr)); }
+.me-targets button { gap:3px; min-height:41px; font-size:.96em; }
+.me-targets button[aria-pressed=true] { color:#4668b7; background:#ecf3ff; font-weight:650; }
+.me-sheet .mat-editor .mat-permissions { gap:0 10px; justify-content:space-between; }
+.me-sheet .mat-editor .mat-permissions label { gap:4px; min-height:34px; font-size:.7625em; }
+.me-sheet .mat-editor .mat-permissions input { margin:0; accent-color:var(--icon); }
+.me-sheet .mat-editor .fields>small { font-size:.75em; }
+.me-sheet.mat-body .mat-editor .primary {
+  position:sticky; bottom:0; outline:7px solid var(--paper); min-height:46px; margin:0; font-size:.90625em;
+}
+@media (max-width:360px) {
+  .me-file .me-top { gap:9px; }
+  .account-body .acc-root .me-top h2 { font-size:1.0625em; }
+  .me-targets>div { grid-template-columns:repeat(2,minmax(0,1fr)); }
+  .me-options { font-size:.75em; }
+  .me-sheet .mat-editor .mat-pair { grid-template-columns:repeat(2,minmax(0,1fr)); }
+}
+
+.me-sheet .mat-editor .fields [hidden] {display:none}
+.me-sheet .me-types {display:flex;flex-wrap:wrap;gap:5px;font-size:.74em;color:var(--quiet)}
+.me-types span {flex:auto;display:grid;place-items:center;padding:8px 4px;border-radius:10px;background:var(--panel)}
+.me-file .me-top .me-original {color:var(--quiet);font-size:.82em;width:auto;min-height:32px;justify-content:flex-start}
+.me-file .me-top button[aria-pressed] {margin-left:-10px}
+.me-file summary.me-summary {display:flex;align-items:center;gap:6px;cursor:pointer}
+.me-file summary.me-summary svg {flex:none}
+.me-file details[open] .me-summary svg {transform:rotate(90deg)}
+.me-file .me-link small {flex:none}
+.me-file .me-link span {min-width:0;overflow-wrap:anywhere}

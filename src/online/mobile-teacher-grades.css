@@ -1,0 +1,145 @@
+/* U06.2 • TeacherClassGradesAndRecaps uses the same sun-ledger baseline.
+   The connected page scrolls in the account stack, including on return from a correction. */
+.fusion-mobile .edu-body.lg-body:has(>.tg-gradebook) {display:block;padding:0;container-type:inline-size}
+.fusion-mobile .tg-gradebook {
+  --ink:var(--mp-ink);--paper:var(--mp-head);--edge:var(--fusion-pad);--line:var(--mp-line);
+  --blue:#355b8e;--sky:#e7f3ff;--sun:#ffcf60;--c1:#6497d4;--c2:#ffbc4d;--c3:#f28e6b;--c4:#ab8b6e;
+}
+.tg-gradebook .mp-top {position:sticky;top:env(safe-area-inset-top,0);z-index:4;background:var(--paper);font-size:16px}
+.tg-gradebook .tg-share {font-weight:600;min-height:40px;font-size:13px;color:var(--rust);gap:4px}
+.tg-gradebook .tg-share svg {color:var(--ink)}
+.tg-gradebook .tg-reading {margin-inline:calc(-1 * var(--edge));overflow:visible}
+.tg-gradebook .tg-tabs {display:flex;gap:15px;top:calc(58px + env(safe-area-inset-top,0px));min-height:53px}
+.tg-gradebook .tg-tabs button {padding-inline:0;min-height:48px}
+.tg-gradebook form.tg-controls {display:flex;gap:8px;max-width:none}
+.tg-gradebook .tg-sticky {top:calc(58px + env(safe-area-inset-top,0px))}
+.tg-gradebook .tg-classes~.tg-sticky {top:calc(111px + env(safe-area-inset-top,0px))}
+.tg-gradebook .tg-grade {min-height:127px}
+.tg-gradebook .tg-grade figure {margin:0}
+.tg-gradebook .tg-grade>div {min-width:0}
+.tg-gradebook .tg-grade>div>small {position:relative;white-space:normal}
+.tg-gradebook .tg-grade select {position:absolute;inset:-5px 0;width:100%;opacity:0;cursor:pointer}
+.tg-gradebook small:focus-within {outline:1px solid var(--rust);outline-offset:3px}
+.tg-gradebook .tg-class-label:has(+.tg-all) {display:none}
+.tg-gradebook .tg-grade h1 {font-size:clamp(27px,9.3cqw,44px);white-space:nowrap;font-variant-numeric:normal}
+.tg-gradebook .tg-grade h1[data-decimal=true] {font-size:clamp(24px,8.5cqw,37px)}
+.tg-gradebook .tg-grade h1 span {font-size:12px}
+.tg-gradebook .tg-rows button {display:grid;gap:0}
+.tg-gradebook .tg-rows strong[data-decimal=true] {font-size:clamp(11px,3.9cqw,16px);letter-spacing:-.04em;white-space:nowrap}
+.tg-gradebook .tg-controls input {border:0;padding:0;border-radius:0;box-shadow:none}
+.tg-gradebook .tg-controls>button {flex:none}
+.tg-gradebook .tg-note,.tg-gradebook .tg-state {display:flex;align-items:center;justify-content:space-between;gap:6px}
+.tg-note button {font-size:12px;color:var(--rust);min-height:32px}
+.tg-gradebook .tg-note small {color:var(--muted)}
+.tg-gradebook .tg-option {justify-content:start;gap:12px}
+.tg-gradebook .tg-state {padding:18px 0 6px;font-size:15px}
+.tg-gradebook .tg-state select {background:var(--paper);border:1px solid var(--line);padding:8px;border-radius:12px}
+.tg-gradebook .tg-tools {display:flex;gap:8px;justify-content:space-between;margin-bottom:12px}
+.tg-tools button {min-height:42px;background:var(--mp-soft);font-size:14px;border-radius:15px;flex:1}
+.tg-tools button:last-child {flex:0 0 42px}
+.tg-gradebook>.tg-primary {width:100%;margin-bottom:16px}
+.tg-gradebook .mp-sheet {--paper:var(--mp-sheet);scrollbar-width:none}
+.tg-gradebook .mp-sheet-head strong {font-size:18px}
+.tg-gradebook .tg-individual[open] {display:flex;flex-direction:column;max-height:91dvh;padding-bottom:0}
+.tg-individual .mp-grip,.tg-individual .mp-sheet-head,.tg-individual .tg-actions {flex:none}
+.tg-individual .tg-file {min-height:0;overflow:auto;scrollbar-width:none;overscroll-behavior:contain}
+.tg-individual .tg-student {margin-top:14px;gap:10px}
+.tg-gradebook .tg-individual .tg-student h2 {margin:0;font-size:18px;line-height:1.5}
+.tg-individual .tg-student button {align-items:baseline;white-space:nowrap}
+.tg-individual .tg-notice {margin:-8px 0 12px;font-size:13px;color:var(--rust)}
+.tg-individual .tg-marks div {grid-template-columns:66px minmax(0,1fr) 30px;font-size:14px;margin-bottom:9.5px}
+.tg-individual .tg-marks div small {display:inline}
+.tg-individual .tg-marks div label {white-space:nowrap}
+.tg-individual .tg-marks div:has(b[data-decimal=true]) {grid-template-columns:66px minmax(0,1fr) 44px}
+.tg-individual .tg-marks div b {font-variant-numeric:normal}
+.tg-individual .tg-marks p {margin-bottom:0}
+.tg-individual .tg-trail p {line-height:1.5;margin-bottom:0}
+.tg-individual .tg-trail {min-height:min(25.5dvh,215px)}
+.tg-individual .tg-trail time {white-space:nowrap;font-variant-numeric:normal}
+.tg-individual .tg-actions button {min-height:44px;gap:4px}
+.tg-gradebook .tg-weights p {margin:0}
+.fusion-mobile .lg-body.tg-record {display:flex;flex-direction:column;gap:14px;padding:env(safe-area-inset-top,0px) var(--fusion-pad) calc(30px + var(--fusion-safe))}
+.fusion-mobile .tg-record .mp-top {margin-bottom:-8px}
+.fusion-mobile .tg-record :is(.mat-panel,.mat-section,.lg-heading) {background:var(--mp-soft);border:none;border-radius:18px;padding:16px;box-shadow:none}
+.fusion-mobile .tg-record :is(.mat-action,.edu-wide) {min-height:42px;border-radius:14px}
+.fusion-mobile .tg-record .mat-primary {background:var(--mp-active);color:var(--mp-active-ink)}
+.fusion-mobile .tg-record .lg-line {flex-wrap:wrap}
+.fusion-mobile .tg-record .lg-line>* {max-width:100%}
+.fusion-mobile .tg-record .lg-fold summary {flex-wrap:wrap}
+.fusion-mobile .tg-record .mat-link {min-height:42px}
+[data-theme=studio] .fusion-mobile .tg-gradebook {
+  --muted:#68686f;--rust:#a2541d;--ochre:#a2541d;--nova-panel:#f5f6f8;--nova-bg:#fff;--blue:#4f71bb;
+  --surface:#f2f2f7;--primary:var(--mp-active);--sky:#edf3fc;--apricot:#fff2e4;
+  --panel-light:radial-gradient(ellipse 62% 138% at 8% 15%,#fff5e8ae,transparent 88%),
+    radial-gradient(ellipse 84% 126% at 99% 34%,#eaf2ffb8,transparent 94%),#fafafb;
+  --segment:0 1px 4px #15152519,0 0 0 .5px #14162506;
+  --warm:linear-gradient(#fea555,#fec888);--cool:linear-gradient(#95b2df,#d3e3f8);
+}
+[data-theme=studio] .tg-gradebook .tg-classes,[data-theme=studio] .tg-gradebook .tg-all {display:none}
+[data-theme=studio] .tg-gradebook .tg-class-label:has(+.tg-all) {display:inline}
+[data-theme=studio] .tg-gradebook .tg-classes~.tg-sticky {top:calc(58px + env(safe-area-inset-top,0px))}
+[data-theme=studio] .tg-gradebook .tg-primary {background:var(--primary);color:white;box-shadow:var(--mp-shadow)}
+[data-theme=studio] .tg-gradebook :is(.tg-controls label,.tg-controls>button,.tg-marks,.tg-actions button:not(.tg-primary)) {border-radius:12px}
+[data-theme=studio] .tg-gradebook .tg-grade figure button:nth-child(n) i {background:var(--cool);border-radius:6px 6px 2px 2px}
+[data-theme=studio] .tg-gradebook .tg-grade {
+  background:linear-gradient(#fff,transparent 38%,transparent 76%,#fff),var(--panel-light);color:var(--ink);grid-template-columns:1fr;
+  padding:12px var(--edge) 16px;margin:0 0 4px;border-radius:0
+}
+[data-theme=studio] .tg-gradebook .tg-grade>div {display:grid;align-items:center;grid-template-columns:auto 1fr auto;column-gap:11px}
+[data-theme=studio] .tg-gradebook .tg-grade>div>small {grid-column:2;line-height:1.35}
+[data-theme=studio] .tg-gradebook .tg-grade>div>button {grid-column:3}
+[data-theme=studio] .tg-gradebook .tg-grade h1:nth-child(n) {grid-column:1;grid-row:1;margin:0;letter-spacing:-.05em;font-size:clamp(37px,11.7cqw,51px);font-weight:600}
+[data-theme=studio] .tg-gradebook .tg-grade h1 span {color:var(--muted)}
+[data-theme=studio] .tg-gradebook .tg-grade small,
+[data-theme=studio] .tg-gradebook .tg-grade figure button span {color:#626470;font-size:12px}
+[data-theme=studio] .tg-gradebook .tg-grade figure {margin-top:10px;padding:0;background:repeating-linear-gradient(0deg,transparent 0 27px,#3146750e 27px 28px);background-size:100% calc(100% - 23px);background-repeat:no-repeat}
+[data-theme=studio] .tg-gradebook .tg-grade figure button {min-height:93px;gap:5px}
+[data-theme=studio] .tg-gradebook .tg-grade figure button:nth-child(n) i {width:38%;max-width:25px}
+[data-theme=studio] .tg-gradebook .tg-grade figure button[aria-pressed=true] {color:var(--ochre);background:#fff6ea}
+[data-theme=studio] .tg-gradebook .tg-grade figure button[aria-pressed=true] i {background:var(--warm)}
+[data-theme=studio] .tg-gradebook .tg-grade figure button[aria-pressed=true] span {color:var(--ochre)}
+[data-theme=studio] .tg-gradebook .tg-controls :is(label,button),
+[data-theme=studio] .tg-gradebook .tg-panel header button {background:var(--nova-panel)}
+[data-theme=studio] .tg-gradebook .tg-controls label:focus-within {box-shadow:0 0 0 1px #717584}
+[data-theme=studio] .tg-gradebook .tg-rows button {min-height:66px}
+[data-theme=studio] .tg-gradebook .tg-rows button:active {background:var(--surface)}
+[data-theme=studio] .tg-gradebook .tg-rows svg {color:var(--muted)}
+[data-theme=studio] .tg-gradebook .tg-rows strong {font-weight:580;font-size:19px}
+[data-theme=studio] .tg-gradebook .tg-face {background:#e8f1ff;color:var(--blue);font-style:normal}
+[data-theme=studio] .tg-gradebook .tg-face[data-tint="1"] {background:#fff1e5;color:#914d21}
+[data-theme=studio] .tg-gradebook .tg-face[data-tint="2"] {background:#f1edfb;color:#6b589a}
+[data-theme=studio] .tg-gradebook .tg-face[data-tint="3"] {background:#eeeff3;color:#565760}
+[data-theme=studio] .tg-gradebook .tg-toast {background:#28292d;color:#fff}
+[data-theme=studio] .tg-gradebook :is(.tg-weights,.tg-marks) {--c1:#a8bfea;--c2:#f2c393;--c3:#ed9e92;--c4:#b4a6df}
+[data-theme=studio] .tg-gradebook .tg-weights>div {background:conic-gradient(var(--c1) 0 20%,var(--c2) 20% 55%,var(--c3) 55% 75%,var(--c4) 75%)}
+[data-theme=studio] .tg-gradebook .tg-weights>div b {width:81%}
+[data-theme=studio] .tg-gradebook .tg-weights p i,
+[data-theme=studio] .tg-gradebook .tg-marks div i {background:var(--c1)}
+[data-theme=studio] .tg-gradebook .tg-weights p:nth-child(2) i,
+[data-theme=studio] .tg-gradebook .tg-marks div:nth-child(2) i {background:var(--c2)}
+[data-theme=studio] .tg-gradebook .tg-weights p:nth-child(3) i,
+[data-theme=studio] .tg-gradebook .tg-marks div:nth-child(3) i {background:var(--c3)}
+[data-theme=studio] .tg-gradebook .tg-weights p:nth-child(4) i,
+[data-theme=studio] .tg-gradebook .tg-marks div:nth-child(4) i {background:var(--c4)}
+[data-theme=studio] .tg-gradebook .tg-bonus {color:var(--ochre);background:var(--apricot)}
+[data-theme=studio] .tg-gradebook .tg-marks {background:var(--nova-bg)}
+[data-theme=studio] .tg-gradebook .tg-marks div>span {background:var(--line);height:5px}
+[data-theme=studio] .tg-gradebook .tg-marks p {border-top:1px solid var(--line)}
+[data-theme=studio] .tg-gradebook .tg-trail>div {border-left:1px solid var(--line)}
+[data-theme=studio] .tg-gradebook .tg-trail>div::before {background:var(--ochre)}
+[data-theme=studio] .tg-gradebook .tg-actions button {background:white;box-shadow:var(--segment);min-height:44px}
+[data-theme=studio] .tg-gradebook .tg-actions button:nth-child(2) {background:var(--sky)}
+[data-theme=studio] .tg-gradebook .tg-actions button.tg-primary {background:var(--primary);color:white;--line-icon:#fff}
+@container(max-width:360px) {
+  .tg-gradebook .tg-controls :is(label,button[type=button]) {padding-inline:8px;font-size:12px}
+  .tg-gradebook .tg-rows button>span:first-child {gap:6px;font-size:14px}
+  .tg-gradebook .tg-rows small {font-size:11px}
+  .tg-gradebook .tg-rows .tg-face {width:31px;height:31px}
+  .tg-gradebook .tg-actions button {font-size:12px}
+  .tg-gradebook .tg-student .tg-face {width:36px;height:36px}
+  .tg-gradebook .tg-student>span b {font-size:23px}
+  [data-theme=studio] .tg-gradebook .tg-grade>div {column-gap:6px}
+  [data-theme=studio] .tg-gradebook .tg-grade small,
+  [data-theme=studio] .tg-gradebook .tg-grade figure button span {font-size:11px}
+  [data-theme=studio] .tg-gradebook .tg-grade>div>button {font-size:12px}
+}

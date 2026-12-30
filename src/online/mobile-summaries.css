@@ -1,0 +1,118 @@
+/* U06.1 · StudentLessonSummariesView uses st-journal.css in both builds.
+   Keep its type scale, journal geometry and the studio rules from nova-study. */
+.fusion-mobile .edu-body.mj-body {display:block;padding:0;gap:0;container-type:inline-size}
+.fusion-mobile .mj-page {
+  --ink:#372e29;--muted:#736d65;--paper:#fffdf9;--line:#ede8e1;--chalk:#f5f1eb;
+  --gold:#ffce60;--ink2:#aa481b;--blue:#3f658f;--sky:#e4f1ff;--butter:#fff0d4;
+  color:var(--ink);font-variant-numeric:tabular-nums;line-height:1.5;
+}
+.mj-page :is(i,em) {font-style:normal}
+.mj-page small {display:block;font-size:12.5px;color:var(--muted);line-height:1.5}
+.mj-page :is(ol,p,h3) {margin:0;padding:0}
+.mj-page :is(strong,b) {font-weight:630}
+.mj-page button:active:not(:disabled) {transform:scale(.98)}
+.mj-page .mp-top {min-height:58px}
+.mj-page.st-journal-list .mp-top {min-height:60px}
+.mj-page.st-journal-entry .st-filter {
+  padding:0 5px;min-height:42px;flex:none;border-radius:22px;
+  color:var(--muted);font-size:.813em;
+}
+.mj-page .st-tabs {
+  display:flex;gap:5px;border-bottom:1px solid var(--line);
+  background:var(--paper);position:sticky;top:0;z-index:2;
+}
+.mj-page .st-tabs button {
+  flex:1;min-height:48px;gap:5px;color:var(--muted);font-size:.875em;position:relative;
+}
+.mj-page .st-tabs button[aria-pressed=true] {color:var(--ink);font-weight:670}
+.mj-page .st-tabs button[aria-pressed=true]:after {
+  position:absolute;content:"";bottom:0;width:24px;height:4px;border-radius:6px;background:var(--gold)
+}
+.mj-page .st-tabs button span {font-weight:520;font-size:.85em;padding:3px 6px;border-radius:7px;background:var(--chalk)}
+.mj-page .st-tabs button[aria-pressed=true] span {color:var(--ink2);background:var(--butter)}
+.mj-page .mj-list:has(.st-journal) {min-height:calc(100dvh - 130px)}
+.mj-page .mj-empty {text-align:center;color:var(--muted);font-size:.9em;margin:64px auto}
+.mj-page .st-journal {display:grid;align-items:start;justify-content:normal;gap:13px}
+.mj-page .st-journal header small {font-size:12px}
+.mj-page .st-journal article h2 {
+  font-size:clamp(19px,5.3cqw,24px);letter-spacing:.1px;line-height:1.35;
+  text-wrap:balance;margin:14px 0 8px;font-weight:720;
+}
+.mj-page .st-journal footer {flex-wrap:wrap}
+.mj-page .mj-attendance {
+  display:flex;gap:6px;align-items:center;flex-wrap:wrap;color:var(--accent);
+  font-size:12.5px;border-top:1px dashed var(--edge);padding-top:12px;
+}
+.mj-attendance span {margin-left:auto;font-weight:610}
+.mj-page :is(.st-journal footer,.st-record) small {display:flex}
+.mj-page .st-record button {margin:-11px 0;min-height:42px}
+.fusion-mobile .mj-page .st-notes h2,.fusion-mobile .mj-page .st-section h2 {
+  display:flex;align-items:center;font-weight:720;letter-spacing:-.02em;line-height:1.35;
+  font-size:18px;gap:8px;margin:0 0 17px;
+}
+.mj-page .st-notes button {justify-content:start;gap:9px}
+.mj-page .st-notes button .letter-pet {
+  display:block;flex:none;aspect-ratio:1;background:url('../../public/student-assets/desktop/inside-poses.webp') 100% 0/200% 200% no-repeat;
+}
+.fusion-mobile .mj-page .st-section h2 {font-size:20px;gap:9px;margin:0}
+.mj-page .st-section h2 sup {
+  position:static;font-size:12px;letter-spacing:0;color:var(--ink2);background:var(--butter);
+  border-radius:20px;font-weight:550;padding:4px 9px;
+}
+.mj-page .st-journal-mats button {display:flex;gap:12px}
+.mj-page .st-journal-mats button>svg:first-child {color:var(--ink)}
+.mj-page .st-journal-task {background:none;color:var(--ink);flex:none}
+.mj-page .mj-question {padding:12px 0;border-bottom:1px solid var(--line)}
+.mj-page .mj-question h3 {font-size:.9375em;font-weight:600;white-space:pre-wrap}
+.mj-page .mj-tools {display:flex;flex-wrap:wrap;align-items:center;gap:4px 18px;margin-top:18px}
+.mj-page .mj-tools small {width:100%;margin-bottom:6px}
+.mj-page .mj-tools button,.mj-page .mj-tools label {
+  display:flex;align-items:center;gap:5px;min-height:44px;font-size:.84em;
+  margin:0;color:var(--muted);max-width:100%;flex-wrap:wrap;
+}
+.mj-page .mj-tools input {
+  background:var(--chalk);color:var(--ink);border-radius:10px;min-height:40px;
+  border:none;max-width:100%;padding-inline:10px;
+}
+[data-theme=studio] .fusion-mobile .mj-page {
+  --ink:#1d1d20;--paper:#fff;--line:#e9e9ee;--muted:#68686f;--chalk:#f5f6f8;
+  --ink2:#a2541d;--gold:var(--ink2);--blue:#4169a3;--detail:#545661;--surface:#f6f7f9;
+  --rim:inset 0 1px 0 #fff9,inset 0 0 0 .65px #3340560f,0 5px 12px -8px #26334d12;
+  --wave:radial-gradient(ellipse 92% 137% at 95% 12%,#e8eefa 12%,#edf1fa 44%,#fff 45%,#f7f8fe 48%,#fff2e9 71%,#fff 72%,#f7f9fb 99%);
+
+  .st-tabs button {font-size:clamp(13px,3.75cqw,15px)}
+  .st-tabs button[aria-pressed=true]:after {height:2.5px;background:#e29b49}
+  .st-tabs button span {padding:0;background:none;color:inherit}
+  .st-tabs button[aria-pressed=true] span {background:none;color:var(--gold)}
+  .st-journal {margin-bottom:16px}
+  .st-journal>header:after,.st-journal article:before,.st-note-flag,.st-notes button .letter-pet,.st-record:before {display:none}
+  .st-journal time strong {font-size:30px;font-weight:470}
+  .st-journal time em {color:var(--muted)}
+  .st-journal article {--accent:var(--gold);--edge:var(--line);padding:16px;border-radius:17px;background:var(--surface);box-shadow:var(--rim)}
+  .st-journal article[data-tint="1"] {--accent:var(--blue)}
+  .st-journal article h2 {font-size:19px;font-weight:620}
+  .st-journal article p,.st-journal footer small {color:var(--detail)}
+  .mj-attendance {border-top:1px solid #1d1d200d}
+  .st-record {padding:22px 18px;background:linear-gradient(104deg,#fafafc 5%,#f9fafcc4 45%,transparent),var(--wave) 80% 62% /cover,#f2f3f7;
+    color:var(--ink);box-shadow:var(--rim);border-radius:19px}
+  .st-record>div {padding-right:0}
+  .st-record em {font-size:13px;color:var(--gold)}
+  .st-record h1 {background:none;color:var(--ink);font-weight:650;letter-spacing:0}
+  .st-record small,.st-filter {color:var(--detail)}
+  .st-filter[aria-pressed=true] {color:var(--gold);background:none}
+  .st-notes li i {background:none;color:var(--gold);font-weight:490;font-size:19px}
+  .st-notes li p {color:#383940}
+  .st-notes button {background:var(--surface);color:var(--ink);box-shadow:var(--rim);padding:0 18px;border-radius:11px}
+  .st-section h2 {font-size:20px;font-weight:665;letter-spacing:-.025em}
+  .st-section h2 sup {background:none;color:var(--gold);font-size:13px;padding:0}
+  .st-journal-answer {background:var(--chalk);color:var(--detail)}
+  :is(.st-journal,.st-record,.st-notes h2,.st-filter) svg {color:#25262b}
+  :is(.st-journal,.st-notes) svg:last-child:not(:only-child),.st-journal-mats button>svg:last-child {color:var(--muted)}
+}
+@container (width < 351px) {
+  .mj-page .st-journal {gap:8px}
+  .mj-page .st-journal-mats button {gap:9px}
+  .mj-page .st-journal footer {gap:8px}
+  .mj-page .st-record>div {row-gap:12px}
+  .mj-page .mj-attendance span {margin-left:0}
+}

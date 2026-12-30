@@ -1,0 +1,120 @@
+/* U07.1 — reuse the same mail rows, conversation and compose sheet as the mobile preview. */
+@import '../inside.css';
+@import '../components/mobile/letter-chat.css';
+@import '../nova-social.css';
+@import '../line-icons.css';
+
+.fusion-mobile .account-body:has(.msg-mobile) {
+  width:min(100% - 2 * var(--fusion-gutter),610px);
+  padding:0;
+}
+.fusion-mobile .acc-root:has(.msg-mobile) { overflow:visible; padding:0; }
+.fusion-mobile:has(.msg-mobile) { --canvas:#fffefa; background:var(--canvas) }
+[data-theme=studio] .fusion-mobile:has(.msg-mobile) { --canvas:#fff }
+.msg-mobile {
+  --nova-bg:#fff;--nova-panel:#f5f6f8;--nova-ink:#1d1d20;--nova-muted:#68686f;
+  --nova-line:#e9eaee;--nova-gold:#a2541d;--nova-ice:#4f71bb;
+  --nova-pet:url('../../public/student-assets/desktop/sun-poses.webp');
+  --line-icon:var(--fusion-icon); color:var(--fusion-ink);font-size:var(--fusion-size);
+  font-weight:400;min-width:0;
+}
+.msg-mobile .letter-pet { background-image:url('../../public/student-assets/desktop/inside-poses.webp') }
+.msg-mobile .sun-inbox {min-height:calc(100dvh - var(--fusion-dock));display:flex;flex-direction:column}
+.msg-mobile .sun-inbox-top {padding-top:env(safe-area-inset-top,0px)}
+.msg-mobile .sun-inbox nav {gap:0}
+.msg-mobile .sun-inbox nav button {padding:0;min-height:0;gap:0}
+.msg-mobile .sun-inbox nav sup {position:relative}
+.msg-mobile .sun-inbox-bar h1 {flex:none}
+.msg-mobile .sun-inbox-bar>button {flex:none}
+.msg-mobile .sun-inbox-bar>button[aria-label="返回"] {margin-left:-13px;background:none;box-shadow:none}
+.msg-mobile .sun-inbox-bar .inbox-create {white-space:nowrap}
+[data-theme=sunny] .msg-mobile .mail-row:not(:last-child) .sun-letter-copy {border-bottom:1px solid var(--line)}
+.msg-mobile .sun-letter-copy time {margin-left:auto}
+.msg-mobile .sun-letter-copy strong,.msg-mobile .sun-letter-copy>span>span {min-width:0}
+.msg-mobile .sun-letter-copy>span>span {flex:0 1 auto}
+.msg-mobile .sun-letter-copy>span>i {margin-left:auto}
+.msg-mobile .sun-letter-copy>span>span,.msg-mobile .sun-letter-copy strong {overflow-wrap:anywhere}
+.msg-mobile .sun-letter {min-width:0;justify-content:start}
+.msg-mobile .sun-letter .sun-letter-pic {align-self:center}
+.msg-mobile .sun-inbox .msg-index {display:block}
+.msg-mobile .mail-actions,.msg-mobile .mail-subtabs {
+  margin: auto 5% 0;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
+  color:var(--dim);border-top:1px solid var(--line);padding-block:5px;
+}
+.msg-mobile .mail-actions button,.msg-mobile .mail-subtabs button {
+  font-size:max(13px,.8125em);min-height:44px;min-width:40px;gap:6px;
+}
+.msg-mobile .mail-actions {font-weight:500;--line-icon:var(--dim)}
+.msg-mobile .sun-inbox-top:has(.inbox-search) {z-index:3}
+.msg-mobile .sun-inbox-top+.mail-actions {margin-block:0;border-top:0;border-bottom:1px solid var(--line)}
+.msg-mobile .mail-subtabs {margin-top:6px;border:0;justify-content:flex-start;gap:18px}
+.msg-mobile .mail-subtabs button[aria-pressed=true] {color:var(--brown);font-weight:650}
+.msg-mobile .mail-subtabs button:last-child {margin-left:auto;color:#984916}
+.msg-mobile .inbox-search button {width:35px;height:40px}
+.msg-mobile .edu-pages {padding:0 16px 12px}
+.msg-mobile .edu-pages button {min-height:42px;min-width:42px}
+.msg-mobile .mail-return {min-height:48px;padding-inline:18px}
+.msg-mobile.msg-room-shell {
+  display:flex;flex-direction:column;min-height:0;height:100vh;height:100dvh;overflow:hidden;
+}
+.msg-mobile.msg-room-shell .lt-room {display:flex;flex-direction:column;min-height:0;flex:1}
+.fusion-mobile .account-body:has(.msg-room-shell) {height:100vh;height:100dvh;display:flex;flex-direction:column}
+.fusion-mobile .account-body:has(.msg-room-shell) .acc-root {min-height:0;flex:1;display:flex;flex-direction:column}
+.fusion-mobile .acc-root:has(.msg-room-shell)>.mobile-appearance {min-height:0;flex:1}
+.fusion-mobile .acc-root:has(.msg-room-shell) .msg-room-shell {height:100%}
+.fusion-mobile .account-body:has(.msg-room-shell)>.ls-float {position:relative;bottom:auto;flex:none;margin:4px auto}
+.mail-dialog {position:fixed;width:min(100%,610px);max-width:100%;max-height:100dvh;
+  inset:auto 0 0;margin:0 auto;border:0;padding:0;background:none;color:inherit;overflow:visible;outline:none}
+.mail-dialog::backdrop {background:#28201740;backdrop-filter:blur(4px)}
+.msg-mobile .mail-dialog .compose-header {align-items:center;gap:12px}
+.msg-mobile .compose-header button {flex:none}
+.msg-mobile .compose-header small {color:#877765;font-size:13px}
+.msg-mobile .mail-dialog .compose-classes {flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;flex:none}
+.msg-mobile .mail-dialog .compose-classes button {flex:none;min-height:40px;max-width:96%;overflow-wrap:anywhere}
+.msg-mobile .mail-dialog .mat-field {display:flex;flex-direction:column;font-weight:400;font-size:14px;gap:6px}
+.msg-mobile .mail-dialog textarea {width:100%;font-family:inherit;line-height:1.5}
+.msg-mobile .mail-dialog .mail-submit {flex:none;width:100%;opacity:1}
+.msg-mobile .mail-dialog input:not([type=checkbox]) {min-height:46px}
+.msg-mobile .mail-dialog .msg-members {overflow:auto;flex:1 1 auto;max-height:34dvh;min-height:58px}
+.msg-mobile .mail-dialog .msg-members label {display:flex;align-items:center;gap:10px;font-size:15px}
+.msg-mobile .mail-dialog .msg-members small {margin-left:auto;flex:none}
+.msg-mobile .mail-dialog .msg-members input[type=checkbox] {width:18px;height:18px;accent-color:var(--brown)}
+.msg-mobile .mail-dialog :is(label,span,p) {overflow-wrap:anywhere}
+.msg-mobile .mail-dialog .compose-sun>* {flex-shrink:0}
+.msg-mobile .mail-dialog .compose-sun .msg-members {flex-shrink:1}
+.msg-mobile .mail-dialog .compose-sun {overscroll-behavior:contain}
+.mail-notifications {color:var(--fusion-ink);padding-inline:var(--fusion-pad);min-height:100dvh}
+.mail-notifications header {display:flex;align-items:center;min-height:64px;position:relative;justify-content:center}
+.mail-notifications header button {position:absolute;left:-12px;width:44px;height:44px}
+.acc-root .mail-notifications h2 {color:inherit;font-size:1.0625em;margin:0;letter-spacing:0}
+.mail-notifications>button {
+  width:100%;display:flex;flex-direction:column;align-items:stretch;text-align:left;
+  padding:18px 0;border-bottom:1px solid var(--fusion-line);gap:5px;overflow-wrap:anywhere;
+}
+.mail-notifications>button>span:first-child {display:flex;align-items:center;gap:8px;font-size:13px;color:var(--fusion-muted)}
+.mail-notifications>button i {border-radius:50%;background:#f27948;width:8px;height:8px}
+.mail-notifications time {margin-left:auto}
+.mail-notifications>button>span:last-child {font-size:.9em;line-height:1.6;color:var(--fusion-muted);white-space:pre-wrap}
+.mail-notifications>p {margin-top:18vh;text-align:center}
+.mail-notifications .edu-search {width:100%;display:flex}
+body[data-density=comfortable] .msg-mobile .sun-letter-copy strong,
+body[data-density=comfortable] .msg-mobile .lt-room :is(.lt-bubble,.lt-card p,.lt-row) {font-size:var(--fusion-size)}
+body[data-density=comfortable] .msg-mobile .sun-letter-copy>span:last-child {font-size:16px}
+body[data-density=comfortable] .msg-mobile .sun-letter-copy {min-height:89px;height:auto}
+body[data-density=comfortable] .msg-mobile .lt-room .lt-title strong {font-size:18px}
+body[data-density=compact] .msg-mobile .sun-letter-copy {min-height:68px;height:auto}
+body[data-density=compact] .msg-mobile .lt-room :is(.lt-bubble,.lt-card p,.lt-row) {font-size:14px}
+@media(max-width:360px){
+  .msg-mobile .sun-inbox-bar {gap:4px;padding-inline:14px}
+  .msg-mobile .sun-inbox-bar .letter-pet {width:46px}
+  .msg-mobile .sun-inbox-bar .inbox-create {padding-inline:10px}
+  .msg-mobile .mail-actions {gap:2px;margin-inline:4%}
+  .msg-mobile .mail-actions button {gap:4px}
+  .msg-mobile .sun-inbox nav button {font-size:13px}
+  .msg-mobile .sun-inbox nav sup {font-size:10px;padding-inline:2px}
+}
+@media(max-height:480px){
+  .msg-mobile .sun-inbox-bar {min-height:54px;padding-top:2px}
+  .msg-mobile .sun-inbox-bar .letter-pet {width:42px}
+  .msg-mobile .sun-inbox-top:has(.inbox-search) {position:static}
+}

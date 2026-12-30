@@ -1,0 +1,113 @@
+.sp-tabs {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  border-radius: var(--radius);
+  padding: 4px;
+  background: var(--rail);
+}
+.sp-tabs button { min-height: 44px; border-radius: calc(var(--radius) - 3px); color: var(--sub); }
+.sp-tabs [aria-pressed=true] { background: #fff; box-shadow: 0 1px 5px #372e2914; color: var(--ink); font-weight: 700; }
+.sp-tabs span { font-size: 13px; }
+.sp-list button > span { display: grid; min-width: 0; gap: 4px; }
+.sp-list strong { font-size: 17px; }
+.sp-list button > b { font-size: 13px; margin-left: auto; color: var(--accent); flex: none; }
+.sp-stack, .sp-card, .sp-compose, .sp-options {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 14px;
+}
+.sp-card {
+  background: #fff;
+  padding: clamp(15px, 3.2cqw, 24px);
+  border-radius: var(--radius);
+  border: 1px solid var(--line);
+}
+.sp-header { gap: 7px; background: linear-gradient(115deg,#ffedc6,#fff7ec); border: none; }
+[data-theme="studio"] .sp-header { background: var(--silver); }
+.sp-header > strong { font-size: clamp(20px, 4cqw, 26px); }
+.sp-header .sp-button { margin-left: auto; background: #ffffffce; }
+.sp-body .sp-clock, .sp-receipt strong, .sp-compose strong, .sp-sync small {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+}
+.sp-clock, .sp-receipt strong { color: var(--accent); }
+.sp-receipt strong { font-size: 19px; }
+.sp-receipt div { font-size: 14px; }
+.sp-receipt span { user-select: all; }
+.sp-tools, .sp-row, .sp-map { display: flex; flex-wrap: wrap; align-items: center; gap: 9px; }
+.sp-row { justify-content: space-between; }
+.sp-row > .primary { width: auto; }
+.sp-button, .sp-map button, .sp-options button, .sp-icon {
+  padding: 8px 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--button);
+  min-height: 42px;
+  font-size: 14px;
+}
+.sp-icon { width: 42px; padding: 0; border-radius: 50%; }
+.sp-body .primary, .sp-panel .primary { margin: 0; }
+.sp-button[aria-pressed=true], .sp-map button[data-done=true], .sp-options button[aria-pressed=true] {
+  background: var(--wash);
+  border-color: transparent;
+  color: var(--accent);
+  font-weight: 650;
+}
+.sp-body .sp-map button[aria-current] { outline: 2px solid var(--accent); outline-offset: 1px; }
+.sp-map button { min-width: 42px; padding: 6px; border-radius: 11px; gap: 3px; }
+.sp-map button[data-pending=true] { border: 1px dashed var(--accent); }
+.sp-options { gap: 10px; }
+.sp-options button {
+  text-align: left;
+  justify-content: flex-start;
+  gap: 13px;
+  min-height: 48px;
+  border-radius: 12px;
+  font-size: 16px;
+}
+.sp-options button > svg { margin-left: auto; }
+.sp-options button[aria-pressed=true]:disabled { opacity: 1; }
+.sp-text { white-space: pre-wrap; line-height: 1.8; }
+strong.sp-text { font-size: 17px; }
+.sp-stack textarea {
+  font: inherit;
+  font-size: 16px;
+  line-height: 1.75;
+  width: 100%;
+  padding: 12px 14px;
+  border-radius: 12px;
+  border: 1px solid var(--line);
+  background: var(--canvas);
+  resize: vertical;
+  color: inherit;
+  outline-color: var(--accent);
+}
+.sp-stack summary { color: var(--accent); cursor: pointer; }
+.sp-compose { gap: 8px; }
+.sp-focus { justify-self: end; }
+.sp-sync { border-top: 1px solid var(--line); padding-top: 12px; }
+.sp-photos { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(113px,100%), 1fr)); gap: 10px; }
+.sp-photos > div { display: grid; grid-template-columns: minmax(0, 1fr); align-content: start; }
+.sp-photos .edu-empty { font-size: 13px; padding: 6px; }
+.sp-photos button { min-height: 38px; color: var(--sub); font-size: 13px; }
+.sp-thumb img { width: 100%; border-radius: 10px; height: 104px; object-fit: cover; background: var(--rail); }
+.sp-zoom { width: 100%; max-height: 74dvh; object-fit: contain; }
+.sp-panel { width: min(670px, calc(100% - 24px)); max-height: 91dvh; padding: 20px; overflow-wrap: anywhere; }
+.sp-panel button[aria-label="关闭"] { position: static; }
+.sp-panel p { margin: 0; }
+.sp-panel textarea { min-height: 35dvh; }
+.sp-warning, .sp-alert { background: var(--wash); border-radius: var(--radius); }
+.sp-alert { padding: 12px 16px; color: var(--accent); }
+.sp-warning p { max-height: 14em; overflow: auto; }
+.sp-warning .sp-button { background: white; }
+.sp-body button:disabled { cursor: default; }
+.fusion-mobile .sp-question { touch-action: pan-y pinch-zoom; }
+@container (max-width: 460px) {
+  .sp-tabs button { flex-direction: column; gap: 2px; font-size: 13px; padding: 7px 2px; }
+  .sp-tabs span { font-size: 15px; }
+  .sp-list button { flex-wrap: wrap; gap: 6px; }
+  .sp-list button > span { flex-basis: 100%; }
+  .sp-list button > b { margin: 0; }
+  .sp-button { padding-inline: 11px; }
+  .sp-panel { padding: 14px; }
+}

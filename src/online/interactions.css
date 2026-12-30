@@ -1,0 +1,85 @@
+/* Each tool owns a panel so the attendance sheet, fast response rounds and
+   recap can grow independently on both phone and desktop. */
+.ls-room > :is(.ls-projection,.ia-tools,.ia-panels) { grid-column: 1 / -1; }
+.ls-room > .ls-projection { justify-content: end; color: var(--sub); }
+.ia-tools {
+  display: grid; grid-template-columns: repeat(5,minmax(0,1fr)); gap: 3px; padding: 4px;
+  border-radius: var(--radius); background: var(--rail);
+}
+.ia-tools button {
+  min-width: 0; min-height: 48px; font-weight: 600; position: relative;
+  color: var(--sub); border-radius: calc(var(--radius) - 3px);
+}
+.ia-tools button[aria-pressed="true"], .ia-tools button[aria-pressed="true"]:hover {
+  color: var(--primary-ink); background: var(--primary);
+}
+.ia-tools button[data-new="true"]:not([aria-pressed="true"])::after {
+  content: ""; width: 6px; height: 6px; border-radius: 50%; position: absolute;
+  background: #c55f23; right: 8%; top: 16%;
+}
+.ia-panels, .ia-column, .ia-card, .ia-response, .ia-draft, .ia-call, .ia-history {
+  display: grid; align-content: start; align-items: start;
+  min-width: 0; grid-template-columns: minmax(0, 1fr); gap: 14px;
+}
+.ia-panels, .ia-column { gap: 18px; }
+.ia-column { align-self: start; }
+.ia-card {
+  padding: clamp(17px, 3.5cqw, 26px);
+  border-radius: var(--radius); border: 1px solid var(--line); background: white;
+}
+.ia-card > strong, .ia-heading strong { font-size: 18px; }
+.ia-heading, .ia-actions, .ia-bar, .ia-check {
+  display: flex; align-items: center; flex-wrap: wrap; gap: 8px; min-width: 0;
+}
+.ia-heading { justify-content: space-between; }
+.ia-heading > * { min-width: 0; max-width: 100%; }
+.ia-heading > b { font-weight: 650; }
+.ia-card textarea, .ia-card select, .ia-card input[type=search], .ia-history input[type=month] {
+  min-width: 0; max-width: 100%; font: inherit; line-height: 1.55; background: #fff; color: inherit;
+  min-height: 44px; padding: 9px 13px; border-radius: 12px; border: 1px solid var(--line);
+}
+.ia-card textarea {
+  width: 100%; background: var(--rail); padding: 14px; resize: vertical; overflow-wrap: anywhere;
+}
+.ia-card :is(textarea,select):focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.ia-card .ia-prompt { line-height: 1.6; font-size: clamp(18px, 3cqw, 23px); }
+.ia-card .ia-text { white-space: pre-wrap; overflow-wrap: anywhere; line-height: 1.75; color: var(--ink); }
+.ia-card p, .ia-card small { overflow-wrap: anywhere; }
+.ia-actions { font-size: 14px; }
+.ia-actions button, .ia-heading button, .ia-control { min-height: 44px; font-size: 14px; }
+.ia-actions .ia-button, .ia-button {
+  min-height: 44px; padding-inline: 14px; border: 1px solid var(--line);
+  border-radius: var(--button); gap: 5px; font-size: 14px; font-weight: 600;
+}
+.ia-actions .ia-button { flex: 1 1 auto; }
+.ia-button[aria-pressed="true"] { background: var(--wash); color: var(--accent); border-color: transparent; }
+.ia-history .ia-actions { border-bottom: 1px solid var(--line); padding-bottom: 14px; }
+.ia-control, .ia-score strong, .ia-score span { color: var(--accent); }
+.ia-score strong { margin-left: auto; font-size: 16px; }
+.ia-response { border-top: 1px solid var(--line); padding-top: 18px; gap: 10px; }
+.ia-response .ia-button { justify-self: start; }
+.ia-draft { padding: 15px; border-radius: var(--radius); background: var(--rail); }
+.ia-empty { text-align: center; padding-block: 48px; color: var(--sub); }
+.ia-call { gap: 10px; }
+.ia-check { min-height: 40px; font-size: 14px; color: var(--sub); cursor: pointer; }
+.ia-check input { margin: 0; width: 18px; height: 18px; accent-color: var(--accent); }
+.ia-bar { font-size: 14px; }
+.ia-bar progress { appearance: none; flex: 1; min-width: 20px; border: none; height: 7px; background: var(--line); }
+.ia-bar progress::-webkit-progress-bar { background: var(--line); border-radius: 8px; }
+.ia-bar progress::-webkit-progress-value { background: var(--primary); border-radius: 8px; }
+.ia-bar progress::-moz-progress-bar { background: var(--primary); border-radius: 8px; }
+.ia-pace button { padding-inline: 8px; }
+.ia-history .edu-controls > :is(input,select) { flex: 1 1 170px; min-width: 0; }
+@container (max-width: 540px) {
+  .ia-tools { gap: 1px; }
+  .ia-tools button { flex-direction: column; gap: 3px; font-size: 13px; padding-block: 8px; }
+  .ia-score select { flex: 1 1 100%; }
+  .ia-card select { font-size: 16px; }
+  .ia-card .ia-pace { gap: 4px; }
+  .ia-pace button { font-size: 13px; }
+  .ia-history .edu-controls > :is(input,select) { width: 100%; }
+}
+@container (min-width: 660px) {
+  .ls-teacher .ia-panels:has(> :nth-child(2)) { grid-template-columns: minmax(0, 4fr) minmax(0, 6fr); }
+  .ls-teacher .ia-panels:not(:has(> :nth-child(2))) .ia-card { width: min(100%, 710px); justify-self: center; }
+}

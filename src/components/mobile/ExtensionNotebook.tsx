@@ -48,18 +48,23 @@ function useWritingViewport(root: React.RefObject<HTMLDivElement | null>) {
     const el = root.current;
     if (!el || !view) return;
     const update = () => {
-      const compact = innerWidth < 760 && view.scale === 1;
-      const top = compact ? Math.round(view.offsetTop) : 0;
-      const bottom = compact ? Math.max(0, Math.round(innerHeight - view.height) - top) : 0;
+      const overlay = innerWidth < 768 && view.scale === 1;
+      const top = overlay ? Math.round(view.offsetTop) : 0;
+      const bottom = overlay ? Math.max(0, Math.round(innerHeight - view.height) - top) : 0;
       el.style.setProperty('--writing-top', top + 'px');
       el.style.setProperty('--writing-bottom', bottom + 'px');
-      el.toggleAttribute('data-compact', compact && (bottom + top > 100 || view.height < 520));
+      // A landscape phone preview can be wide while its writing area is only 264px tall.
+      const minHeight = el.closest('.is-framed') ? 640 : 520;
+      el.toggleAttribute('data-compact', bottom + top > 100 || el.clientHeight < minHeight);
     };
     update();
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(update);
+    observer?.observe(el);
     view.addEventListener('resize', update);
     view.addEventListener('scroll', update);
     window.addEventListener('resize', update);
     return () => {
+      observer?.disconnect();
       view.removeEventListener('resize', update);
       view.removeEventListener('scroll', update);
       window.removeEventListener('resize', update);

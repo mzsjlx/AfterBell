@@ -1,0 +1,91 @@
+/* The library uses the account column as its responsive container. */
+.edu-body.mat-body { gap: 14px; }
+.edu-body.mat-body > form { max-width: none; }
+.edu-body.mat-body > form.edu-search { order: 0; }
+.mat-body .mat-tabs, .mat-sort { display: flex; gap: 4px; padding: 4px; background: var(--rail); border-radius: var(--radius); }
+.mat-tabs button, .mat-sort button { flex: 1; font-size: 14px; min-height: 41px; border-radius: calc(var(--radius) - 3px);
+  color: var(--sub); }
+.mat-tabs [aria-pressed=true], .mat-sort [aria-pressed=true] { color: var(--ink); font-weight: 650; background: #fff;
+  box-shadow: 0 1px 5px #35271914; }
+.mat-group select { flex: 1; }
+.mat-group > svg { color: var(--accent); }
+.mat-body .mat-action, .mat-body .mat-primary { background: white; border-radius: 13px;
+  min-height: 44px; padding-inline: 14px; border: 1px solid var(--line); font-size: 14px; }
+.mat-body .mat-action[aria-pressed=true] { background: var(--wash); border-color: transparent; color: var(--accent); }
+.mat-body .mat-primary, .mat-body .mat-primary:not(:disabled):hover { color: var(--primary-ink); background: var(--primary); border: 0; }
+.mat-body .mat-primary:not(:disabled):hover { filter: brightness(.96); }
+.mat-tools .mat-action { height: 46px; }
+.mat-body .mat-filters select { height: 40px; max-width: 100%; flex: 1 1 20%; padding-inline: 8px; }
+.mat-body .mat-link { font-size: 14px; min-height: 40px; color: var(--accent); }
+.mat-count { font-size: 14px; }
+.mat-count span { margin-right: auto; color: var(--sub); }
+.mat-body .mat-count select { height: 38px; border: none; background: transparent; flex: none; padding-inline: 0; }
+.mat-sort { border-radius: 13px; }
+.mat-sort button { padding-inline: 12px; min-height: 32px; white-space: nowrap; border-radius: 10px; }
+.mat-selection, .mat-actions, .mat-label, .mat-permissions, .mat-permissions label, .mat-verified,
+.mat-section summary, .mat-title, .mat-row, .mat-row > button, .mat-version {
+  display: flex; align-items: center; gap: 10px;
+}
+.mat-selection, .mat-actions, .mat-permissions, .mat-version { flex-wrap: wrap; }
+.mat-actions .mat-label, .mat-selection > strong, .mat-version span { margin-right: auto; }
+.mat-selection { padding: 12px 16px; background: var(--wash); border-radius: var(--radius); font-size: 14px; }
+.mat-verified { width: 100%; font-size: 14px; color: var(--accent); }
+.mat-section, .mat-panel { border: 1px solid var(--line); background: #fff; border-radius: var(--radius);
+  padding-inline: clamp(12px, 3cqw, 22px); }
+.mat-section summary { cursor: pointer; padding: 16px 0; min-height: 50px; font-size: 15px; font-weight: 650; }
+.mat-section summary::-webkit-details-marker { display: none; }
+.mat-section:not([open]) summary svg { transform: rotate(-90deg); }
+.mat-section summary small { margin-left: auto; flex: none; font-weight: 500; }
+.mat-row { border-top: 1px solid var(--line); gap: 0; }
+.mat-pick { display: grid; align-items: center; align-self: stretch; padding-right: 16px; cursor: pointer; }
+.mat-row > button { flex: 1; padding-block: 14px; text-align: left; justify-content: flex-start; gap: 13px; min-width: 0; }
+.mat-row > button span:nth-child(2), .mat-matches span { margin-right: auto; }
+.mat-row small, .mat-matches small { margin-top: 4px; }
+.mat-matches span { min-width: 0; }
+.mat-format { flex: none; display: grid; justify-items: center; gap: 3px; padding: 8px 0 6px; width: 46px; border-radius: 11px;
+  color: #48598c; background: #edf2fc; font-weight: 700; font-size: 10px; }
+.mat-format[data-ext="pptx"], .mat-format[data-ext="pdf"] { background: #fff1e8; color: #aa4a30; }
+.mat-format[data-ext="xlsx"] { background: #eaf7ef; color: #246047; }
+.mat-format:is([data-ext="jpg"], [data-ext="jpeg"], [data-ext="png"]) { background: #f4f0fc; color: #684391; }
+.mat-title, .mat-target { padding: clamp(18px, 4cqw, 32px); border-radius: var(--radius); background: linear-gradient(120deg,#ffedc6,#fff7ec); }
+[data-theme="studio"] :is(.mat-title, .mat-target) { background: var(--silver); }
+.mat-title { gap: 16px; }
+.mat-title strong { display: block; font-size: clamp(20px, 4cqw, 28px); margin-top: 4px; }
+.mat-title .mat-format { width: 54px; padding-block: 11px; background: #ffffffcd; }
+.mat-panel { display: grid; gap: 12px; padding-block: 18px; grid-template-columns: minmax(0, 1fr); }
+.mat-panel p, .mat-editor p { font-size: 14px; }
+.mat-panel .mat-text { white-space: pre-wrap; color: var(--ink); font-size: 15px; line-height: 1.85; }
+.mat-panel .mat-text + strong { border-top: 1px solid var(--line); padding-top: 14px; }
+.mat-version { font-size: 14px; gap: 4px; }
+.mat-field, .mat-file { display: grid; gap: 7px; font-size: 14px; min-width: 0; }
+.mat-field > :is(input, select, textarea) { border: 1px solid var(--line); border-radius: 12px; width: 100%; min-width: 0;
+  min-height: 46px; color: inherit; background: white; padding: 11px 13px; font: inherit; font-size: 16px; resize: vertical; }
+.mat-field > :focus-visible, .mat-file:focus-within { outline: 2px solid var(--accent); outline-offset: 2px; }
+.mat-file { position: relative; padding: 20px 14px; justify-items: center; border-radius: var(--radius); color: var(--accent);
+  background: var(--rail); border: 1px dashed var(--accent); text-align: center; }
+.mat-file input { position: absolute; inset: 0; opacity: 0; cursor: pointer; width: 100%; height: 100%; }
+.mat-pair { display: grid; grid-template-columns: repeat(2, minmax(0,1fr)); gap: 12px; }
+.mat-permissions { gap: 4px 20px; }
+.mat-permissions label { font-size: 14px; cursor: pointer; min-height: 36px; gap: 7px; }
+.mat-danger, .mat-body .mat-error { color: #9b3627; font-size: 14px; }
+.mat-danger { min-height: 44px; }
+@container (max-width: 540px) {
+  .mat-tools .mat-action, .mat-tools .mat-primary { padding-inline: 12px; }
+  .mat-body .mat-filters select { flex-basis: 42%; }
+  .mat-row > button { gap: 9px; font-size: 15px; }
+  .mat-pick { padding-right: 11px; }
+  .mat-selection { padding: 9px 12px; }
+  .mat-selection button.mat-action { flex: 1 1 150px; }
+  .mat-panel .mat-actions { gap: 8px; }
+  .mat-count { gap: 5px; font-size: 13px; }
+  .mat-count select, .mat-sort button { font-size: 13px; }
+  .mat-sort button { padding-inline: 9px; }
+  .mat-permissions { gap: 3px 13px; }
+}
+@container (max-width: 345px) {
+  .mat-tools .mat-action, .mat-tools .mat-primary { padding-inline: 10px; font-size: 13px; }
+  .mat-count, .mat-body .mat-count select, .mat-sort button { font-size: 12px; }
+  .mat-sort button { padding-inline: 6px; }
+  .mat-row > button { gap: 7px; }
+  .mat-pair { grid-template-columns: minmax(0,1fr); }
+}

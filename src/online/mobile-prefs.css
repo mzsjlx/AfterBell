@@ -1,0 +1,134 @@
+/* U07.3 · 078–080. Reuse account.css and the original theme selectors. */
+@import '../inside.css';
+@import '../nova-social.css';
+@import '../line-icons.css';
+
+.fusion-mobile:has(.pf-mobile) { background:#fffdf9 }
+[data-theme=studio] .fusion-mobile:has(.pf-mobile) { background:white }
+.fusion-mobile .account-body:has(.pf-mobile) {
+  width:min(100% - 2 * var(--fusion-gutter),610px);
+  padding-inline:0;
+}
+.fusion-mobile .account-body:has(.pf-mobile) .fusion-pagebar {
+  padding-inline:10px; min-height:calc(54px + env(safe-area-inset-top,0px)); margin:0;
+  background:transparent;
+}
+.pf-mobile {
+  --nova-bg:white; --nova-panel:#f5f6f8; --nova-ink:#1d1d20; --nova-muted:#68686f;
+  --nova-line:#e9eaee; --nova-gold:#a2541d; --nova-ice:#4f71bb;
+  --nova-pet:url('../../public/student-assets/desktop/sun-poses.webp');
+  --nova-wave:radial-gradient(ellipse 92% 137% at 95% 12%,#e8eefa 12%,#edf1fa 44%,#fff 45%,#f7f8fe 48%,#fff2e9 71%,#fff 72%,#f7f9fb 99%);
+  --line-icon:var(--fusion-icon);
+  font-weight:400;
+}
+.account-body .pf-mobile .acc-root {
+  --ink:#372e29; --muted:#766f68; --rule:#eee9e1; --sky:#e5f1fe;
+  background:var(--paper); font-size:15px;
+}
+.pf-mobile .letter-pet { background-image:url('../../public/student-assets/desktop/inside-poses.webp') }
+.pf-mobile .pf-root {margin:0; padding:12px clamp(16px,5.15cqw,23px) calc(38px + env(safe-area-inset-bottom))}
+.account-body .pf-mobile .pf-root h2 {
+  font-size:13px; font-weight:600; margin:25px 4px 9px; color:var(--muted); letter-spacing:.5px;
+}
+.account-body .pf-mobile .pf-stack>h2 {margin:10px 4px 0}
+.account-body .pf-mobile .pf-root .pf-line h2,.account-body .pf-mobile .pf-root .pf-filter h2 {margin:0}
+.pf-mobile .acc-group {padding:0 15px; border-radius:21px}
+.account-body .pf-mobile .acc-row {
+  min-height:60px; gap:10px; font-size:var(--pf-size,15px); padding-block:12px;
+}
+.account-body .pf-mobile .acc-value {font-size:13px; text-align:right}
+.pf-mobile .acc-root .acc-row-copy {min-width:0; font-weight:520}
+.pf-mobile .acc-root .acc-value {max-width:44%; min-width:0; overflow-wrap:anywhere}
+.pf-mobile .acc-root .acc-grants .acc-row {min-height:96px}
+.pf-mobile .acc-root .acc-toggle {flex-shrink:0; cursor:pointer; position:relative}
+.pf-mobile .acc-toggle>input {
+  position:absolute; inset:0; width:100%; height:100%; opacity:0;
+  z-index:1; margin:0; cursor:pointer;
+}
+.pf-mobile .acc-toggle>input:focus-visible+span {outline:2px solid var(--accent); outline-offset:3px}
+.pf-mobile .acc-toggle>input:disabled+span {opacity:.6}
+.pf-mobile .acc-sleep .acc-toggle {position:absolute; right:17px; top:10px}
+.pf-mobile .acc-sleep strong {font-size:clamp(22px,6.8cqw,30px);font-weight:700}
+.pf-mobile .acc-sleep button:not(:disabled):hover {color:inherit}
+.pf-mobile .acc-horizon {margin-top:0}
+.pf-mobile .pf-schedule .mat-field,.pf-mobile .pf-schedule .pf-time {margin-top:12px}
+.pf-mobile .pf-mode,.pf-mobile .pf-filter {display:flex; align-items:center; justify-content:space-between; gap:8px}
+.pf-mobile .pf-mode {margin-top:24px; color:var(--muted); font-size:13px}
+.pf-mobile .pf-mode select,.pf-mobile .pf-filter .mat-field select {
+  background:transparent; min-width:0; min-height:44px; max-width:75%; border:0; font:inherit;
+  color:var(--ink); text-align:right; padding:0;
+}
+.pf-mobile .pf-filter .mat-field select {max-width:100%}
+.account-body .pf-mobile .pf-root .acc-type-preview {background-color:var(--warm); color:#60432a}
+.pf-mobile .pf-root small {font-size:12.5px}
+.pf-mobile .acc-specimen {flex-shrink:0; white-space:nowrap}
+.pf-mobile .acc-type-preview small {color:inherit}
+.pf-mobile .acc-read {padding:28px 27px 30px; border-radius:7px 22px 22px 7px}
+.pf-mobile .acc-read h3 {font-size:1.46em}
+.pf-mobile .acc-read p {color:var(--ink)}
+.pf-mobile .acc-pills {margin:0 0 16px}
+.pf-mobile .acc-pills button {min-width:0}
+.pf-mobile .acc-goal {padding-top:15px; text-align:center; margin-bottom:23px}
+.pf-mobile .acc-goal h3 {margin:0}
+.pf-mobile .acc-privacy {display:block}
+.pf-mobile .acc-privacy small {color:inherit}
+.pf-mobile .pf-permissions .pf-faq {border-top:1px solid var(--rule)}
+.pf-mobile .pf-permissions summary {min-height:60px; padding-inline:3px; justify-content:flex-start; font-weight:520}
+.pf-mobile .pf-permissions summary svg:last-child {margin-left:auto; transform:rotate(-90deg)}
+.pf-mobile .pf-permissions details[open] summary svg:last-child {transform:none}
+.pf-mobile .pf-permissions .pf-faq p,.pf-mobile .pf-panel>p {font-size:14px; line-height:1.8; margin:0 0 12px}
+.pf-mobile .pf-panel {border-radius:19px; border-color:var(--rule)}
+.pf-mobile .acc-help {margin-bottom:0}
+.pf-mobile .acc-help .edu-search {position:relative; border-radius:24px; background:white; padding:0 5px; gap:0; display:flex}
+.pf-mobile .acc-help .edu-search input {width:0; min-width:0; flex:1; padding:0; background:transparent; border:0}
+.pf-mobile .acc-help .edu-search button {order:-1; background:transparent; width:44px; color:var(--muted)}
+.pf-mobile .acc-help .edu-search:focus-within,.pf-mobile .acc-post:focus-within {box-shadow:0 0 0 1px var(--accent)}
+.pf-mobile .pf-stack .acc-write {margin-top:2px}
+.pf-mobile .pf-stack .acc-pills {margin-bottom:0}
+.pf-mobile .acc-post {width:100%; min-width:0; margin:2px 0 0}
+.pf-mobile .acc-post textarea {background:none; border:none; padding:0; font-family:inherit; color:var(--ink)}
+.pf-mobile .pf-stack .acc-cta {margin-top:0}
+.pf-mobile .pf-panel .mat-action {border-radius:24px}
+.pf-mobile .pf-root .acc-cta:not(:disabled) {opacity:1}
+[data-theme=studio] .pf-mobile .pf-panel {border:0; background:var(--nova-panel)}
+[data-theme=studio] .pf-mobile .pf-permissions summary {min-height:56px}
+[data-theme=studio] .pf-mobile .pf-root .acc-type-preview {color:var(--ink); background-color:var(--nova-panel)}
+[data-theme=studio] .pf-mobile .pf-root .acc-type-preview small {color:var(--muted)}
+[data-theme=studio] .pf-mobile .pf-root .acc-sleep.off {filter:none}
+[data-theme=studio] .pf-mobile .pf-root .acc-cta {--line-icon:white}
+body[data-eye-care=on] .fusion-mobile:has(.pf-mobile),
+body[data-eye-care=on] .account-body .pf-mobile .acc-root {background:var(--canvas)}
+body[data-eye-care=on] .account-body .pf-mobile .pf-root :is(.acc-group,.pf-panel) {background-color:#fffaf0}
+@media (max-width:360px) {
+  .pf-mobile .acc-type-preview {padding-inline:16px; gap:9px}
+  .pf-mobile .acc-type-preview .acc-specimen {font-size:30px!important}
+  .pf-mobile .pf-root .acc-group {padding-inline:10px}
+  .pf-mobile .pf-root .acc-row {gap:7px}
+  .pf-mobile .pf-root .acc-horizon {padding-inline:12px}
+  .pf-mobile .pf-root .acc-horizon div {font-size:16px}
+}
+.pf-mobile .acc-storage .acc-donut {background:var(--line); margin:14px auto}
+.pf-mobile .acc-storage .acc-donut strong {font-size:clamp(25px,9cqw,38px)}
+.pf-mobile .acc-grades h3 {margin:0 0 14px; display:flex; align-items:center; justify-content:space-between}
+.pf-mobile .acc-grades h3 span {font-weight:400; font-size:13px; color:var(--muted)}
+.pf-mobile .acc-rule>div {display:flex; align-items:center; min-height:36px}
+.pf-mobile .acc-grades .acc-link {margin-bottom:0}
+.pf-mobile .pf-permissions summary svg:first-child {transform:none}
+.pf-mobile .pf-root form {max-width:none}
+
+/* U07.4 · keep the recovery choice next to the unsaved controls on 078/079. */
+.pf-mobile .pf-recovery {
+  background:var(--warm); border-radius:20px; padding:17px 16px 13px;
+  margin-top:18px; color:var(--ink); overflow-wrap:anywhere;
+}
+.pf-mobile .pf-recovery strong {font-size:16px; font-weight:650}
+.pf-mobile .pf-recovery p {font-size:13px; line-height:1.6; color:var(--muted); margin:5px 0 12px}
+.pf-mobile .pf-recovery>div {display:flex; gap:8px}
+.pf-mobile .pf-recovery button {
+  margin:0; min-height:44px; height:auto; flex:1; min-width:0; border-radius:24px;
+  padding:9px 6px; font-size:14px; font-weight:600; line-height:1.45;
+}
+.pf-mobile .pf-recovery button:first-child {background:var(--paper);color:var(--ink)}
+.pf-mobile .pf-recovery .acc-cta {flex:1.35}
+[data-theme=studio] .pf-mobile .pf-recovery {background:var(--nova-panel)}
+[data-theme=studio] .pf-mobile .pf-recovery button:first-child {background:var(--nova-bg)}

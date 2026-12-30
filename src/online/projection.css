@@ -1,0 +1,4 @@
+.ls-projection { display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.ls-projection button { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; min-height:40px; border:1px solid currentColor; color:inherit; border-radius:12px; background:transparent; font:inherit; font-size:14px; }
+.ls-projection button:hover { background:#80808014; }
+@media(max-width:760px) { .ls-projection { display:none; } }

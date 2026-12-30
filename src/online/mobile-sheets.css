@@ -1,0 +1,199 @@
+/* Approved mobile frames 059 / 060. Keep the sheet attached to the window
+   while the course list scrolls independently of the page underneath it. */
+html:has(.ms-sheet[open]) { overflow: hidden; }
+dialog.ms-sheet {
+  --ms-ink: #392e29;
+  --ms-icon: #514941;
+  --ms-mute: #756d64;
+  --ms-line: #ede6d9;
+  --ms-selected: #fff1cd;
+  --ms-active: #733b11;
+  position: fixed;
+  inset: auto 0 0;
+  width: 100%;
+  max-width: 540px;
+  max-height: 100%;
+  margin: 0 auto;
+  padding: 0;
+  border: none;
+  border-radius: 28px 28px 0 0;
+  overflow: hidden;
+  background: #fffdf9;
+  color: var(--ms-ink);
+  font-size: var(--pf-size, 1rem);
+  line-height: 1.5;
+  text-align: left;
+  box-shadow: none;
+}
+.ms-sheet::backdrop {
+  background: #0f20344d;
+  -webkit-backdrop-filter: blur(6px);
+  backdrop-filter: blur(6px);
+}
+[data-theme="studio"] .ms-sheet {
+  --ms-ink: #1d1d20;
+  --ms-icon: #242427;
+  --ms-mute: #68686f;
+  --ms-line: #e5e6e9;
+  --ms-selected: #fff1df;
+  --ms-active: #17171a;
+  background: linear-gradient(155deg,#fefefffa,#f9fafdfa);
+  border-radius: 30px 30px 0 0;
+  box-shadow: inset 0 1px white, 0 -12px 35px #1c203514;
+}
+[data-theme="studio"] .ms-sheet::backdrop {
+  background: #15172436;
+  -webkit-backdrop-filter: blur(7px);
+  backdrop-filter: blur(7px);
+}
+.ms-panel {
+  --ms-pad: clamp(16px, 5.65vw, 22px);
+  display: flex;
+  flex-direction: column;
+  max-height: 94vh;
+  max-height: min(94dvh, 100dvh - env(safe-area-inset-top, 0px));
+  padding: 19px max(var(--ms-pad), env(safe-area-inset-right, 0px))
+    max(24px, env(safe-area-inset-bottom, 0px)) max(var(--ms-pad), env(safe-area-inset-left, 0px));
+}
+.ms-sheet svg { color: var(--ms-icon); stroke-width: 1.8; }
+.ms-sheet .ms-panel button:not(:disabled):hover { color: var(--ms-ink); }
+.ms-head { display: flex; align-items: center; gap: 10px; flex: none; }
+.fusion-mobile .ms-sheet .ms-head > h2 { margin: 0 auto 0 0; font-size: 1.375em; font-weight: 720; color: inherit; }
+.ms-head .ms-all { font-size: .875em; color: var(--ms-mute); min-height: 40px; }
+.ms-head button[aria-label="关闭"] {
+  position: static;
+  margin-right: -9px;
+  width: 40px;
+  height: 40px;
+  flex: none;
+}
+.ms-body {
+  min-height: 0;
+  margin: 0 -6px;
+  padding: 16px 6px 3px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+  scrollbar-width: none;
+  overscroll-behavior: contain;
+}
+.ms-body::-webkit-scrollbar { display: none; }
+.ms-sheet .ms-body h3 { margin: 20px 0 12px; font-size: .875em; font-weight: 550; color: var(--ms-mute); }
+.ms-sheet .ms-body h3:first-child { margin-top: 4px; }
+.ms-choices { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 15px; }
+.ms-choices > button {
+  display: block;
+  min-width: 0;
+  background: white;
+  border-radius: 17px;
+  overflow: hidden;
+  box-shadow: 0 0 0 1px var(--ms-line);
+}
+.ms-choices > button[aria-pressed="true"] { box-shadow: 0 0 0 2px var(--ms-active), 0 6px 17px #34446812; }
+.ms-label {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 13px;
+  font-weight: 650;
+  font-size: .9375em;
+}
+.ms-scene {
+  display: block;
+  height: 137px;
+  overflow: hidden;
+  text-align: left;
+  background: #fffaf2;
+  color: #3a322d;
+}
+.ms-cover {
+  display: block;
+  padding: 10px;
+  height: 110px;
+  background: #cde6ff url('../../public/student-assets/desktop/sun-student.webp') center bottom / 100% auto no-repeat;
+}
+.ms-cover b { display: block; line-height: 1; font-size: 10px; margin-bottom: 14px; }
+.ms-cover strong {
+  display: block;
+  font-size: clamp(13px, 3.9vw, 16px);
+  letter-spacing: -.3px;
+  max-width: 56%;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.ms-cover i { display: block; width: 26%; height: 10px; background: #ffce61; border-radius: 30px; margin-top: 8px; }
+.ms-icons { display: flex; align-items: center; justify-content: space-around; height: 29px; }
+.ms-icons i { width: 22px; height: 22px; background: url('../../public/student-assets/sun-icons.png') 0 0 / 200% 200% no-repeat; }
+.ms-icons i:nth-child(2) { background-position: 100% 0; }
+.ms-icons i:nth-child(3) { background-position: 0 100%; }
+.ms-icons i:nth-child(4) { background-position: 100% 100%; }
+.ms-studio .ms-scene { --ms-icon: #1f2025; background: white; color: #15151a; }
+.ms-studio .ms-cover {
+  position: relative;
+  background: linear-gradient(90deg,#fff,transparent 75%),
+    radial-gradient(ellipse 85% 100% at 98% 10%,#f0f4ff 32%,#e2edfc 57%,#fff 58%,#fff1e4 78%,#fff);
+}
+.ms-studio .ms-cover::after {
+  content: '';
+  position: absolute;
+  width: 48%;
+  aspect-ratio: 1;
+  right: -2%;
+  bottom: 10%;
+  background: url('../../public/student-assets/desktop/sun-poses.webp') 0 100% / 200% 200% no-repeat;
+  filter: drop-shadow(0 2px 2px #7152341c);
+}
+.ms-studio .ms-cover i { background: #202125; }
+.ms-course {
+  width: 100%;
+  display: flex;
+  text-align: left;
+  padding: 11px 14px;
+  min-height: 72px;
+  border-radius: 15px;
+  gap: 14px;
+}
+.ms-course > span { min-width: 0; flex: 1; font-size: 1em; font-weight: 620; }
+.ms-course small { display: block; font-size: .78125em; font-weight: 450; color: var(--ms-mute); margin-top: 3px; }
+.ms-course[aria-pressed="true"] { background: var(--ms-selected); color: var(--ms-active); }
+.ms-course[aria-pressed="true"] small { color: inherit; opacity: .85; }
+[data-theme="studio"] .ms-sheet :is(.ms-course, .ms-choices > button) { border-radius: 18px; }
+.ms-pages, .ms-state { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: .875em; }
+.ms-pages button, .ms-state button { min-height: 44px; min-width: 52px; color: var(--ms-active); }
+.ms-state { justify-content: center; min-height: 72px; color: var(--ms-mute); }
+.ms-done {
+  flex: none;
+  min-height: 48px;
+  background: #ffcf61;
+  border-radius: 16px;
+  margin-top: 14px;
+  font-weight: 650;
+}
+[data-theme="studio"] .ms-sheet .ms-done,
+[data-theme="studio"] .ms-sheet .ms-panel .ms-done:not(:disabled):hover {
+  color: white;
+  background: linear-gradient(155deg,#323338,#15161a);
+  border-radius: 28px;
+}
+.ms-open {
+  flex: none;
+  border-top: 1px solid var(--ms-line);
+  padding: 19px 5px 0 10px;
+  margin-top: 7px;
+  min-height: 51px;
+  font-size: .9375em;
+  gap: 10px;
+}
+.ms-open span { margin-left: auto; color: var(--ms-mute); font-size: .9333em; }
+.ms-open .lucide-chevron-right { opacity: .68; }
+@media (max-height: 480px) {
+  .ms-panel { padding-top: 8px; padding-bottom: max(10px, env(safe-area-inset-bottom, 0px)); }
+  .ms-body { padding-top: 6px; }
+  .ms-open { padding-top: 6px; min-height: 40px; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .ms-sheet[open] { animation: ms-lift .24s cubic-bezier(.18,.8,.27,1); }
+  .ms-panel button { transition: transform .2s cubic-bezier(.25,.75,.25,1), background-color .22s; }
+  .ms-panel button:not(:disabled):active { transform: scale(.98); transition-duration: .07s; }
+}
+@keyframes ms-lift { from { transform: translateY(26px); opacity: .5; } }
