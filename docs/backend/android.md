@@ -79,7 +79,9 @@ adb -s <设备序列号> reverse tcp:5174 tcp:5174
 
 ### 0.12.5 · U08.3 内测试用
 
-[验收与双机操作单](../mobile/fusion/U08.md) · [安装截图](../../output/playwright/u083/index.html) · [包信息](../../output/android/AfterBell-0.12.5-internal.apk.json) · [文件摘要](../../output/android/AfterBell-0.12.5-internal.apk.sha256)
+[验收与双机操作单](../mobile/fusion/U08.md) · [交付记录](../mobile/fusion/U084.md)
+
+维护者本机的安装截图位于 `output/playwright/u083/index.html`，包信息及摘要位于 `output/android/`。同学可在解压后对照试用包随附的摘要。团队分发的 12005 安装包 SHA-256 为 `3aba94a5d8242a536ea93c715b452d8135bf1bba8eedcfd3bf1bf5690c89285b`。其他签名环境自行构建的包不能用于本轮覆盖升级验证。
 
 本机 2026-12-30 生成 3,812,303 字节，SHA-256 为 `3aba94a5d8242a536ea93c715b452d8135bf1bba8eedcfd3bf1bf5690c89285b`。与 12001–12004 的证书相同。APK 的 30 个资源逐个核对，含联网构建的 23 个静态文件、注入文件桥的入口和 6 个连接资源。U08.2 的样式及图像保持一致。师生课程、课堂、隐私、更新日志已按解包入口复测。
 

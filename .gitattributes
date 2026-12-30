@@ -2,7 +2,10 @@ apps/api/prisma/migrations/**/migration.sql text eol=lf
 apps/api/openapi.json text eol=lf
 apps/api/src/**/*.ts text eol=lf
 src/online/generated/api.d.ts text eol=lf
+# Raw input bytes affect Vite asset names and cross-references.
 src/online/bell.svg text eol=lf
+src/online/projection-watch.js text eol=lf
+online.html text eol=lf
 infra/postgres/*.sql text eol=lf
 *.cmd text eol=crlf
 *.docx binary
