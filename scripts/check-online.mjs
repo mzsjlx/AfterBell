@@ -23,7 +23,7 @@ for (const asset of assets) {
 }
 await mkdir('output/playwright', { recursive: true });
 const host = '127.0.0.1';
-async function verifyFlows(flows) {
+async function verifyFlows(flows, progress) {
   return withAccountDatabase(async (databaseUrl, invite, db) => {
     const passwords = await seedPeople(db);
     await seedAcademics(db);
@@ -49,11 +49,14 @@ async function verifyFlows(flows) {
           const { prepareCourseScreens } = await import('./sample-coursework.mjs');
           await prepareCourseScreens(db, target, auth.origin, passwords);
         }
+        progress.stage = 'browser startup';
         await cli('open', auth.origin, '--browser=chrome');
         for (const flow of flows) {
+          progress.stage = 'tests/online/' + flow + '.playwright.js';
           const result = await cli('run-code', '--filename=tests/online/' + flow + '.playwright.js');
           console.log(result.split('### Result')[1].split('###')[0].trim());
         }
+        progress.stage = 'cleanup';
       } finally {
         try { await cli('close'); } finally { await server.close(); }
       }
@@ -69,5 +72,17 @@ const isolated = ['lessons', 'activities', 'materials', 'papers', 'grades', 'gra
 // The first three tests share a school. Keep them together for a split run, too.
 const only = ['core', ...isolated].find(flow => process.argv.includes('--' + flow + '-only'));
 for (const flow of only ? [only] : ['core', ...isolated]) {
-  await verifyFlows(flow === 'core' ? ['entry', 'account', 'academics'] : [flow]);
+  const progress = { stage: 'database and preview setup' };
+  const ci = process.env.GITHUB_ACTIONS === 'true';
+  console.log((ci ? '::group::' : '') + 'Online check • ' + flow);
+  try {
+    await verifyFlows(flow === 'core' ? ['entry', 'account', 'academics'] : [flow], progress);
+  } catch (error) {
+    // The public annotation only uses fixed flow names. Never include API or browser output.
+    const message = progress.stage + ' failed. Reproduce with npm run verify:online -- --' + flow + '-only';
+    console.error((ci ? '::error title=AfterBell online check::' : '') + message);
+    throw error;
+  } finally {
+    if (ci) console.log('::endgroup::');
+  }
 }
