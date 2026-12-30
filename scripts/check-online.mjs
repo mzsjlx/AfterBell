@@ -66,9 +66,20 @@ async function verifyFlows(flows, progress) {
   });
 }
 
+// Match only the predefined part of the browser's sanitized failure message.
+function fusionStep(error) {
+  const labels = [
+    '临时学校登录', '四入口', '切课和外观弹层', '头像和应用信息', '深层返回和搜索筛选',
+    '封面手势和返回', '还原滚动位置', '输入、短视口与跨页草稿', '取消可能切换空间的选课',
+    '偏好和设备范围', '同班同尺寸对照', 'PC 分界与字体放大', '切换主题时保留师生课堂',
+  ];
+  const message = String(error?.stdout || error?.message || '').split('U02 联网验收失败 · ')[1];
+  return labels.find(label => message?.split(' · ', 2).includes(label));
+}
+
 // Give each course workflow pristine rosters and single-use test inboxes.
 // For example, npm run verify:online -- --materials-only runs P06 in isolation.
-const isolated = ['lessons', 'activities', 'materials', 'papers', 'grades', 'grade-batch', 'messages', 'research', 'preferences', 'agent', 'privacy', 'qr', 'fusion', 'courses'];
+const isolated = ['fusion', 'lessons', 'activities', 'materials', 'papers', 'grades', 'grade-batch', 'messages', 'research', 'preferences', 'agent', 'privacy', 'qr', 'courses'];
 // The first three tests share a school. Keep them together for a split run, too.
 const only = ['core', ...isolated].find(flow => process.argv.includes('--' + flow + '-only'));
 for (const flow of only ? [only] : ['core', ...isolated]) {
@@ -78,8 +89,10 @@ for (const flow of only ? [only] : ['core', ...isolated]) {
   try {
     await verifyFlows(flow === 'core' ? ['entry', 'account', 'academics'] : [flow], progress);
   } catch (error) {
-    // The public annotation only uses fixed flow names. Never include API or browser output.
-    const message = progress.stage + ' failed. Reproduce with npm run verify:online -- --' + flow + '-only';
+    // Only publish fixed test labels. Never echo raw browser output or input values.
+    const step = flow === 'fusion' && fusionStep(error);
+    const location = progress.stage + (step ? ' (' + step + ')' : '');
+    const message = location + ' failed. Reproduce with npm run verify:online -- --' + flow + '-only';
     console.error((ci ? '::error title=AfterBell online check::' : '') + message);
     throw error;
   } finally {

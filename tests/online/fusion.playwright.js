@@ -80,6 +80,17 @@ async page => {
     await p.locator('.edu-board .edu-card, .edu-board .edu-time').first().waitFor();
     await nav(p, '首页');
   };
+  const classThread = async (p, student) => {
+    // Entering Messages refreshes the session and restores the previous filter.
+    // The student sub-tab toggles off on a second click. Select it from a known parent.
+    await button(p, '刷新消息').waitFor();
+    if (student) await click(p, '课程与小组');
+    await click(p, '班级群');
+    check(await button(p, '班级群').getAttribute('aria-pressed') === 'true', '未选中班级群');
+    const thread = p.locator('.msg-index .msg-preview[aria-label^="打开会话 ' + circuit + ' "]');
+    await thread.waitFor();
+    return thread;
+  };
   const login = async (account, width, personal) => {
     stage = '临时学校登录';
     const context = await page.context().browser().newContext({
@@ -126,9 +137,7 @@ async page => {
     await query.blur();
     await click(p, '关闭搜索');
     await nav(p, '消息');
-    if (label.startsWith('student')) await click(p, '课程与小组');
-    await click(p, '班级群');
-    await p.locator('.msg-index .msg-preview').first().waitFor();
+    await classThread(p, label.startsWith('student'));
     await click(dock(p), '小铃');
     await button(p, '小铃工作台').waitFor();
     await nav(p, '小铃');
@@ -222,6 +231,9 @@ async page => {
     await home(p);
     stage = role + ' · 封面手势和返回';
     const cover = p.locator('.fs-cover');
+    await p.locator('.fs-cover[data-slide="0"]').waitFor();
+    await p.evaluate(() => document.fonts.ready);
+    await cover.scrollIntoViewIfNeeded();
     const box = await cover.boundingBox();
     const y = box.y + box.height * .49;
     await p.mouse.move(box.x + box.width * .85, y);
@@ -238,6 +250,10 @@ async page => {
     stage = role + ' · 还原滚动位置';
     const full = p.viewportSize();
     await p.setViewportSize({ width: full.width, height: 430 });
+    await p.waitForFunction(() => {
+      const view = document.querySelector('.account-body');
+      return innerHeight === 430 && view && view.scrollHeight - view.clientHeight > 20;
+    });
     const before = await p.locator('.account-body').evaluate(view => {
       view.scrollTop = 80;
       return view.scrollTop;
@@ -252,9 +268,7 @@ async page => {
     await p.setViewportSize(full);
     stage = role + ' · 输入、短视口与跨页草稿';
     await click(p, '消息中心');
-    if (role==='student' && !await button(p,'班级群').count()) await click(p,'课程与小组');
-    await click(p, '班级群');
-    const thread = p.locator('.msg-index .msg-preview').first();
+    const thread = await classThread(p, role === 'student');
     await thread.click();
     const draft = '只是草稿，不发送。';
     const entry = field(p, '消息内容');

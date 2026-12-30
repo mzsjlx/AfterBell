@@ -11,6 +11,8 @@
 
 ### 交接复核
 
+- **双主题测试复核**　[第二轮检查](https://github.com/mzsjlx/AfterBell/actions/runs/52723322911)的演示和契约通过，联网步骤定位到 `fusion`。本机原脚本连续 3 次通过，未复现远端的具体失败。发现消息入口异步恢复筛选的过程中，原测试可能重复点击班级群并改变筛选。改成等待消息就绪后明确选中班级群，用电路原理电气 2401 的会话验证草稿，等待封面与短屏滚动区就绪再操作。保留全部检查与失败退出码，提前执行该组，公开诊断仅使用固定步骤名。应用、签名包和标签保持不变。
+- **本机记录**　修正后本机 Windows 的 Node 24.15.0 进程曾异常退出。换用 Node 24.22.3 配合 `--no-opt`，独立临时库连续 3 轮通过。记录在维护者本机 `output/verification/github-12005/replay-1.log` 至 `replay-3.log`。两项异常的根因均未确认。远端最终结果以[主分支检查](https://github.com/mzsjlx/AfterBell/actions/workflows/phase-one.yml?query=branch%3Amain)为准。真机与实际投影反馈待补。
 - 从 GitHub 按默认命令克隆得到 `main`，`trial-0.12.5` 对应 `30aef5a`。512 个运行、构建和测试输入与复验副本一致。试用包内 APK 摘要、Word 和 CSV 已核对。GitHub Pages 恢复到本次演示构建，1366 与 390 宽度均可打开教师及学生首页。
 - [候选分支检查](https://github.com/mzsjlx/AfterBell/actions/runs/52720066165)三项均通过。[版本标签对应的首次主分支检查](https://github.com/mzsjlx/AfterBell/actions/runs/52721459748)在数据库测试和恢复通过后，联网浏览器步骤退出码为 1。公开日志未标明具体子项，原因未定。后续提交仅补充测试诊断和交接说明。应用代码和安装包未变。
 - [查看最新主分支检查](https://github.com/mzsjlx/AfterBell/actions/workflows/phase-one.yml?query=branch%3Amain)。联网脚本仍按 15 组执行 17 个浏览器流程，保留失败退出码。失败摘要标注准备、启动、测试脚本或清理阶段，以及单独复测命令。复测前先完成依赖安装和 `npm run android:prepare`。
