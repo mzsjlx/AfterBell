@@ -27,7 +27,8 @@ jobs:
   database:
     name: PostgreSQL, API and online entry
     runs-on: ubuntu-latest
-    timeout-minutes: 20
+    # Database checks and all 39 browser groups run in sequence.
+    timeout-minutes: 60
     env:
       AFTERBELL_PROJECT: afterbell-ci
     steps:

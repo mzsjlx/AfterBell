@@ -1,8 +1,10 @@
 # PC08-B 教师电脑与两部手机联测交付记录
 
-2027-01-01　·　内测标识 `AfterBell-PC08-B-20270101`　·　[验收清单](checks.csv)　·　[现场操作表](field.md)　·　[25 张浏览器与模拟器截图](captures.csv)　·　[上组对照](../PC08-A/README.md)　·　[功能矩阵](../scope.csv)　·　[当前进度](../../../backend/STATUS.md)
+2027-01-01　·　内测标识 `AfterBell-PC08-B-20270101`　·　[验收清单](checks.csv)　·　[现场操作表](field.md) · [下载空白 Word 表](PC08-B-双机与投影实测表.docx)　·　[25 张浏览器与模拟器截图](captures.csv)　·　[上组对照](../PC08-A/README.md)　·　[功能矩阵](../scope.csv)　·　[当前进度](../../../backend/STATUS.md)
 
 **现场课堂已从开课走到下课，复盘已保存。** 同学体验、维护者源码与评审资料分开交付。实体投影、文件写出和其余设备分项尚无完整反馈。现场作业已核实到退回后保存订正草稿。按用户决定以 16:28:19 的只读记录结项归档，重交、评分、发布及反馈留待下一次实体联测。结论以实测环境分别记录。
+
+当前 GitHub 版的[启动步骤](../../../../README.md)和[交付进度](../../../backend/STATUS.md)单独维护。下文保留归档当时的包与构建记录，标为本机的图册和压缩包不随 Git 分发。
 
 ## 现场课堂
 
@@ -59,8 +61,8 @@
 
 ## 恢复与回退
 
-1. 基于 `main / 4446eeb90c00ef326313b989c364d623af675e60` 加 PC 复原工作区。以本机源码包和对应摘要定位版本。单独检出旧提交不会带出后续所有复原成果。本组未合并、推送、发布或重新构建安卓包。
+1. 基于 `main / 4446eeb90c00ef326313b989c364d623af675e60` 加 PC 复原工作区。以本机源码包和对应摘要定位版本。单独检出旧提交不会带出后续所有复原成果。此处记录的是归档时点。整理 GitHub 交付时沿用原内测 APK。
 2. 核对 ZIP 摘要，解压到新目录。使用 Node.js 24 和 Docker Desktop。在根目录运行 `npm ci`、`npm ci --prefix apps/api`、`npm run api:check`、`npm run build:online`。本机在独立恢复目录中用离线缓存分别安装 88 和 296 个依赖包，核对接口与类型，重新构建的联网端 96 个文件和 API 63 个文件与当前项目一致。最终增补文档和清单后再次逐文件对账。
 3. 组织者参照[安卓联测](../../../backend/android.md)执行 `npm run android:prepare`、`npm run android:trial`，选择可信热点私网地址。联测 HTTP 未加密，只用临时身份和虚构资料。终端提供账号文件位置，先保存测试结论再退出。正常到期后清理临时库，不保留学生答卷。
-4. 本机因 Docker 新网络池已满，使用已有专用测试容器，每组新建一次性数据库。环境就绪后运行 `node scripts/check-online.mjs --pc-final-live-only`、`node scripts/check-online.mjs --pc-final-work-only`。图册使用 [gallery-check.mjs](gallery-check.mjs)，另需本机对应模拟器实拍。
+4. 本机因 Docker 新网络池已满，使用已有专用测试容器，每组新建一次性数据库。装好两端依赖并执行 `npm run android:prepare` 后，可分别运行 `npm run verify:online -- --pc-final-live-only` 和 `npm run verify:online -- --pc-final-work-only`。需安装 Chrome。图册使用 [gallery-check.mjs](gallery-check.mjs)，另需本机对应模拟器实拍。
 5. 撤回本组入口前先比较本机 `output/verification/pc08b/before/` 的局部副本，配套恢复登录页、联测脚本及检查入口。不要重置整个工作区。恢复上一版联网部署先用独立目录和临时库，核实接口、教师首页、学生首页、课堂和作业后再切换。数据库恢复另见 [PC01 私有备份说明](../PC01/recovery.md)，备份只在本机使用。
