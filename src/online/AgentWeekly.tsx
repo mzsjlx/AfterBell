@@ -23,9 +23,11 @@ function WeeklyPanel({auth,groupId}:Props) {
   const [offset,page] = useState(0);
   const {data,error,reload} = useAcademic<List>(auth,'/agent/weekly-list',{groupId,offset});
   const {write,saving} = useMutation(auth);
-  const [cancel,confirm] = useState(false);
+  const [pendingCancel,confirm] = useState<{id:string;revision:number}>();
   const [message,report] = useState('');
   const plan = data?.schedule;
+  // A history page load can return a different or already renewed plan.
+  const cancel = !!pendingCancel && plan?.id===pendingCancel.id && plan.revision===pendingCancel.revision;
   const active = plan?.state==='active';
   const open = active || plan?.state==='paused';
   const waiting = active && plan && Date.parse(plan.nextAt)<Date.parse(plan.expiresAt);
@@ -40,7 +42,7 @@ function WeeklyPanel({auth,groupId}:Props) {
     report('');
     write('/agent/weekly-'+action,{groupId,...params},()=>{
       page(0);
-      confirm(false);
+      confirm(undefined);
       reload();
     },e=>report(errorText(e)));
   }
@@ -48,10 +50,10 @@ function WeeklyPanel({auth,groupId}:Props) {
   function change(action:string) {
     if (plan) save(action,{id:plan.id,revision:plan.revision});
   }
-  return <section className="mat-body mat-panel weekly-panel" aria-label="每周教学周报">
+  return <section className="mat-body mat-panel weekly-panel" aria-label="每周教学周报" data-paper-leave={saving?'周报授权更新中，确认离开？':undefined}>
     <div className="mat-actions">
       <h2 className="mat-label"><CalendarDays size={19}/>周报草稿</h2>
-      <button className="mat-link" type="button" disabled={saving} onClick={()=>{confirm(false);report('');reload();}}>
+      <button className="mat-link" type="button" disabled={saving} onClick={()=>{confirm(undefined);report('');reload();}}>
         <RefreshCw size={15}/> 刷新</button>
     </div>
     <div className="weekly-scope"><strong>{data.group}</strong><span><LockKeyhole size={14}/>仅自己可见</span></div>
@@ -64,19 +66,20 @@ function WeeklyPanel({auth,groupId}:Props) {
         <div className="mat-actions">
           {cancel ? <>
             <span>停止后保留已有草稿</span>
-            <button className="mat-action" type="button" disabled={saving} onClick={()=>confirm(false)}>返回</button>
+            <button className="mat-action" type="button" disabled={saving} onClick={()=>confirm(undefined)}>返回</button>
             <button className="mat-primary" type="button" disabled={saving} onClick={()=>change('cancel')}>确认取消</button>
           </> : <>
             <button className="mat-action" type="button" disabled={saving} onClick={()=>change(active?'pause':'resume')}>
               {active?'暂停':'恢复'}</button>
-            <button className="mat-link" type="button" disabled={saving} onClick={()=>confirm(true)}>取消计划</button>
+            <button className="mat-link" type="button" disabled={saving}
+              onClick={()=>confirm({id:plan.id,revision:plan.revision})}>取消计划</button>
           </>}
         </div>
       </>}
     </div>}
     {!open && <Consent data={data} saving={saving} submit={body=>save('create',body)} />}
     {message && <p role="alert">{message}</p>}
-    {data.runs.length>0 && <div aria-label="生成记录">
+    {data.runs.length>0 && <div role="region" aria-label="生成记录" className="weekly-history">
       {data.runs.map(run=><article className="weekly-run" key={run.id}>
         <small>{clock(run.createdAt,run.timeZone)} · {run.status==='ready' ? '草稿' : '生成失败，未扣额度'}</small>
         {run.status==='ready' && <p>{run.summary}</p>}

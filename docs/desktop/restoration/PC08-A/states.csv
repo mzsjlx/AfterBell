@@ -1,0 +1,286 @@
+﻿状态号,主组,角色,关联编号,入口路径,操作或状态,参考图,直接关联的图册页面,相关通过脚本组（不等于每步独立实测）,定位,核对说明
+S001,PC02-A,共用,N34,打开联网入口,加载、暂时离线与恢复,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,联网就绪、断开、异常响应及重试。
+S002,PC02-A,共用,F072 N35,登录→手机号,发送验证码、同意须知、注册或登录,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S003,PC02-A,共用,F072 N35,登录→密码登录,个人或公共设备、错误重试,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S004,PC02-A,共用,F072 N35,登录→找回,验证并重置后返回,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S005,PC02-A,共用,F084 F091 N35,登录→体验须知,打开、阅读、关闭与勾选,7-39 7-55,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S006,PC02-A,共用,N36,登录→扫码登录,同意后生成并等待手机确认,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,测试会话确认码，实体扫码留 PC08-B。
+S007,PC02-A,共用,N36,扫码→手机核对→电脑领取,拒绝、取消不确定、超时重查、同意后领取,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,隔离浏览器扫码同意、拒绝和取消，实体扫码未测。
+S008,PC02-A,师生,F001 F031 N01 N34,已登录→首页,宽屏角色与高亮,H-01 H-02 H-03 H-04,PC02/home,core qr privacy pc-boundaries,../PC02/README.md,正式入口区分角色首页，个人中心单列。
+S009,PC02-A,共用,F070 F071 N02,登录→身份管理,无当前空间、无成员或已选身份,7-22 7-23,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S010,PC02-A,共用,F070 F071 N02 N39,身份管理→切换身份,有草稿时取消、确认及回包丢失,7-20 7-21,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S011,PC02-A,共用,F071 N02,身份管理→创建个人空间,创建前确认、成功入内,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S012,PC02-A,共用,F071 N02,身份管理→退出当前空间,退出前确认、保留成员资格,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S013,PC02-A,共用,F071 N03,身份管理→加入学校,输入邀请、校验和跨空间确认,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S014,PC02-A,共用,F075 N39,账号菜单→退出登录,有草稿、取消、确认和多窗口同步,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S015,PC02-A,共用,F075 N39,工作台→会话失效,网络中断、账号撤销或超时,—,见关联操作及组内证据,core qr privacy pc-boundaries,../PC02/README.md,重查身份、撤销旧会话。独立设备休眠未测。
+S016,PC02-B,师生,N01,桌面框架→左栏,角色分组、折叠展开和底部账号,H-01 H-02 H-03 H-04,PC02/account PC02/profile PC02/settings,desktop pc-boundaries fusion,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S017,PC02-B,师生,N01 N38,工作台→搜索,课程、作业或资料的查找与跳转,H-01 H-02 H-03 H-04,PC02/search,desktop pc-boundaries fusion,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S018,PC02-B,师生,F063 N12 N13,搜索→无结果→小铃,带入关键词,H-01 H-03,见关联操作及组内证据,desktop pc-boundaries fusion pc-agent,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S019,PC02-B,师生,F069 N37,左下角→个性化,预览、切换、查看课程,7-24 7-25 7-26 7-27,PC02/appearance,desktop pc-boundaries fusion pc-settings,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S020,PC02-B,共用,F069 N37,外观→设备范围,个人同步与公共会话,7-24 7-25 7-26 7-27,见关联操作及组内证据,desktop pc-boundaries fusion preferences,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S021,PC02-B,师生,F119 N38,菜单→业务页→返回,路由栈、未保存确认与取消,—,见关联操作及组内证据,desktop pc-boundaries fusion,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S022,PC02-B,师生,F016 F046 N38 N43,菜单→课中浮条,离开草稿、回课堂与返回,3-01 3-03,见关联操作及组内证据,desktop pc-boundaries fusion pc-attendance,../PC02/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S023,PC02-B,师生,F069 N37 N38,缩放→手机与桌面分界,1023 与 1024 来回切换,H-01 H-03,见关联操作及组内证据,desktop pc-boundaries fusion,../PC02/README.md,136 次布局检查含断点双向、短屏和缩放等效视口。
+S024,PC03-A,教师,F031 N01,登录→首页,晴日工作台,H-03,PC03-A/home,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S025,PC03-A,教师,F031 N01,登录→首页,光序工作台,H-04,PC03-A/home,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S026,PC03-A,教师,F031 F032 N01 N10,首页→课程详情,选择课程和当前教学班,H-03 H-04 1-01,PC03-A/switch,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S027,PC03-A,教师,F031 F046 N01 N17 N20,首页→我的课程→授课班→开课,发起或继续课堂,H-03 H-04 3-01,PC03-A/live,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S028,PC03-A,教师,F031 F032 N01 N11,首页→今日授课→课表,近期课表按日期和节次排序,H-03 H-04,见关联操作及组内证据,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S029,PC03-A,教师,F031 F054 N01 N27,首页→批阅作业,未带班级的全局总数,H-03 H-04,见关联操作及组内证据,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S030,PC03-A,教师,F031 F054 N01 N27,首页→批阅进度→指定任务,跨班五条进度与截止,H-03 H-04,见关联操作及组内证据,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S031,PC03-A,教师,F031 N01 N27,首页→批阅进度,无权、零提交、无任务或加载失败,H-03 H-04 8-11,见关联操作及组内证据,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S032,PC03-A,教师,F031 F038 N01 N22 N30,首页→我的资料→按资料出题,保留资料和试卷快捷路径,H-03 H-04 1-05,见关联操作及组内证据,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S033,PC03-A,师生,F031 F001 N01 N38,首页→搜索→课程或小铃,搜索、空结果与关键词预填,H-01 H-02 H-03 H-04,见关联操作及组内证据,teacher-home,../PC03-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S034,PC03-B,学生,F001 N01,登录→首页,晴日学习首页,H-01,PC03-B/home,student-home,../PC03-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S035,PC03-B,学生,F001 N01,登录→首页,光序学习首页,H-02,PC03-B/home,student-home,../PC03-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S036,PC03-B,学生,F001 F002 N01 N10 N11,首页→日历→课程,按天、切课程、书架和列表,H-01 H-02 L-01,PC03-B/calendar,student-home,../PC03-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S037,PC03-B,学生,F001 F002 N01 N19,首页→加入课程,新生零课、退出最后一课,H-01 H-02 8-05,见关联操作及组内证据,student-home,../PC03-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S038,PC03-B,学生,F001 F016 N01 N20 N43,首页→进行中的课堂,签到优先或直达活跃抢答与快答,H-01 H-02 3-03 3-08,PC03-B/live,student-home pc-interactions,../PC03-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S039,PC03-B,学生,F001 F010 N01 N29 N32,首页→学习动态→作业详情,待办、待批与已批状态,H-01 H-02 5-07,见关联操作及组内证据,student-home,../PC03-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S040,PC03-B,学生,F001 F070 N01 N54,首页→账号菜单→个人中心→返回,分离身份资料与学习首页,H-01 H-02 7-20,见关联操作及组内证据,student-home,../PC03-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S041,PC04-A,学生,F002 N10,我的课程→书架,书架浏览、按时间切换,L-01,PC04-A/shelf,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S042,PC04-A,师生,F002 F032 N10,课程书架→学期与搜索,课程名称、学期、翻页和返回,L-01 1-01,PC04-A/catalog PC04-A/course,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S043,PC04-A,师生,F002 F032 N10,我的课程→无结果,等待、重试、无课与无匹配,8-05 L-01,PC04-A/empty,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S044,PC04-A,师生,F002 F032 F096 N11,课表安排→按日课程→详情,切学期、分日、选项返回,L-01 1-01,PC04-A/schedule,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S045,PC04-A,学生,F003 N17,课程主页→本讲安排,教室、教师、讲次与学习入口,L-02 5-01,PC04-A/detail,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S046,PC04-A,学生,F003 F004 F005 N17 N22 N29,课程主页→资料或课程练习,继续学习、学情和研学,5-01 5-02 5-06,PC04-A/detail,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S047,PC04-A,教师,F032 N18,我的课程→创建课程,新建与表单校验,1-01,见关联操作及组内证据,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S048,PC04-A,教师,F032 N18 N17,创建课程→课程详情,个人确认、学校待审与获批,1-01 1-02,见关联操作及组内证据,pc-courses courses core pc-school,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S049,PC04-A,学生,F002 N19 N39,加入课程→核对邀请,输入、无效、重复、跨空间确认,8-05 L-01,见关联操作及组内证据,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S050,PC04-A,学生,F003 N17 N19,课程详情→退课,取消或确认退出,L-02,见关联操作及组内证据,pc-courses courses core,../PC04-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S051,PC04-B,教师,F032 N10 N17,我的课程→单科授课安排,课程切换、多班去重与分页,1-01,PC04-B/agenda,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S052,PC04-B,教师,F032 N10 N17,单科授课安排→教学班,授课日期、讲次、上课中和每班待过目,1-01,PC04-B/agenda,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S053,PC04-B,教师,F033 N17 N20,班级主页→开课或继续,班级主信息和本讲操作,1-02,PC04-B/class,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S054,PC04-B,教师,F033 N17 N21 N27 N28,班级主页→班级业务,资料、作业、批阅、成绩、研学、成员、课堂记录,1-02 6-15,PC04-B/class,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S055,PC04-B,教师,F032 F033 N17,班级主页→编辑授课安排,取消、校验、保存和版本冲突,1-01 1-02,见关联操作及组内证据,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S056,PC04-B,教师,F033 N17 N19,班级主页→邀请学生,生成、过期和复制失败,1-02,见关联操作及组内证据,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S057,PC04-B,教师,F035 N15,班级成员→名单,姓名学号检索、排序、行政班与分页,1-03,PC04-B/empty PC04-B/large PC04-B/members PC04-B/no-results PC04-B/single,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S058,PC04-B,教师,F035 N15 N28,成员名单→分数段,出勤、加分、均分、区间与导出,1-03 6-15 8-22 8-23,PC04-B/band,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S059,PC04-B,教师,F035 N15 N16,名单→成员详情,教学班与行政班并列,1-03 6-19,PC04-B/profile,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S060,PC04-B,教师,F035 F060 N16 N25 N28,成员详情→个人平时分或私信,成员深链、失权与返回,1-03 6-19 7-19,PC04-B/profile,pc-members courses,../PC04-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S061,PC04-C,师生及管理,F004 F038 F039 N22,资料中心→切换资料范围,个人、教学班、学校与无可选班,1-04 1-05 5-02,PC04-C/course PC04-C/personal PC04-C/school PC04-C/student,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S062,PC04-C,师生,F004 F038 F039 N22,资料列表→筛选,目录、分类、格式、收藏、关键词、课次,1-04 1-05 L-03 5-02,PC04-C/filter PC04-C/saved PC04-C/student,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S063,PC04-C,学生,F092 N22,资料列表→文件格式,旧类型目录分支,L-03 5-02,见关联操作及组内证据,pc-materials materials,../PC04-C/README.md,按格式检索在资料库。旧菜单不重新开放。
+S064,PC04-C,教师,F039 N22,课程资料→按课次或分类,收起分组、分页与末页变空,1-04 1-07,见关联操作及组内证据,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S065,PC04-C,教师,F038 F039 N22 N30,资料列表→多选→合并出题,跨页选中、清空、换版与失权,1-07 2-01,PC04-C/pick,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S066,PC04-C,师生,F009 F040 N22 N23,小铃→检索资料→详情,检索、空匹配与撤权后重开,5-03 8-17,PC04-C/tool,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S067,PC04-C,师生,F004 F009 N23,资料详情→收藏和导读,阅读摘要正文、切换收藏、小铃导读,L-03 5-02 5-03,PC04-C/pdf PC04-C/preview PC04-C/read,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S068,PC04-C,学生,F009 N23 N32,资料详情→关联作业,指定版本的关联练习与失败重试,5-02 5-06,PC04-C/read,pc-materials materials pc-answer,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S069,PC04-C,师生,F117 N23,资料详情→原件和正文,PDF 与课件页码、原文定位,5-03 5-04 5-05,PC04-C/pdf PC04-C/read,pc-materials materials,../PC04-C/README.md,仅阅读区参考。5-03、5-04 使用授权正文、练习与原件入口。PDF 逐页、页码引用和幻灯播放未开放。
+S070,PC04-C,教师,F038 F040 N23 N30,资料详情→检查出题权限,单份出题、撤权后重新检查,1-05 8-17,PC04-C/detail,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S071,PC04-C,授权用户,F009 F040 N23,资料详情→下载,原件可下载、仅查看与旧请求失效,5-02 8-17,PC04-C/restricted,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S072,PC04-C,教师,F040 N23,个人资料→权限与共享,选择班级、下发、调整和解除,1-05 8-17,见关联操作及组内证据,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S073,PC04-C,授权用户,F041 F112 N24,资料库→上传→选择本机文件,重选、取消、格式错误和过大,1-06 8-06,PC04-C/upload,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S074,PC04-C,授权用户,F041 N24,上传→表单→确认,目录、分类、资料名称、摘要、正文和课次,1-06 8-07,PC04-C/upload PC04-C/uploading,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S075,PC04-C,授权用户,F041 F112 N24,上传→失败或超时,请求丢包与重试,8-06 8-07,PC04-C/error PC04-C/uploading,pc-materials materials,../PC04-C/README.md,8-07 补拍请求在途，换肤不重复提交。503 和部分成功分别复测。
+S076,PC04-C,教师,F040 F041 N24,个人资料上传→多班下发,选班、部分成功、后续重试,1-06 8-07,PC04-C/retry,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S077,PC04-C,授权用户,F040 F041 N23 N24,资料详情→版本记录→上传新版本,换版确认和共享范围,1-05 8-17,见关联操作及组内证据,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S078,PC04-C,授权用户,F040 N23,资料详情→撤回资料,撤回全部范围或取消,8-17,见关联操作及组内证据,pc-materials materials,../PC04-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S079,PC05-A,师生,F016 F046 N20 N43,课程详情→我的课堂,待开课、继续、回课与多课堂切换,3-01 3-03,见关联操作及组内证据,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S080,PC05-A,教师,F046 N17 N20,班级主页→合班上课,可选范围、跨页与上限,1-02 3-01,见关联操作及组内证据,pc-attendance lessons lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S081,PC05-A,师生,F016 F046 N20,进入课堂→课堂导航,师生工具分区与提醒,3-01 3-03 3-04 3-08 3-10,见关联操作及组内证据,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S082,PC05-A,教师,F047 N20,课堂→签到,口令倒计时、更换和关闭后再开,3-01 3-02,PC05-A/closed PC05-A/teacher,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S083,PC05-A,学生,F017 N20,课堂→签到→提交,四位输入、错误口令与重试,3-03 8-18,PC05-A/error PC05-A/student,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S084,PC05-A,师生,F017 F047 N20,签到成功→人数进度,两人分别签到、刷新和重连,3-01 3-03,PC05-A/present,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S085,PC05-A,学生,F017 N20,签到关闭→补签,申请、待审、拒绝与获批,8-19 3-03,PC05-A/approval PC05-A/pending PC05-A/rejected,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S086,PC05-A,教师,F047 N20,签到名单→待审批,按状态与姓名学号搜索、查看更多、批准或拒绝,3-01 8-19,PC05-A/teacher,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S087,PC05-A,教师,F047 N20 N43,签到名单→人工修正,已到未到互转、取消与版本冲突,3-01,见关联操作及组内证据,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S088,PC05-A,师生,F016 F046 F122 N43,课堂→断线→恢复,断网提示、后台返回、过期快照与断线重试,3-01 3-03,见关联操作及组内证据,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S089,PC05-A,师生,F016 F046 N43,课堂→刷新授权失败,失权、失效或找不到课堂,3-01 3-03,见关联操作及组内证据,pc-attendance lessons,../PC05-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S090,PC05-B,教师,F048 N20,互动→发起抢答,可选题面、新轮和结束抢答,3-05,见关联操作及组内证据,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S091,PC05-B,学生,F018 N20,互动→举手抢答,签到前禁用、举手、撤回与再举,3-04,见关联操作及组内证据,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S092,PC05-B,师生,F018 F048 N20,互动→教师审批→学生确认,批准、待确认与确认回答,3-04 3-05,PC05-B/hand-student,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S093,PC05-B,教师,F048 N20,互动→点名,随机、指定和无人可选,3-05,PC05-B/hand-teacher,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S094,PC05-B,教师,F048 F107 N20,互动→已确认回答→评价,评价、加分、撤销及历史标注,3-05,PC05-B/hand-teacher,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S095,PC05-B,教师,F049 N20,快问→编辑→发出,未填、上限、成功与失败,3-06,PC05-B/compose,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S096,PC05-B,学生,F019 N20,快答→编辑→提交,等待、首次提交与修改,3-08,PC05-B/answer,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S097,PC05-B,学生,F019 N20 N43,快答→更改已交回答,跨窗口新版本与草稿选择,3-08 6-03,见关联操作及组内证据,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S098,PC05-B,学生,F019 N20 N39,收卷→回看,草稿丢弃、刷新和身份切换,3-08 6-03,PC05-B/draft,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S099,PC05-B,教师,F049 N20,快问→收集回答,已收数、原文、关键词检索与分页,3-09,PC05-B/collect,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S100,PC05-B,教师,F049 N20,快问→收卷→查看轮次,收卷、切历史轮与加撤分,3-09,PC05-B/scored,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S101,PC05-B,师生,F020 F050 F115 N20,互动→课堂反馈,节奏选项、无反馈和真实分布,3-12 8-20,PC05-B/empty,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S102,PC05-B,学生,F021 N20,互动→提问→同问,署名、匿名、提交与同问,3-11,PC05-B/ask,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S103,PC05-B,教师,F050 N20,互动→课堂疑问,按同问排序、待讲筛选、已讲与更多,3-12,PC05-B/discuss,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S104,PC05-B,学生,F020 N20 N22 N29,课堂工具→课件或练习,本节课件、任务与自测,3-10 6-02,见关联操作及组内证据,pc-interactions activities,../PC05-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S105,PC05-C,学生,F020 N20 N21,小结→本节记录,未发布、已发布、收藏和取消收藏,3-10 6-02,PC05-C/empty PC05-C/student,pc-recap activities,../PC05-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S106,PC05-C,教师,F051 N20 N21,课堂复盘→生成与编辑,按课型生成、重新生成、人工修改,3-13 8-34,PC05-C/review PC05-C/teacher,pc-recap activities,../PC05-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S107,PC05-C,教师,F051 F122 N20 N43,复盘→保存,失联、保存失败、内容冲突和重试,8-33 8-34,PC05-C/conflict PC05-C/retry,pc-recap activities,../PC05-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S108,PC05-C,教师,F046 F051 N20 N43 N48,课堂→下课确认→归档,确认取消、版本与回执,3-14 8-33,PC05-C/finish,pc-recap activities,../PC05-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S109,PC05-C,师生,F046 F051 N20 N21 N29,已结束→记录与后续任务,历史、课后答疑、小铃回顾和课后巩固,3-13 3-14 6-01 6-10,PC05-C/ended,pc-recap activities pc-archive pc-inbox,../PC05-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S110,PC05-C,师生,F122 N21 N25,课堂记录或通知→重试,未加载、失败和消息重发,8-08 8-09 8-30 8-33,见关联操作及组内证据,pc-recap activities pc-inbox pc-archive,../PC05-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S111,PC05-D,教师电脑,F116 N44,课堂→投影口令,打开、窗口被拦截与重新展示,3-02,PC05-D/code,pc-projection,../PC05-D/README.md,仅浏览器独立投影窗口。真实教室投影待测。
+S112,PC05-D,教师电脑,F116 F049 N44,快问→投影题面,只展示进行中题面,3-07,PC05-D/long PC05-D/quiz,pc-projection,../PC05-D/README.md,只投题面，个人数据及答案不共享。
+S113,PC05-D,教师电脑,F116 N44 N43,投影中→变更或中断,换码、收卷、下课、切题、撤权和断网,3-02 3-07,PC05-D/idle,pc-projection,../PC05-D/README.md,断线、暂停与权限变化清屏，未接实体投影。
+S114,PC06-A,教师,F042 N29 N30,试卷管理 → 我的题库／我的练习,本人题库、已发卷与班级或课次切换,2-01,见关联操作及组内证据,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S115,PC06-A,教师,F042 N30,本班资料 → 命题选材,搜索追加、移除、失权重选,2-01,见关联操作及组内证据,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S116,PC06-A,教师,F042 N30,课堂记录 → 课后巩固,从课堂进入和返回,2-01,见关联操作及组内证据,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S117,PC06-A,教师,F042 N30,新建练习 → 设置,标题、重点、选做拓展和时长,2-01,PC06-A/setup,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S118,PC06-A,教师,F042 F114 N30,命题设置 → 生成,跨学科、摘要、生成等待和失败,2-07 8-16,PC06-A/generating,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S119,PC06-A,教师,F043 N30,手动命题 → 编辑题目,新增、移动、删除、切题型,2-02 2-03,PC06-A/review,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S120,PC06-A,教师,F043 N30,组卷 → 审题,长材料、标准答案和评分要点,2-03 2-08,PC06-A/edit PC06-A/reading,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S121,PC06-A,教师,F043 N30,审题 → 重新生成,确认、取消与失败后原卷,2-04 8-16,PC06-A/error PC06-A/regenerate,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S122,PC06-A,教师,F043 N30,编辑试卷 → 保存或离开,未保存提醒、版本过期、已发后另存,2-03,见关联操作及组内证据,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S123,PC06-A,教师,F044 N30,发放 → 选班,多选、全选、空班与任教权限,2-05 8-15,PC06-A/select,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S124,PC06-A,教师,F044 F111 N30,选班 → 预检,分班截止、跨班重复学生与总人数,2-05 8-15,PC06-A/confirm,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S125,PC06-A,教师,F044 N30,确认发放 → 结果,版本或名单变化、回执丢失,2-05 2-06,PC06-A/receipt PC06-A/result,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S126,PC06-A,教师,F044 N30 N47,保存试卷 → 用小铃预览发放,手动与审批工作台两条路径,2-05,见关联操作及组内证据,pc-composer papers pc-agent,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S127,PC06-A,教师,F045 N29 N31,发放详情 → 查看已发原题,旧版题干、标准答案和选做拓展,4-12 8-25,PC06-A/issued PC06-A/original,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S128,PC06-A,教师,F045 F056 N31,发放详情 → 接收名单,搜索、目标班、未交、刷新与批阅跳转,2-06,见关联操作及组内证据,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S129,PC06-A,教师,F118 N31,接收名单 → 补交申请,批准至新时间、拒绝及失败重查,—,见关联操作及组内证据,pc-composer papers,../PC06-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S130,PC06-B,学生,F005 N29,我的课程 → 课程练习,课程、课次与材料来源筛选,5-06,PC06-B/source,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S131,PC06-B,学生,F010 N29,我的作业 → 任务列表,待提交、待批改、已批改和临期,5-07,PC06-B/tasks,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S132,PC06-B,学生,F010 N29,我的作业 → 搜索与翻页,无数据、无匹配、切课与刷新,5-07,见关联操作及组内证据,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S133,PC06-B,学生,F011 F118 N32,作业详情 → 开始作答,未开始、限时说明与确认,5-14,PC06-B/start,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S134,PC06-B,学生,F118 N32,作业详情 → 限时作答,倒计时、过期与切后台,5-14 5-15,PC06-B/timed,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S135,PC06-B,学生,F012 N32,作答 → 选项及填空,选项切换、多小问与题干图,5-08 5-11,PC06-B/blank PC06-B/choice,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S136,PC06-B,学生,F012 N32,作答 → 来源材料,长材料与讲义对照,5-05 5-08,PC06-B/choice PC06-B/reading,pc-answer papers,../PC06-B/README.md,保留试卷所附材料，教师出题来源不自动授权。
+S137,PC06-B,学生,F012 N32,作答 → 简答题,输入长文及切小问,5-09,PC06-B/long,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S138,PC06-B,学生,F012 N32,作答 → 添加图片,选择、取消、格式超限及移除,5-09 5-17,PC06-B/photos,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S139,PC06-B,学生,F013 N32,答题卡 → 题号定位,前后题、漏答小问和待同步,5-10 5-11,PC06-B/review,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S140,PC06-B,学生,F119 N32 N46,答题中 → 返回或刷新,未保存提醒、离开取消,8-13,PC06-B/leave,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S141,PC06-B,学生,F118 F119 N32 N46,答题中 → 断网,本页保留、重连与保存失败,5-16 8-14,PC06-B/local PC06-B/offline,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S142,PC06-B,学生,F119 N46,答题中 → 多设备冲突,同时编辑、对方已交或订正中,8-14,见关联操作及组内证据,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S143,PC06-B,学生,F013 F014 N32 N46,答题 → 交卷检查,漏答检查、返回修改与最终提交,5-10 5-17,PC06-B/check,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S144,PC06-B,学生,F014 F118 N32 N46,提交 → 回执查询,已提交、回执未确认和重读,5-18 8-32,PC06-B/pending PC06-B/receipt,pc-answer papers pc-feedback,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S145,PC06-B,学生,F014 N32,已交卷 → 回执及原答,等待批阅、补交次序和拓展入口,5-12 5-18,见关联操作及组内证据,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S146,PC06-B,学生,F011 F118 N32 N31,作答逾期 → 申请补交,填理由、申请中、拒绝、获准与再逾期,—,见关联操作及组内证据,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S147,PC06-B,学生,F015 N32,回执 → 选做拓展,选原题、展开原文与切换小问,4-15 8-12,PC06-B/extend PC06-B/long,pc-answer papers,../PC06-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S148,PC06-B,学生,F015 N32,拓展 → 专注书写,专注切换、小铃探讨与返回,4-16 8-28,PC06-B/focus PC06-B/writing,pc-answer papers pc-agent,../PC06-B/README.md,本地模板链路，未接外部模型。
+S149,PC06-B,学生,F093,旧演示分支 → 文本作业,旧预批改及验证追问,—,见关联操作及组内证据,—,../PC06-B/README.md,旧版演示或回调仅核对保留边界，未挂到正式任务，未单独重演。
+S150,PC06-B,师生,F094 F106,旧演示分支 → 微测,学生逐题微测与教师发布回调,—,见关联操作及组内证据,—,../PC06-B/README.md,旧版演示或回调仅核对保留边界，未挂到正式任务，未单独重演。
+S151,PC06-B,学生,F095 F097,旧演示分支 → 复习,考前急救单和复习清单,—,见关联操作及组内证据,—,../PC06-B/README.md,旧版演示或回调仅核对保留边界，未挂到正式任务，未单独重演。
+S152,PC06-B,学生,F099,旧演示分支 → 错题本,错题与小铃讲解,5-13 7-02,见关联操作及组内证据,—,../PC06-B/README.md,旧版演示或回调仅核对保留边界，未挂到正式任务，未单独重演。
+S153,PC06-C,教师,F054 N27,作业批阅 → 全班级,按任务与按人查看,4-01,PC06-C/inbox,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S154,PC06-C,教师,F055 N27 N29,教学班 → 作业列表,班内任务与本班资料出题,4-01 L-04,见关联操作及组内证据,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S155,PC06-C,教师,F056 N27,批阅 → 提交名单,长标题、多人筛选及翻页,L-04 4-02 8-10,PC06-C/large PC06-C/roster,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S156,PC06-C,教师,F056 N27,提交名单 → 空态,零份提交、筛选无匹配和读取失败,8-11,PC06-C/empty,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S157,PC06-C,教师,F056 N27 N31,提交名单 → 原题,查看发放版本及选做拓展,4-12 8-25,PC06-C/source,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S158,PC06-C,教师,F058 N27 N25,未交 → 提醒该生,单人提醒和班级范围,4-11 7-18,PC06-C/remind,pc-review grades grade-batch pc-inbox,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S159,PC06-C,教师,F058 N27 N31 N25,发放详情 → 提醒未交,多人预览、名单变化及取消,4-11 7-06,见关联操作及组内证据,pc-review grades grade-batch pc-inbox,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S160,PC06-C,教师,F057 N27,打开批阅 → 题号,答卷、题干、选项与评分要点,L-05 4-03,PC06-C/objective,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S161,PC06-C,教师,F057 N27,答卷 → 手写附件,缩略图、放大、关闭和恢复,4-04,PC06-C/photo,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S162,PC06-C,教师,F057 N27,评分 → 调分与评语,题分范围、总评和未评分检查,4-05 4-13,PC06-C/marks PC06-C/writing,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S163,PC06-C,教师,F057 N27,评分 → 预评与保存,客观题初核、批阅草稿、小铃建议,4-05,PC06-C/writing,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S164,PC06-C,教师,F057 F109 N27,评分中 → 他端更新,旧稿、新版与访问权丢失,8-21,PC06-C/stale,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S165,PC06-C,教师,F110 N27,批量采纳 → 初审来源,AI 或客观初核、空来源与排除项,4-10 8-27,PC06-C/batch,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S166,PC06-C,教师,F110 N27,批量采纳 → 确认,跨页选择、并发变化与部分跳过,4-10 8-27,PC06-C/scope,pc-review grades grade-batch,../PC06-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S167,PC06-C,教师,F105,旧演示分支 → 教师审批,单份退回与批量通过,—,见关联操作及组内证据,pc-review,../PC06-C/README.md,保留演示审批边界。正式批阅逐份退回与批量采纳各自确认。
+S168,PC06-D,教师,F108 N27,教师批阅 → 退回订正,原因、时限、取消和确认,4-06,PC06-D/return,pc-feedback grades,../PC06-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S169,PC06-D,师生,F108 N27 N32,学生作业 → 待订正,查看原因、延期、已到期,4-07 8-26,PC06-D/returned,pc-feedback grades,../PC06-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S170,PC06-D,学生,F108 F109 N27 N32,学生订正 → 重交,保存修改、再次交卷与历史,4-07 4-08,PC06-D/history PC06-D/revise,pc-feedback grades,../PC06-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S171,PC06-D,教师,F109 N27,教师 → 重交对照,本次与前次答案、退回原因与附件,4-08 8-21,PC06-D/compare PC06-D/stale,pc-feedback grades,../PC06-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S172,PC06-D,教师,F057 F108 N27,教师 → 确认后发布,保存与正式发布、答案公开,4-09,PC06-D/done PC06-D/publish,pc-feedback grades,../PC06-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S173,PC06-D,学生,F011 F108 N27 N32,学生 → 批阅与历史,等待、逐题反馈、答案与小铃错题讲解,4-14 5-12 5-13,PC06-D/analysis PC06-D/feedback PC06-D/waiting,pc-feedback grades,../PC06-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S174,PC06-D,教师,F109 N27,已发布 → 成绩更正与历史,更正理由、可见范围与历次批阅,4-09 4-14,PC06-D/correct,pc-feedback grades,../PC06-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S175,PC07-A,学生,F007 N21,往期小结 → 筛选,全部、已收藏、月份和教学班,6-01,PC07-A/archive,pc-archive,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S176,PC07-A,学生,F007 N21,往期小结 → 读取,首次加载、失败、空收藏、无匹配,8-08 8-09,PC07-A/empty PC07-A/failure PC07-A/loading,pc-archive,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S177,PC07-A,学生,F008 N21,小结详情 → 本讲要点,未发布、正文、个人收藏与取消,6-02 6-04,PC07-A/chinese PC07-A/summary,pc-archive,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S178,PC07-A,学生,F008 N21 N22 N29,本讲要点 → 资料和练习,课件、课后巩固及已批改跳转,6-02,PC07-A/summary,pc-archive pc-feedback,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S179,PC07-A,学生,F008 N21 N26,学生小结 → 我的快答与答疑,分轮回顾、提问与课后答疑,6-03,PC07-A/answers,pc-archive,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S180,PC07-A,教师,F052 N21,复盘档案 → 教学手记,班级、月份、课型、分页和清除,6-10,PC07-A/journal,pc-archive,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S181,PC07-A,教师,F052 F053 N21,档案 → 单讲复盘,进入、返回和跨宽度切换,6-10 6-11,见关联操作及组内证据,pc-archive,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S182,PC07-A,教师,F053 N21,复盘 → AI 与课堂节奏,有反馈、无反馈、已发布及重新分析,6-11 8-20,PC07-A/pace PC07-A/recap,pc-archive pc-interactions,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S183,PC07-A,教师,F053 N21,复盘 → 快问与互动,多轮选择、学生快答原文及加撤分,6-12 6-13,PC07-A/points PC07-A/rounds,pc-archive,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S184,PC07-A,教师,F053 N21 N30,复盘 → 疑问与巩固,疑问、课堂详情、生成课后巩固,6-14,PC07-A/doubts,pc-archive,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S185,PC07-A,教师,F053 N21,复盘 → 归档异常,版本冲突、保存失败、重试,8-33 8-34,PC07-A/conflict PC07-A/retry PC07-A/review,pc-archive pc-recap,../PC07-A/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S186,PC07-B,学生,F006 N28,我的学情 → 已发布成绩,切班、分项总评、当前权重和来源,6-05 6-06,PC07-B/learning PC07-B/score,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S187,PC07-B,学生,F006 N28 N29,我的学情 → 暂无成绩,无班课、未发布与仍有练习,6-09,PC07-B/unpublished,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S188,PC07-B,学生,F006 N28 N27,我的学情 → 近期成绩,本人已发布任务趋势与回看,6-05,见关联操作及组内证据,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S189,PC07-B,学生,F006 N28 N13,学情 → 章节掌握与待巩固,按章节优先、知识点回退及专项练习,6-07,PC07-B/mastery,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S190,PC07-B,学生,F006 N28 N29,学情 → 错题与拓展,跳本人答卷、问题讲解与拓展原题,6-07 5-13,PC07-B/practice,pc-ledger grades pc-feedback,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S191,PC07-B,学生,F006 N28,本人表现 → 记录,加分、撤销、明细与历史,6-08,PC07-B/records,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S192,PC07-B,学生,F100,旧演示分支 → 学习档案,保留旧档案,6-08,见关联操作及组内证据,pc-ledger grades,../PC07-B/README.md,旧档案入口在学情记录中承接，旧成绩不与联网数据混用。
+S193,PC07-B,教师,F034 F036 N28,班级台账 → 名单,分段、行政班、排序与大班翻页,6-18 8-29,PC07-B/large PC07-B/ledger,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S194,PC07-B,教师,F034 F036 N28 N25,成绩 → 个人平时分,近期表现、跟进与定向私信,6-16 6-19,PC07-B/attention PC07-B/individual,pc-ledger grades pc-inbox,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S195,PC07-B,教师,F034 N28,班级数据 → 章节与失分题,按筛选分析与点选学生,6-15 6-21,PC07-B/analysis PC07-B/attention PC07-B/topic,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S196,PC07-B,教师,F034 N28 N21,班级数据 → 高频问题,跨课次问题与课堂追溯,6-17,PC07-B/questions,pc-ledger grades pc-archive,../PC07-B/README.md,跨讲次问题回到授权课次，使用实际教学班。
+S197,PC07-B,教师,F036 F113 N28 N04,平时分 → 规则与偏好,规则版本、试算、确认和只读,7-29 8-31 6-18,PC07-B/preferences PC07-B/rules,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S198,PC07-B,教师,F036 N28,成员成绩 → 录入,分项输入、缺交计零、暂记与确认,6-19,PC07-B/editor,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S199,PC07-B,教师,F036 N28,班级台账 → 发布,确认人数、只读限制及变化重核,6-18,见关联操作及组内证据,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S200,PC07-B,教师,F036 N28,个人成绩 → 更正,已发布分数、最新来源与更正原因,6-19,PC07-B/correction,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S201,PC07-B,教师,F037 N28,台账 → 导出或打印,零人、单人、跨页、失败与名单变更,6-20 8-22 8-23 8-29,PC07-B/export PC07-B/none PC07-B/single,pc-ledger grades,../PC07-B/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S202,PC07-C,师生,F022 N26,左栏→实验与研学,切教学班、实验或同问、空列表,8-01 8-03,PC07-C/projects,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S203,PC07-C,教师,F022 F024 N26,研学→新建项目,选择材料、增加时段、校验容量和发布,8-01,PC07-C/editor,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S204,PC07-C,师生,F024 N26,项目详情→项目资源,仿真、视频、案例、预习资料,8-01,PC07-C/project,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S205,PC07-C,学生,F023 N26,实验→预约工位,查看余位、抢最后一席、满员或截止,8-01,PC07-C/book,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S206,PC07-C,学生,F023 N26,我的预约→取消,确认与撤销、刷新余位,8-02,PC07-C/cancel PC07-C/mine,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S207,PC07-C,教师,F023 N26,项目详情→预约名单,查看时段参与人,8-01,PC07-C/roster,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S208,PC07-C,师生,F025 N26,同问→筛选,知识点、题型、最新、最热、待解答、分页与无匹配,8-03,PC07-C/empty PC07-C/questions,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S209,PC07-C,学生,F027 N26 N25,消息或同问→发布问题,知识点、类型、匿名、放弃和失败,7-14 8-03,PC07-C/ask,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S210,PC07-C,学生,F026 N26 N13,同问详情→投票与小铃,同问、撤回、查看思路与反馈,8-04,PC07-C/detail,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S211,PC07-C,教师,F026 N26,同问详情→答疑,写答复、预览、取消、修改、刷新,8-04,PC07-C/mentor PC07-C/preview PC07-C/waiting,pc-research research,../PC07-C/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S212,PC07-C,学生,F098 F103,演示旧工位和工具集合,旧抽屉分支,8-01 8-03,见关联操作及组内证据,pc-research,../PC07-C/README.md,旧预约抽屉仅保留源码，联网走研学时段和二次确认。
+S213,PC07-C,教师,F104,演示旧广场,发帖、点赞、回帖,—,见关联操作及组内证据,pc-research,../PC07-C/README.md,旧广场回调保留，联网同问答复核验发放权限。
+S214,PC07-D,师生,F029 F060 F065 N25,消息中心→会话目录,按角色过滤、全部与未读,7-07 7-15 7-72 7-80,PC07-D/student-chat PC07-D/student-class PC07-D/student-unread PC07-D/teacher-class PC07-D/teacher-unread,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S215,PC07-D,师生,F029 F065 N25,消息中心→搜索,查会话或最新消息、清词、无匹配,7-73 7-79,PC07-D/student-empty PC07-D/teacher-empty,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S216,PC07-D,师生,F066 N25,会话详情→成员,查看成员、查找、成员详情进入私信,7-09 7-11 7-75 7-76,PC07-D/recipient PC07-D/student-info PC07-D/student-members PC07-D/teacher-info PC07-D/teacher-members,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S217,PC07-D,师生,F066 F067 N25,会话详情→记录与分享,查历史、通知与分享、定位原文,7-10 7-12 7-74 7-77,PC07-D/student-find PC07-D/student-share PC07-D/teacher-find PC07-D/teacher-share,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S218,PC07-D,师生,F067 N25,消息→系统通知,检索、未读、至原会话和作业,7-12 7-77,PC07-D/notifications,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S219,PC07-D,师生,F067 N25,会话详情→置顶和免打扰,设置、失败和重试,7-09 7-75,见关联操作及组内证据,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S220,PC07-D,师生,F067 N25,会话详情→清空记录,取消或确认、收到新消息,7-13 7-78,PC07-D/student-clear PC07-D/teacher-clear,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S221,PC07-D,师生,F029 F060 F068 N25,会话→快捷工具,填入模板、中文输入和发送,7-66 7-67,PC07-D/student-chat PC07-D/student-tools PC07-D/teacher-tools,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S222,PC07-D,师生,F029 F068 N25,会话→发送,未确认、失败保稿、重试与离线,8-30,PC07-D/failed,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S223,PC07-D,师生,F029 F060 N25,消息→新建小组,选教学班、查人、名单变更,7-08 7-15,PC07-D/student-class PC07-D/team,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S224,PC07-D,教师,F061 N25,消息→发通知,选班、输入、预览、取消、确认,7-16 7-17,PC07-D/notice PC07-D/notice-preview,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S225,PC07-D,教师,F058 F121 N25,作业→未交提醒,单人、批量、发送前刚交卷,4-11 7-18,PC07-D/overdue,pc-inbox messages pc-review,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S226,PC07-D,教师,F121 N47,小铃→定向私信,跨页选人、预览、执行,7-18,PC07-D/targeted,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S227,PC07-D,教师,F060 N25 N16,成员详情→私信,指定一个学生、失效联系人与返回,7-19,PC07-D/direct PC07-D/teacher-chat,pc-inbox messages,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S228,PC07-D,学生,F027 N25 N26,消息列表或班群 → 发起同问 → 返回来源,从会话携带班级进入提问,7-14,PC07-D/student-ask,pc-inbox messages pc-research,../PC07-D/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S229,PC07-E,师生,F030 F062 N12 N13,首页或左栏→小铃,查课、直达提问和工作台,7-01 7-04 7-63,PC07-E/student-courses PC07-E/student-home PC07-E/student-prompts PC07-E/student-search PC07-E/teacher-home,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S230,PC07-E,学生,F030 F120 N12 N13,错题或阅读→小铃,原题并读、查来源和追问,7-02 7-03,PC07-E/student-reading PC07-E/student-wrong,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S231,PC07-E,师生,F062 F063 N13,工作台→切班和选来源,无班、切班、查材料、来源失效,7-04 7-05 7-06 7-65,PC07-E/teacher-outline PC07-E/teacher-points PC07-E/teacher-roster,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S232,PC07-E,师生,F063 N13,工作台→生成草稿,配额、禁用、等待、取消和重试,7-01 7-63,PC07-E/student-wait,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S233,PC07-E,师生,F063 F120 N13,回答→阅读和复制,跳过逐字、复制失败及清单勾选,7-02 7-05,PC07-E/student-plan,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S234,PC07-E,师生,F064 N13,小铃→语音,听写不可用、权限拒绝,8-24,PC07-E/student-voice,pc-agent agent,../PC07-E/README.md,权限拒绝和听写用浏览器模拟，未使用实体麦克风。
+S235,PC07-E,师生,F120 N13,工作台→对话历史,按当前班查历史和空记录,7-62 7-64,PC07-E/student-history PC07-E/teacher-history,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S236,PC07-E,师生,N13,工作台→个人记忆,读取、保存、删除确认,—,PC07-E/student-memory,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S237,PC07-E,授权教师,F044 F061 F121 N47,工作台→审批执行,选择试卷、私信或通知和提交对象,7-17 7-18 8-15,PC07-E/teacher-direct PC07-E/teacher-notice PC07-E/teacher-publish PC07-E/teacher-select,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S238,PC07-E,授权教师,F044 F061 F121 N47,审批→变更或未确认,预览过期、名单变化、回执丢失,7-17 7-18 8-15,PC07-E/teacher-receipt,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S239,PC07-E,教师,F051 N48,工作台→课堂结束,核对开课人、合班范围、当前状态和预览,3-14,PC07-E/teacher-closing,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S240,PC07-E,教师,F051 F122 N48,结课→查结果,结果未知、过期、返回课堂或记录,8-33 8-34,PC07-E/teacher-closed,pc-agent agent pc-archive,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S241,PC07-E,授权教师,N49,工作台→私有周报,授权、时区、上限和启用,—,PC07-E/teacher-weekly,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S242,PC07-E,授权教师,N49,私有周报→管理,暂停、恢复、确认取消、查看历史与失败,—,PC07-E/teacher-canceled PC07-E/teacher-paused,pc-agent agent,../PC07-E/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S243,PC07-F,学生,F028 N54,底部头像→个人中心→学习空间,课程、资料、作业、小结、已批反馈与学情,7-20 7-70,PC07-F/student-home,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S244,PC07-F,教师,F059 N54,底部头像→个人中心→教学空间,课程、资料、批阅、复盘、班级与成员,7-21 7-71,PC07-F/teacher-home,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S245,PC07-F,师生,F070 N54,个人中心→名片,复制编号、缺少编号、失败反馈,7-20 7-21,见关联操作及组内证据,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S246,PC07-F,师生,F070 N54,个人中心→个人资料,姓名、编号、学校、角色、手机和安全,7-20 7-21,PC07-F/student-personal PC07-F/teacher-personal,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S247,PC07-F,师生,F071 N55 N02,底部设置→设置总览,按身份查看偏好、安全、切换与帮助,7-22 7-23 7-68 7-69,PC07-F/student-settings PC07-F/student-spaces PC07-F/teacher-settings PC07-F/teacher-spaces,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S248,PC07-F,师生,F072 N05,设置→账号与安全,未绑定、已绑定与设备管理,7-34 7-50,PC07-F/student-security PC07-F/teacher-security,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S249,PC07-F,师生,F073 N06,安全→绑定手机,首次绑定和换绑,7-35 7-51,PC07-F/student-bind PC07-F/teacher-bind,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S250,PC07-F,师生,F074 N07,安全→密码,首次设置、原密码修改和两次不一致,7-36 7-52,PC07-F/student-password PC07-F/teacher-password,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S251,PC07-F,师生,F075 N08,安全→登录设备,当前设备、其他会话、远程退出和重连,7-37 7-53,PC07-F/student-devices PC07-F/teacher-devices,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S252,PC07-F,师生,F072 N09,安全→申请注销,重新验证、确认、已申请,—,PC07-F/student-remove PC07-F/teacher-remove,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S253,PC07-F,师生,F076 N04,设置→消息通知,消息、课堂、作业开关,7-30 7-46,PC07-F/student-notices PC07-F/teacher-notices,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S254,PC07-F,师生,F077 N04,通知→免打扰,全天、关闭、定时与跨夜,7-31 7-47,PC07-F/student-quiet PC07-F/teacher-quiet,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S255,PC07-F,师生,F078 F079 N04,通用设置→字号与阅读,紧凑、标准、舒适预览及保存,7-32 7-48,PC07-F/student-reading PC07-F/teacher-reading,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S256,PC07-F,师生,F078 N04,偏好→多设备冲突,断线、保留本机编辑或重读,7-32 7-48,见关联操作及组内证据,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S257,PC07-F,师生,F080 N04,设备与缓存→清理,容量、清理、不可用或失败,7-33 7-49,PC07-F/student-device PC07-F/teacher-device,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S258,PC07-F,学生,F081 N04,学习偏好→自习目标,填分钟数、越界和保存,7-28,PC07-F/student-goal,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S259,PC07-F,教师,F081 F113 N04 N28,教学偏好→评分和助教,按班查看规则、预览权重和初审许可,7-29 8-31,PC07-F/teacher-goal PC07-F/teacher-long,pc-settings core preferences privacy pc-ledger,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S260,PC07-F,师生,F082 N50,隐私→课堂学情同步,默认关闭、开启轮询、撤回与冲突,7-38 7-54,PC07-F/student-privacy PC07-F/teacher-privacy,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S261,PC07-F,师生,F082 F084 F091 N50,隐私→历史,查看同步选择与已确认版本,7-39 7-55,见关联操作及组内证据,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S262,PC07-F,师生,F083 N04,设备→通知与媒体,权限可用、拒绝或不可查询,7-38 7-54,PC07-F/student-privacy PC07-F/teacher-privacy,pc-settings core preferences privacy,../PC07-F/README.md,浏览器展示当前能力，实体设备授权留 PC08-B。
+S263,PC07-F,师生,F084 N50,隐私与协议→政策摘要,展开与收起,7-39 7-55,PC07-F/student-policy PC07-F/teacher-policy,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S264,PC07-F,师生,F085 F086 N51,帮助→问题详情,分类检索、无结果、标有帮助和去反馈,7-40 7-56,PC07-F/student-help PC07-F/teacher-help,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S265,PC07-F,师生,F087 N51,反馈→提交,三类、来源、未提交离开和成功,7-41 7-57,PC07-F/student-feedback PC07-F/teacher-feedback,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S266,PC07-F,师生及教务,F087 N51,反馈→我的反馈或受理,本人查看、管理员受理与回复,7-41 7-57,PC07-F/student-tickets PC07-F/teacher-tickets,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S267,PC07-F,师生,F088 N56,设置→关于铃后,品牌、版本和检查更新,7-42 7-58,PC07-F/student-about PC07-F/teacher-about,pc-settings core preferences privacy,../PC07-F/README.md,检查版本明确提示更新服务未接入。
+S268,PC07-F,师生,F089 N57,关于→功能介绍,课前、课中、课后,7-43 7-59,PC07-F/student-features PC07-F/teacher-features,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S269,PC07-F,师生,F090 N58,关于→版本更新日志,内测说明与当前更新,7-44 7-60,PC07-F/student-changelog PC07-F/teacher-changelog,pc-settings core preferences privacy,../PC07-F/README.md,显示当前体验信息，未连接商店。
+S270,PC07-F,师生,F091 N59,关于→用户协议,查看体验须知、协议摘要和返回,7-45 7-61,PC07-F/student-terms PC07-F/teacher-terms,pc-settings core preferences privacy,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S271,PC07-F,学生,F101 F102,演示旧设置和关于,旧弹层与切换角色,7-22 7-42,见关联操作及组内证据,core,../PC07-F/README.md,旧切换组件仅作演示，联网按成员身份校验。
+S272,PC07-F,学生,F069 F071 N04 N37 N55,设置 → 个性化 → 预览 → 返回,学生桌面预览与普通偏好保存分离,7-24 7-25,PC07-F/student-appearance,pc-settings core preferences privacy desktop,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S273,PC07-F,教师,F069 F071 N04 N37 N55,设置 → 个性化 → 预览 → 返回,教师桌面预览与普通偏好保存分离,7-26 7-27,PC07-F/teacher-appearance,pc-settings core preferences privacy desktop,../PC07-F/README.md,按关联编号核对本组原操作记录及上述回归脚本。
+S274,PC08-A,校管理员,N14,教务→学校管理,管理员独立入口与加载、离开编辑,—,见关联操作及组内证据,pc-school core,README.md,学校资料与教务独立。取消返回、切页保留已选教师，防止保存中误改。
+S275,PC08-A,校管理员,N40,学校管理→组织与学期,创建院系、行政班、学期,—,见关联操作及组内证据,pc-school core,README.md,院系、专业、行政班读回，未改变教学班数。新增学期，重叠日期返回 409。
+S276,PC08-A,校管理员,N40,学校管理→成员邀请,生成、复制、撤销和过期,—,见关联操作及组内证据,pc-school core,README.md,测试邀请、模拟复制、撤销及取消撤销。未等待 24 小时自然过期。
+S277,PC08-A,校管理员,N41,学校管理→名单导入,输入文件、校验、冲突、取消和确认,—,见关联操作及组内证据,pc-school core,README.md,冲突不能提交。有效预览、换文件、取消、确认及贴入后旧文件晚到、超限文件已核。
+S278,PC08-A,校管理员,N42,教务→任教审核,拒绝、批准、发放权限与撤销,—,见关联操作及组内证据,pc-school core,README.md,拒绝、批准、授予与收回发放权，连续指派默认不带前一位教师权限。
+S279,PC08-A,校管理员,N42,教务→任教安排,指定、换教师和确认,—,见关联操作及组内证据,pc-school core,README.md,更换授课教师前可取消，确认后分别重读新旧教师课表权限。撤销后课程移除。
+S280,PC08-A,安卓,N33,连接课堂→联测地址,热点地址、错误及 USB 端口转发,—,见关联操作及组内证据,—,mobile.md,连接地址与本机转发测试替身、历史模拟器记录。热点及 USB 真机未验。
+S281,PC08-A,安卓,F041 F057 F112 N45,资料或答题→系统文件,选择、授权、取消和读取失败,—,见关联操作及组内证据,—,mobile.md,原生回调替身，选取、取消、读取失败。系统文件界面需设备实测。
+S282,PC08-A,安卓,F041 F112 N45,下载或导出→系统保存,选择位置、写出、超时和回执,—,见关联操作及组内证据,—,mobile.md,写出及超时回执用替身，真实保存位置及文件回读待测。
+S283,PC08-A,安卓,F088 F090 N52,应用信息与连接→换连接,查看版本、确认或取消切换,—,见关联操作及组内证据,—,mobile.md,旧包签名、版本及连接说明核对，切换用替身。未重打包。
+S284,PC08-A,安卓,F064 F083 N53,系统权限或进后台,授权拒绝、前后台和渲染进程丢失,—,见关联操作及组内证据,—,mobile.md,系统事件用替身验证。真实授权、前后台和进程恢复待实测。
+S285,PC08-A,安卓,N53 N38,弹层→页面→退出,系统返回键逐层处理,—,见关联操作及组内证据,fusion,mobile.md,浏览器返回及原生替身分层处理，硬件返回键未测。

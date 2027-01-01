@@ -1,0 +1,330 @@
+/* PC06-A · 8-15 / 8-25. Keep the existing sidebar, with the step in the header. */
+.online-pc .account-body:has(.pcrl-bar) > .pc-head {display:none}
+.account-layout.online-pc > .account-body:has(.pcrl-bar) {padding:0}
+.online-pc .pc-papers {
+  --rl-action:linear-gradient(135deg,#ffdb7b,#ffc33e);--rl-text:#2a2013;
+  --rl-fill:#fff0d5;--rl-check:#fbb533;--rl-checkmark:#32220b;
+  --rl-cover:radial-gradient(ellipse at 89% 0,#ffdfa2,transparent 58%),linear-gradient(130deg,#fff4e5,#ffe9bc);
+  --rl-page:#fffcf7;--rl-inset:clamp(1.55em,3.6vw,3.35em)
+}
+.online-pc[data-theme=studio] .pc-papers {
+  --rl-action:linear-gradient(145deg,#313238,#151619);--rl-text:#fff;
+  --rl-fill:#f0f3f8;--rl-check:#202126;--rl-checkmark:#fff;
+  --rl-cover:radial-gradient(ellipse at 80% 0,#fbeedf,transparent 58%),linear-gradient(140deg,#f4f7fc,#dfe7f8);
+  --rl-page:white
+}
+.online-pc .pc-papers :is(.pcrl-page,.pcrl-preview,.pcrl-receipt) {
+  display:flex;flex-direction:column;min-width:0;min-height:100dvh;color:var(--ink);
+  background:var(--rl-page);font:500 var(--pc-unit)/1.5 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  padding-inline:var(--rl-inset)
+}
+.online-pc .pc-papers :is(.pcrl-page,.pcrl-preview,.pcrl-receipt) :is(p,h1,h2,h3,h4,dl,dd) {margin:0;color:inherit}
+.online-pc .pc-papers :is(.pcrl-page,.pcrl-preview,.pcrl-receipt) button {
+  display:inline-flex;align-items:center;justify-content:center;gap:.45em;
+  font:inherit;font-weight:540;color:inherit;white-space:nowrap;padding:0;border:0;background:none
+}
+.online-pc .pc-papers :is(.pcrl-page,.pcrl-preview,.pcrl-receipt) :is(button,input,select,summary):focus-visible {
+  outline:2px solid var(--hot);outline-offset:2px
+}
+.online-pc .pc-papers :is(.pcrl-page,.pcrl-preview,.pcrl-receipt) button:disabled {opacity:.48}
+.online-pc .pc-papers :is(.pcrl-page,.pcrl-preview,.pcrl-receipt) button:enabled:hover {color:var(--hot)}
+.online-pc .pc-papers :is(.pcrl-page,.pcrl-preview,.pcrl-receipt) small {color:var(--sub);font-size:.87em}
+.online-pc .pc-papers :is(.pcrl-bar,.pcrl-heading,.pcrl-footer,.pcrl-tools,.pcrl-pager,.pcrl-summary dl>div,.pcrl-row) {
+  display:flex;align-items:center;gap:1em;min-width:0
+}
+.online-pc .pc-papers .pcrl-bar {
+  min-height:5.25em;margin-inline:calc(-1 * var(--rl-inset));padding-inline:var(--rl-inset);gap:1.2em;
+  border-bottom:1px solid var(--line);color:var(--sub)
+}
+.online-pc .pc-papers .pcrl-bar h1 {font-size:1.55em;font-weight:750;color:var(--ink);margin-right:auto}
+.online-pc .pc-papers .pcrl-bar > span {color:#9a9ca7}
+.online-pc .pc-papers .pcrl-bar select {
+  max-width:40%;min-width:0;width:auto;height:2.65em;padding:0 .9em;border-radius:2em;border:1px solid var(--line);
+  font:inherit;font-size:.93em;background:transparent;color:var(--ink);text-overflow:ellipsis
+}
+.online-pc .pc-papers .pcrl-grid {
+  display:grid;grid-template-columns:minmax(0,1.54fr) minmax(0,1fr);align-items:start;gap:4.65%;
+  flex:1;padding-block:2.05em 2.5em
+}
+.online-pc .pc-papers .pcrl-heading {min-height:2em}
+.online-pc .pc-papers .pcrl-heading h2 {margin-right:auto;font-size:1.34em;line-height:1.4;font-weight:740}
+.online-pc .pc-papers .pcrl-heading .pcrl-badge {
+  background:var(--rl-fill);color:var(--ink);font-size:.86em;border-radius:.6em;padding:.32em .78em
+}
+.online-pc .pc-papers .pcrl-heading .pcrl-badge[aria-pressed=true] {background:var(--sel)}
+.online-pc .pc-papers .pcrl-footer {
+  position:sticky;bottom:0;z-index:2;flex-wrap:wrap;gap:.8em 1.1em;
+  padding:1.25em 0 2em;border-top:1px solid var(--line);background:var(--rl-page)
+}
+.online-pc .pc-papers .pcrl-spacer {flex:1}
+.online-pc .pc-papers .pcrl-footer > span {color:var(--sub)}
+.online-pc .pc-papers .pcrl-footer .pcrl-back {
+  padding:0 1.22em;min-height:2.75em;border:1px solid var(--line);border-radius:.68em;font-weight:600
+}
+.online-pc .pc-papers :is(.pcrl-footer,.pcrl-receipt) button.pcrl-action {
+  padding:0 1.25em;min-height:2.75em;border-radius:.68em;background:var(--rl-action);color:var(--rl-text);font-weight:640
+}
+.online-pc .pc-papers :is(.pcrl-footer,.pcrl-receipt) button.pcrl-action:enabled:hover {filter:brightness(.92);color:var(--rl-text)}
+.online-pc .pc-papers .pcrl-pager {justify-content:center;font-size:.9em}
+.online-pc .pc-papers .pcrl-pager button {width:2.3em;height:2.3em;border-radius:.65em}
+.online-pc .pc-papers .pcrl-pager button:enabled:hover {background:var(--hover)}
+.online-pc .pc-papers .pcrl-pager select {
+  width:auto;border:0;background:none;color:var(--sub);font:inherit;min-height:2.3em;padding:0
+}
+
+/* Batch targets, per-class deadlines and the immutable preflight. */
+.online-pc .pc-papers .pcrl-tools {margin:1.1em 0 .95em;color:var(--sub)}
+.online-pc .pc-papers .pcrl-tools label {
+  width:50%;display:flex;align-items:center;gap:.65em;min-width:0;min-height:2.85em;
+  border-radius:.8em;background:var(--hover);padding:0 1em;margin-right:auto
+}
+.online-pc .pc-papers .pcrl-tools input {
+  flex:1;min-width:0;width:0;border:0;background:none;color:var(--ink);font:inherit;font-size:.94em;line-height:2.3em;padding:0
+}
+.online-pc .pc-papers .pcrl-tools button {min-height:2.3em;font-size:.9em}
+.online-pc .pc-papers .pcrl-row {min-height:6.35em;padding-block:1em}
+.online-pc .pc-papers .pcrl-row+.pcrl-row {border-top:1px solid var(--line)}
+.online-pc .pc-papers .pcrl-row > :first-child {flex:1;min-width:0}
+.online-pc .pc-papers .pcrl-row label:first-child {display:flex;align-items:center;gap:1em;cursor:pointer;min-height:3em}
+.online-pc .pc-papers .pcrl-row label:has(input:disabled) {cursor:default;opacity:.6}
+.online-pc .pc-papers .pcrl-row input[type=checkbox] {
+  appearance:none;border:1px solid #9696a3a1;padding:0;margin:0;width:1.38em;height:1.38em;flex:none;
+  font:inherit;border-radius:.37em;display:grid;place-items:center;cursor:inherit;background:transparent
+}
+.online-pc .pc-papers .pcrl-row input[type=checkbox]:checked {background:var(--rl-check);border-color:transparent}
+.online-pc .pc-papers .pcrl-row input[type=checkbox]:checked::before {
+  content:"";width:.66em;height:.3em;border:solid var(--rl-checkmark);border-width:0 0 1.5px 1.5px;
+  transform:translateY(-.09em) rotate(-45deg)
+}
+.online-pc .pc-papers .pcrl-row strong {display:block;font-weight:680;font-size:1.15em}
+.online-pc .pc-papers .pcrl-row small {display:block;margin-top:.35em}
+.online-pc .pc-papers .pcrl-row > :last-child {text-align:right;min-width:3.25em;color:var(--sub);white-space:nowrap}
+.online-pc .pc-papers .pcrl-row time {font-size:.94em}
+.online-pc .pc-papers .pcrl-time {display:grid;gap:.14em;font-size:.8em;color:var(--sub)}
+.online-pc .pc-papers .pcrl-time input {
+  font:inherit;font-size:1.1em;min-width:0;max-width:100%;padding:0;min-height:2em;
+  color:var(--ink);background:none;border:0;border-bottom:1px solid var(--line);border-radius:0
+}
+.online-pc .pc-papers .pcrl-time input:invalid {border-color:#bd4026}
+.online-pc .pc-papers .pcrl-page .pcrl-error {color:#a3301a;margin:.8em 0}
+.online-pc .pc-papers .pcrl-error button {text-decoration:underline}
+.online-pc .pc-papers .pcrl-summary > section:first-of-type {
+  background:var(--rl-cover);border-radius:1.3em;padding:1.83em 1.8em;margin:1.15em 0 .94em;
+  display:grid;gap:1.2em
+}
+.online-pc .pc-papers .pcrl-summary h3 {font-size:1.4em;font-weight:740;line-height:1.45}
+.online-pc .pc-papers .pcrl-summary p {font-size:.95em;color:#4a4d58}
+.online-pc .pc-papers .pcrl-summary dl>div {min-height:4.5em;justify-content:space-between}
+.online-pc .pc-papers .pcrl-summary dl>div+div {border-top:1px solid var(--line)}
+.online-pc .pc-papers .pcrl-summary dt {white-space:nowrap}
+.online-pc .pc-papers .pcrl-summary dd {font-weight:670;text-align:right}
+
+/* Saved and issued papers share a reader, never the editable draft. */
+.online-pc .pc-papers .pcrl-preview .pcrl-grid {grid-template-columns:minmax(0,22.35%) minmax(0,1fr);gap:5.3%}
+.online-pc .pc-papers .pcrl-preview[data-compact=true] .pcrl-grid {grid-template-columns:3.4em minmax(0,1fr);gap:3.3%}
+.online-pc .pc-papers .pcrl-preview[data-compact=true] .pcrl-contents :is(button,.pcrl-heading) {justify-content:center;padding:0}
+.online-pc .pc-papers .pcrl-preview .pcrl-contents {position:sticky;top:1.3em;max-height:calc(100dvh - 9em);overflow:auto}
+.online-pc .pc-papers .pcrl-directory {margin-top:1.2em}
+.online-pc .pc-papers .pcrl-directory button {
+  width:100%;min-height:2.85em;border-radius:.8em;justify-content:start;gap:1em;padding:0 1em;
+  font-weight:460
+}
+.online-pc .pc-papers .pcrl-directory button:hover {background:var(--hover)}
+.online-pc .pc-papers .pcrl-directory button[aria-current] {background:var(--sel);font-weight:680}
+.online-pc .pc-papers .pcrl-paper-info {
+  display:grid;gap:.42em;margin:1.6em .5em 0;padding:.92em .5em 0;border-top:1px solid var(--line)
+}
+.online-pc .pc-papers .pcrl-paper-info details {font-size:.9em;color:var(--sub);white-space:pre-wrap}
+.online-pc .pc-papers .pcrl-paper-info summary {cursor:pointer}
+.online-pc .pc-papers .pcrl-reading {white-space:pre-wrap}
+.online-pc .pc-papers .pcrl-reading h3 {font-size:1.42em;line-height:1.55;margin-top:.88em}
+.online-pc .pc-papers .pcrl-reading p {line-height:1.95;margin-top:.82em}
+.online-pc .pc-papers .pcrl-reading section {margin-top:1.32em;border-top:1px solid var(--line)}
+.online-pc .pc-papers .pcrl-reading h4 {font-size:1.04em;font-weight:680;margin-top:1.2em}
+.online-pc .pc-papers .pcrl-rubric {background:var(--hover);border-radius:1em;padding:1.42em 1.6em;margin-top:1em}
+.online-pc .pc-papers .pcrl-rubric p {margin:.4em 0 0}
+.online-pc .pc-papers .pcrl-reading svg {max-width:100%}
+
+/* 4-12 · keep the article and frozen answers in view together. */
+.online-pc .pc-papers .pcrl-preview[data-split=true] .pcrl-reading .pcrl-heading {flex-wrap:wrap;gap:.6em}
+.online-pc .pc-papers .pcrl-passage {
+  border-inline:1px solid var(--line);padding:0 1.45em 1.45em;white-space:pre-wrap
+}
+.online-pc .pc-papers .pcrl-passage h2 {
+  margin:.75em 0;text-align:center;font:700 1.9em/1.5 "Songti SC","SimSun",serif
+}
+.online-pc .pc-papers .pcrl-passage p {
+  text-indent:2em;margin-top:.8em;font:500 1.08em/2 "Songti SC","SimSun",serif
+}
+/* 2-06 success strip, issued roster and catalog. */
+.online-pc .pc-papers .pcrl-receipt {min-height:calc(100dvh - 6.6em);padding-inline:1.5em;background:transparent}
+.online-pc .pc-papers .pcrl-receipt > section {
+  display:flex;align-items:center;gap:1.5em;background:var(--rl-cover);padding:1.15em 2em;
+  border-radius:1em;margin:.4em 0 2.3em
+}
+.online-pc .pc-papers .pcrl-receipt > section > svg {
+  flex:none;width:3.2em;height:3.2em;stroke-width:1;color:white;fill:#f7f5f0;filter:drop-shadow(.1em .2em .26em #45260236);
+  transform:rotate(7deg)
+}
+.online-pc .pc-papers .pcrl-receipt > section div {flex:1}
+.online-pc .pc-papers .pcrl-receipt > section h2 {font-size:1.3em;margin:0 0 .32em}
+.online-pc .pc-papers .pcrl-receipt > section .pcrl-action {border-radius:3em}
+.online-pc .pc-papers .pcrl-receipt .pcrl-footer {background:var(--rl-page)}
+.online-pc .pc-papers .pcrl-roster {flex:1;margin-top:1em}
+.online-pc .pc-papers .pcrl-roster > div {
+  display:grid;grid-template-columns:1.3fr 1fr .55fr 1.25fr;align-items:center;gap:1em;min-height:4.6em;
+  border-top:1px solid var(--line);padding:.8em 0
+}
+.online-pc .pc-papers .pcrl-roster time {text-align:right}
+.online-pc .pc-papers :is(.pcrl-issued,.pcrl-catalog) {
+  display:grid;gap:1em 2.1em;align-items:start;padding:.85em 1.5em 2em;min-width:0;overflow-wrap:anywhere
+}
+.online-pc .pc-papers .pcrl-catalog {grid-template-columns:repeat(2,minmax(0,1fr))}
+.online-pc .pc-papers .pcrl-catalog > :not(.edu-wide) {grid-column:1/-1}
+.online-pc .pc-papers .pcrl-catalog .mat-tabs {
+  background:none;border-radius:0;padding:0;border-bottom:1px solid var(--line);gap:2em
+}
+.online-pc .pc-papers .pcrl-catalog .mat-tabs button {
+  flex:none;font-size:1em;min-height:3.3em;padding:0 .35em;border-bottom:3px solid transparent;border-radius:0
+}
+.online-pc .pc-papers .pcrl-catalog .mat-tabs button[aria-pressed=true] {
+  border-color:var(--rl-check);background:none;box-shadow:none
+}
+.online-pc .pc-papers :is(.pcrl-issued,.pcrl-catalog) .mat-label {font-size:1.24em;margin-right:auto}
+.online-pc .pc-papers :is(.pcrl-issued,.pcrl-catalog) :is(.edu-controls select,.edu-search) {min-width:0;max-width:100%}
+.online-pc .pc-papers .pcrl-catalog .edu-search {max-width:28em;margin-right:auto}
+.online-pc .pc-papers .pcrl-catalog .tp-rows {padding:0;border:none;border-radius:0;background:none}
+.online-pc .pc-papers .pcrl-catalog .tp-rows button {padding:1.2em .8em}
+.online-pc .pc-papers .pcrl-catalog .tp-rows button:hover {background:var(--hover)}
+.online-pc .pc-papers .pcrl-catalog .tp-rows button > div {
+  display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:.13em 1.2em;align-items:center
+}
+.online-pc .pc-papers .pcrl-catalog .tp-rows button small:last-child {grid-area:1/2/3/3;text-align:right}
+.online-pc .pc-papers .pcrl-catalog .tp-rows button strong {font-size:1.13em}
+.online-pc .pc-papers .pcrl-issued[hidden] {display:none}
+.online-pc .pc-papers .pcrl-issued {
+  grid-template-columns:minmax(0,1fr) minmax(0,1.8fr);grid-template-rows:auto auto auto 1fr
+}
+.online-pc .pc-papers .pcrl-issued > * {grid-column:1;min-width:0}
+.online-pc .pc-papers .pcrl-issued > .edu-hero {padding:1.7em;gap:.7em;background:var(--rl-cover)}
+.online-pc .pc-papers .pcrl-issued .edu-hero strong {font-size:1.45em}
+.online-pc .pc-papers .pcrl-issued > .mat-panel:last-child {
+  grid-column:2;grid-row:1/5;background:transparent;border:0;gap:1.2em;padding:.4em 0
+}
+.online-pc .pc-papers .pcrl-issued .edu-controls select {flex:1;max-width:min(100%,14em)}
+.online-pc .pc-papers .pcrl-issued .mat-actions {align-items:center}
+.online-pc .pc-papers .pcrl-issued .tp-person {gap:.43em;padding:.94em 0 0}
+.online-pc .pc-papers .pcrl-issued .tp-person .ia-heading strong {font-size:1.1em}
+.online-pc .pc-papers .pcrl-issued .tp-person .mat-field {min-width:0}
+.online-pc .pc-papers .pcrl-issued .tp-person .mat-field input {max-width:100%}
+@media (max-width:1200px) {
+  .online-pc .pc-papers {--rl-inset:1.8em}
+  .online-pc .pc-papers .pcrl-grid {gap:3.5%}
+  .online-pc .pc-papers .pcrl-summary > section:first-of-type {padding:1.38em}
+  .online-pc .pc-papers :is(.pcrl-catalog,.pcrl-issued,.pcrl-receipt) {padding-inline:.5em;column-gap:1.2em}
+  .online-pc .pc-papers .pcrl-footer {gap:.63em}
+  .online-pc .pc-papers .pcrl-pager {gap:.3em}
+}
+@media (max-width:1040px) {
+  .online-pc .pc-papers .pcrl-row {gap:.5em}
+  .online-pc .pc-papers .pcrl-row label:first-child {gap:.7em}
+  .online-pc .pc-papers .pcrl-time input {font-size:1em}
+  .online-pc .pc-papers .pcrl-preview .pcrl-grid {gap:3%;grid-template-columns:minmax(0,25%) minmax(0,1fr)}
+  .online-pc .pc-papers .pcrl-preview[data-compact=true] .pcrl-grid {grid-template-columns:3em minmax(0,1fr)}
+}
+@media (max-width:900px) {
+  .online-pc .pc-papers .pcrl-page .pcrl-grid {grid-template-columns:minmax(0,1fr);gap:2em}
+  .online-pc .pc-papers .pcrl-issued {grid-template-columns:minmax(0,1fr);grid-template-rows:auto}
+  .online-pc .pc-papers .pcrl-issued > .mat-panel:last-child {grid-area:auto}
+}
+@media (max-height:800px) {
+  .online-pc .pc-papers .pcrl-bar {min-height:4.55em}
+  .online-pc .pc-papers .pcrl-grid {padding-block:1.45em}
+  .online-pc .pc-papers .pcrl-footer {padding-block:.9em}
+  .online-pc .pc-papers .pcrl-row {min-height:5.7em}
+}
+
+.online-pc .pc-papers .pcrl-preview[data-split=true] .pcrl-grid {
+  grid-template-columns:minmax(0,17%) minmax(0,1.16fr) minmax(0,1fr);gap:2%
+}
+.online-pc .pc-papers .pcrl-preview[data-compact=true][data-split=true] .pcrl-grid {
+  grid-template-columns:3.3em minmax(0,1.22fr) minmax(0,1fr)
+}
+.online-pc .pc-papers .pcrl-preview[data-split=true] :is(.pcrl-reading,.pcrl-passage) {
+  position:sticky;top:1.3em;max-height:calc(100dvh - 15em);overflow:auto
+}
+@media (max-height:600px) {
+  .online-pc .pc-papers .pcrl-preview[data-split=true] :is(.pcrl-reading,.pcrl-passage) {
+    position:static;max-height:none
+  }
+}
+
+/* 2-05 · step bar and the sheet of recipients before the server confirms counts. */
+.pcrl-steps {display:none}
+.online-pc .pcrl-page[data-phase=select] {position:relative}
+.online-pc .pcrl-page[data-phase=select] .pcrl-bar {min-height:4.5em;justify-content:flex-end}
+.online-pc .pcrl-page[data-phase=select] .pcrl-bar :is(h1,span,button:first-child) {display:none}
+.online-pc .pcrl-page[data-phase=select] .pcrl-bar select {max-width:16%}
+.online-pc .pc-papers .pcrl-steps {
+  position:absolute;inset:0 27% auto var(--rl-inset);display:flex;align-items:center;justify-content:flex-end;
+  height:4.5em;gap:1.25em;font-size:1em
+}
+.pcrl-steps button {margin-right:auto}
+.pcrl-steps :is(span,strong) {display:flex;align-items:center;gap:.56em}
+.pcrl-steps :is(span,strong)::before {
+  content:"✓";display:grid;place-items:center;background:var(--ink);color:white;width:1.66em;height:1.66em;border-radius:50%
+}
+.pcrl-steps strong::before {content:"3";background:var(--rl-action);color:var(--rl-text)}
+.pcrl-steps span::after {content:"";margin-left:.48em;background:#c0bec5;width:2em;height:1px}
+.online-pc .pc-papers .pcrl-page[data-phase=select] .pcrl-grid {grid-template-columns:minmax(0,1.28fr) minmax(0,1fr);padding-top:2.6em}
+.online-pc .pcrl-page[data-phase=select] .pcrl-groups .pcrl-heading h2 {font-size:1.85em}
+.online-pc .pcrl-page[data-phase=select] .pcrl-tools label {width:auto;flex:1;background:white;border:1px solid var(--line)}
+.online-pc .pcrl-page[data-phase=select] .pcrl-summary {
+  background:linear-gradient(155deg, var(--rl-fill),transparent 34%),white;
+  box-shadow:0 .5em 1.25em #2c304212;border:1px solid var(--line);border-radius:1.12em;
+  padding:1.8em 2.1em;overflow-wrap:anywhere
+}
+.online-pc .pc-papers .pcrl-page[data-phase=select] .pcrl-summary>section:first-of-type {
+  padding:0;margin:.78em 0;background:none;gap:.75em;border-bottom:1px solid var(--line);border-radius:0;padding-bottom:1em
+}
+.online-pc .pcrl-page[data-phase=select] .pcrl-summary .pcrl-heading h2 {
+  font-size:.9em;font-weight:600;background:var(--rl-action);color:var(--rl-text);padding:.38em .78em;border-radius:.59em
+}
+.online-pc .pcrl-page[data-phase=select] .pcrl-summary h3 {font-size:1.82em}
+.online-pc .pc-papers .pcrl-page[data-phase=select] .pcrl-summary dl>div {min-height:3em;border:none}
+.online-pc .pcrl-picked {border-top:1px solid var(--line);margin-top:.55em;padding-top:.94em;line-height:1.86;max-height:11em;overflow:auto}
+.online-pc .pc-papers .pcrl-illustration {
+  background:url('../../public/student-assets/desktop/paper-bicycle.png') bottom right / contain no-repeat;height:6.4em;
+  mask-image:linear-gradient(transparent,black 29%,black 94%,transparent)
+}
+@media(max-width:1200px){
+  .online-pc .pc-papers .pcrl-steps {gap:.7em}
+  .pcrl-steps span::after {width:1em}
+  .online-pc .pcrl-page[data-phase=select] .pcrl-summary {padding:1.2em}
+  .online-pc .pc-papers .pcrl-page[data-phase=select] .pcrl-grid {gap:3%;padding-top:1.55em}
+  .online-pc .pcrl-page[data-phase=select] .pcrl-row {flex-wrap:wrap}
+  .online-pc .pcrl-page[data-phase=select] .pcrl-time {order:3;width:100%;padding-left:3em}
+}
+
+
+.online-pc .pc-papers .pcrl-summary button.pcrl-action {
+  width:100%;margin-top:1.44em;background:var(--rl-action);color:var(--rl-text);
+  font-weight:640;min-height:3em;border-radius:.7em;gap:.65em
+}
+.online-pc .pc-papers .pcrl-hint {padding-bottom:2em}
+.online-pc .pc-papers .pcrl-summary button.pcrl-action:enabled:hover {color:var(--rl-text);filter:brightness(.96)}
+
+
+/* 2-06 · return to the actual library with the current selection and search intact. */
+.online-pc .acc-root .pcrl-banner {
+  display:flex;align-items:center;gap:1.22em;background:linear-gradient(100deg,#fff1d1,#fff5e8);
+  padding:1em 1.6em;border-radius:1.15em;margin-bottom:1em
+}
+.online-pc[data-theme=studio] .acc-root .pcrl-banner {background:linear-gradient(100deg,#f3f6fb,#e2efff)}
+.online-pc .pcrl-banner>svg {flex:none;width:2.9em;height:2.9em;transform:rotate(9deg);fill:white;color:white;filter:drop-shadow(0 .2em .2em #20223026)}
+.online-pc .pcrl-banner div {flex:1;min-width:0}
+.online-pc .pcrl-banner strong,.online-pc .pcrl-banner small {display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.online-pc .pcrl-banner strong {font-size:1.25em}
+.online-pc .pcrl-banner small {font-size:.9em;color:var(--sub);margin-top:.18em}
+.online-pc .pcrl-banner button {min-height:2.6em;font-weight:600}
+.online-pc .pcrl-banner button:first-of-type {border-radius:2em;padding:0 1.5em;background:var(--primary);color:var(--primary-ink)}

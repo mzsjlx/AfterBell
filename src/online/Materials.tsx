@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import {
   Bookmark, ChevronDown, ChevronRight, Files, FolderOpen, Library, RefreshCw, Upload,
 } from 'lucide-react';
@@ -12,6 +12,8 @@ import { MobileMaterialList } from './MobileMaterialList';
 import { useMobileViewport } from './mobile-navigation';
 import { MaterialReader, MobileMaterialSheet, UploadMaterial } from './MaterialEditor';
 import './materials.css';
+
+const DesktopLibrary = lazy(() => import('./DesktopLibrary'));
 
 function Filter({ name, value, options, change }: {
   name: string; value?: string; options: string[]; change: (v?: string) => void;
@@ -185,7 +187,8 @@ function Retrieval(props: MaterialProps) {
 
 export function Materials(props: MaterialProps) {
   const { route, previousRoute, back, auth, onAppearance } = props;
-  const mobile = useMobileViewport() && props.user.active?.role !== 'admin';
+  const narrow = useMobileViewport();
+  const mobile = (route.uploadNarrow ?? narrow) && props.user.active?.role !== 'admin';
   if (mobile && route.library !== 'tool') {
     if (route.page === 'materials') return <MobileMaterialList {...props} />;
     const upload = route.page === 'upload';
@@ -199,6 +202,8 @@ export function Materials(props: MaterialProps) {
       </MobileMaterialSheet>
     </>;
   }
+  if (props.desktop && route.page === 'materials' && route.library !== 'tool')
+    return <Suspense fallback={<div role="status">正在加载资料…</div>}><DesktopLibrary {...props}/></Suspense>;
   return <div className="edu-body mat-body">
     {route.page === 'upload' ? <UploadMaterial {...props} /> :
       route.page === 'material' ? <MaterialReader {...props} /> :

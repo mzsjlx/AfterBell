@@ -1,0 +1,146 @@
+/* PC05-B • question lists follow 3-11 and 3-12; the unused board follows 8-20. */
+.online-pc .pcf {
+  --rule:#dddde4;
+  --pcf-selected:#ffecbc;
+  --pcf-primary:linear-gradient(120deg,#ffd265,#ffbf25);
+  --pcf-ink:#281900;
+  --pcf-mark:#ffbf20;
+  --pcf-space:clamp(18px,2.1vw,42px);
+  width:100%; padding:var(--pcf-space); color:var(--ink);
+  font-size:clamp(15px,1.41vw,24px);
+}
+.online-pc[data-theme=studio] .pcf {
+  --pcf-selected:#eaeaf0; --pcf-primary:linear-gradient(145deg,#343437,#131316);
+  --pcf-ink:white; --pcf-mark:#222227; --rule:#e2e2ea;
+}
+.online-pc .pcf :is(h1,h2,p) { margin:0; color:inherit; line-height:1.32 }
+.online-pc .pcf h1 { font-size:2.23em; font-weight:760 }
+.online-pc .pcf h2 { font-size:1.72em; font-weight:735; white-space:nowrap }
+.online-pc .pcf button {
+  font:inherit; color:inherit; display:inline-flex; align-items:center; justify-content:center; gap:.45em;
+  background:transparent; border:0; padding:.25em .4em; min-height:2em; white-space:nowrap; border-radius:.55em;
+}
+.online-pc .pcf button:enabled:hover { background:var(--hover); color:var(--ink) }
+.online-pc .pcf button:disabled:not([aria-pressed=true]) { opacity:.54 }
+.online-pc .pcf :is(button,select,textarea):focus-visible { outline:2px solid var(--hot); outline-offset:2px }
+.online-pc .pcf :is(.pcf-line,.pcf-totals,.pcf-tabs,footer,.pcf-question,.pcf-filters,.pcf-text>div,.pcf-meter,.pcf-choices) {
+  display:flex; align-items:center;
+}
+.online-pc .pcf .pcf-line { justify-content:space-between; gap:1em }
+.online-pc .pcf select {
+  border:1px solid #c4c5cf; color:inherit; border-radius:.65em; font:inherit; padding:.26em .85em;
+  min-height:2.25em; background:transparent; width:auto; cursor:pointer; margin:0;
+}
+.online-pc .pcf .pcf-totals { min-height:2.1em; margin:.98em 0 .65em; flex-wrap:wrap; row-gap:.45em }
+.online-pc .pcf-totals > :is(span,button) {
+  display:inline-flex; align-items:center; white-space:nowrap; gap:.5em; line-height:1.2;
+  padding:0 1.55em; font-size:1.05em; min-height:0;
+}
+.online-pc .pcf-totals > :first-child { padding-left:0 }
+.online-pc .pcf-totals > :is(span,button)+:is(span,button) { border-radius:0; border-left:1px solid #c8c7ce }
+.online-pc .pcf .pcf-totals > button { padding-right:0 }
+.online-pc .pcf .pcf-totals small { font-size:.86em; color:var(--sub); margin-left:.5em }
+.online-pc .pcf-totals b { font-size:1.34em; font-weight:680 }
+.online-pc .pcf-points { color:#a54e0b }
+.online-pc .pcf-choices,.online-pc .pcf-filters { display:flex; border:1px solid var(--rule); border-radius:.8em }
+.online-pc .pcf-choices { font-size:.79em; margin-left:auto }
+.online-pc .pcf-totals .pcf-choices button { padding-inline:1em; min-height:2.55em }
+.online-pc .pcf :is(.pcf-choices,.pcf-filters) button[aria-pressed=true] { background:var(--pcf-selected); font-weight:640 }
+.online-pc .pcf .pcf-tabs { gap:3.2em; border-bottom:1px solid var(--rule); margin-bottom:1.65em }
+.online-pc .pcf .pcf-tabs > * { padding:.73em .12em; font-size:1.2em; font-weight:600; line-height:1.4 }
+.online-pc .pcf .pcf-tabs > span { font-weight:735; position:relative }
+.online-pc .pcf .pcf-tabs > span::after {
+  content:''; position:absolute; inset:auto -.35em -1px; height:.2em; border-radius:.25em; background:var(--pcf-mark);
+}
+.online-pc .pcf .pcf-tabs .pcf-hand { margin-left:auto; font-size:.95em; color:var(--sub) }
+.online-pc .pcf-teacher .pcf-line { gap:1.55em }
+.online-pc .pcf-teacher .pcf-line select { margin-left:auto; border-radius:.9em }
+.online-pc .pcf-filters button { padding:.23em 1.8em; min-height:2em; border-radius:.75em }
+.online-pc .pcf-question { gap:1.55em; min-height:6.95em; padding:1em .6em 1em 0 }
+.online-pc .pcf-question+.pcf-question { border-top:1px solid var(--rule) }
+.online-pc .pcf-votes { min-width:5.2em; font-size:.95em; text-align:center; color:var(--sub) }
+.online-pc .pcf-votes b { display:block; font-size:3em; color:#d87b00; line-height:1; font-weight:700 }
+.online-pc .pcf-text { min-width:0; flex:1; display:flex; flex-direction:column; gap:.56em; overflow-wrap:anywhere }
+.online-pc .pcf-text>div { gap:.95em; flex-wrap:wrap; font-size:1.06em }
+.online-pc .pcf-text>div :is(span,time,small) { font-size:.94em; color:var(--sub) }
+.online-pc .pcf .pcf-text>div small { display:inline-flex; align-items:center; gap:.3em; margin:0; font-size:.9em }
+.online-pc .pcf .pcf-text p { line-height:1.4; white-space:pre-wrap; font-size:1.22em; font-weight:600 }
+.online-pc .pcf-teacher .pcf-text { position:relative; flex-direction:column-reverse; padding-left:2em }
+.online-pc .pcf-teacher .pcf-text::before { content:''; position:absolute; inset:.42em auto .42em 0; border-left:1px solid var(--rule) }
+.online-pc .pcf-teacher .pcf-text strong { font-weight:500; color:var(--sub) }
+.online-pc .pcf-teacher .pcf-text p { font-size:1.49em; font-weight:700 }
+.online-pc .pcf .pcf-teacher .pcf-question button,.online-pc .pcf-resolved {
+  display:flex; align-items:center; justify-content:center; min-width:7.15em; min-height:2.13em;
+  border-radius:.82em; border:1px solid currentColor; font-size:1.11em; gap:.5em;
+}
+.online-pc .pcf-resolved { background:var(--pcf-selected); border-color:transparent }
+.online-pc .pcf-student { display:grid; grid-template-columns:minmax(0,1.61fr) minmax(0,1fr); gap:1.35em }
+.online-pc .pcf-student .pcf-question { min-height:7.02em; gap:.62em; padding-right:0 }
+.online-pc .pcf-student .pcf-question button { font-size:1em; gap:.48em; padding-inline:.66em; border:1px solid transparent }
+.online-pc .pcf-student .pcf-question button[aria-pressed=true] { border-color:currentColor; border-radius:.9em }
+.online-pc .pcf-student .pcf-question button svg { width:1.2em; height:1.2em }
+.online-pc .pcf .pcf-pending { font-size:.89em; color:var(--sub); margin-left:auto }
+.online-pc .pcf .pcf-pending[aria-pressed=true] { background:var(--pcf-selected); color:var(--ink) }
+.online-pc .pcf .pcf-editor {
+  border-left:1px solid var(--rule); padding-left:1.4em; align-self:start; position:sticky; top:1em;
+}
+.online-pc .pcf .pcf-editor .pcf-line { font-size:.9em; flex-wrap:wrap; gap:.4em; margin-top:.45em }
+.online-pc .pcf-editor label { display:inline-flex; gap:.5em; align-items:center; font-size:.88em; cursor:pointer; margin:0 }
+.online-pc .pcf-editor input { height:1.12em; width:1.12em; margin:0; accent-color:var(--ink) }
+.online-pc .pcf .pcf-editor textarea {
+  display:block; width:100%; height:33vh; min-height:7em; margin:1.26em 0 .84em;
+  font:inherit; font-size:1.1em; line-height:1.65; color:inherit; caret-color:var(--hot); background:transparent;
+  border:1px solid #c5c5cd; border-radius:.64em; padding:.7em .6em; resize:vertical;
+}
+.online-pc .pcf footer { justify-content:space-between; gap:.85em; color:var(--sub) }
+.online-pc .pcf .pcf-editor footer button {
+  background:var(--pcf-primary); color:var(--pcf-ink); font-size:1.1em; padding:.4em 1.3em; font-weight:670;
+}
+.online-pc .pcf .pcf-editor footer button:enabled:hover { filter:brightness(1.08) }
+.online-pc .pcf .pcf-more { display:flex; margin:1em auto; font-size:.9em; border:1px solid var(--line) }
+.online-pc .pcf .pcf-empty {
+  display:flex; flex-direction:column; align-items:center; gap:.74em; color:var(--sub); margin:7vh 0;
+}
+.online-pc .pcf-empty b { font-size:1.36em; color:var(--ink) }
+.online-pc .pcf-empty i {
+  width:clamp(110px,20vh,186px); aspect-ratio:1;
+  background:url('../../public/student-assets/desktop/sun-poses.webp') left top/200% 200% no-repeat;
+}
+.online-pc .pcf .pcf-tempo {
+  font-size:var(--pc-unit); margin:1.2em 0; width:min(620px,100%);
+}
+.online-pc .pcf .pcf-tempo h2 { font-size:1.32em }
+.online-pc .pcf-pace-board {
+  display:grid; gap:.65em; padding:1.8em; margin:1.25em 0 .9em; border-radius:1.52em;
+  background:linear-gradient(140deg,#fff6e5,#ffecbe);
+}
+.online-pc[data-theme=studio] .pcf-pace-board {
+  background:radial-gradient(ellipse at 70% 5%,#f2e9e6,transparent 55%),linear-gradient(150deg,#f4f6fc,#dee6fa);
+}
+.online-pc .pcf-pace-board b { display:flex; gap:.8em; align-items:center; font-size:1.04em }
+.online-pc .pcf-pace-board strong { font-size:1.8em; margin-top:.52em }
+.online-pc .pcf-pace-board span,.online-pc .pcf-meter span { color:var(--sub) }
+.online-pc .pcf-meter { gap:1em; min-height:4.5em }
+.online-pc .pcf-meter+.pcf-meter { border-top:1px solid var(--rule) }
+.online-pc .pcf-meter progress { flex:1; accent-color:var(--hot) }
+.online-pc .pcf-meter span { margin-left:auto }
+.online-pc .pcf.pcf-zero {
+  min-height:calc(100dvh - var(--room-head)); display:flex; flex-direction:column; font-size:var(--pc-unit);
+  padding:2.4em 3.1em 1.55em;
+}
+.online-pc .pcf-zero-body { display:grid; grid-template-columns:minmax(0,1.5fr) minmax(0,1fr); gap:3.6em; flex:1 }
+.online-pc .pcf-zero-body .pcf-tempo { margin:0; width:100% }
+.online-pc .pcf-zero-body .pcf-questions h2 { font-size:1.32em }
+.online-pc .pcf-zero-body .pcf-empty { margin-top:17vh; text-align:center }
+.online-pc .pcf-zero footer { border-top:1px solid var(--rule); padding-top:1.25em; color:var(--ink) }
+.online-pc .pcf-zero footer button { border:1px solid #d4d6df; padding:.58em 1.25em; border-radius:.8em; font-weight:600 }
+.online-pc .pcf-zero footer span { margin-right:auto; color:var(--sub) }
+@media (max-width:1199px), (max-height:760px) {
+  .online-pc .pcf { padding:1.2em 1.4em }
+  .online-pc .pcf-totals > :is(span,button) { padding-inline:1em; font-size:1em }
+  .online-pc .pcf .pcf-tabs { margin-bottom:1em }
+  .online-pc .pcf .pcf-editor textarea { height:30vh }
+  .online-pc .pcf .pcf-question { min-height:6em }
+  .online-pc .pcf .pcf-filters button { padding-inline:1.3em }
+  .online-pc .pcf.pcf-zero { padding:1.8em 2.1em 1.4em }
+}

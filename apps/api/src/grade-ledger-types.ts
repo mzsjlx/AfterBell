@@ -48,6 +48,7 @@ export class LedgerBonusDto {
 }
 
 export class LedgerTaskDto {
+  @ApiProperty({required:false}) assignmentId?: string;
   @ApiProperty() recipientId!: string;
   @ApiProperty() title!: string;
   @ApiProperty() attempt!: number;
@@ -59,7 +60,15 @@ export class LedgerTaskDto {
   @ApiProperty({type:String,nullable:true}) submittedAt!: string|null;
 }
 
+export class LedgerSourceQuestionDto {
+  @ApiProperty() recipientId!: string;
+  @ApiProperty() title!: string;
+  @ApiProperty() prompt!: string;
+  @ApiProperty({type:String,nullable:true,required:false}) lessonId?: string|null;
+}
+
 export class LedgerTopicDto {
+  @ApiProperty({type:[LedgerSourceQuestionDto],required:false}) sources?: LedgerSourceQuestionDto[];
   @ApiProperty() name!: string;
   @ApiProperty() count!: number;
   @ApiProperty() errors!: number;
@@ -67,12 +76,15 @@ export class LedgerTopicDto {
 }
 
 export class LedgerFollowUpDto {
+  @ApiProperty({required:false}) recipientId?: string;
   @ApiProperty() memberId!: string;
   @ApiProperty() name!: string;
   @ApiProperty() number!: string;
 }
 
 export class LedgerProblemDto {
+  @ApiProperty({required:false}) topic?: string;
+  @ApiProperty({required:false}) chapter?: string;
   @ApiProperty() key!: string;
   @ApiProperty() title!: string;
   @ApiProperty() prompt!: string;
@@ -119,7 +131,19 @@ export class LedgerRowDto {
   @ApiProperty({type:LedgerSourceDto,required:false}) current?: LedgerSourceDto;
 }
 
+export class LedgerQuestionDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() body!: string;
+  @ApiProperty() votes!: number;
+  @ApiProperty() resolved!: boolean;
+  @ApiProperty() lessonId!: string;
+  @ApiProperty() startedAt!: string;
+  @ApiProperty({type:Number,nullable:true}) lectureNo!: number|null;
+  @ApiProperty({type:String,nullable:true}) lectureTitle!: string|null;
+}
+
 export class LedgerDto {
+  @ApiProperty({type:[LedgerQuestionDto],required:false}) questions?: LedgerQuestionDto[];
   @ApiProperty({type:[Number],required:false}) bands?: number[];
   @ApiProperty({type:Number,nullable:true,required:false}) average?: number|null;
   @ApiProperty({required:false}) rosterTotal?: number;

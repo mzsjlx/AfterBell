@@ -1,4 +1,4 @@
-import { useLayoutEffect, useState, type ReactNode } from 'react';
+import { lazy, useLayoutEffect, useState, type ReactNode } from 'react';
 import {
   MessageCircle, FlaskConical, ArrowRight, ChartNoAxesCombined, ClipboardCheck, BookOpen, CalendarDays, ChevronRight, Clock3, Copy, DoorOpen, History,
   IdCard, Layers, Library, MapPin, NotebookPen, Plus, RefreshCw, Search, UserRound, UserRoundPlus, UsersRound,
@@ -19,8 +19,14 @@ import { MobileCatalog, MobileDetail, MobileRoster } from './MobileCourses';
 import { MobileSummaries } from './MobileSummaries';
 import { MobileTeacherRecaps } from './MobileTeacherRecaps';
 
+const DesktopStudentArchive = lazy(() => import('./DesktopStudentArchive').then(m=>({default:m.DesktopStudentArchive})));
+const DesktopTeacherArchive = lazy(() => import('./DesktopTeacherArchive').then(m=>({default:m.DesktopTeacherArchive})));
+const DesktopMembers = lazy(() => import('./DesktopMembers'));
+const DesktopCatalog = lazy(() => import('./DesktopCatalog'));
+const DesktopCourseDetail = lazy(() => import('./DesktopCourseDetail').then(m=>({default:m.DesktopCourseDetail})));
+
 type Context = { auth: Controls; user: User; go: Navigate };
-type Props = Context & { route: Route; previousRoute?: Route; back:()=>void; onAppearance:()=>void; showDetail?:(group?:Group)=>void; openCourses:()=>void };
+type Props = Context & { route: Route; previousRoute?: Route; back:()=>void; onAppearance:()=>void; showDetail?:(group?:Group)=>void; openCourses:()=>void; openProfile?:()=>void; courseHeader?:HTMLDivElement|null; roomChrome?:import('./DesktopRoom').RoomChrome };
 function TimeRow({ group: g, go }: { group: Group; go: Navigate }) {
   return <button type="button" className="edu-time" aria-label={g.name + ' · ' + g.groupName}
     onClick={() => go({ page: 'detail', groupId: g.id })}>
@@ -72,18 +78,10 @@ export function Dashboard({ auth, go, user }: Context) {
   const today = now.getUTCDay() || 7;
   const schedule = useAcademic<Catalog>(auth, 'schedule', { limit: 100 });
   const items = schedule.data?.items.filter(c => c.weekday === today && c.status === 'approved') ?? [];
-  const next = schedule.data?.items.filter(c => c.status === 'approved').slice(0, 2) || [];
+  const groups = schedule.data?.items.filter(c => c.status === 'approved') ?? [];
+  const next = groups.slice(0,2);
   const teacher = user.active?.role === 'teacher';
-  return <div className="edu-board">
-    <div className="edu-buttons">
-      <button type="button" aria-label="查看全部课程" disabled={auth.busy} onClick={() => auth.refresh(() => go({ page: 'courses' }))}>
-        <BookOpen size={21} />我的课程</button>
-      <button type="button" aria-label="我的课表" onClick={() => go({ page: 'schedule' })}>
-        <CalendarDays size={21} />我的课表</button>
-      <button type="button" onClick={() => go({ page: teacher ? 'create' : 'enroll' })}>
-        <Plus size={21} />{teacher ? '创建课程' : '加入课程'}</button>
-      <button type="button" onClick={() => go({ page: 'assistant' })}><i className="pet" />小铃</button>
-    </div>
+  const agenda = <>
     <div className="edu-heading">
       <strong>{teacher ? '今日授课' : '今日课程'}</strong>
       <small>{now.getUTCMonth() + 1} 月 {now.getUTCDate()} 日 · {dayNames[today]}</small>
@@ -96,9 +94,24 @@ export function Dashboard({ auth, go, user }: Context) {
         全部课程<ChevronRight size={15} /></button></div>
       <div className="edu-grid">{next.map(group => <Card key={group.id} group={group} go={go} />)}</div>
     </>}
-    {teacher ? <TeacherShortcuts auth={auth} go={go} /> : <StudyShortcuts go={go} teacher={false} />}
+  </>;
+  const shortcuts = <>
+    {teacher ? <TeacherShortcuts auth={auth} go={go}/> : <StudyShortcuts go={go} teacher={false} />}
     <button type="button" className="edu-wide" onClick={() => go({ page: 'history' })}>
       <History size={19} />{teacher ? '复盘档案' : '往期小结'}<span /><ChevronRight size={17} /></button>
+  </>;
+  return <div className="edu-board">
+    <div className="edu-buttons">
+      <button type="button" aria-label="查看全部课程" disabled={auth.busy} onClick={() => auth.refresh(() => go({ page: 'courses' }))}>
+        <BookOpen size={21} />我的课程</button>
+      <button type="button" aria-label="我的课表" onClick={() => go({ page: 'schedule' })}>
+        <CalendarDays size={21} />我的课表</button>
+      <button type="button" onClick={() => go({ page: teacher ? 'create' : 'enroll' })}>
+        <Plus size={21} />{teacher ? '创建课程' : '加入课程'}</button>
+      <button type="button" onClick={() => go({ page: 'assistant' })}><i className="pet" />小铃</button>
+    </div>
+    {agenda}
+    {shortcuts}
   </div>;
 }
 
@@ -151,7 +164,7 @@ function Fact({ icon, children }: { icon: ReactNode; children: ReactNode }) {
   return <div>{icon}<span>{children}</span></div>;
 }
 
-function Detail({ route, auth, user, go, showDetail }: Props) {
+function Detail({ route, auth, user, go, showDetail, openProfile }: Props) {
   const mobile = useMobileViewport();
   const result = useAcademic<Group>(auth, route.tool ? 'tool' : 'detail', {
     ...(route.tool && { name: 'open_course' }), groupId: route.groupId,
@@ -174,7 +187,7 @@ function Detail({ route, auth, user, go, showDetail }: Props) {
       <code>{invitation.invite}</code>
       <button type="button" onClick={async () => {
         try { await navigator.clipboard.writeText(invitation.invite); auth.notify('邀请码已复制'); }
-        catch { auth.notify('请长按邀请码复制'); }
+        catch { auth.notify(openProfile ? '请选中邀请码后手动复制' : '请长按邀请码复制'); }
       }}><Copy size={16} />复制邀请码</button>
     </div>) : <button type="button" className="edu-drop" disabled={saving} onClick={() => {
       if (window.confirm('确认退出「' + g.name + ' · ' + g.groupName + '」？')) {
@@ -184,6 +197,8 @@ function Detail({ route, auth, user, go, showDetail }: Props) {
       }
     }}><DoorOpen size={17} />退课</button>;
   if (mobile) return <MobileDetail key={g.id} auth={auth} teacher={teacher} group={g} go={go}
+    reload={result.reload} enrollment={enrollment}/>;
+  if (openProfile) return <DesktopCourseDetail auth={auth} teacher={teacher} group={g} go={go}
     reload={result.reload} enrollment={enrollment}/>;
   return <>
     <div className="edu-hero">
@@ -290,7 +305,7 @@ function StudentView({ auth, route, go, user }: Props) {
   </>;
 }
 
-function Enroll({ auth, go, user }: Props) {
+function Enroll({ auth, go, user, openProfile }: Props) {
   const { write, saving } = useMutation(auth);
   return <form data-draft method="post" onSubmit={e => {
     e.preventDefault();
@@ -302,7 +317,8 @@ function Enroll({ auth, go, user }: Props) {
     });
   }}>
     <fieldset disabled={saving}>
-      <p className="info"><BookOpen size={19} />请输入老师分享的选课邀请码。</p>
+      <p className="info"><BookOpen size={19} />{openProfile ? user.active?.workspaceName : '请输入老师分享的选课邀请码。'}</p>
+      {openProfile && <p className="pcc-notice">加入个人课程后会切换到老师的学习空间。</p>}
       <Field label="选课邀请码" name="invite" type="password" autoComplete="off" maxLength={128} />
       <Submit>确认选课</Submit>
     </fieldset>
@@ -418,6 +434,10 @@ function HistoryView(props: Props) {
 export function Academics(props: Props) {
   const { page } = props.route;
   const mobile = useMobileViewport();
+  if (page === 'history' && props.openProfile) {
+    const Archive = props.user.active?.role==='teacher' ? DesktopTeacherArchive : DesktopStudentArchive;
+    return <Archive key={props.route.lessonId ?? 'list'} {...props}/>;
+  }
   if (page === 'history' && mobile && props.user.active?.role === 'teacher')
     return <div className="edu-body tr-body" data-academic-page={page}><MobileTeacherRecaps {...props}/></div>;
   if (page === 'history' && props.user.active?.role === 'student') {
@@ -426,15 +446,19 @@ export function Academics(props: Props) {
       user={props.user} back={props.back} onAppearance={props.onAppearance}
       lessonId={props.route.lessonId} teacher={false} go={props.go} active="recap" />;
   }
-  if (page === 'lesson' && props.route.lessonId) return <LessonRoom key={props.route.lessonId} auth={props.auth}
+  if (page === 'lesson' && props.route.lessonId) return <LessonRoom key={props.route.lessonId} auth={props.auth} roomChrome={props.roomChrome}
     user={props.user} back={props.back} onAppearance={props.onAppearance}
     lessonId={props.route.lessonId} teacher={props.user.active?.role === 'teacher'} go={props.go}
     active={props.route.lessonTool || 'attendance'} />;
-  if (page === 'materials' || page === 'material' || page === 'upload') return <Materials {...props} />;
+  if (page === 'materials' || page === 'material' || page === 'upload') return <Materials {...props} desktop={!!props.openProfile} />;
+  if (props.openProfile && props.user.active?.role==='teacher' && (page==='roster' || page==='student'))
+    return <DesktopMembers key={props.route.groupId} {...props}/>;
   return <div className="edu-body" data-academic-page={page}>
     {page === 'history' ? <HistoryView {...props} /> :
       page === 'create' ? <Create {...props} /> : page === 'enroll' ? <Enroll {...props} /> :
-      page === 'detail' ? <Detail {...props} /> : page === 'roster' ? <RosterView {...props} /> :
-      page === 'student' ? <StudentView {...props} /> : <CatalogView {...props} />}
+      page === 'detail' ? <Detail key={props.route.groupId} {...props} /> : page === 'roster' ? <RosterView {...props} /> :
+      page === 'student' ? <StudentView {...props} /> :
+      props.openProfile && (page==='courses' || page==='schedule') ?
+        <DesktopCatalog {...props} openProfile={props.openProfile}/> : <CatalogView {...props} />}
   </div>;
 }

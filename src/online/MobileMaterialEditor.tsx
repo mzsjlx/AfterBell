@@ -1,5 +1,5 @@
 import { createContext, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { Bookmark, Check, ChevronRight, Download, NotebookPen, SwatchBook } from 'lucide-react';
+import { Bookmark, Check, ChevronRight, CloudOff, CloudUpload, Download, NotebookPen, RefreshCw, SwatchBook } from 'lucide-react';
 import { BunnyIcon } from '../components/assistant/Bunny';
 import { BookCoverArt } from '../components/mobile/BookCoverArt';
 import { SoftCloseIcon, SoftFolderPlusIcon } from '../components/mobile/MuseIcons';
@@ -150,11 +150,11 @@ export function MobileTargets({ groups, selected, toggle }: {
 }
 
 type Rights = Pick<MaterialDetail, 'download' | 'quiz' | 'retrieve'>;
-export type Delivery = { item: MaterialDetail; groups: MaterialGroup[]; rights: Rights };
+export type Delivery = { item: MaterialDetail; groups: MaterialGroup[]; rights: Rights; labels?: string[] };
 
 // Upload has already committed. One receipt key per grant lets the teacher
 // retry an interrupted request without uploading again or replaying other grants.
-export function DeliverMaterial({ delivery, auth, go }: Pick<MaterialProps, 'auth' | 'go'> & { delivery: Delivery }) {
+export function DeliverMaterial({ delivery, auth, go, desktop }: Pick<MaterialProps, 'auth' | 'go' | 'desktop'> & { delivery: Delivery }) {
   const { item, groups, rights } = delivery;
   const [keys] = useState(() => groups.map(() => requestKey()));
   const [index, advance] = useState(0);
@@ -181,6 +181,30 @@ export function DeliverMaterial({ delivery, auth, go }: Pick<MaterialProps, 'aut
     }, e => { if (!signal.aborted) report(errorText(e)); });
     return () => controller.abort();
   }, [groups, index, item, keys, problem, rights]);
+  if (desktop) return <div className="me-delivery" data-edited="true" data-delivering={problem ? undefined : ''} role="status">
+    <div className="pc-mat-notice" role={problem ? 'alert' : undefined}>
+      {problem ? <CloudOff size={20}/> : <CloudUpload size={20}/>}
+      <span>{problem || '正在下发…'}</span>
+    </div>
+    <div className="pc-mat-receipt">
+      <div>
+        <strong>{item.title} 已保存至我的资料</strong>
+        <p>{item.filename}　·　{fileSize(item.byteSize)}　·　V{item.revision}</p>
+      </div>
+      <div>
+        <p>已确认 {index} / {groups.length} 个班 · {delivery.labels?.[index] || groupName(groups[index])}</p>
+        <ol>{groups.map((group, n) =>
+          <li key={group.id}>
+            <span>{delivery.labels?.[n] || groupName(group)}</span>
+            <small>{n < index ? <><Check size={16}/>已确认</> : n > index ? '待下发' : problem ? '待确认' : '下发中'}</small>
+          </li>)}</ol>
+      </div>
+    </div>
+    {problem && <div className="pc-mat-retry">
+      <button type="button" onClick={() => go({ page: 'material', materialId: item.id }, true)}>查看资料和共享状态</button>
+      <button type="button" className="me-cta" onClick={() => report('')}><RefreshCw size={17}/>重试并继续下发</button>
+    </div>}
+  </div>;
   return <div className="me-delivery" data-delivering={problem ? undefined : ''} role="status">
     <strong>{item.title} 已保存至我的资料</strong>
     <p>已确认 {index} / {groups.length} 个班 · {groupName(groups[index])}</p>

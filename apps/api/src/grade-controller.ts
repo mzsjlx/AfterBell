@@ -15,11 +15,19 @@ class AssignmentProgressDto {
   @ApiProperty() pending!:number;
   @ApiProperty() returned!:number;
 }
+class DashboardProgressDto extends AssignmentProgressDto {
+  @ApiProperty() groupId!:string;
+  @ApiProperty() name!:string;
+  @ApiProperty() course!:string;
+  @ApiProperty({format:'date-time',description:'该教学班的发放截止时间，不含个人补交延期。'}) dueAt!:string;
+}
 class ClassProgressDto {
   @ApiProperty() groupId!:string;
   @ApiProperty({minimum:0}) pending!:number;
 }
 class SummaryDto {
+  @ApiProperty({required:false,type:[DashboardProgressDto],maxItems:5}) dashboard?:DashboardProgressDto[];
+  @ApiProperty({required:false,description:'当前至少有一个具备批阅权限的教学班。'}) dashboardCanReview?:boolean;
   @ApiProperty({required:false,type:[ClassProgressDto]}) classes?:ClassProgressDto[];
   @ApiProperty({minimum:0}) pending!:number;
   @ApiProperty({minimum:0}) personalMaterials!:number;
@@ -64,6 +72,7 @@ export class GradeController {
   @HttpCode(200)
   @ApiOperation({summary:'逐题复核、退回订正、成绩台账与导出',description:[
     'summary 返回本人待过目数、资料数。传 groupId 时附该班本人可批阅作业的统计和最近三项。传 byGroup=true 时仅附按班待复核数，不返回学生信息。',
+    'summary 单独传 dashboard=true 时附跨班批阅进度和当前批阅权限。按作业与教学班分行，有待过目的优先，其次按发放时间倒序，最多五行。待过目总数包含所有可见任务。',
     'roster 查询批阅范围。detail 按接收记录读取历次提交和可见反馈。',
     'precheck 进行客观题核对。review 按提交编号与批阅版本写入。batch 默认只处理 AI 初审。',
     'ledger 读取台账和校验凭据。rule、record、release 与 export 写入前重查范围、规则和版本。',
@@ -71,10 +80,11 @@ export class GradeController {
   ].join(' ')})
   @ApiParam({name:'action',enum:gradeActions})
   @ApiBody({schema:{type:'object',properties:{
+    questions:{type:'boolean',description:'仅教师查看本人已结束且仍有权限的课堂疑问，不返回提问者。'},
     metrics:{type:'boolean',description:'教师成绩分布与当期出勤，分段仅统计已发布或已更正的总评。'},
     classId:uuid,band:{type:'integer',minimum:0,maximum:4},gradeOrder:{type:'string',enum:['name','number','high','low','bonus']},
     learning:{type:'boolean',description:'学生本人学情。无班级时仅列各班已发布总评，有班级时附本班出勤。'},
-    groupId:uuid,byGroup:{type:'boolean'},assignmentId:uuid,recipientId:uuid,submissionId:uuid,revision,memberId:uuid,
+    groupId:uuid,byGroup:{type:'boolean'},dashboard:{type:'boolean'},assignmentId:uuid,recipientId:uuid,submissionId:uuid,revision,memberId:uuid,
     memberIds:{type:'array',items:uuid},source:{type:'string',enum:['ai','objective']},
     items:{type:'array',maxItems:500,items:{type:'object',properties:{recipientId:uuid,submissionId:uuid,revision}}},
     state:{type:'string',enum:['draft','returned','confirmed','published','corrected']},

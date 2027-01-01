@@ -10,6 +10,7 @@ import { Conversation } from './MessagesRoom';
 import { MobileInbox, Notifications } from './MobileMessageList';
 import './messages.css';
 import './mobile-messages.css';
+import { DesktopMessages } from './DesktopMessages';
 
 const filters = {
   all: '全部', unread: '未读', direct: '私信', class: '班级群', team: '小组', teacher: '同事', student: '学生',
@@ -116,7 +117,8 @@ function Directory(props: MessageProps) {
 export function Messages(props: MessageProps) {
   const { route } = props;
   const { messageTab, room, assignmentId, recipientId } = route;
-  useEffect(() => { if (!props.mobile) window.scrollTo(0, 0); }, [props.mobile, messageTab, room, route.offset]);
+  useEffect(() => { if (!props.mobile) { window.scrollTo(0, 0); } }, [props.mobile, messageTab, room, route.offset]);
+  if (props.desktop) return <DesktopMessages {...props} />;
   const content = messageTab === 'remind' ?
     <Reminder {...props} key={JSON.stringify([assignmentId, recipientId, route.groupId])} /> :
     room ? <Conversation {...props} room={room} key={room} /> :

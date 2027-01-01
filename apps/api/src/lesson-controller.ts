@@ -8,6 +8,7 @@ import { commands } from './lesson-write';
 import { interactions } from './activity-write';
 
 class ClassroomReplyDto {
+  @ApiPropertyOptional({description:'首次参与时间，评价或修改回答不改变此时刻'}) createdAt?: string;
   @ApiProperty() id!: string;
   @ApiProperty() memberId!: string;
   @ApiProperty() name!: string;
@@ -37,6 +38,7 @@ class PaceDto {
 }
 
 class ClassroomQuestionDto {
+  @ApiPropertyOptional({description:'署名提问的提交时间，匿名提问不返回'}) createdAt?: string;
   @ApiProperty() id!: string;
   @ApiProperty() round!: number;
   @ApiProperty() body!: string;
@@ -124,7 +126,7 @@ export class LessonController {
   @Post(':action')
   @HttpCode(200)
   @ApiOperation({summary:'已授权课次的开课、签到与更新',description:[
-    'list 用 groupId 筛选，history=true 查已下课，可传 month、kind、savedOnly。detail 传 lessonId。',
+    'list 用 groupId 筛选，history=true 查已下课，可传 month、kind、savedOnly，q 按课程、班级、讲次、主题、日期或小结检索，ascending=true 按时间升序。detail 传 lessonId。',
     '学生查已下课时可传 journal=true，附小结节选、本人出勤与互动分、指定班或首个可见班的资料与练习数量。',
     '开课教师查已下课时可传 teaching=true，附开课时讲次、同频、待跟进疑问与符合筛选条件的统计。',
     'watch 传 lessonId 和已读 version，变更或约 4 秒后返回本身份最新快照，重连可直接续读。',
@@ -145,6 +147,7 @@ export class LessonController {
     offset:{type:'integer',minimum:0},code:{type:'string',pattern:'^[0-9]{4}$',writeOnly:true},
     command:{type:'string',enum:commands},memberId:{type:'string',format:'uuid'},status:{type:'string',enum:['present','absent']},
     action:{type:'string',enum:interactions},kind:{type:'string',maxLength:24},month:{type:'string',pattern:'^[0-9]{4}-(0[1-9]|1[0-2])$'},
+    q:{type:'string',maxLength:80},ascending:{type:'boolean'},
     teaching:{type:'boolean'},journal:{type:'boolean'},savedOnly:{type:'boolean'},saved:{type:'boolean'},activityId:{type:'string',format:'uuid'},
     responseId:{type:'string',format:'uuid'},questionId:{type:'string',format:'uuid'},
     answer:{type:'string',maxLength:6000},prompt:{type:'string',maxLength:500},label:{type:'string',maxLength:60},

@@ -1,0 +1,243 @@
+/* 1-01 and TeacherCourses. Keep the cover in view as a large schedule scrolls. */
+.online-pc .pc-tc {
+  --tc-gap:1.85em;
+  color:var(--ink);
+  min-width:0;
+  padding:var(--tc-gap);
+  background:#fff;
+  border:1px solid #ddd3ca48;
+  border-radius:1.4em;
+  box-shadow:0 5px 26px #58412907;
+}
+.online-pc[data-theme=studio] .pc-tc {
+  border:0;
+  background:transparent;
+  padding-inline:.5em;
+  box-shadow:none;
+}
+.online-pc .pc-tc-plan {
+  display:grid;
+  grid-template-columns:minmax(0,2fr) minmax(0,3fr);
+  grid-template-rows:minmax(0,1fr);
+  height:clamp(30em,calc(100dvh - 10.8em),48em);
+  gap:var(--tc-gap);
+}
+.online-pc .pc-tc :is(h2,h3,p) { margin:0;line-height:1.35;color:inherit }
+.online-pc .pc-tc button { font-family:inherit;gap:.4em;min-height:2.5em }
+.online-pc .pc-tc button:focus-visible { outline:2px solid var(--hot);outline-offset:-2px }
+.online-pc .pc-tc button:hover { color:var(--hot) }
+.online-pc .pc-tc button > svg { width:1em;height:1em;flex:none }
+.online-pc .pc-tc-cover {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  padding-right:var(--tc-gap);
+  gap:1.35em;
+  border-right:1px solid var(--line);
+}
+.online-pc .pc-tc-cover > p { font-size:1.08em }
+.online-pc .pc-tc-cover > p span { white-space:pre;word-spacing:.34em }
+.online-pc .pc-tc-cover > button {
+  flex:none;
+  min-width:10em;
+  border:1px solid currentColor;
+  border-radius:3em;
+  gap:.85em;
+  font-size:1.04em;
+  font-weight:600;
+}
+.online-pc .pc-tc-volume {
+  position:relative;
+  flex:none;
+  width:min(96%,calc(69dvh - 14.5em),24em);
+  aspect-ratio:.695;
+  border-radius:1em .6em .6em 1em;
+  background:linear-gradient(145deg,#e9f3ff,#cee3ff 50%,#a1cdff);
+  box-shadow:inset 0 -4px 4px #38465728,inset 0 0 0 1px #728bb013,0 .75em 1.15em -.55em #60432f45;
+  color:#1f232c;
+  isolation:isolate;
+  container-type:inline-size;
+  overflow:hidden;
+}
+.online-pc .pc-tc-volume::before {
+  content:'';
+  position:absolute;
+  inset:0;
+  z-index:1;
+  pointer-events:none;
+  background:linear-gradient(90deg,#28558550,#92b8e4a1 3%,#d1e8ff8a 4%,#447bb064 7.8%,#f8fdff96 9%,#437aa484 10%,#fff5 11.1%,transparent 13%);
+  box-shadow:inset 0 -3px 5px #3846572b;
+}
+.online-pc .pc-tc-volume > svg { position:absolute;inset:0;width:100%;height:100%;z-index:-2 }
+.online-pc .pc-tc-volume::after {
+  content:'';
+  position:absolute;
+  z-index:-1;
+  inset:34% 0 0;
+  background:url('../../public/student-assets/desktop/sun-class.webp') right bottom /auto 100% no-repeat;
+  mask-image:linear-gradient(transparent,#000 10%);
+}
+.online-pc .pc-tc-volume h2 {
+  margin:15% 5% 2% 17%;
+  font-size:14cqw;
+  font-weight:800;
+  letter-spacing:-.025em;
+  line-height:1.22;
+  display:-webkit-box;
+  -webkit-line-clamp:2;
+  -webkit-box-orient:vertical;
+  overflow:hidden;
+}
+.online-pc .pc-tc-volume h2[data-length=medium] { font-size:9.8cqw;margin-top:11% }
+.online-pc .pc-tc-volume h2[data-length=long] { font-size:7.6cqw }
+.online-pc .pc-tc-volume p {
+  margin:0 6% 0 18%;
+  font-size:6cqw;
+  font-weight:550;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+}
+.online-pc[data-theme=studio] .pc-tc-volume {
+  background:radial-gradient(ellipse at 70% 98%,#e7ecf8 48%,#fff 49%,#ffeddd 65%,#f9faff 66%);
+  box-shadow:0 14px 31px #39364e20,inset 0 0 0 1px #1922560c;
+}
+.online-pc[data-theme=studio] .pc-tc-volume::before { opacity:.36 }
+.online-pc[data-theme=studio] .pc-tc-volume > svg { display:none }
+.online-pc[data-theme=studio] .pc-tc-volume::after {
+  inset:auto 5% 7% auto;
+  height:53%;
+  aspect-ratio:1;
+  mask-image:none;
+  background:url('../../public/student-assets/desktop/sun-poses.webp') right top /200% no-repeat;
+  filter:drop-shadow(0 6px 6px #6842241c);
+}
+.online-pc .pc-tc-table {
+  display:flex;
+  min-height:0;
+  flex-direction:column;
+  container-type:inline-size;
+}
+.online-pc .pc-tc-head,.online-pc .pc-tc h3 {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:1em;
+}
+.online-pc .pc-tc-head h2 { font-size:2em;font-weight:750;letter-spacing:-.03em }
+.online-pc .pc-tc-head > button { color:var(--sub);font-size:1.05em }
+.online-pc .pc-tc .edu-grid { display:block;min-width:0;overflow:auto;scrollbar-width:thin }
+.online-pc .pc-tc h3 {
+  border-bottom:1px solid var(--line);
+  padding:.45em 0;
+  font-size:1.45em;
+  font-weight:670;
+}
+.online-pc .pc-tc h3 span { color:#935400;font-size:.8em;font-weight:500 }
+.online-pc .pc-tc-plan h3 { margin-top:.87em }
+.online-pc .pc-tc .pc-tc-retry { align-self:flex-start;color:var(--hot) }
+.online-pc .pc-tc-row {
+  display:flex;
+  align-items:stretch;
+  position:relative;
+  gap:.6em;
+}
+.online-pc .pc-tc-row + .pc-tc-row::before {
+  content:'';
+  position:absolute;
+  inset:0 0 auto 2em;
+  border-top:1px solid var(--line);
+}
+.online-pc .pc-tc-row .edu-card {
+  display:flex;
+  align-items:center;
+  gap:1em;
+  min-width:0;
+  flex:1;
+  padding:1.18em 0;
+  border:none;
+  background:none;
+  border-radius:0;
+  font-size:inherit;
+}
+.online-pc .pc-tc-row .edu-card > span { flex:1;min-width:0;margin:0 }
+.online-pc .pc-tc-row .edu-card > b { color:var(--hot);font-weight:600;white-space:nowrap;margin:0 }
+.online-pc .pc-tc-row :is(time,strong) { font-size:1.33em;font-weight:650;line-height:1.42 }
+.online-pc .pc-tc-row time { align-self:flex-start;padding-left:1.52em;min-width:4.78em }
+.online-pc .pc-tc-row .edu-card small {
+  display:block;
+  margin-top:.15em;
+  color:var(--sub);
+  font-weight:480;
+  font-size:1.04em;
+  line-height:1.4;
+}
+.online-pc .pc-tc-row .edu-card time small { font-size:.66em;margin-top:.27em }
+.online-pc .pc-tc-row .pc-tc-pending {
+  flex:none;
+  color:var(--hot);
+  font-size:1.16em;
+  font-weight:620;
+  white-space:nowrap;
+}
+.online-pc .pc-tc-row .pc-tc-pending:hover { text-decoration:underline;text-underline-offset:.28em }
+.online-pc .pc-tc-row:hover { background:var(--hover) }
+.online-pc .pc-tc-plan time::before,.online-pc .pc-tc-plan .pc-tc-row:not(:last-child)::after {
+  position:absolute;
+  content:'';
+  pointer-events:none;
+}
+.online-pc .pc-tc-plan .pc-tc-row time::before {
+  left:.16em;
+  top:1.33em;
+  width:.6em;
+  height:.6em;
+  box-sizing:border-box;
+  border:2px solid #ffb319;
+  border-radius:100%;
+}
+.online-pc .pc-tc-plan .edu-grid > section:first-child .pc-tc-row:first-of-type time::before {
+  background:#ff9900;
+  box-shadow:inset 0 0 0 1px white;
+}
+.online-pc .pc-tc-plan .pc-tc-row:not(:last-child)::after {
+  top:2.75em;
+  bottom:-1.56em;
+  left:.596em;
+  border-left:1px solid var(--line);
+}
+.online-pc .pc-tc-catalog { padding-block:1.3em }
+.online-pc .pc-tc-catalog .pc-tc-head p { font-size:1.32em;font-weight:680 }
+.online-pc .pc-tc-catalog .pc-tc-head p span { font-size:.68em;margin-left:1.3em;color:var(--sub);font-weight:500 }
+.online-pc .pc-tc-catalog h3 { font-size:1.2em;margin-top:.8em }
+.online-pc .pc-tc-catalog h3 small { display:inline;margin-left:1em;color:var(--sub);font-size:.73em;font-weight:450 }
+.online-pc .pc-tc-catalog h3 button { flex:none;color:var(--sub);font-size:.78em;font-weight:500 }
+.online-pc .pc-tc-catalog .pc-tc-row .edu-card { padding:.86em 0 }
+.online-pc .pc-tc-catalog .pc-tc-row time { padding-left:0;min-width:7em;font-size:1.12em }
+.online-pc .pc-tc-catalog .pc-tc-row .edu-card time small { font-size:.82em }
+.online-pc .pc-tc-catalog .pc-tc-row .edu-card > span {
+  display:grid;
+  grid-template-columns:1.1fr 1.2fr 1fr;
+  align-items:center;
+  gap:1.2em;
+}
+.online-pc .pc-tc-catalog .pc-tc-row .edu-card > span small { font-size:.94em }
+.online-pc .pc-tc-catalog .pc-tc-row .edu-card > span small:last-child { grid-column:3 }
+.online-pc .pc-tc-catalog .pc-tc-row .edu-card strong { font-size:1.06em }
+.online-pc .pc-tc-catalog .pc-tc-row + .pc-tc-row::before { left:0 }
+.online-pc .pc-tc-plan .pc-tc-table {font-size:1.09em}
+@container (max-width:570px) {
+  .online-pc .pc-tc-row { font-size:.89em;gap:.3em }
+  .online-pc .pc-tc-row .edu-card { gap:.5em }
+  .online-pc .pc-tc-row .edu-card time { min-width:4.5em }
+  .online-pc .pc-tc-plan .pc-tc-head h2 { font-size:1.72em }
+}
+@media (max-height:800px) {
+  .online-pc .pc-tc { --tc-gap:1.35em }
+  .online-pc .pc-tc-plan { height:clamp(30em,calc(100dvh - 9.75em),42em) }
+  .online-pc .pc-tc-volume { width:min(94%,calc(69dvh - 13.3em)) }
+  .online-pc .pc-tc-cover { gap:.95em }
+  .online-pc .pc-tc-plan h3 { margin-top:.46em;font-size:1.27em }
+  .online-pc .pc-tc-plan .pc-tc-row { font-size:.9em }
+}

@@ -172,6 +172,10 @@ test('P08 class ledger uses real review attempts, classroom entries and immutabl
       assert.deepEqual(mine.problems,[]);
       const published = row(mine);
       const detail = await read(student,{learning:true});
+      assert.equal(detail.chapters[0].sources[0].prompt,'请简述守恒规律。');
+      assert.equal(detail.topics[0].sources[0].recipientId,published.tasks[0].recipientId);
+      assert.equal(calculated.problems[0].students[0].recipientId,published.tasks[0].recipientId);
+      assert.equal(calculated.problems[0].topic,'电荷守恒');
       assert.equal(detail.attended,1);
       assert.equal(detail.meetings,1);
       assert.equal((await read(teacher,{learning:true})).meetings,undefined);

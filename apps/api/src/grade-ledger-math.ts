@@ -75,6 +75,7 @@ export function percent(points: number, max: number) {
 // counts until after filtering to avoid averaging student averages.
 export type TopicFact = {
   name: string; percent: number; error: boolean;
+  recipientId?: string; lessonId?: string|null;
   chapter?: string; questionKey?: string; title?: string; prompt?: string;
 };
 export function summarize(facts: TopicFact[], dimension: 'name'|'chapter' = 'name'): LedgerTopicDto[] {

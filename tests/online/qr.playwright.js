@@ -98,6 +98,11 @@ async page => {
     const me=p=>p.evaluate(async()=>{const data=await (await fetch('/auth/me')).json();return data.user;});
     const a=await me(mobile), b=await me(pc);
     check(a.id===b.id && a.sessionId!==b.sessionId && b.personal===false,'电脑会话未独立或默认不是公共设备');
+    stage='扫码后进入当前学生的学习首页';
+    await pc.getByRole('heading',{name:'学习首页',exact:true}).waitFor();
+    const navigation=pc.getByRole('navigation',{name:'主导航',exact:true});
+    check(b.active?.role==='student' && await button(navigation,'首页').getAttribute('aria-current')==='page' &&
+      !await button(navigation,'作业批阅').count(),'扫码领取后的身份与首页不符');
     stage='手机远程撤销电脑会话';
     const success=await mobile.evaluate(async sessionId=>{
       const state=await (await fetch('/auth/me')).json();
@@ -107,6 +112,7 @@ async page => {
     check(success && !(await me(pc)) && !!(await me(mobile)),'撤销目标会话失败');
     await pc.reload();
     await pc.locator('main[data-state=signed-out]').waitFor();
+    check(!await navigation.count(),'远程撤销后仍展示学生桌面');
     check(!issues.length,issues[0]);
     return 'P11 手机确认登录通过。两端独立浏览器使用二维码链接，核对码一致，拒绝后重新发起，断网重查且不重复授权，手机确认、电脑领取公共会话、远程撤销，四种宽度与两种主题。未用实体相机。';
   } catch(e) {

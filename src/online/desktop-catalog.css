@@ -1,0 +1,141 @@
+/* L-01, 1-01 and the revised 8-05 empty state. Keep the desktop shell in charge of scale. */
+.online-pc .pc-catalog-slot,.online-pc .pcc-tools,.online-pc .pcc-modes,.online-pc .pcc-options,
+.online-pc .pcc-pages,.online-pc .pcc-week,.online-pc .pcc-blank>div {
+  display:flex;align-items:center;min-width:0;gap:.8em
+}
+.online-pc .pc-catalog-slot {flex:1}
+.online-pc .pc-head:has(.pc-catalog-slot) h1 {font-size:2.12em;white-space:nowrap}
+.online-pc .pc-head:has(.pc-catalog-slot)>button:first-child {width:1.8em;background:none}
+.online-pc .pcc-count {color:var(--sub);font-size:1.21em;white-space:nowrap}
+.online-pc .pc-catalog {min-width:0;color:var(--ink)}
+.online-pc :is(.pc-catalog,.pc-catalog-slot) :is(button,select,input):focus-visible {outline:2px solid #bc6100;outline-offset:2px}
+.online-pc :is(.pc-catalog-slot,.pcc-tools) form.edu-search {
+  display:flex;flex-flow:row-reverse nowrap;align-items:center;gap:.25em;margin-left:auto;
+  max-width:24em;height:2.72em;padding:0 1em 0 .4em;min-width:0;border-radius:3em;
+  font-size:1.02em;border:1px solid #807c883d;background:#ffffff75
+}
+.online-pc .pc-catalog-slot form.edu-search {width:50%}
+.online-pc :is(.pc-catalog-slot,.pcc-tools) .edu-search input {padding:0;height:100%;width:100%;font:inherit;background:none;border:0;outline:none}
+.online-pc .pcc-tools form.edu-search {width:clamp(10em,22vw,20em);background:#f5f5f7;border-color:transparent;border-radius:.9em}
+.online-pc .pcc-notice {color:var(--sub);margin:0 0 1em;font-size:.96em}
+.online-pc :is(.pc-catalog-slot,.pcc-tools) .edu-search button {height:100%}
+.online-pc :is(.pc-catalog-slot,.pcc-tools) .edu-search svg {width:1.26em;height:1.26em}
+.online-pc :is(.pc-catalog-slot,.pcc-tools) .edu-search:focus-within {outline:2px solid #bd812b}
+.online-pc .pcc-tools {padding:.17em 0 .82em;justify-content:space-between;border-bottom:1px solid var(--line)}
+.online-pc[data-teacher=true] .pcc-tools {border:0}
+.online-pc .pcc-modes {gap:.35em;flex:none}
+.online-pc .pcc-tools button,.online-pc .pcc-week button {font-weight:550;white-space:nowrap;border-radius:2em;min-height:2.45em;gap:.55em;padding:0 1.12em}
+.online-pc .pcc-modes button {font-size:1.08em;min-width:6em;color:var(--sub)}
+.online-pc .pcc-modes button:hover,.online-pc .pcc-week button:hover,.online-pc .pcc-pages button:hover {background:var(--hover)}
+.online-pc .pcc-modes button[aria-pressed=true],.online-pc .pcc-pages button[aria-current] {
+  background:linear-gradient(#fff6,transparent),var(--sel);color:var(--ink);font-weight:700;
+  box-shadow:0 1px 4px #7a523620,inset 0 0 0 1px #fff
+}
+.online-pc .pcc-tools svg,.online-pc .pcc-pages svg,.online-pc .pcc-week svg {width:1.28em;height:1.28em}
+.online-pc .pcc-term {display:flex;position:relative;align-items:center;gap:0;min-width:0}
+.online-pc .pcc-term select,.online-pc .pcc-options .pcc-add,.online-pc .pcc-blank button {
+  border:1px solid #807c883d;border-radius:2em;font:inherit;min-height:2.6em;
+  background:#ffffff8a;color:inherit;padding:0 1em;cursor:pointer
+}
+.online-pc .pcc-term select {appearance:none;padding-right:2.6em;max-width:14em;min-width:0;text-overflow:ellipsis}
+.online-pc .pcc-term svg {position:absolute;right:.76em;pointer-events:none;width:1em;height:1em}
+.online-pc .pc-catalog-slot .pcc-term select {font-size:1.1em;background:none;border:none;padding-left:.35em}
+.online-pc .pcc-add:hover {background:var(--hover)}
+.online-pc .pcc-pages {padding:.55em .2em 0;gap:.25em;border-top:1px solid var(--line)}
+.online-pc .pcc-pages span {margin-right:auto;color:var(--sub)}
+.online-pc .pcc-pages button {height:2.5em;width:2.5em;border-radius:50%}
+.online-pc:has(.pcc-blank) .account-body {background:white}
+.online-pc .pcc-tools[data-empty=true] {border-top:1px solid var(--line);padding:1.5em 0 0;border-bottom:none}
+.online-pc .pcc-blank {min-height:calc(100dvh - 13em);display:flex;flex-direction:column;justify-content:center;align-items:center;gap:1.05em}
+.online-pc .pcc-blank .pet {width:11.6em;background-position:left bottom}
+.online-pc .account-body .pcc-blank h2 {font-size:1.45em;margin:0}
+.online-pc .pcc-blank p {color:var(--sub);margin:0 0 .7em}
+.online-pc .pcc-blank .pcc-term select,.online-pc .pcc-blank button {border-radius:.7em;min-height:2.85em}
+.online-pc .pcc-blank .pcc-term select {font-weight:650;border:0;background:linear-gradient(155deg,#ffe292,#ffc044)}
+.online-pc[data-theme=studio] .pcc-blank .pcc-term select {background:#24252a;color:white}
+.online-pc[data-theme=studio] .pcc-blank .pcc-term svg {color:white}
+.online-pc .pcc-term option {background:white;color:var(--ink)}
+.online-pc .pcc-stacks {container-type:inline-size;padding-bottom:1.45em}
+.online-pc .pcc-shelf {
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:2.85cqw 4.1cqw;
+  position:relative;gap:5.4cqw;isolation:isolate
+}
+.online-pc .pcc-shelf::before,.online-pc .pcc-shelf::after {
+  content:'';position:absolute;left:0;right:0;z-index:-1
+}
+.online-pc .pcc-shelf::before {bottom:2.1cqw;height:1.5cqw;background:linear-gradient(#f7f3f0,#fff);clip-path:polygon(2% 0,98% 0,100% 100%,0 100%)}
+.online-pc .pcc-shelf::after {bottom:1cqw;height:1.1cqw;background:linear-gradient(#eee6e0,#faf8f7);
+  box-shadow:0 .9cqw 1.9cqw #9d5e263c,0 1.9cqw 2cqw -.5cqw #ffc67048;border-radius:0 0 .3cqw .3cqw}
+.online-pc[data-theme=studio] .pcc-shelf::before {background:linear-gradient(#f2f2f6,#fff)}
+.online-pc[data-theme=studio] .pcc-shelf::after {background:linear-gradient(#e0e2e9,#fafafa);box-shadow:0 1.2cqw 1.8cqw #444b6121}
+.online-pc .pcc-shelf button {display:block;container-type:inline-size;min-width:0;text-align:left;transition:translate .18s;border-radius:.45em}
+.online-pc .pcc-shelf button:hover {translate:0 -.32em}
+.online-pc .pcc-volume {
+  --paper:#e2eefc;--dye:#5796e0;display:block;position:relative;overflow:hidden;
+  background:linear-gradient(120deg,#ffffff57,transparent 45%),var(--paper);
+  border-radius:5cqw 2.8cqw 2.8cqw 4cqw;aspect-ratio:4/4.9;
+  box-shadow:-4cqw 5cqw 9cqw #55402c20,0 1.2cqw 1.5cqw #34231635,inset 0 0 1px #0003;
+  padding:14.5% 5% 0 16%;color:#1b1a1e;isolation:isolate
+}
+.online-pc .pcc-volume[data-art="1"] {--paper:#ffecdf;--dye:#ff9a45}
+.online-pc .pcc-volume[data-art="2"] {--paper:#eee6fc;--dye:#9875dc}
+.online-pc .pcc-volume[data-art="3"] {--paper:#fff1d5;--dye:#ffbd31}
+.online-pc .pcc-volume[data-art="4"] {--paper:#eaf0f6;--dye:#648bb5}
+.online-pc .pcc-volume[data-art="5"] {--paper:#fff1e1;--dye:#ee9441}
+.online-pc .pcc-volume[data-art="6"] {--paper:#e2eafd;--dye:#628bd4}
+.online-pc .pcc-volume[data-art="7"] {--paper:#ffebe4;--dye:#da7458}
+.online-pc .pcc-volume::after {content:'';position:absolute;inset:0;pointer-events:none;
+  background:linear-gradient(90deg,#1e161631,#fff7 3.4%,#29160520 5.7%,#fff6 7%,transparent 8.1%),
+  linear-gradient(0deg,#0002,#fff5 1%,transparent 1.5%,transparent 98%,#fff6)}
+.online-pc .pcc-volume svg {width:100%;height:58%;color:var(--dye);position:absolute;left:0;bottom:0;z-index:-1}
+.online-pc .pcc-volume strong,.online-pc .pcc-volume small {
+  display:-webkit-box;overflow:hidden;-webkit-line-clamp:2;-webkit-box-orient:vertical;line-height:1.36
+}
+.online-pc .pcc-volume strong {font-size:13cqw;letter-spacing:-.05em;font-weight:760}
+.online-pc .pcc-volume strong[data-length=long] {font-size:10.2cqw}
+.online-pc .pcc-volume small {font-size:max(12px,8.4cqw);margin-top:2.5cqw;color:inherit;-webkit-line-clamp:1}
+.online-pc .pcc-volume small+small {font-size:max(12px,7cqw);-webkit-line-clamp:2}
+.online-pc .pcc-list>button,.online-pc .pcc-session {
+  color:inherit;display:grid;grid-template-columns:4em 1.2fr 1fr 1fr 1.6em;
+  width:100%;text-align:left;align-items:center;gap:1.5em;padding:1em;
+  border-bottom:1px solid var(--line);line-height:1.65
+}
+.online-pc .pcc-list>button:hover,.online-pc .pcc-session:hover {background:var(--hover)}
+.online-pc .pcc-list .pcc-volume {width:3em;padding:0;border-radius:.25em;box-shadow:0 4px 7px #2222}
+.online-pc :is(.pcc-list,.pcc-calendar) strong {font-size:1.18em}
+.online-pc :is(.pcc-list,.pcc-calendar) small {font-size:.94em;color:var(--sub)}
+.online-pc .pcc-calendar {margin-top:1em;padding:1.5em 2em;background:white;border-radius:1.3em;border:1px solid var(--line)}
+.online-pc[data-theme=studio] .pcc-calendar {border:none;padding-inline:1em}
+.online-pc .pcc-week>div {margin-left:auto;padding:.23em;background:#f7f6f5;border-radius:2em}
+.online-pc .pcc-week button {padding:0 .85em}
+.online-pc .pcc-week [aria-pressed=true] {background:white;box-shadow:0 1px 4px #25252523}
+.online-pc .pcc-week label {display:flex;gap:.6em;align-items:center}
+.online-pc .pcc-week input {font:inherit;font-weight:650;cursor:pointer;color:inherit;border:0;background:transparent}
+.online-pc .pcc-days {display:grid;grid-template-columns:repeat(7,1fr);gap:.55em;margin:1em 0 1.6em}
+.online-pc .pcc-days button {flex-direction:column;line-height:1.3;gap:.4em;min-height:6.45em;border-radius:.92em;color:var(--sub)}
+.online-pc .pcc-days button:hover {background:var(--hover)}
+.online-pc .pcc-days button[aria-pressed=true] {background:var(--sel);color:var(--ink)}
+.online-pc[data-theme=studio] .pcc-days button[aria-pressed=true] {background:#26262a;color:white}
+.online-pc .pcc-days i {min-height:1.26em;font-style:normal;font-size:.88em}
+.online-pc .pcc-calendar .pcc-date h2 {display:flex;align-items:center;gap:.7em;margin:1.3em 0 .2em;font-size:1.32em}
+.online-pc .pcc-date h2 small {font-weight:500;color:var(--hot);font-size:.76em}
+.online-pc .pcc-session {grid-template-columns:9em minmax(0,1.35fr) minmax(0,1fr) minmax(0,.85fr) 1.5em}
+.online-pc .pcc-session>time,.online-pc .pcc-session>span:nth-of-type(3) {display:flex;gap:.5em;align-items:center}
+.online-pc .pcc-session svg {width:1.2em;flex:none}
+.online-pc .pcc-session time svg {color:var(--hot)}
+@media (max-height:800px) {
+  .online-pc .pcc-shelf {padding:2.3cqw 5.6cqw;gap:6.4cqw}
+  .online-pc .pcc-shelf::before {bottom:1.55cqw}
+  .online-pc .pcc-shelf::after {bottom:.45cqw}
+}
+@media (max-width:1199px) {
+  .online-pc .pcc-tools {gap:.45em}
+  .online-pc .pcc-tools button {padding-inline:.8em;min-width:0}
+  .online-pc .pcc-options {gap:.45em}
+  .online-pc .pcc-term select {max-width:10em}
+  .online-pc .pcc-calendar {padding:1.25em}
+  .online-pc .pcc-session {gap:.6em;padding-inline:.3em}
+}
+@media (prefers-reduced-motion:reduce) {
+  .online-pc .pcc-shelf button {transition:none}
+}

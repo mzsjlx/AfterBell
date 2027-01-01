@@ -1,4 +1,4 @@
-import { useEffect } from 'react';
+import { useEffect, useRef } from 'react';
 import { BookOpen, ChevronRight, CirclePlay, FlaskConical, Layers, Plus, RefreshCw, UsersRound } from 'lucide-react';
 import type { Controls, User } from './auth';
 import { useAcademic, type Route, type Navigate } from './study';
@@ -10,6 +10,9 @@ import { projects, questions, answers, endpoint, type ResearchPage, type Researc
 import { useMobileViewport } from './mobile-navigation';
 import { LabBack, MobileResearch, MobileResearchTop } from './MobileResearch';
 import './research.css';
+import { ResearchHeader } from './DesktopResearchShell';
+import { DesktopResearchProjects } from './DesktopResearchProjects';
+import { DesktopResearchForum } from './DesktopResearchForum';
 
 const projectIcons = { preview: BookOpen, simulation: FlaskConical, case: Layers, video: CirclePlay };
 
@@ -80,11 +83,18 @@ function List({ data, route, go, teacher, group }: ResearchProps) {
   </>;
 }
 
-type Props = { auth: Controls; user: User; route: Route; go: Navigate; back: () => void; onAppearance?: () => void };
-export function Research({ auth, user, route, go, back, onAppearance }: Props) {
+type Props = { auth: Controls; user: User; route: Route; go: Navigate; back: () => void; onAppearance?: () => void; fromMessage?: boolean; trial?: boolean };
+export function Research({ auth, user, route, go, back, onAppearance, fromMessage, trial }: Props) {
   const { researchTab: tab, researchId: id, groupId, lessonId, kind, topic, q, researchOrder: order } = route;
   const teacher = user.active?.role === 'teacher';
-  const mobile = useMobileViewport() && (teacher || user.active?.role === 'student');
+  const narrow = useMobileViewport() && (teacher || user.active?.role === 'student');
+  const body = useRef<HTMLDivElement>(null);
+  // Keep the form component mounted when the viewport changes during editing.
+  const layout = useRef({route,narrow});
+  if (layout.current.route!==route || tab==='create' || !body.current?.querySelector('[data-paper-leave]'))
+    layout.current = {route,narrow};
+  const mobile=layout.current.narrow;
+  const desktop=!mobile && !trial;
   const forum = tab === 'ask' || tab === 'questions' || tab === 'question';
   const list = !tab || tab === 'questions' || tab === 'projects';
   const result = useAcademic<ResearchPage>(auth, endpoint(forum ? 'questions' : 'projects'), {
@@ -96,23 +106,28 @@ export function Research({ auth, user, route, go, back, onAppearance }: Props) {
   useEffect(() => { if (!mobile) window.scrollTo(0, 0); }, [mobile,tab,id,groupId,route.offset]);
   if (!data || !group) return <div className="edu-body mat-body">
     {mobile && <LabBack back={back} />}
+    {desktop && (data || result.error) && <button type="button" className="mat-link" onClick={back}>返回</button>}
     {data ? <div className="edu-quiet">暂无可访问的教学班</div> : <Pending {...result} />}
     {(groupId || lessonId) && result.error && <button className="mat-link" onClick={() =>
       go({ page: 'research', researchTab: forum ? 'questions' : 'projects' }, true)}>重新选择教学班</button>}
   </div>;
-  const props = { auth, route, go, teacher, group, data, reload };
-  return <div className={'edu-body mat-body rs-body' + (mobile ? list ? ' mobile-lab' : ' mobile-lab lab-detail' : '')}
-    data-lab-teacher={mobile && teacher || undefined} key={group.id}>
-    {mobile ? <MobileResearchTop {...props} list={list} back={back}/> : <div className="edu-controls mat-group">
-      {(list || (tab === 'ask' && !groupId)) ? <select aria-label="研学教学班" value={group.id} onChange={e =>
-        go({ page: 'research', researchTab: tab, groupId: e.target.value, lessonId, topic: tab === 'ask' ? topic : undefined }, true)}>
+  const props = { auth, route, go, teacher, group, data, reload, back, onAppearance, fromMessage };
+  const creating=tab==='create' && group.canPublish;
+  return <div ref={body} className={'edu-body mat-body rs-body' + (mobile ? list ? ' mobile-lab' : ' mobile-lab lab-detail' : desktop ? ' prc' : '')}
+    data-lab-teacher={mobile && teacher || undefined} data-section={forum?'questions':'projects'} key={group.id}>
+    {mobile ? <MobileResearchTop {...props} list={list} back={back}/> :
+      desktop ? creating && <ResearchHeader {...props} title="新建项目" parent="实验与研学" onBack={back}/> :
+      <div className="edu-controls mat-group">
+      {(list || (tab === 'ask' && (!groupId || route.chooseResearchGroup))) ? <select aria-label="研学教学班" value={group.id} onChange={e =>
+        go({ page: 'research', researchTab: tab, groupId: e.target.value, lessonId, chooseResearchGroup: tab === 'ask' }, true)}>
         {data.groups.map(g => <option key={g.id} value={g.id}>{g.course} · {g.name}</option>)}
       </select> : <strong>{group.course} · {group.name}</strong>}
       {list && <button className="mat-action" aria-label="刷新研学" onClick={reload}><RefreshCw size={16} /></button>}
       {!list && <button className="mat-link" onClick={back}>返回</button>}
     </div>}
-    {list ? (mobile ? <MobileResearch {...props} onAppearance={onAppearance}/> : <List {...props} />) :
-      tab === 'create' && group.canPublish ? <ProjectEditor {...props} /> :
+    {creating ? <ProjectEditor {...props}/> :
+      desktop ? forum ? <DesktopResearchForum {...props}/> : <DesktopResearchProjects {...props}/> :
+      list ? mobile ? <MobileResearch {...props}/> : <List {...props}/> :
       tab === 'ask' && !teacher ? <QuestionEditor {...props} /> :
       tab === 'question' && id && data.questions[0] ? <QuestionDetail {...props} mobile={mobile} item={data.questions[0]} /> :
       tab === 'project' && id && data.projects[0] ? <ProjectDetail {...props} item={data.projects[0]} /> :

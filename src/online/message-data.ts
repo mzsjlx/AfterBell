@@ -12,7 +12,7 @@ export type Receipt = Schemas['MailReceiptDto'];
 export type Sent = Schemas['ReminderSentDto'];
 export type MessageProps = {
   auth: Controls; route: Route; user: User; go: Navigate; back: () => void; drafts: Map<string, string>;
-  mobile?: boolean; onAppearance?: () => void; studio?: boolean; rootTab?: boolean;
+  desktop?: boolean; mobile?: boolean; onAppearance?: () => void; studio?: boolean; rootTab?: boolean;
 };
 export const box = (name: string) => '/community/message-' + name;
 export const canNotify = (room: Room) => room.kind === 'class' && room.canPublish === true;
@@ -30,7 +30,7 @@ export function forget(drafts: Map<string, string>, room: string) {
 
 // This map lives only for the active account. Keep an uncertain send's request id
 // when moving between conversations, without persisting message text on disk.
-export function useDraft({ drafts, auth }: MessageProps, key: string, initial = '') {
+export function useDraft({ drafts, auth }: MessageProps, key: string, initial = '', keepCleared = true) {
   const [value, set] = useState(() => drafts.get(key) ?? initial);
   const [saving, busy] = useState(false);
   const [error, report] = useState('');
@@ -41,7 +41,7 @@ export function useDraft({ drafts, auth }: MessageProps, key: string, initial = 
     if (pending.current) return;
     set(next);
     report('');
-    if (next || initial) drafts.set(key, next);
+    if (next || (initial && keepCleared)) drafts.set(key, next);
     else drafts.delete(key);
   }
   async function send<T>(action: string, payload: object, done: (data: T) => void,

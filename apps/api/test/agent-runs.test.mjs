@@ -121,6 +121,10 @@ test('P10 小铃工具、个人记忆与任务生命周期',async t=>{
       await restart();
       assert.deepEqual((await run(second,key)).checked,[0,1]);
       assert.deepEqual((await student.agent('history',{groupId})).items.map(r=>r.id),[a.id]);
+      const q=a.prompt.slice(0,6);
+      assert.deepEqual((await student.agent('history',{groupId,q})).items.map(r=>r.id),[a.id]);
+      assert.equal((await student.agent('history',{groupId,q:'不匹配的提问_%'})).items.length,0);
+      assert.equal((await peer.agent('history',{groupId,q})).items.length,0);
       assert.equal((await peer.agent('history',{groupId})).items.length,0);
       for (const outsider of [teacher,peer,other]) {
         await outsider.agent('result',{id:a.id},404);

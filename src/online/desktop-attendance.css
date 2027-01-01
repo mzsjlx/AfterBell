@@ -1,0 +1,258 @@
+/* PC05-A · the room shell owns the title bar, rail and connection banner. */
+.online-pc .pca {
+  --pca-fill: linear-gradient(125deg, #ffd464, #ffc422);
+  --pca-text: #231905;
+  --pca-space: clamp(1.15em, 3.75vh, 2.45em);
+  --pca-height: calc(100dvh - var(--room-head));
+  min-width: 0;
+  color: var(--ink);
+  font-size: var(--pc-unit);
+}
+.online-pc[data-theme=studio] .pca {
+  --pca-fill: linear-gradient(155deg, #38383a, #19191a);
+  --pca-text: white;
+}
+.online-pc .pca :is(h1,h2) { margin: 0; color: var(--ink); line-height: 1.22; font-weight: 750; }
+.online-pc .pca button {
+  display: inline-flex; justify-content: center; align-items: center; gap: .48em;
+  min-width: 0; background: transparent; color: inherit; border: none; padding: 0;
+  font: inherit; white-space: nowrap;
+}
+.online-pc .pca button:enabled:hover { color: var(--hot); }
+.online-pc .pca button:disabled { opacity: .52; }
+.online-pc .pca :is(button,select):focus-visible { outline: 2px solid var(--hot); outline-offset: 2px; }
+.online-pc .pca .pca-primary {
+  background: var(--pca-fill); color: var(--pca-text); border-color: transparent;
+  font-weight: 700; border-radius: 2em;
+}
+.online-pc .pca .pca-primary:enabled:hover { color: var(--pca-text); filter: brightness(1.05); }
+.online-pc .pca-teacher {
+  display: grid;
+  grid-template-columns: minmax(0,1.55fr) minmax(0,1fr);
+  padding: var(--pca-space) var(--pc-pad) 1em;
+  min-height: var(--pca-height);
+}
+.online-pc .pca-main { min-width: 0; padding-right: var(--pc-pad); }
+.online-pc .pca-heading {
+  display: flex; justify-content: space-between; align-items: center;
+  gap: .75em; min-height: 3.25em;
+}
+.online-pc .pca-heading h1 { font-size: 2.63em; }
+.online-pc .pca-roll .pca-heading h2 { font-size: 2.07em; margin: 0; }
+.online-pc .pca-heading button { font-size: 1.25em; padding: .35em; }
+.online-pc .pca-ticket {
+  position: relative; isolation: isolate; container-type: inline-size;
+  display: flex; flex-direction: column; justify-content: center;
+  margin: var(--pca-space) 0; width: 100%; aspect-ratio: 1.82;
+  min-height: 15em; max-height: 45vh;
+  color: #131313; border-radius: 1.2em; overflow: hidden;
+  background: #e2f0ff url('../../public/student-assets/desktop/sun-class.webp') 60% 50% / cover no-repeat;
+}
+.online-pc .pca-ticket::before {
+  content: ''; position: absolute; inset: 0; z-index: -1;
+  background: linear-gradient(90deg,#fff4, #fff3 43%, transparent 58%);
+}
+.online-pc .pca-caption {
+  display: flex; align-items: center; gap: .72em;
+  margin-left: 5%; font-size: min(4.5cqw, 4.1vh); font-weight: 730;
+}
+.online-pc .pca-caption span, .online-pc .pca-count > span:last-child {
+  display: inline-flex; align-items: center; gap: .3em; font-weight: 500;
+}
+.online-pc .pca-caption span { font-size: max(13px,.64em); }
+.online-pc .pca-ticket .ls-digits {
+  margin: 1.95cqw 0 3cqw 5%; max-width: none; width: 46%; gap: 2%;
+}
+.online-pc .pca-ticket .ls-digits span {
+  background: none; aspect-ratio: auto;
+  font: 900 min(15.7cqw,14vh)/1 'Arial Black', Arial, sans-serif;
+}
+.online-pc .pca-ticket > strong { margin: 2.8cqw 0 3.7cqw 5%; font-size: 7.6cqw; }
+.online-pc .pca-group {
+  margin-left: 5.4%; width: 47%; font-size: max(14px,2.9cqw); font-weight: 600;
+  overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical;
+}
+.online-pc .pca-actions { display: flex; align-items: center; gap: .78em; margin-bottom: var(--pca-space); }
+.online-pc .pca-actions > div { flex: 1; }
+.online-pc .pca-actions button {
+  font-size: 1.2em; min-height: 2.6em; padding: 0 1.25em;
+  border: 1px solid currentColor; border-radius: 2em;
+}
+.online-pc .pca-actions .pca-primary { font-size: 1.31em; border-color: transparent; }
+.online-pc .pca-main .ls-warning { margin-bottom: 1em; }
+.online-pc .pca-stats { padding: var(--pca-space) .35em 0; border-top: 1px solid var(--line); }
+.online-pc .pca-stats > div {
+  display: flex; flex-wrap: wrap; align-items: center; gap: .5em 2em; font-size: 1.68em;
+}
+.online-pc .pca-stats :is(strong,b:last-child) { font-size: 1.14em; }
+.online-pc .pca-stats b:last-child { margin-left: auto; }
+.online-pc .pca-stats progress {
+  appearance: none; display: block; margin: 1em 0 .68em; width: 100%; height: 1.02em;
+  overflow: hidden; background: #e8e8eb; border: none; border-radius: 1em;
+}
+.online-pc .pca-stats progress::-webkit-progress-bar { background: #e8e8eb; }
+.online-pc .pca-stats progress::-webkit-progress-value { background: var(--pca-fill); border-radius: 1em; }
+.online-pc .pca-stats progress::-moz-progress-bar { background: var(--pca-fill); border-radius: 1em; }
+.online-pc .pca-stats small { color: var(--sub); font-size: .92em; }
+
+/* Keep the search and review controls available while the roster grows. */
+.online-pc .pca-roll {
+  display: flex; flex-direction: column; min-width: 0; min-height: 29em;
+  height: calc(var(--pca-height) - var(--pca-space) - 1.3em);
+  border-left: 1px solid var(--line); padding-left: var(--pc-pad);
+}
+.online-pc .pca-heading select {
+  max-width: 45%; background: transparent; color: var(--sub);
+  font: inherit; border: none; padding: .5em .3em; cursor: pointer;
+}
+.online-pc .pca-tabs { display: flex; align-items: center; gap: 2.15em; margin: .95em 0 1.34em; }
+.online-pc .pca-tabs button {
+  position: relative; font-size: 1.46em; color: var(--sub); padding: .25em .05em .46em;
+}
+.online-pc .pca-tabs button + button::before {
+  content: ''; position: absolute; height: .92em; left: -.74em; border-left: 1px solid #babac1;
+}
+.online-pc .pca-tabs button[aria-pressed=true] { color: var(--ink); font-weight: 700; }
+.online-pc .pca-tabs button[aria-pressed=true]::after {
+  content: ''; position: absolute; inset: auto 0 0; height: .17em; background: #efaa22; border-radius: 1em;
+}
+.online-pc[data-theme=studio] .pca-tabs button[aria-pressed=true]::after { background: var(--ink); }
+.online-pc .pca-search {
+  display: flex; align-items: center; gap: .7em; border: 1px solid #aaa8af; border-radius: 2em;
+  font-size: 1.12em; min-height: 2.65em; padding: 0 1em; margin-bottom: .74em;
+}
+.online-pc .pca-search:focus-within { outline: 2px solid var(--hot); }
+.online-pc .pca-search input {
+  background: transparent; border: 0; padding: 0; font: inherit; width: 100%; color: var(--ink); outline: 0;
+}
+.online-pc .pca-list {
+  min-height: 0; overflow: auto; flex: 1; scrollbar-width: thin; padding: 0 .4em;
+  container: attendance-list / size;
+}
+/* Fit a whole number of normal rows above the fixed approval control.
+   Keep min-height so multi-line names and status labels can grow. */
+.online-pc .pca-list .ls-person {
+  display: grid; grid-template-columns: minmax(0,1fr) auto;
+  min-height: max(5em,calc(100cqh / var(--visible-rows,3))); padding: .58em 0; gap: .5em;
+}
+@container attendance-list (min-height: 21em) { .ls-person { --visible-rows: 4 } }
+@container attendance-list (min-height: 27em) { .ls-person { --visible-rows: 5 } }
+@container attendance-list (min-height: 33em) { .ls-person { --visible-rows: 6 } }
+@container attendance-list (min-height: 39em) { .ls-person { --visible-rows: 7 } }
+@container attendance-list (min-height: 45em) { .ls-person { --visible-rows: 8 } }
+@container attendance-list (min-height: 51em) { .ls-person { --visible-rows: 9 } }
+.online-pc .pca-list .ls-person strong { display: block; font-size: 1.41em; line-height: 1.35; }
+.online-pc .pca-list .ls-person small { display: block; color: var(--sub); font-size: 1.08em; }
+.online-pc .pca-list .ls-person span { font-size: .89em; }
+.online-pc .pca-list .ls-person button {
+  border: 1px solid currentColor; border-radius: 2em; font-size: 1.08em; padding: 0 1.2em;
+  min-height: 2.21em; min-width: 5.15em;
+}
+.online-pc .pca-review { display: flex; gap: .45em; }
+.online-pc .pca-list .pca-review button { min-width: 0; padding-inline: .85em; }
+.online-pc .pca-review .pca-primary { border-color: transparent; }
+.online-pc .pca-list .ls-more { width: 100%; color: var(--hot); padding: .65em 0; }
+.online-pc .pca-roll .pca-requests {
+  justify-content: flex-start; gap: 1.2em; padding: 1.1em .35em; color: var(--sub);
+  font-size: 1.15em; border-top: 1px solid var(--line);
+}
+.online-pc .pca-requests[aria-pressed=true] { color: var(--hot); }
+
+/* 3-03, 8-18, 8-19. Keep the same native form mounted during correction. */
+.online-pc .pca-student, .online-pc .pca-result {
+  position: relative; isolation: isolate; container-type: inline-size;
+  display: flex; flex-direction: column; min-height: var(--pca-height); overflow: hidden;
+}
+.online-pc .pca-student[data-error=false] {
+  background: radial-gradient(ellipse at 70% 25%, #ffe7c585, transparent 58%), linear-gradient(138deg,#fff, #fff7f0 75%, #ffefd4);
+}
+.online-pc[data-theme=studio] .pca-student[data-error=false] {
+  background: radial-gradient(ellipse 25% 45% at 48% 41%, #fff9f5, transparent),
+    linear-gradient(132deg, #fdfbfd 12%, #ecf0fc 58%, #fff4eb);
+}
+.online-pc .pca-student[data-error=false] .pc-art { display: block; overflow: hidden; }
+.online-pc .pca-student[data-error=false] .pc-art i {
+  width: min(35%,48vh); height: auto; right: 9%; bottom: 29%; background-position: right bottom;
+}
+.online-pc .pca-student[data-error=false] .pc-art svg {
+  left: 2%; width: 98%; bottom: 8%; height: 36%; transform: rotate(-9deg);
+  mask-image: linear-gradient(to right,transparent 20%, black 62%, black 86%, transparent);
+}
+.online-pc .pca-student[data-error=false] form {
+  width: 41%; margin: auto 0 auto 6.8%; padding: 2em 0 4.6em;
+}
+.online-pc .pca-student[data-error=false] .pca-label { color: #a04709; font-size: min(2.45cqw,3.2vh); font-weight: 700; }
+.online-pc .pca-student[data-error=false] h1 {
+  margin: .33em 0 .76em; font-size: min(5.25cqw,7vh); letter-spacing: .01em;
+}
+.online-pc .pca-student .ls-digits { max-width: none; gap: 2.45%; }
+.online-pc .pca-student .ls-input input { height: 100%; }
+.online-pc .pca-student .ls-input span {
+  font: 700 min(5.5cqw,7.6vh)/1 Arial,sans-serif; aspect-ratio: .96;
+  background: #fff6; color: #111; border: 2px solid #21212d24; border-radius: .39em;
+}
+.online-pc .pca-student[data-error=false] .ls-input:focus-within .ls-focus,
+.online-pc .pca-student[data-error=false] .ls-input span:last-of-type:not(:empty) {
+  border-color: #f7a322; outline: none; background: white;
+}
+.online-pc .pca-student[data-error=false] .pca-primary {
+  margin-top: min(3.9cqw,5.2vh); min-height: 2.25em; width: 100%;
+  font-size: min(2.48cqw,3.4vh); letter-spacing: .04em;
+}
+.online-pc .pca-count {
+  display: flex; justify-content: center; gap: 1.2em; flex-wrap: wrap;
+  color: var(--sub); font-size: min(1.87cqw,2.55vh); margin-top: 1.45em;
+}
+.online-pc .pca-student[data-error=false] .pca-pet, .online-pc .pca-student[data-error=true] .pc-art { display: none; }
+.online-pc .pca-student[data-error=true] form, .online-pc .pca-result .ls-response {
+  margin: auto; display: grid; justify-items: center; text-align: center; gap: .93em; padding: 2em;
+}
+.online-pc .pca-pet {
+  display: block; width: clamp(7em,18vh,11em); aspect-ratio: 1;
+  background: url('../../public/student-assets/desktop/sun-poses.webp') right top/200% 200% no-repeat;
+}
+.online-pc .pca-student[data-error=true] .pca-pet { background-position: left bottom; }
+.online-pc .pca-label { font-size: .96em; color: var(--sub); }
+.online-pc .pca-student[data-error=true] h1, .online-pc .pca-result h1 { font-size: 1.83em; }
+.online-pc .pca-student[data-error=true] .ls-digits { width: 19em; gap: .77em; margin: 1.2em 0; }
+.online-pc .pca-student[data-error=true] .ls-input span {
+  font-size: 2.2em; border: 1px solid #ce4d31; aspect-ratio: .95;
+}
+.online-pc .pca-student .ls-warning {
+  font-size: 1em; padding: 0; margin-bottom: 1.42em; background: transparent; color: #be3819;
+}
+.online-pc .pca-student[data-error=true] .pca-primary, .online-pc .pca-result .pca-primary {
+  border-radius: .72em; padding: .65em 1.25em; min-height: 2.8em;
+}
+.online-pc .pca-pending {
+  display: inline-flex; align-items: center; gap: .5em; padding: .45em 1em; border-radius: 2em; border: 1px solid var(--line);
+}
+.online-pc .pca-result .ls-response small { font-size: 1em; margin-top: 1.65em; color: var(--sub); }
+.online-pc .pca-footer {
+  display: flex; align-items: center; justify-content: space-between; gap: 1em;
+  width: min(51.25em, 84%); margin: 0 auto 1.1em; padding: 1.1em 0;
+  border-top: 1px solid var(--line); color: var(--sub);
+}
+.online-pc .pca-footer > span { font-size: .95em; }
+.online-pc .pca-footer > span:nth-child(2) { flex: none; }
+.online-pc .pca-footer button { color: var(--hot); font-weight: 650; flex: none; }
+@media (max-width: 1280px) {
+  .online-pc .pca-teacher { --pc-pad: 1em; }
+  .online-pc .pca-heading h1 { font-size: 2.05em; }
+  .online-pc .pca-roll .pca-heading h2 { font-size: 1.68em; }
+  .online-pc .pca-heading button, .online-pc .pca-actions button, .online-pc .pca-search { font-size: 1em; }
+  .online-pc .pca-actions button { padding-inline: .9em; }
+  .online-pc .pca-list .ls-person strong, .online-pc .pca-tabs button { font-size: 1.23em; }
+  .online-pc .pca-list .ls-person small, .online-pc .pca-list .ls-person button { font-size: 1em; }
+  .online-pc .pca-stats > div { font-size: 1.35em; column-gap: 1.35em; }
+}
+@media (max-height: 800px) {
+  .online-pc .pca { --pca-space: 2.45vh; }
+  .online-pc .pca-ticket { margin: var(--pca-space) 0; }
+  .online-pc .pca-roll .pca-requests { padding-block: .68em; }
+  .online-pc .pca-tabs { margin: .5em 0 .8em; }
+  .online-pc .pca-stats > div { font-size: 1.33em; }
+}
+@media (min-aspect-ratio: 17/10) {
+  .online-pc .pca-ticket { background-position: 60% 14%; }
+}

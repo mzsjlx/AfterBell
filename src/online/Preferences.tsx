@@ -12,7 +12,7 @@ import {
 import { Help, Feedback, Tickets } from './PreferencesSupport';
 
 export { PreferenceEffects } from './preference-device';
-export type PreferenceProps = {auth:Controls; user:User; route:Route; go:Navigate; back:()=>void; mobile?:boolean; theme?:string};
+export type PreferenceProps = {auth:Controls; user:User; route:Route; go:Navigate; back:()=>void; mobile?:boolean; desk?:boolean; theme?:string};
 const names: Record<string,string> = {compact:'紧凑',standard:'标准',comfortable:'舒适'};
 
 function Toggle({label,on,change}: {label:string;on:boolean;change:(on:boolean)=>void}) {

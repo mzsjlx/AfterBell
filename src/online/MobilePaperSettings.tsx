@@ -12,7 +12,7 @@ import { paperTypes, type PaperType, type TeacherProps } from './teacher-paper';
 
 const labels = {choice:'选择题', blank:'填空题', text:'简答题'};
 export type Counts = Record<keyof typeof labels,number>;
-type Settings = TeacherProps & {
+export type Settings = TeacherProps & {
   counts:Counts; setCounts:(next:Counts)=>void; total:number;
   materials:MaterialRef[]; replace:(next:MaterialRef[])=>void; names?:MaterialItem[];
   lessonId?:string; link:(id?:string)=>void;
@@ -22,7 +22,7 @@ type Settings = TeacherProps & {
   busy:boolean; error:string; existing:boolean; dismiss:()=>void; generate:()=>void; manual:()=>void;
 };
 
-function History({auth,route,link}: Pick<Settings,'auth'|'route'|'link'>) {
+export function History({auth,route,link}: Pick<Settings,'auth'|'route'|'link'>) {
   const [offset, move]=useState(0);
   const result=useAcademic<LessonList>(auth,'/lessons/list',{groupId:route.groupId, history:true,offset,limit:10});
   if (!result.data) return <Pending {...result}/>;

@@ -114,7 +114,7 @@ async page => {
     s.on('dialog', dialog => dialog.accept());
     const first = '电气 2401', second = '自动化 2402';
     const workbench = async tab => {
-      await click(tab,'小铃');
+      await click(tab.viewportSize().width < 1024 ? tab : tab.locator('.edu-board'),'小铃');
       if(tab.viewportSize().width<1024){
         await field(tab,'给小铃发消息').waitFor();
         check(await tab.locator('.bell-choices button').count()===3,'手机未直达小铃提问');
@@ -152,6 +152,7 @@ async page => {
     check(original.versionId===draft.versionId && original.questions.length===2 && !original.assignmentId,
       '题库版本与生成的草稿不符');
     await click(t,'编辑试卷');
+    await click(t,'编辑第 1 题');
     const edited = '给节点的三条支路指定参考方向，写出节点电流方程。';
     await fill(t,'第 1 题题干',edited);
     const changed = await read(t,'/papers/save','保存试卷');

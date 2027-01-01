@@ -1,0 +1,228 @@
+/* DesktopShell, desktop.css and polish.css. Keep these metrics local to the
+   signed-in PC shell. The school admin and mobile layouts share profile.css. */
+.account-layout.online-pc {
+  --ink: #202025;
+  --sub: #656164;
+  --line: #ece7e2;
+  --hot: #cd5700;
+  --sel: #ffe8bc;
+  --hover: #fff5e5;
+  --pc-rail: 222px;
+  --pc-slim: 80px;
+  --pc-unit: 16px;
+  --pc-pad: 1.55em;
+  --pc-width: 1560px;
+  grid-template-columns: auto minmax(0, 1fr);
+  color: var(--ink);
+  background: radial-gradient(ellipse at 45% 70%, #fff6ed, transparent 70%), #fcf9f6;
+  font: 500 var(--pc-unit)/1.5 "Noto Sans SC", "PingFang SC", "Microsoft YaHei", sans-serif;
+  font-variant-numeric: tabular-nums;
+}
+.account-layout.online-pc[data-theme="studio"] {
+  --sel: #e8e9ed;
+  --line: #e9eaee;
+  --sub: #656570;
+  --hover: #f4f5f8;
+  --hot: #ce5500;
+  --pc-pad: 2.05em;
+  background: linear-gradient(#fafafd, white 60%);
+}
+.account-layout.online-pc > .account-body {
+  width: 100%;
+  max-width: calc(var(--pc-width) + 2 * var(--pc-pad));
+  padding: 0 var(--pc-pad) 2em;
+  min-width: 0;
+}
+.online-pc :is(.pc-sidebar, .pc-head) button:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
+}
+.online-pc > .pc-sidebar {
+  position: sticky;
+  top: 0;
+  display: flex;
+  flex-direction: column;
+  width: var(--pc-rail);
+  height: 100dvh;
+  min-height: 0;
+  padding: 0 .7em .95em;
+  overflow: visible;
+  background: linear-gradient(148deg, #fff8, #faf5efab);
+  border-right: 1px solid var(--line);
+  z-index: 4;
+}
+.online-pc[data-theme="studio"] > .pc-sidebar { background: linear-gradient(155deg, #fafafd, #f6f6fa); }
+.online-pc .pc-brand {
+  height: 5.4em;
+  flex: none;
+  display: flex;
+  align-items: center;
+  padding: 0 .66em;
+  gap: .48em;
+  margin-bottom: .6em;
+}
+.online-pc .pc-brand strong { font-size: 1.74em; font-weight: 780; letter-spacing: -.04em; }
+.online-pc .pc-brand .pc-logo { width: 2.65em; }
+.online-pc .pc-brand button {
+  display: grid;
+  place-items: center;
+  width: 2em;
+  height: 2em;
+  margin-left: auto;
+  border-radius: 8px;
+}
+.online-pc .pc-brand button svg { width: 19px; }
+.online-pc .pc-sidebar hr { flex: none; border: 0; border-top: 1px solid var(--line); margin: .9em .75em; }
+.online-pc .pc-sidebar nav {
+  display: flex;
+  flex-direction: column;
+  gap: .24em;
+  min-height: 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line) transparent;
+}
+.online-pc .pc-sidebar :is(nav, .pc-account) button {
+  display: flex;
+  flex: none;
+  align-items: center;
+  justify-content: flex-start;
+  gap: 1em;
+  width: 100%;
+  height: 3.16em;
+  min-height: 0;
+  min-width: 0;
+  padding: 0 1em;
+  border-radius: 12px;
+  text-align: left;
+  font-weight: 540;
+  font-size: 1.035em;
+  white-space: nowrap;
+}
+.online-pc .pc-sidebar button:not(:disabled):hover { color: var(--ink); background: var(--hover); }
+.online-pc .pc-sidebar button[aria-current],
+.online-pc .pc-sidebar button[aria-current]:hover {
+  color: var(--ink);
+  background: var(--sel);
+  font-weight: 680;
+}
+.online-pc .pc-sidebar :is(nav, .pc-account) svg { width: 1.42em; height: 1.42em; }
+.online-pc .pc-sidebar .pc-count { margin-left: auto; color: var(--hot); }
+.online-pc .pc-sidebar .pc-dot { border-radius: 100%; background: #ff890a; width: 9px; height: 9px; font-size: 0; }
+.online-pc .pc-account { flex: none; margin-top: auto; position: relative; }
+.online-pc .pc-account .pc-options { display: flex; }
+.online-pc .pc-account .pc-options button:first-child { flex: 1; }
+.online-pc .pc-account .pc-options button:last-child { width: 2.8em; padding: 0; justify-content: center; }
+.online-pc .pc-account .pc-identity > button { padding: 0 .6em; gap: .6em; margin-top: .3em; }
+.online-pc .pc-account .pc-identity > button svg { width: 1em; }
+.online-pc .pc-identity > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.online-pc .pc-identity > button b {
+  display: grid;
+  place-items: center;
+  width: 2.36em;
+  height: 2.36em;
+  border-radius: 50%;
+  flex: none;
+  background: linear-gradient(130deg, #fff3ce, #ffd3ac);
+  color: #793b14;
+}
+.online-pc[data-theme="studio"] .pc-identity > button b {
+  background: linear-gradient(145deg, #d9e0ef, #fff6ef);
+  color: #373b4a;
+}
+.online-pc .pc-account .pc-pop {
+  position: absolute;
+  z-index: 5;
+  left: 0;
+  bottom: 100%;
+  width: max(100%, 220px);
+  max-height: min(62dvh, calc(100dvh - 12em));
+  overflow: auto;
+  overscroll-behavior: contain;
+  box-shadow: 0 10px 38px #2026341a, 0 1px 5px #18191b0a;
+  background: white;
+  padding: 7px;
+  border-radius: 16px;
+  border: 1px solid var(--line);
+}
+.online-pc .pc-account .pc-pop small {
+  display: block;
+  padding: .55em .85em .85em;
+  overflow-wrap: anywhere;
+  color: var(--sub);
+}
+.online-pc .pc-account .pc-pop button {
+  gap: .8em;
+  height: auto;
+  border-radius: 9px;
+  padding: .65em .84em;
+  font-size: 1rem;
+  min-height: 44px;
+}
+.online-pc .pc-account .pc-pop button svg { width: 19px; }
+.online-pc .pc-head.page-title {
+  display: flex;
+  align-items: center;
+  min-height: 5.5em;
+  gap: 1.2em;
+  margin: 0;
+  padding: 0 .5em;
+}
+.online-pc .pc-head h1 { font-weight: 760; font-size: 1.84em; letter-spacing: -.032em; line-height: 1.5; }
+.online-pc .pc-head time { color: var(--sub); font-size: .94em; white-space: nowrap; }
+.online-pc .pc-head :is(.theme-button, button[aria-label="返回"]) { flex: none; }
+.online-pc .pc-head h1 + .theme-button { margin-left: auto; }
+.online-pc .pc-head .theme-button { margin-left: 0; }
+
+@media (min-width: 1800px) {
+  .account-layout.online-pc { --pc-rail: 255px; --pc-unit: 18px; }
+}
+@media (min-width: 2210px) {
+  .account-layout.online-pc { --pc-rail: 272px; --pc-unit: 20px; --pc-width: 1750px; }
+}
+@media (max-width: 1399px) {
+  .account-layout.online-pc { --pc-rail: 198px; --pc-pad: 1.25em; }
+  .online-pc .pc-sidebar[data-rail="large"] nav button:has(.pc-count) {
+    gap: .6em;
+    padding-right: .55em;
+  }
+}
+@media (max-width: 1199px) {
+  .account-layout.online-pc { --pc-unit: 15px; --pc-rail: 184px; --pc-slim: 68px; --pc-pad: 1em; }
+  .online-pc .pc-head time { font-size: .84em; }
+}
+@media (max-height: 800px) {
+  .online-pc .pc-brand { height: 4.55em; }
+  .online-pc .pc-head.page-title { min-height: 4.55em; }
+  .online-pc .pc-sidebar :is(nav, .pc-account) button { height: 2.88em; }
+}
+@media (max-height: 720px) {
+  .online-pc .pc-brand { height: 4.15em; margin-bottom: .3em; }
+  .online-pc .pc-sidebar nav button { height: 2.68em; }
+  .online-pc > .pc-sidebar { padding-bottom: .5em; }
+  .online-pc .pc-sidebar hr { margin-block: .44em; }
+}
+
+/* One focusable toggle even as the automatic breakpoint is crossed. */
+.online-pc .pc-sidebar[data-rail="small"] { width: var(--pc-slim); padding-inline: .5em; }
+.online-pc [data-rail="small"] .pc-brand { padding: 0; justify-content: center; position: relative; }
+.online-pc [data-rail="small"] .pc-brand strong,
+.online-pc [data-rail="small"] nav button span,
+.online-pc [data-rail="small"] .pc-options span,
+.online-pc [data-rail="small"] .pc-identity > button :is(span, svg) { display: none; }
+.online-pc [data-rail="small"] .pc-brand button { position: absolute; width: 100%; height: 100%; opacity: 0; }
+.online-pc [data-rail="small"] .pc-brand:is(:hover, :focus-within) .pc-logo { opacity: .22; }
+.online-pc [data-rail="small"] .pc-brand:is(:hover, :focus-within) button { opacity: 1; }
+.online-pc .pc-sidebar[data-rail="small"] nav button,
+.online-pc .pc-sidebar[data-rail="small"] .pc-identity > button,
+.online-pc .pc-sidebar[data-rail="small"] .pc-options button {
+  position: relative;
+  justify-content: center;
+  padding: 0;
+  width: 100%;
+}
+.online-pc [data-rail="small"] .pc-account .pc-options { display: block; }
+.online-pc [data-rail="small"] .pc-account .pc-options button { height: 2.8em; }
+.online-pc [data-rail="small"] nav b { position: absolute; top: 3px; right: 4px; }
+.online-pc [data-rail="small"] nav .pc-count { font-size: .8em; }

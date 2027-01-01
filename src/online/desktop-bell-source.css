@@ -1,0 +1,88 @@
+/* 7-02/03. The reader scrolls independently of the reply and its composer. */
+.desk-bell .dbs-source {
+  min-width:0; min-height:0; overflow:auto; overscroll-behavior:contain;
+  border-inline-end:1px solid var(--line); background:#fffdfe; text-align:left;
+  color:var(--ink); overflow-wrap:anywhere; scrollbar-width:thin
+}
+.online-pc[data-theme=studio] .desk-bell .dbs-source {background:white}
+.desk-bell .dbs-paper {
+  min-height:100%; padding:1.55em 1.55em 1em; display:flex; flex-direction:column; gap:1.5em
+}
+.desk-bell .dbs-paper>div {flex:1}
+.desk-bell .dbs-source small {font-size:1em; font-weight:500; color:var(--sub); line-height:1.6}
+.desk-bell .dbs-paper section+section {margin-top:2em; padding-top:1.4em; border-top:1px solid var(--line)}
+.desk-bell .dbs-paper h2 {
+  font-size:1.32em; line-height:1.6; letter-spacing:.01em; font-weight:680;
+  white-space:pre-wrap; margin:1.5em 0 1.4em
+}
+.desk-bell .dbs-paper .rc-sketch {margin:0 0 1em; max-width:100%}
+.desk-bell .dbs-options {border-bottom:1px solid var(--line)}
+.desk-bell .dbs-options>div {
+  position:relative; display:flex; align-items:center; gap:.9em; padding:.7em .48em;
+  isolation:isolate; min-height:4em; border-top:1px solid var(--line)
+}
+.desk-bell .dbs-options [data-mark]::before {
+  content:''; position:absolute; inset:.35em -.34em; border-radius:.66em; z-index:-1; background:#f3f4f8
+}
+.desk-bell .dbs-options [data-mark=key]::before {background:#fff3db}
+.online-pc[data-theme=studio] .desk-bell .dbs-options [data-mark=key]::before {background:#e9effc}
+.desk-bell .dbs-options [data-mark=wrong]::before {background:#ffebec}
+.desk-bell .dbs-options b {
+  display:grid; place-items:center; flex:none; width:1.7em; height:1.7em;
+  border:1px solid #b4b1b5; border-radius:50%; background:#ffffff96; font-weight:600
+}
+.desk-bell .dbs-options span {font-size:1.2em; font-weight:570; white-space:pre-wrap}
+.desk-bell .dbs-options strong {
+  display:flex; align-items:center; justify-content:flex-end; gap:.34em; flex:none;
+  max-width:50%; margin-inline-start:auto; font-size:.97em; font-weight:530
+}
+.desk-bell .dbs-options svg {height:1.2em; width:1.2em; flex:none}
+.desk-bell .dbs-entry {padding:1em 0; border-top:1px solid var(--line)}
+.desk-bell .dbs-entry .rv-answers {margin:0}
+.desk-bell .dbs-entry p {font-size:1.08em; line-height:1.75; margin:.35em 0 0; white-space:pre-wrap}
+.online-pc .desk-bell .dbs-paper>button {
+  width:100%; padding:1.05em 0; border:0; border-radius:0; border-top:1px solid var(--line);
+  display:flex; gap:.7em; align-items:center; justify-content:flex-start; font:inherit;
+  background:none; color:inherit
+}
+.online-pc .desk-bell .dbs-paper>button:hover {color:var(--hot)}
+.desk-bell .dbs-paper>button svg {width:1.4em; height:1.4em; stroke-width:1.7}
+.desk-bell .dbs-paper>button svg:last-child {width:1em}
+.desk-bell .dbs-reading {
+  position:relative; isolation:isolate; display:flex; flex-direction:column; min-height:100%;
+  background:#fffcf8; font-family:"Songti SC","Noto Serif SC",SimSun,serif
+}
+.desk-bell .dbs-reading::before, .desk-bell .dbs-reading::after {
+  content:''; display:block; z-index:-1; background:url('../../public/student-assets/desktop/archive-autumn.png') no-repeat;
+  mix-blend-mode:multiply; pointer-events:none
+}
+.desk-bell .dbs-reading::before {
+  position:absolute; top:0; right:0; height:7.3em; width:47%; background-size:157% auto;
+  background-position:right top; mask-image:linear-gradient(180deg,#000 44%,transparent 99%)
+}
+.desk-bell .dbs-reading::after {
+  margin-top:auto; width:100%; aspect-ratio:2.1; background-size:100% auto; background-position:bottom;
+  mask-image:linear-gradient(180deg,transparent,#000 52%)
+}
+.desk-bell .dbs-reading>div {padding:3.2em 1.8em 0}
+.desk-bell .dbs-reading h2 {
+  margin:0 0 .8em .36em; max-width:63%; font-size:2.08em; line-height:1.35; font-weight:750;
+  text-shadow:0 0 5px white
+}
+.desk-bell .dbs-reading h2::after {
+  content:''; display:block; width:.89em; height:.09em; margin-top:.45em; background:#ffb329
+}
+.desk-bell .dbs-reading p {
+  color:#211d1c;font-size:1.1em; line-height:1.84; letter-spacing:.05em; white-space:pre-wrap;
+  text-indent:1.2em; margin:0; font-weight:500
+}
+.desk-bell .dbs-reading mark {color:inherit; background:#ffefbe; border-radius:.24em}
+.online-pc[data-theme=studio] .desk-bell .dbs-reading {background:#fafbfd}
+.online-pc[data-theme=studio] .desk-bell .dbs-reading h2::after {background:#454f6e}
+.online-pc[data-theme=studio] .desk-bell .dbs-reading mark {background:#e1eaff}
+@container agent (max-width:910px) {
+  .desk-bell .dbs-paper {padding:1.16em}
+  .desk-bell .dbs-options>div {gap:.5em}
+  .desk-bell .dbs-options strong {font-size:.86em}
+  .desk-bell .dbs-reading>div {padding:2.4em 1.2em 0}
+}

@@ -55,7 +55,7 @@ async page => {
     await tab.locator('main[data-state="signed-in"][data-theme="' + (studio ? 'studio' : 'sunny') + '"]').waitFor();
     if (account === 'schooladmin01') return tab;
     await click(tab, '查看全部课程');
-    await tab.getByRole('heading', { name: '全部课程', exact: true }).waitFor();
+    await tab.getByRole('heading', { name: tab.viewportSize().width>=1024?'我的课程':'全部课程', exact: true }).waitFor();
     await click(tab, '电路原理 · 电气 2401');
     await tab.getByRole('heading', { name: '课程详情', exact: true }).waitFor();
     await show(tab, '明理楼 301');
@@ -66,7 +66,7 @@ async page => {
   const rendered = async (tab, state) => {
     step = '等待课堂版本 ' + state.version;
     await tab.waitForFunction(version =>
-      Number(document.querySelector('.ls-room, .st-journal-entry')?.dataset.version) >= version, state.version, { timeout: 18000 });
+      Number(document.querySelector('.ls-room, .st-journal-entry, .ptj-detail[data-version], .psj-detail[data-version]')?.dataset.version) >= version, state.version, { timeout: 18000 });
   };
   const act = async (tab, name, endpoint = 'interact', trigger) => {
     step = '等待按钮 ' + name;
@@ -109,15 +109,25 @@ async page => {
     await tab.screenshot({ path:'output/playwright/p05-' + name + '-' + width + '.png', fullPage:true, animations:'disabled' });
   };
   const project = async name => {
+    const quiz = name === '投影题面';
+    const dialog = pc.getByRole('dialog');
+    if (quiz) {
+      const windows = pc.context().pages().length;
+      await click(pc,name);
+      await button(dialog,'确认投影').waitFor();
+      check(pc.context().pages().length === windows,'确认前已打开题面投影');
+    }
     step = '打开独立窗口';
-    const [popup] = await Promise.all([pc.waitForEvent('popup'),click(pc,name)]);
+    const [popup] = await Promise.all([
+      pc.waitForEvent('popup'), quiz ? click(dialog,'确认投影') : click(pc,name),
+    ]);
     popup.setDefaultTimeout(12000);
     await pc.bringToFront();
     return popup;
   };
   const privateDisplay = async popup => {
     step = '投影字段最小化';
-    const body = await popup.locator('body').innerText();
+    const body = await popup.locator('body').textContent();
     check(!/林清晏|谢明川|沈知行|许嘉宁|202401|签到名单|共用两端节点|比较电位差|各处的电流都相同/.test(body), '投影端显示名册或学生原文');
     check(!await popup.locator('input,textarea,.ls-room,[data-state="signed-in"]').count(), '投影加载了教师操作页面');
     check(await popup.evaluate(() => !window.opener), '投影端保留教师窗口引用');
@@ -125,7 +135,8 @@ async page => {
   const standby = async (popup, previous) => {
     await show(popup, '等待投影');
     await privateDisplay(popup);
-    check(!(await popup.locator('body').innerText()).replace(/\s/g, '').includes(previous), '待机状态残留上一次展示');
+    const content = await popup.locator('body').textContent();
+    check(!content.replace(/\s/g, '').includes(previous.replace(/\s/g, '')), '待机状态残留上一次展示');
   };
   try {
     pc = await login('teacher02', 1440, true);
@@ -160,7 +171,7 @@ async page => {
     await standby(unavailable, start.code);
     await unavailable.close();
     const codeWindow = await project('投影口令');
-    await codeWindow.waitForFunction(value => document.body.innerText.replace(/\s/g,'').includes(value), start.code);
+    await codeWindow.waitForFunction(value => document.body.textContent.replace(/\s/g,'').includes(value), start.code);
     await privateDisplay(codeWindow);
     const rotated = await act(pc, '更换口令', 'command');
     check(rotated.code && rotated.code !== start.code, '换码无效');
@@ -180,7 +191,11 @@ async page => {
     await Promise.all([rendered(a,closed),rendered(b,closed)]);
 
     const panels = async name => Promise.all([pc,a,b].map(async tab => {
-      if(tab===pc) return click(tab,name);
+      if (tab===pc) {
+        await click(tab.locator('.ia-tools'), name==='抢答' || name==='反馈' ? '互动' : name);
+        if (name==='反馈') await click(tab,'反馈');
+        return;
+      }
       await click(tab,{抢答:'互动',反馈:'互动',复盘:'小结',快问:'快答'}[name]);
       if(name==='反馈') await click(tab,'反馈');
     }));
@@ -223,6 +238,7 @@ async page => {
     const round1 = latest(await submit(pc,'发出快问'));
     const screen = await project('投影题面');
     await show(screen,prompt);
+    check(await screen.locator('[data-quiz]').textContent() === prompt,'首轮投影题面不符');
     await privateDisplay(screen);
     await fill(a,'我的回答','各支路的电压相等。');
     const draft = latest(await submit(a,'提交快答'));
@@ -264,6 +280,7 @@ async page => {
       '比较各处的电流', 'A. 依次变大', 'B. 依次变小', 'C. 都一样',
       'D. 取决于电阻', '请选择一项', '并说明理由。',
     ].join('\n');
+    await click(pc,'新问题');
     await fill(pc,'快问题面',prompt2);
     const round2 = latest(await submit(pc,'发出快问'));
     check(round2.id !== round1.id && round2.count === 0, '新轮混入上一轮回答');
@@ -274,9 +291,9 @@ async page => {
     for (const [width,height] of [[1920,1080],[1366,768],[1024,768]]) {
       await projector.setViewportSize({width,height});
       await projector.waitForFunction(prompt => {
-        const title = document.body.firstElementChild;
-        const text = document.body.lastElementChild;
-        return text.textContent === prompt && title.getBoundingClientRect().top >= 0 &&
+        const title = document.querySelector('[data-projection-title]');
+        const text = document.querySelector('[data-quiz]');
+        return text?.textContent === prompt && title?.getBoundingClientRect().top >= 0 &&
           text.getBoundingClientRect().bottom <= innerHeight + 1 &&
           document.documentElement.scrollWidth <= innerWidth + 1 &&
           document.documentElement.scrollHeight <= innerHeight + 1;
@@ -307,6 +324,7 @@ async page => {
     const summary = field(pc,'复盘内容');
     check((await summary.inputValue()).includes('暂无'), '无反馈时填入推算值');
     await shot(pc,'no-feedback',1440);
+    await click(pc,'保留草稿');
     await panels('反馈');
     await submit(a,'刚刚好');
     const pace = await submit(a,'太快了');
@@ -332,6 +350,7 @@ async page => {
 
     stage = '复盘保存失败后重试与重复保存';
     await panels('复盘');
+    await click(pc,'编辑复盘');
     await click(pc,'重新生成');
     const content = (await summary.inputValue()).trim();
     check(content && !content.includes(answer) && !content.includes(another), '复盘公开文本出现作答原文');
@@ -350,12 +369,13 @@ async page => {
       click(pc,'保存复盘'),
     ]);
     check(failure.status() === 503, '未触发模拟保存失败');
-    await show(pc,'复盘保存失败，请重试。');
+    await show(pc.getByRole('dialog'),'复盘还没有保存');
     check((await summary.inputValue()).trim() === content,'失败后复盘草稿丢失');
-    const firstSave = await submit(pc,'保存复盘');
+    const firstSave = await submit(pc,'重新保存');
     check(firstSave.recap?.summary === content,'重试未保存草稿');
     check(attempts.length === 2 && attempts[0] && attempts[0] === attempts[1],'复盘失败重试没有复用防重标识');
     const unique = '下次课将用实验验证串并联规律。';
+    await click(pc,'编辑复盘');
     await fill(pc,'复盘内容',content + '\n' + unique);
     const updated = await submit(pc,'保存复盘');
     check(updated.recap.revision > firstSave.recap.revision && updated.recap.summary.includes(unique),
@@ -370,7 +390,8 @@ async page => {
     await button(a,'取消收藏').waitFor();
     await button(b,'收藏本节').waitFor();
     await shot(a,'saved',390);
-    const ended = await act(pc,'下课','command');
+    await click(pc,'下课');
+    const ended = await act(pc,'仅下课','command');
     check(ended.endedAt && ended.activity.recap.summary.includes(unique),'归档复盘丢失');
     await Promise.all([rendered(a,ended),rendered(b,ended)]);
 
@@ -480,7 +501,7 @@ async page => {
     const nextLesson = await act(pc,'开始上课','start');
     check(nextLesson.id !== start.id && nextLesson.code,'撤权测试未开启新课次');
     const live = await project('投影口令');
-    await live.waitForFunction(value => document.body.innerText.replace(/\s/g,'').includes(value), nextLesson.code);
+    await live.waitForFunction(value => document.body.textContent.replace(/\s/g,'').includes(value), nextLesson.code);
     await privateDisplay(live);
     // Observe the server denying the existing teacher watch, not just the projection timeout.
     const [review] = await Promise.all([

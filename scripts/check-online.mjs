@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import { mkdir, readdir, readFile } from 'node:fs/promises';
 import { preview } from 'vite';
+import { classroomAssets, gateway } from './lesson-trial.mjs';
 import { createApp } from '../apps/api/dist/app.js';
 import { testInbox, withAccountDatabase } from '../tests/online/fixture.mjs';
 import { cli } from './local-browser.mjs';
@@ -23,6 +24,31 @@ for (const asset of assets) {
 }
 await mkdir('output/playwright', { recursive: true });
 const host = '127.0.0.1';
+// Exercise the actual classroom whitelist, cookies, CSP and HTML using a
+// disposable loopback port. No listener is added to the user's hotspot.
+async function classroomPreview(apiPort, inbox) {
+  const files = classroomAssets();
+  const http = (await import('node:http')).createServer();
+  try {
+    await new Promise((resolve, reject) => http.once('error', reject).listen(0, host, resolve));
+    const authority = host + ':' + http.address().port;
+    const trial = gateway(authority, peer => peer === host, files, apiPort);
+    const [serve] = trial.listeners('request');
+    inbox.plugin.configurePreviewServer({ middlewares: {
+      use(path, handler) {
+        http.on('request', (req, res) => req.url === path ? handler(req, res) : serve(req, res));
+      },
+    } });
+    const origin = 'http://' + authority;
+    assert.equal((await fetch(origin + '/auth/sms', { method: 'POST', headers: { origin } })).status, 404);
+    assert.equal((await fetch(origin + '/auth/qr-start', { method: 'POST', headers: { origin } })).status, 404);
+    return { httpServer: http, close() { http.close(); http.closeAllConnections(); } };
+  } catch (error) {
+    http.close();
+    throw error;
+  }
+}
+
 async function verifyFlows(flows, progress) {
   return withAccountDatabase(async (databaseUrl, invite, db) => {
     const passwords = await seedPeople(db);
@@ -34,7 +60,8 @@ async function verifyFlows(flows, progress) {
       const api = await app.listen(0, host);
       const target = 'http://' + host + ':' + api.address().port;
       assert.equal((await fetch(target + '/health/ready')).status, 200, 'Run npm run db:test first');
-      const server = await preview({
+      const finalFlow = flows.some(flow => flow === 'pc-final-live' || flow === 'pc-final-work');
+      const server = finalFlow ? await classroomPreview(api.address().port, inbox) : await preview({
         mode: 'online',
         plugins: [inbox.plugin],
         preview: { host, port: 0, open: false, proxy: {
@@ -45,9 +72,68 @@ async function verifyFlows(flows, progress) {
       });
       try {
         auth.origin = 'http://' + host + ':' + server.httpServer.address().port;
-        if (flows.includes('courses')) {
-          const { prepareCourseScreens } = await import('./sample-coursework.mjs');
-          await prepareCourseScreens(db, target, auth.origin, passwords);
+        const pcProjection = flows.includes('pc-projection') || flows.includes('pc-final-live');
+        const pcRecap = flows.includes('pc-recap');
+        const pcInteractions = flows.includes('pc-interactions');
+        const pcAttendance = flows.includes('pc-attendance');
+        const pcMaterials = flows.includes('pc-materials');
+        const pcMembers = flows.includes('pc-members');
+        const pcCourses = flows.includes('pc-courses');
+        const studentHome = flows.includes('student-home');
+        const teacherHome = flows.includes('teacher-home');
+        // Keep accepted galleries immutable, including PC02 and PC03 captures with identical names.
+        const captureRoot = 'output/playwright/pc-restoration/PC08-A/';
+        const captureGroups = {
+          'desktop': 'PC02', 'teacher-home': 'PC03-A', 'student-home': 'PC03-B',
+          'pc-courses': 'PC04-A', 'pc-members': 'PC04-B', 'pc-materials': 'PC04-C',
+          'pc-attendance': 'PC05-A', 'pc-interactions': 'PC05-B', 'pc-recap': 'PC05-C',
+          'pc-projection': 'PC05-D', 'pc-composer': 'PC06-A', 'pc-answer': 'PC06-B',
+          'pc-review': 'PC06-C', 'pc-feedback': 'PC06-D', 'pc-archive': 'PC07-A',
+          'pc-ledger': 'PC07-B', 'pc-research': 'PC07-C', 'pc-inbox': 'PC07-D',
+          'pc-agent': 'PC07-E', 'pc-settings': 'PC07-F',
+        };
+        for (const flow of flows) {
+          if (flow === 'pc-final-live' || flow === 'pc-final-work') {
+            const task = flow === 'pc-final-live' ? 'live' : 'work';
+            await mkdir('output/playwright/pc-restoration/PC08-B/' + task, { recursive: true });
+            continue;
+          }
+          const group = captureGroups[flow];
+          const folder = group ? 'run/' + group + '/shots' : flow === 'pc-boundaries' ? 'boundaries' : null;
+          if (folder) await mkdir(captureRoot + folder, { recursive:true });
+        }
+        if (pcAttendance || pcInteractions || pcRecap || pcProjection) {
+          const { prepareAttendance } = await import('./sample-attendance.mjs');
+          await prepareAttendance(db, target, auth.origin, passwords);
+        }
+        if (pcMaterials || pcMembers || pcCourses || flows.some(flow => ['courses','desktop','pc-boundaries','teacher-home','student-home'].includes(flow))) {
+          const { prepareCourseScreens, prepareStudentShelf } = await import('./sample-coursework.mjs');
+          await prepareCourseScreens(db, target, auth.origin, passwords, teacherHome || studentHome || pcCourses || pcMembers || pcMaterials);
+          if (pcMaterials) {
+            const { prepareMaterials } = await import('./sample-materials.mjs');
+            await prepareMaterials(db, target, auth.origin, passwords);
+          }
+          if (pcMembers) {
+            const { prepareRosters } = await import('./sample-rosters.mjs');
+            await prepareRosters(db, target, auth.origin, passwords);
+          }
+          if (studentHome || pcCourses) await prepareStudentShelf(target, auth.origin, passwords, pcCourses);
+        }
+        if (flows.includes('pc-agent')) {
+          const { sampleCoursework } = await import('./sample-coursework.mjs');
+          await sampleCoursework(db, target, auth.origin, passwords);
+        }
+        if (flows.includes('pc-inbox')) {
+          const { prepareInbox } = await import('./sample-inbox.mjs');
+          await prepareInbox(db, target, auth.origin, passwords);
+        }
+        if (flows.includes('pc-research')) {
+          const { prepareResearch } = await import('./sample-research.mjs');
+          await prepareResearch(db, target, auth.origin, passwords);
+        }
+        if (flows.includes('pc-ledger')) {
+          const { prepareLedger } = await import('./sample-ledger.mjs');
+          await prepareLedger(db, target, auth.origin, passwords);
         }
         progress.stage = 'browser startup';
         await cli('open', auth.origin, '--browser=chrome');
@@ -79,7 +165,7 @@ function fusionStep(error) {
 
 // Give each course workflow pristine rosters and single-use test inboxes.
 // For example, npm run verify:online -- --materials-only runs P06 in isolation.
-const isolated = ['fusion', 'lessons', 'activities', 'materials', 'papers', 'grades', 'grade-batch', 'messages', 'research', 'preferences', 'agent', 'privacy', 'qr', 'courses'];
+const isolated = ['desktop', 'teacher-home', 'student-home', 'pc-courses', 'pc-members', 'pc-materials', 'pc-attendance', 'pc-interactions', 'pc-recap', 'pc-projection', 'pc-composer', 'pc-answer', 'pc-review', 'pc-feedback', 'pc-archive', 'pc-ledger', 'pc-research', 'pc-inbox', 'pc-agent', 'pc-settings', 'pc-boundaries', 'pc-school', 'pc-final-live', 'pc-final-work', 'fusion', 'lessons', 'activities', 'materials', 'papers', 'grades', 'grade-batch', 'messages', 'research', 'preferences', 'agent', 'privacy', 'qr', 'courses'];
 // The first three tests share a school. Keep them together for a split run, too.
 const only = ['core', ...isolated].find(flow => process.argv.includes('--' + flow + '-only'));
 for (const flow of only ? [only] : ['core', ...isolated]) {

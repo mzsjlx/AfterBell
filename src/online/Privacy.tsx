@@ -13,14 +13,18 @@ const format=(value:string)=>new Intl.DateTimeFormat('zh-CN',{
   year:'numeric',month:'numeric',day:'numeric',hour:'2-digit',minute:'2-digit',second:'2-digit',
 }).format(new Date(value));
 
+export const privacySections = [
+  '账号与安全。登录会使用账号、绑定手机号、密码或验证码的验证信息、登录设备与会话、时间、来源限流标识和同意版本。扫码登录还需要手机确认。你可以在「账号与安全」管理设备、绑定手机或申请注销。',
+  '教学服务。按身份与课程权限处理姓名、学号或工号、班级、课表、签到、互动、资料、作答与附件、批阅和成绩。消息、研学、偏好、反馈及小铃记录会随所用功能保存。接收人和获授权的教学人员可查看与其相关的内容。',
+  '小铃默认采用本地模板。若空间获准启用外部模型，提问、个人偏好和选定来源的必要文本可能交给模型提供方。请先核对生成方式。你可以在小铃工作台删除个人记忆。',
+  '学情同步默认关闭。开启后仅在隐私页为本人统计可访问的课次数。撤回后停止统计，保留选择时间和版本。课程教学记录不受这个开关影响。',
+  '体验数据保存在试用环境，清理前会保留，备份另行管理。更正、删除或查阅可通过「帮助与反馈」或试用负责人申请，申请需经处理。当前仅用于虚构数据演练。',
+];
+
 function PrivacySummary({mobile,links}:{mobile?:boolean;links?:ReactNode}) {
   return <details className="pf-faq">
       <summary>{mobile && <ShieldCheck size={20}/>}隐私政策摘要 <ChevronDown size={16} /></summary>
-      <p>账号与安全。登录会使用账号、绑定手机号、密码或验证码的验证信息、登录设备与会话、时间、来源限流标识和同意版本。扫码登录还需要手机确认。你可以在「账号与安全」管理设备、绑定手机或申请注销。</p>
-      <p>教学服务。按身份与课程权限处理姓名、学号或工号、班级、课表、签到、互动、资料、作答与附件、批阅和成绩。消息、研学、偏好、反馈及小铃记录会随所用功能保存。接收人和获授权的教学人员可查看与其相关的内容。</p>
-      <p>小铃默认采用本地模板。若空间获准启用外部模型，提问、个人偏好和选定来源的必要文本可能交给模型提供方。请先核对生成方式。你可以在小铃工作台删除个人记忆。</p>
-      <p>学情同步默认关闭。开启后仅在隐私页为本人统计可访问的课次数。撤回后停止统计，保留选择时间和版本。课程教学记录不受这个开关影响。</p>
-      <p>体验数据保存在试用环境，清理前会保留，备份另行管理。更正、删除或查阅可通过「帮助与反馈」或试用负责人申请，申请需经处理。当前仅用于虚构数据演练。</p>
+      {privacySections.map(line=><p key={line}>{line}</p>)}
       {links}
     </details>;
 }
@@ -84,7 +88,10 @@ function LiveSummary({auth,role,revision,refresh}:{
   </div>:<small role="status">正在同步…</small>;
 }
 
-export function Privacy({auth,user,permissions,links}:{auth:Controls;user:User;permissions?:ReactNode;links?:ReactNode}) {
+export function Privacy({auth,user,permissions,links,desktop}:{
+  auth:Controls;user:User;permissions?:ReactNode;links?:ReactNode;
+  desktop?:(toggle:ReactNode,current:boolean,saving:boolean)=>ReactNode;
+}) {
   const [offset,page]=useState(0);
   const state=useAcademic<Status>(auth,path+'status',{offset});
   const {write,saving}=useMutation(auth);
@@ -103,6 +110,7 @@ export function Privacy({auth,user,permissions,links}:{auth:Controls;user:User;p
     disabled={saving || !data.enabled && (!data.available || data.version!==edition)}
     onChange={event=>change(event.target.checked)}/>;
   return <section className="pf-stack">
+    {desktop?.(toggle,data.version===edition,saving)}
     {permissions && <div className="pf-permissions">
       {permissions}
       <h2>学情与数据</h2>
@@ -116,12 +124,12 @@ export function Privacy({auth,user,permissions,links}:{auth:Controls;user:User;p
       </section>
     </div>}
     <div className="pf-line">
-      <h2>{permissions?'同步范围':'隐私与协议'}</h2>
+      <h2>{permissions || desktop?'同步范围':'隐私与协议'}</h2>
       <button className="mat-link" disabled={saving} onClick={()=>{fail('');reload();}}><RefreshCw size={15}/>重新读取</button>
     </div>
     {(role==='student'||role==='teacher') && <>
       <section className="pf-panel">
-        {!permissions && <label className="pf-toggle">课堂学情同步{toggle}</label>}
+        {!permissions && !desktop && <label className="pf-toggle">课堂学情同步{toggle}</label>}
         <small>{user.active?.workspaceName} · {role==='student'?'学生':'教师'} · 仅本人可见</small>
         <p>开启后，在此页每 15 秒更新{role==='student'?'本人签到':'本人授课'}与总课次数。关闭即撤回，不影响签到、作业和成绩记录。</p>
         {(!data.available || data.version!==edition) && <small>请使用最新版重新登录并确认体验须知后再开启。</small>}
@@ -150,7 +158,7 @@ export function Privacy({auth,user,permissions,links}:{auth:Controls;user:User;p
       {!data.accepted.length && <small>暂无记录</small>}
     </section>
     <section className="pf-panel">
-      {data.version===edition?<TrialNotice mobile={!!permissions}/>:<p>生效版本已更新，请刷新应用。</p>}
+      {data.version===edition?<TrialNotice mobile={!!permissions || !!desktop}/>:<p>生效版本已更新，请刷新应用。</p>}
     </section>
   </section>;
 }

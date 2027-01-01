@@ -2251,7 +2251,7 @@
     },
     "/lessons/{action}": {
       "post": {
-        "description": "list 用 groupId 筛选，history=true 查已下课，可传 month、kind、savedOnly。detail 传 lessonId。\n学生查已下课时可传 journal=true，附小结节选、本人出勤与互动分、指定班或首个可见班的资料与练习数量。\n开课教师查已下课时可传 teaching=true，附开课时讲次、同频、待跟进疑问与符合筛选条件的统计。\nwatch 传 lessonId 和已读 version，变更或约 4 秒后返回本身份最新快照，重连可直接续读。\nstart 提交同一学期开课下的 groupIds。check-in 传 lessonId、四位字符串 code。\ncommand 使用 lessonId、command。教师可提交原 version。approve、reject、mark 需 memberId，mark 另传 status。\ninteract 传 lessonId、action。launch 使用 kind 和 prompt。raise、call、answer、collect 按 activityId 操作。\nwithdraw、approve、confirm 和 evaluate 使用 responseId 与 revision。首次 answer 或 recap 传 revision=0。\npace 指定 round。ask 提交 round、body 和 anonymous。vote、resolve 传 questionId。bookmark 传 saved。",
+        "description": "list 用 groupId 筛选，history=true 查已下课，可传 month、kind、savedOnly，q 按课程、班级、讲次、主题、日期或小结检索，ascending=true 按时间升序。detail 传 lessonId。\n学生查已下课时可传 journal=true，附小结节选、本人出勤与互动分、指定班或首个可见班的资料与练习数量。\n开课教师查已下课时可传 teaching=true，附开课时讲次、同频、待跟进疑问与符合筛选条件的统计。\nwatch 传 lessonId 和已读 version，变更或约 4 秒后返回本身份最新快照，重连可直接续读。\nstart 提交同一学期开课下的 groupIds。check-in 传 lessonId、四位字符串 code。\ncommand 使用 lessonId、command。教师可提交原 version。approve、reject、mark 需 memberId，mark 另传 status。\ninteract 传 lessonId、action。launch 使用 kind 和 prompt。raise、call、answer、collect 按 activityId 操作。\nwithdraw、approve、confirm 和 evaluate 使用 responseId 与 revision。首次 answer 或 recap 传 revision=0。\npace 指定 round。ask 提交 round、body 和 anonymous。vote、resolve 传 questionId。bookmark 传 saved。",
         "operationId": "LessonController_handle",
         "parameters": [
           {
@@ -2393,6 +2393,13 @@
                   "month": {
                     "type": "string",
                     "pattern": "^[0-9]{4}-(0[1-9]|1[0-2])$"
+                  },
+                  "q": {
+                    "type": "string",
+                    "maxLength": 80
+                  },
+                  "ascending": {
+                    "type": "boolean"
                   },
                   "teaching": {
                     "type": "boolean"
@@ -3848,7 +3855,7 @@
     },
     "/grades/{action}": {
       "post": {
-        "description": "summary 返回本人待过目数、资料数。传 groupId 时附该班本人可批阅作业的统计和最近三项。传 byGroup=true 时仅附按班待复核数，不返回学生信息。 roster 查询批阅范围。detail 按接收记录读取历次提交和可见反馈。 precheck 进行客观题核对。review 按提交编号与批阅版本写入。batch 默认只处理 AI 初审。 ledger 读取台账和校验凭据。rule、record、release 与 export 写入前重查范围、规则和版本。 preferences、preference 分别读取与更新教学偏好，不修改历史成绩。",
+        "description": "summary 返回本人待过目数、资料数。传 groupId 时附该班本人可批阅作业的统计和最近三项。传 byGroup=true 时仅附按班待复核数，不返回学生信息。 summary 单独传 dashboard=true 时附跨班批阅进度和当前批阅权限。按作业与教学班分行，有待过目的优先，其次按发放时间倒序，最多五行。待过目总数包含所有可见任务。 roster 查询批阅范围。detail 按接收记录读取历次提交和可见反馈。 precheck 进行客观题核对。review 按提交编号与批阅版本写入。batch 默认只处理 AI 初审。 ledger 读取台账和校验凭据。rule、record、release 与 export 写入前重查范围、规则和版本。 preferences、preference 分别读取与更新教学偏好，不修改历史成绩。",
         "operationId": "GradeController_handle",
         "parameters": [
           {
@@ -3907,6 +3914,10 @@
               "schema": {
                 "type": "object",
                 "properties": {
+                  "questions": {
+                    "type": "boolean",
+                    "description": "仅教师查看本人已结束且仍有权限的课堂疑问，不返回提问者。"
+                  },
                   "metrics": {
                     "type": "boolean",
                     "description": "教师成绩分布与当期出勤，分段仅统计已发布或已更正的总评。"
@@ -3939,6 +3950,9 @@
                     "format": "uuid"
                   },
                   "byGroup": {
+                    "type": "boolean"
+                  },
+                  "dashboard": {
                     "type": "boolean"
                   },
                   "assignmentId": {
@@ -5966,6 +5980,10 @@
       "ClassroomReplyDto": {
         "type": "object",
         "properties": {
+          "createdAt": {
+            "type": "string",
+            "description": "首次参与时间，评价或修改回答不改变此时刻"
+          },
           "id": {
             "type": "string"
           },
@@ -6089,6 +6107,10 @@
       "ClassroomQuestionDto": {
         "type": "object",
         "properties": {
+          "createdAt": {
+            "type": "string",
+            "description": "署名提问的提交时间，匿名提问不返回"
+          },
           "id": {
             "type": "string"
           },
@@ -7827,6 +7849,55 @@
           "fileId"
         ]
       },
+      "DashboardProgressDto": {
+        "type": "object",
+        "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "submitted": {
+            "type": "number"
+          },
+          "assigned": {
+            "type": "number"
+          },
+          "pending": {
+            "type": "number"
+          },
+          "returned": {
+            "type": "number"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "course": {
+            "type": "string"
+          },
+          "dueAt": {
+            "type": "string",
+            "format": "date-time",
+            "description": "该教学班的发放截止时间，不含个人补交延期。"
+          }
+        },
+        "required": [
+          "assignmentId",
+          "title",
+          "submitted",
+          "assigned",
+          "pending",
+          "returned",
+          "groupId",
+          "name",
+          "course",
+          "dueAt"
+        ]
+      },
       "ClassProgressDto": {
         "type": "object",
         "properties": {
@@ -7877,6 +7948,17 @@
       "SummaryDto": {
         "type": "object",
         "properties": {
+          "dashboard": {
+            "maxItems": 5,
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/DashboardProgressDto"
+            }
+          },
+          "dashboardCanReview": {
+            "type": "boolean",
+            "description": "当前至少有一个具备批阅权限的教学班。"
+          },
           "classes": {
             "type": "array",
             "items": {
@@ -8321,9 +8403,79 @@
           "serverTime"
         ]
       },
+      "LedgerQuestionDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "votes": {
+            "type": "number"
+          },
+          "resolved": {
+            "type": "boolean"
+          },
+          "lessonId": {
+            "type": "string"
+          },
+          "startedAt": {
+            "type": "string"
+          },
+          "lectureNo": {
+            "type": "number",
+            "nullable": true
+          },
+          "lectureTitle": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "id",
+          "body",
+          "votes",
+          "resolved",
+          "lessonId",
+          "startedAt",
+          "lectureNo",
+          "lectureTitle"
+        ]
+      },
+      "LedgerSourceQuestionDto": {
+        "type": "object",
+        "properties": {
+          "recipientId": {
+            "type": "string"
+          },
+          "title": {
+            "type": "string"
+          },
+          "prompt": {
+            "type": "string"
+          },
+          "lessonId": {
+            "type": "string",
+            "nullable": true
+          }
+        },
+        "required": [
+          "recipientId",
+          "title",
+          "prompt"
+        ]
+      },
       "LedgerTopicDto": {
         "type": "object",
         "properties": {
+          "sources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerSourceQuestionDto"
+            }
+          },
           "name": {
             "type": "string"
           },
@@ -8347,6 +8499,9 @@
       "LedgerFollowUpDto": {
         "type": "object",
         "properties": {
+          "recipientId": {
+            "type": "string"
+          },
           "memberId": {
             "type": "string"
           },
@@ -8366,6 +8521,12 @@
       "LedgerProblemDto": {
         "type": "object",
         "properties": {
+          "topic": {
+            "type": "string"
+          },
+          "chapter": {
+            "type": "string"
+          },
           "key": {
             "type": "string"
           },
@@ -8558,6 +8719,9 @@
       "LedgerTaskDto": {
         "type": "object",
         "properties": {
+          "assignmentId": {
+            "type": "string"
+          },
           "recipientId": {
             "type": "string"
           },
@@ -8772,6 +8936,12 @@
       "LedgerDto": {
         "type": "object",
         "properties": {
+          "questions": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LedgerQuestionDto"
+            }
+          },
           "bands": {
             "type": "array",
             "items": {

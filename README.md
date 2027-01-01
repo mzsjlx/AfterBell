@@ -1,26 +1,41 @@
 # 铃后 AfterBell · 智慧课堂
 
-## 团队内测 · Android 0.12.5（12005）
+## 团队内测 · PC08-B
 
-| 我想做什么 | 从这里开始 | 数据范围 |
+想看本轮复原的**教师教学工作台、学生学习首页、晴日与光序**，建议先在一台电脑上开一轮联网课堂。只需要 Git、Node.js 24 和已启动的 Docker Desktop（含 Compose）。电脑体验无需手机或安卓 SDK。
+
+| 使用场景 | 入口 | 数据 |
 | --- | --- | --- |
-| 看学生端、教师端、晴日和光序 | [浏览器演示](https://mzsjlx.github.io/AfterBell/) 或下方本地演示 | 同一浏览器的两个标签页，共享演示数据 |
-| 参加安卓双机测试 | 向组织者领取签名试用包，下载 [Word 测试表](docs/mobile/fusion/铃后-安卓双机测试表-0.12.5.docx) 或 [备用 CSV](docs/mobile/fusion/测试记录.csv) | 教师电脑和两部安卓手机连接同一场临时课堂 |
-| 主持一轮联测 | 克隆后按 [双机联测步骤](docs/backend/android.md) 启动，端口 5184 | 需要 Docker，使用临时账号和虚构数据 |
-| 开发或调试后端 | [开发环境与数据库](docs/backend/local-development.md)，联网入口 5174，API 3100 | 本机开发库，与联测隔离 |
+| 一台电脑试用师生端 | 下方单机步骤，端口 5184 | 同一个临时课堂，账号分别登录 |
+| 教师电脑带两部手机 | [热点联测](docs/backend/android.md) · [六页 Word 测试表](docs/desktop/restoration/PC08-B/PC08-B-双机与投影实测表.docx) · [在线阅读](docs/desktop/restoration/PC08-B/field.md) | 两部手机使用组织者提供的 Android 0.12.5（12005）内测包 |
+| 只看演示 | [浏览器演示](https://mzsjlx.github.io/AfterBell/) 或 `npm run dev` | 同一浏览器的标签页共享本机样例 |
+| 调试完整后端 | [开发环境与数据库](docs/backend/local-development.md) | 开发库独立，前端 5174，API 3100 |
 
-新同学用 Git 和 Node.js 24，在空目录打开终端。Windows PowerShell 若拦截 npm 脚本，可把命令中的 `npm` 写成 `npm.cmd`。
+### 一台电脑体验联网版
+
+在空目录打开终端。Windows PowerShell 若限制脚本，可将 `npm` 改用 `npm.cmd`。已克隆的同学先保存自己的修改，在项目根目录更新到最新 `main`，从 `npm ci` 开始。
 
 ```sh
 git clone https://github.com/mzsjlx/AfterBell.git
 cd AfterBell
 npm ci
-npm run dev
+npm run api:install
+npm run android:prepare
+npm run android:trial -- 127.0.0.1
 ```
 
-按终端提示打开演示站，默认端口 5173。分别打开 [学生](http://localhost:5173/#student) 和 [教师](http://localhost:5173/#teacher) 标签页。跨手机联测请使用 [组织者流程](docs/backend/android.md)，无需启动演示站。公开仓库不分发内测 APK、签名私钥、账号文件或真实学校数据。
+1. 等终端显示联测地址后，保持终端打开。用普通浏览器窗口进入 [电脑联测页](http://127.0.0.1:5184/)，使用本轮临时教师账号 `teacher01`。密码在终端提示的本机文件里。
+2. 另开隐私窗口，同一地址用 `student01` 登录。第二位学生 `student03` 可用另一浏览器或单独的用户配置文件。不同身份要分开会话。进入同一门「电路原理」和「电气 2401」班，教师开课，学生签到。
+3. 试一次互动、教师快问和学生快答。作业可从「题库与作业」发放。退回后请核对第 2 次交卷回执，教师逐份确认评分再发布，学生到「批阅与历史」核对本人反馈。
+4. 临时会话约 75 分钟。先记好结果，再按 Ctrl+C 等原终端完成清理。全程仅用虚构资料，勿分享账号文件、密码及未脱敏截屏。
 
-**测试反馈**　下载后另存一份表格。先按 1.1–2.8 体验课堂，做完 2.3 顺手测 3.3。教师发「快问」，学生交「快答」。按编号记录机型、安卓版本、主题、实际结果和复现步骤，私下交给组织者。公开 Issue 请勿附账号、个人资料或未脱敏截图。
+两部手机参加时，最后一条命令换成 `npm run android:trial`，按提示选择可信热点的电脑私网地址。手机和教师电脑访问同一个地址。回环地址 `127.0.0.1` 只供本机使用。签名 APK 由组织者私下提供。
+
+### 只看本机演示
+
+安装 Git 和 Node.js 24。按上面的前三条命令克隆并安装前端依赖，运行 `npm run dev`，在同一浏览器分别打开 [学生端](http://localhost:5173/#student) 和 [教师端](http://localhost:5173/#teacher)。默认端口 5173，以终端输出为准。演示无需 Docker，不能跨设备同步。
+
+**反馈与进度**　按步骤编号记录设备、外观、预期和实际结果，私下交给组织者。[本轮验收和待补测项](docs/desktop/restoration/PC08-B/README.md) · [当前进度](docs/backend/STATUS.md) · [上轮安卓专项表](docs/mobile/fusion/铃后-安卓双机测试表-0.12.5.docx)。
 
 ## 功能范围
 

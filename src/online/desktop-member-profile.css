@@ -1,0 +1,112 @@
+/* PC04-B · 1-03 member panel, 6-19 student detail. */
+.online-pc .pc-member-profile {
+  --pcmp-ink:#9b4800; --pcmp-bar:#ffc26a;
+  color:var(--ink); font-size:var(--pc-unit); min-width:0; overflow-wrap:anywhere;
+  container:pc-profile / inline-size;
+}
+.online-pc[data-theme=studio] .pc-member-profile { --pcmp-bar:#a3ceff; --pcmp-ink:#a84b00 }
+.online-pc .pc-member-profile :is(p,h2,h3) { margin:0; line-height:1.45; color:inherit }
+.online-pc .pc-member-profile h3 { font-size:1.42em; font-weight:730 }
+.online-pc .pc-member-profile button { display:inline-flex; align-items:center; gap:.35em; min-height:2.35em; color:inherit; font-size:inherit }
+.online-pc .pc-member-profile button:hover { color:var(--pcmp-ink) }
+.online-pc .pc-member-profile button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px }
+.online-pc .pcmp-name { display:flex; flex-wrap:wrap; gap:.12em 1.3em; align-items:baseline; position:relative }
+.online-pc .pcmp-name h2 { font-size:1.84em; font-weight:770; letter-spacing:-.025em }
+.online-pc .pcmp-name span { font-size:1.13em; color:var(--sub) }
+.online-pc .pcmp-name button { position:absolute; top:0; right:0; width:2.35em; justify-content:center; border-radius:50% }
+.online-pc .pcmp-name button:hover { background:var(--hover) }
+.online-pc .pcmp-meta { display:flex; gap:.3em 1.5em; flex-wrap:wrap; margin-top:.26em; color:var(--sub); font-size:.94em }
+.online-pc .pcmp-metrics {
+  display:grid; grid-template-columns:1fr 1.2fr 1fr; text-align:center; margin:1.2em 0; color:var(--sub);
+}
+.online-pc .pcmp-metrics span { display:grid; align-items:center; position:relative; line-height:1.42 }
+.online-pc .pcmp-metrics span + span::before { content:''; position:absolute; left:0; height:61%; border-left:1px solid var(--line) }
+.online-pc .pcmp-metrics b { font-size:clamp(1.3em,7cqi,2.5em); color:var(--pcmp-ink); font-weight:680 }
+.online-pc .pcmp-metrics span:nth-child(2) b { color:var(--ink); font-size:clamp(1.2em,5.6cqi,2em) }
+.online-pc .pcmp-bars { display:grid; gap:.45em; font-size:1.1em; margin-top:.56em }
+.online-pc .pcmp-bars div { display:grid; grid-template-columns:auto 1fr auto; gap:1.2em; align-items:center }
+.online-pc .pcmp-bars b { font-weight:520; text-align:right; min-width:2em }
+.online-pc .pcmp-bars span { height:.65em; border-radius:3em; background:#90909822; overflow:hidden }
+.online-pc .pcmp-bars i { display:block; height:100%; background:var(--pcmp-bar); border-radius:inherit }
+.online-pc .pc-member-profile .pcmp-stale {font-size:.9em;color:var(--sub);margin-bottom:.8em}
+.online-pc .pcmp-trail p { color:var(--sub); padding:.9em 0 }
+.online-pc .pcmp-trail div {
+  display:grid; grid-template-columns:auto 1fr auto; align-items:center; gap:.5em 1.2em;
+  border-bottom:1px solid var(--line); padding:.62em .4em; font-size:1.05em
+}
+.online-pc .pcmp-trail time { white-space:nowrap; color:var(--sub) }
+.online-pc .pcmp-trail strong { font-weight:550; grid-column:2; overflow:hidden; text-overflow:ellipsis; white-space:nowrap }
+.online-pc .pcmp-trail b { font-weight:660; color:var(--pcmp-ink) }
+.online-pc .pcmp-links,.online-pc .pcmp-actions,.online-pc .pc-member-profile footer {
+  display:flex; align-items:center; flex-wrap:wrap; justify-content:space-between; gap:.2em 1.3em
+}
+.online-pc .pcmp-links { font-size:.95em; margin:.65em 0; color:var(--sub) }
+.online-pc .pcmp-actions { gap:.7em }
+.online-pc .pcmp-actions button {
+  min-height:2.86em; padding:.4em 1.2em; border-radius:.83em; border:1px solid #3d3d453b; justify-content:center;
+  background:#ffffff70; font-weight:560
+}
+.online-pc .pcmp-actions button:last-child { background:#ffca54; color:#282016; border-color:transparent; font-weight:680 }
+.online-pc .pcmp-actions button:last-child:hover { filter:brightness(.94) }
+.online-pc[data-theme=studio] .pcmp-actions button { border-radius:.54em }
+.online-pc[data-theme=studio] .pcmp-actions button:last-child { background:linear-gradient(140deg,#222225,#101011); color:white }
+.online-pc .pc-member-profile[data-preview=true] .pcmp-name { padding-right:2.5em }
+.online-pc .pc-member-profile[data-preview=true] .pcmp-trail { padding-top:.83em; margin-top:1.2em; border-top:1px solid var(--line) }
+.online-pc .pc-member-profile[data-preview=true] .pcmp-actions {
+  width:100%; display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:.86em
+}
+.online-pc .pc-member-profile[data-preview=true] .pcmp-actions button { padding:.3em; font-size:1.05em }
+.online-pc .pc-member-profile[data-preview=false] header {
+  display:grid; grid-template-columns:minmax(0,1fr) auto; gap:.35em 1em; padding:.6em 0 1.25em; border-bottom:1px solid var(--line)
+}
+.online-pc .pc-member-profile[data-preview=false] .pcmp-name h2 { font-size:2.9em }
+.online-pc .pc-member-profile[data-preview=false] .pcmp-name span { font-size:1.7em }
+.online-pc .pc-member-profile[data-preview=false] :is(.pcmp-meta,header p) { grid-column:1; font-size:1.06em }
+.online-pc .pc-member-profile[data-preview=false] header p { margin-top:.46em }
+.online-pc .pcmp-total { grid-area:1 / 2 / 4 / 3; align-self:center; display:flex; gap:1.25em; align-items:center; font-size:1.25em }
+.online-pc .pcmp-total b { font-weight:630; font-size:clamp(3em,9cqi,6em); line-height:1.2; letter-spacing:-.035em }
+.online-pc .pcmp-columns { display:grid; grid-template-columns:54% 46%; margin:1.45em 0; font-size:1.18em }
+.online-pc .pcmp-columns h3 { font-size:1.51em }
+.online-pc .pcmp-columns > section:first-child { padding-right:1.6em; min-width:0 }
+.online-pc .pcmp-columns > section + section { padding-left:1.6em; border-left:1px solid var(--line); min-width:0 }
+.online-pc .pcmp-rules { display:flex; justify-content:space-between; gap:.5em }
+.online-pc .pcmp-breakdown { width:100%; border-collapse:collapse; margin-top:.65em }
+.online-pc .pcmp-breakdown :is(td,th) { padding:.68em .35em; border-bottom:1px solid var(--line); text-align:center; font-weight:520 }
+.online-pc .pcmp-breakdown :is(td,th):first-child { text-align:left }
+.online-pc .pcmp-breakdown :is(td,th):last-child { text-align:right }
+.online-pc .pcmp-breakdown tfoot small { display:inline; margin-left:.5em; font-size:.78em }
+.online-pc .pcmp-breakdown :is(thead th,small) { color:var(--sub); font-weight:490 }
+.online-pc .pcmp-breakdown tbody th::before {
+  content:''; display:inline-block; margin-right:.72em; width:.82em; height:.82em; border-radius:50%; background:#a1b8e4
+}
+.online-pc .pcmp-breakdown tbody tr:nth-child(2) th::before { background:#f7bb68 }
+.online-pc .pcmp-breakdown tbody tr:nth-child(3) th::before { background:#efb5b3 }
+.online-pc .pcmp-breakdown tbody tr:nth-child(4) th::before { background:#aea6cb }
+.online-pc .pcmp-breakdown tfoot :is(td,th) { font-weight:690 }
+.online-pc .pcmp-breakdown tfoot tr:last-child :is(td,th) { border:0 }
+.online-pc .pcmp-breakdown tfoot tr:last-child td { color:var(--pcmp-ink) }
+.online-pc .pcmp-columns .pcmp-trail div { display:block; padding:1.1em 0 }
+.online-pc .pcmp-columns .pcmp-trail time { display:block; margin-bottom:.4em; font-size:.93em }
+.online-pc .pcmp-columns .pcmp-trail strong { white-space:normal; font-weight:640; font-size:1.12em }
+.online-pc .pcmp-columns .pcmp-trail b { margin-left:1.2em; display:inline-block }
+.online-pc .pc-member-profile[data-preview=false] footer { border-top:1px solid var(--line); padding-top:1em; font-size:1.12em }
+@container pc-profile (max-width:990px) {
+  .online-pc .pcmp-columns { font-size:1.03em }
+  .online-pc .pcmp-total { gap:.54em; font-size:1.09em }
+}
+@container pc-profile (max-width:440px) {
+  .online-pc .pcmp-links { font-size:.92em; gap:.3em }
+  .online-pc .pcmp-trail div { font-size:.96em; gap:.62em }
+  .online-pc .pc-member-profile[data-preview=true] .pcmp-actions { gap:.5em }
+  .online-pc .pc-member-profile[data-preview=true] .pcmp-actions button { font-size:.94em }
+}
+@container pc-profile (max-width:340px) {
+  .online-pc .pcmp-actions svg,.online-pc .pcmp-links svg { display:none }
+}
+@media (max-height:800px) {
+  .online-pc .pcmp-metrics { margin:.6em 0 }
+  .online-pc .pcmp-bars { gap:.28em }
+  .online-pc .pcmp-links { margin:.36em 0 }
+  .online-pc .pc-member-profile[data-preview=true] .pcmp-trail { margin-top:.73em; padding-top:.52em }
+  .online-pc .pcmp-trail div { padding:.48em .4em }
+}

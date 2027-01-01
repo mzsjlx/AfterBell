@@ -89,7 +89,7 @@ async page => {
     // Both home and the catalog can show the same class. Wait for the identity
     // refresh and navigation before clicking a card with that accessible name.
     step = '等待课程书架切换完成';
-    await tab.getByRole('heading', { name: '全部课程', exact: true }).waitFor();
+    await tab.getByRole('heading', { name: tab.viewportSize().width>=1024?'我的课程':'全部课程', exact: true }).waitFor();
     await click(tab, '电路原理 · 电气 2401');
     step = '等待课程详情切换完成';
     await tab.getByRole('heading', { name: '课程详情', exact: true }).waitFor();
@@ -243,7 +243,8 @@ async page => {
     await label(late.locator('.dl-stats'), '补签未通过');
     await shot(late, 'rejected-summary', 320);
     stage = '结束课堂与历史记录';
-    const ended = await act(pc, 'command', '下课');
+    await click(pc, '下课');
+    const ended = await act(pc, 'command', '仅下课');
     check(ended.endedAt && !ended.code && ended.present === 2, '结束课次状态错误');
     await label(pc, '课堂已结束');
     await label(first, '课堂已结束');

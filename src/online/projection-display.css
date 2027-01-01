@@ -1,0 +1,82 @@
+/* Isolated popup only. 3-02 and 3-07 share their public composition in both themes. */
+* { box-sizing:border-box }
+body {
+  margin:0; height:100dvh; overflow:hidden; color:#080809; background:#e9f2ff;
+  font-family:"Noto Sans SC","Microsoft YaHei",sans-serif; font-weight:800;
+  --ink:#080809; --accent:#522412; --sky:#acd2ff;
+}
+body[data-theme=studio] { --ink:#171922; --accent:#30364b; --sky:#c4d6f4; color:var(--ink) }
+aside,aside img,header,main,footer { display:block; position:absolute }
+aside { inset:0; overflow:hidden; pointer-events:none }
+aside img { user-select:none; pointer-events:none }
+header,footer,main { margin:0; line-height:1.57 }
+body:not([data-mode=quiz]) { background:linear-gradient(140deg,#d5e7fd 0%,#ebeffb 59%,#b4d9ff 100%) }
+body:not([data-mode=quiz]) aside img:first-child {
+  width:100%; height:100%; object-fit:cover; object-position:66% center;
+}
+body:not([data-mode=quiz]) aside img+img { display:none }
+body:not([data-mode=quiz])[data-theme=studio] aside::after {
+  content:""; position:absolute; inset:0;
+  background:linear-gradient(105deg,#fff9,#f4f6ff40 50%,transparent 70%);
+}
+body:not([data-mode=quiz]) :is(header,main,footer) { left:8vw }
+body:not([data-mode=quiz]) header { font-size:min(5.25vw,10vh); top:20.85%; font-weight:900; -webkit-text-stroke:.018em }
+body[data-mode=code] main {
+  font:900 min(14.65vw,29.5vh)/1.57 "Noto Sans SC","Microsoft YaHei",sans-serif;
+  top:47.15%; transform:translateY(-50%); margin-left:-.017em;
+  letter-spacing:.136em; font-variant-numeric:tabular-nums; -webkit-text-stroke:.024em;
+}
+body[data-mode=code] footer { top:63.4%; font-size:min(2.8vw,5.1vh); font-weight:700; letter-spacing:.05em }
+body[data-mode=idle] header { color:var(--accent) }
+body[data-mode=idle] main { top:43%; font-size:min(8.7vw,16vh); line-height:1.57 }
+body[data-mode=quiz] {
+  background:radial-gradient(ellipse at 14% 45%,#fff 10%,#f1f5fdc9 52%,transparent 80%),
+    linear-gradient(143deg,#fff 4%,#e6effc 50%,var(--sky) 88%);
+}
+body[data-mode=quiz] header,body[data-mode=quiz] footer {
+  top:6.2%; font-size:min(3.08vw,6vh); font-weight:800; letter-spacing:.025em;
+}
+body[data-mode=quiz] header { left:6.72% }
+body[data-mode=quiz] footer { right:5%; color:var(--accent); display:flex; align-items:center; gap:.36em }
+body[data-mode=quiz] footer::before { content:""; background:currentColor; width:.48em; aspect-ratio:1; border-radius:50% }
+body[data-mode=quiz] main {
+  left:7%; top:20.6%; width:86%; height:73%; overflow:auto; overscroll-behavior:contain;
+  font-size:5.92vw; font-weight:750; line-height:1.41; white-space:pre-wrap;
+  overflow-wrap:anywhere; letter-spacing:.002em;
+}
+/* The lower lines flow around the mascot. Measure the actual font in the child window. */
+body[data-mode=quiz] main::before {
+  content:""; float:right; height:100%; width:19vw;
+  shape-outside:polygon(100% 46%,27% 46%,27% 61%,0 67%,0 100%,100% 100%);
+}
+body[data-mode=quiz] aside {
+  top:auto; left:auto; width:min(100vw,177.68vh); aspect-ratio:1672/941;
+}
+body[data-mode=quiz] aside img:first-child { display:none }
+body[data-mode=quiz] aside img:nth-child(2) {
+  right:0; bottom:calc(100% * 255 / 941); width:calc(100% * 407 / 1672);
+  mask-image:linear-gradient(transparent,#000 22%),linear-gradient(to right,transparent,#000 8%);
+  mask-composite:intersect;
+}
+body[data-mode=quiz] aside img:last-child {
+  right:0; bottom:0; width:calc(100% * 1328 / 1672);
+  mask-image:linear-gradient(transparent,#000 22%),linear-gradient(to right,transparent,#000 15%);
+  mask-composite:intersect;
+}
+body[data-theme=studio][data-mode=quiz] aside { filter:saturate(.78) }
+body[data-dense] main[data-quiz] { font-weight:600; line-height:1.55 }
+@media (max-aspect-ratio: 3/2) {
+  body:not([data-mode=quiz]) aside { background:linear-gradient(8deg,#fff2ec 0%,#edeffc 25%,transparent 66%),linear-gradient(112deg,#d8e9fc,#93c6fc 62%,#8dc0fc) }
+  body:not([data-mode=quiz]) aside img:first-child { object-fit:contain; object-position:center; width:100%; height:auto; top:50%; transform:translateY(-50%); mask-image:linear-gradient(transparent,#000 7%,#000 93%,transparent) }
+  body[data-mode=code] footer { top:61% }
+}
+@media (max-aspect-ratio: 1/1) {
+  body:not([data-mode=quiz]) aside img:first-child { width:150%; right:0; top:auto; bottom:0; transform:none; mask-image:linear-gradient(transparent,#000 16%) }
+  body:not([data-mode=quiz]) header { top:7%; font-size:7vw }
+  body[data-mode=code] main { top:24%; font-size:21vw }
+  body[data-mode=code] footer { top:35%; font-size:4.2vw }
+  body[data-mode=idle] main { top:19% }
+  body[data-mode=quiz] header,body[data-mode=quiz] footer { font-size:5vw }
+}
+body[data-plain] aside,body[data-plain] main::before { display:none }
+body[data-plain] main { padding-right:.35em }

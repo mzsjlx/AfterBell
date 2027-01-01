@@ -2,8 +2,9 @@ import type { Controls, User } from './auth';
 import type { Navigate, Route } from './study';
 import type { PaperSource, TeacherQuestion } from './paper-api';
 
+export type LibraryReceipt = {assignmentId:string; title:string; groups:string; total:number};
 export type TeacherProps = { user:User; auth: Controls; route: Route; go: Navigate; back: () => void;
-  previousRoute?: Route; onAppearance?: () => void };
+  previousRoute?: Route; onLibraryReturn?: (receipt:LibraryReceipt)=>void; onAppearance?: () => void };
 export const sourceNames: Record<PaperSource, string> = {
   manual: '手动命题', materials: '资料专题', lesson: '课后巩固',
 };

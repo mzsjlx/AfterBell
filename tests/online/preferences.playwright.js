@@ -116,7 +116,8 @@ async page => {
     await student.locator('body[data-preference-revision="2"]').waitFor();
     await button(student,'保存设置').waitFor();
     await click(student,'返回');
-    const loaded = await read(pc,'get','外观');
+    await click(pc,'账户菜单');
+    const loaded = await read(pc,'get','通用设置');
     check(loaded.revision===2 && loaded.density==='comfortable' && loaded.eyeCare && !loaded.task &&
       loaded.quietStart===1395 && loaded.quietEnd===405 && loaded.timeZone==='Asia/Shanghai','跨设备读取不一致');
     stage = '保护聊天、作业、上传队列的静态缓存清理';

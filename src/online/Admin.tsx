@@ -36,6 +36,12 @@ function fields(event: FormEvent<HTMLFormElement>) {
   return Object.fromEntries(new FormData(event.currentTarget));
 }
 
+export function hasSchoolDraft(root: HTMLElement | null) {
+  return !!root && [...root.querySelectorAll<HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement>(
+    '[data-draft] input, [data-draft] textarea, [data-draft] select[name]'
+  )].some(node => node instanceof HTMLInputElement && node.type === 'checkbox' ? node.checked : !!node.value.trim());
+}
+
 export function Admin({ auth, member }: { auth: Controls; member: Member }) {
   const [tab, setTab] = useState<Tab>('teaching');
   const [data, setData] = useState<Overview>();
@@ -84,11 +90,19 @@ export function Admin({ auth, member }: { auth: Controls; member: Member }) {
     };
   }, [member.memberId, member.workspaceId]);
 
+  useEffect(() => {
+    const warn = (event: BeforeUnloadEvent) => {
+      if (!hasSchoolDraft(root.current)) return;
+      event.preventDefault();
+      event.returnValue = true;
+    };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, []);
+
   function switchTab(next: Tab) {
     if (tab === next) return;
-    const dirty = [...(root.current?.querySelectorAll<HTMLInputElement>('input:not([type=checkbox]),textarea') ?? [])]
-      .some(node => node.value.trim());
-    if (dirty && !window.confirm('输入尚未提交，确认放弃并切换？')) return;
+    if (hasSchoolDraft(root.current) && !window.confirm('输入尚未提交，确认放弃并切换？')) return;
     setError('');
     lastAttempt.current = null;
     setTab(next);
@@ -116,6 +130,9 @@ export function Admin({ auth, member }: { auth: Controls; member: Member }) {
 function Teaching({ data, run, busy }: Props) {
   const [groupId, chooseGroup] = useState('');
   const [replaceId, replace] = useState('');
+  const grant = useRef<HTMLFormElement>(null);
+  const discardGrant = () => !hasSchoolDraft(grant.current) ||
+    window.confirm('任教安排尚未提交，确认放弃？');
   const group = data.groups.find(g => g.id === groupId) ?? data.groups[0];
   const byGroup = data.assignments.filter(a => a.groupId === group?.id);
   const teacher = (id: string) => {
@@ -127,8 +144,9 @@ function Teaching({ data, run, busy }: Props) {
   const available = data.teachers.filter(t => !byGroup.some(a => a.memberId === t.memberId));
   function review(a: Assignment, status: 'approved' | 'rejected' | 'revoked', canPublish: boolean, label: string) {
     const course = data.groups.find(g => g.id === a.groupId);
-    if (!course || !window.confirm(label + '？\n' + teacher(a.memberId) + '\n' + title(course))) return;
+    if (!course || !discardGrant() || !window.confirm(label + '？\n' + teacher(a.memberId) + '\n' + title(course))) return;
     run('review', { id: a.id, status, canPublish }, () => {
+      grant.current?.reset();
       replace('');
       return '任教关系已更新';
     });
@@ -156,7 +174,7 @@ function Teaching({ data, run, busy }: Props) {
       <h3>任教安排</h3>
       {!group ? <p>暂无教学班</p> : <>
         <label>教学班<select disabled={busy} value={group.id} onChange={event => {
-          chooseGroup(event.target.value); replace('');
+          if (discardGrant()) { chooseGroup(event.target.value); replace(''); }
         }}>
           {data.groups.map(g => <option key={g.id} value={g.id}>{title(g)}</option>)}
         </select></label>
@@ -166,31 +184,33 @@ function Teaching({ data, run, busy }: Props) {
             <div className="school-subtitle">
               <button type="button" disabled={busy} onClick={() => review(a, 'approved', !a.canPublish,
                 a.canPublish ? '收回发放权' : '授予发放权')}>{a.canPublish ? '收回发放权' : '授予发放权'}</button>
-              <button type="button" disabled={busy || !available.length} onClick={() => replace(a.id)}>换教师</button>
+              <button type="button" disabled={busy || !available.length} onClick={() => { if (a.id !== replaceId && discardGrant()) replace(a.id); }}>换教师</button>
               <button type="button" className="school-alert" disabled={busy}
                 onClick={() => review(a, 'revoked', false, '撤销任教')}>撤销任教</button>
             </div>
           </li>)}
         </ul>}
-        {available.length > 0 && <form className="school-grant" key={group.id + replaceId} onSubmit={event => {
+        {available.length > 0 && <form ref={grant} data-draft className="school-grant" key={group.id + replaceId} onSubmit={event => {
+          const form = event.currentTarget;
           const { memberId, canPublish } = fields(event);
           const target = teacher(String(memberId));
           const subject = current.find(a => a.id === replaceId);
           const prompt = subject ? '替换 ' + teacher(subject.memberId) + ' 为 ' + target : '指定 ' + target + ' 任教';
           if (!window.confirm(prompt + '？\n' + title(group) + (canPublish ? '\n同时授予发放权' : ''))) return;
           run('assign', { groupId: group.id, memberId, canPublish: !!canPublish, replaceId: replaceId || undefined }, () => {
+            form.reset();
             replace('');
             return '任教安排已保存';
           });
         }}>
           <label>{replaceId ? '接任教师' : '新增教师'}
-            <select required name="memberId" defaultValue=""><option value="">选择本校教师</option>
+            <select disabled={busy} required name="memberId" defaultValue=""><option value="">选择本校教师</option>
               {available.map(t => <option key={t.memberId} value={t.memberId}>{teacherLabel(t)}</option>)}
             </select>
           </label>
-          <label className="school-check"><input type="checkbox" name="canPublish" />授予该班发放权</label>
+          <label className="school-check"><input disabled={busy} type="checkbox" name="canPublish" />授予该班发放权</label>
           <button className="primary" disabled={busy}>{replaceId ? '确认换教师' : '指定任教'}</button>
-          {replaceId && <button className="school-minor" type="button" onClick={() => replace('')}>取消替换</button>}
+          {replaceId && <button className="school-minor" type="button" disabled={busy} onClick={() => { if (discardGrant()) replace(''); }}>取消替换</button>}
         </form>}
       </>}
     </section>
@@ -214,14 +234,14 @@ function People({ data, run, busy }: Props) {
     }}>
       <h3>邀请加入学校</h3>
       <div className="school-grid">
-        <label>身份<select value={role} onChange={event => chooseRole(event.target.value)}>
+        <label>身份<select disabled={busy} value={role} onChange={event => chooseRole(event.target.value)}>
           <option value="student">学生</option><option value="teacher">教师</option>
         </select></label>
-        <label>姓名<input autoComplete="off" name="name" required maxLength={60} /></label>
+        <label>姓名<input disabled={busy} autoComplete="off" name="name" required maxLength={60} /></label>
         <label>{role === 'student' ? '学号' : '工号'}
-          <input autoComplete="off" name="number" required maxLength={40} pattern="[A-Za-z0-9_\-]+" />
+          <input disabled={busy} autoComplete="off" name="number" required maxLength={40} pattern="[A-Za-z0-9_\-]+" />
         </label>
-        {role === 'student' && <label>行政班<select name="classId">
+        {role === 'student' && <label>行政班<select disabled={busy} name="classId">
           <option value="">暂不分班</option>
           {data.classes.map(c => <option key={c.id} value={c.id}>{c.major} · {c.name}</option>)}
         </select></label>}
@@ -262,6 +282,8 @@ function Import({ data, run, busy }: Props) {
   const [raw, change] = useState('');
   const [preview, show] = useState<Preview>();
   const [problem, warn] = useState('');
+  const readId = useRef(0);
+  const [reading, setReading] = useState(false);
   const group = data.groups.find(g => g.id === groupId) ?? data.groups[0];
 
   function check() {
@@ -286,26 +308,34 @@ function Import({ data, run, busy }: Props) {
     {!group ? <p>请先创建教学班。</p> : <>
       <label>教学班<select value={group.id} onChange={event => {
         select(event.target.value); show(undefined);
-      }} disabled={busy}>
+      }} disabled={busy || reading}>
         {data.groups.map(g => <option key={g.id} value={g.id}>{title(g)}</option>)}
       </select></label>
       <label>学号与姓名 · 最多 200 行
         <textarea rows={6} maxLength={22000} disabled={busy} value={raw} placeholder="每行填写学号,姓名，或从表格粘贴两列"
-          onChange={event => { change(event.target.value); show(undefined); warn(''); }} />
+          onChange={event => { readId.current++; setReading(false); change(event.target.value); show(undefined); warn(''); }} />
       </label>
       <label>从文件读取 · UTF-8，无表头
         <input type="file" accept=".csv,.txt,.tsv" disabled={busy} onChange={async event => {
           const file = event.target.files?.[0];
           event.target.value = '';
           if (!file) return;
+          const id = ++readId.current;
           show(undefined);
-          if (file.size > 64000) return warn('单次文件请控制在 64 KB 以内。');
-          try { change(await file.text()); warn(''); }
-          catch { warn('读取失败，请重新选择文件。'); }
+          setReading(true);
+          try {
+            if (file.size > 64000) return warn('单次文件请控制在 64 KB 以内。');
+            const text = await file.text();
+            if (readId.current === id) { change(text); warn(''); }
+          } catch {
+            if (readId.current === id) warn('读取失败，请重新选择文件。');
+          } finally {
+            if (readId.current === id) setReading(false);
+          }
         }} />
       </label>
       {problem && <p role="alert" className="school-alert">{problem}</p>}
-      <button type="button" className="primary" disabled={busy || !raw.trim()} onClick={check}>预览名单</button>
+      <button type="button" className="primary" disabled={busy || reading || !!problem || !raw.trim()} onClick={check}>{reading ? '读取中…' : '预览名单'}</button>
       {preview && <>
         <h3>{preview.valid ? '可导入 ' + preview.rows.length + ' 人' :
           preview.rows.filter(r => r.reason).length + ' 行需要处理'}</h3>
@@ -341,12 +371,12 @@ function School({ data, run, busy }: Props) {
       <h3>院系与行政班</h3>
       <form data-draft className="school-admin" method="post" onSubmit={event => save(event, 'class')}>
         <div className="school-grid">
-          <label>学院<input name="college" required maxLength={60} list="admin-colleges" /></label>
-          <label>专业<input name="major" required maxLength={60} list="admin-majors" /></label>
+          <label>学院<input disabled={busy} name="college" required maxLength={60} list="admin-colleges" /></label>
+          <label>专业<input disabled={busy} name="major" required maxLength={60} list="admin-majors" /></label>
         </div>
         <datalist id="admin-colleges">{[...new Set(data.classes.map(c => c.college))].map(value => <option key={value}>{value}</option>)}</datalist>
         <datalist id="admin-majors">{[...new Set(data.classes.map(c => c.major))].map(value => <option key={value}>{value}</option>)}</datalist>
-        <label>行政班名称<input name="name" required maxLength={60} /></label>
+        <label>行政班名称<input disabled={busy} name="name" required maxLength={60} /></label>
         <button type="submit" className="primary" disabled={busy}>创建行政班</button>
       </form>
       <ul className="school-list">{data.classes.map(c => <li key={c.id}>
@@ -356,10 +386,10 @@ function School({ data, run, busy }: Props) {
     <section className="school-panel">
       <h3>学期</h3>
       <form data-draft className="school-admin" method="post" onSubmit={event => save(event, 'term')}>
-        <label>学期名称<input name="name" required maxLength={60} /></label>
+        <label>学期名称<input disabled={busy} name="name" required maxLength={60} /></label>
         <div className="school-grid">
-          <label>开始日期<input name="startsOn" required type="date" /></label>
-          <label>结束日期<input name="endsOn" required type="date" /></label>
+          <label>开始日期<input disabled={busy} name="startsOn" required type="date" /></label>
+          <label>结束日期<input disabled={busy} name="endsOn" required type="date" /></label>
         </div>
         <button type="submit" className="primary" disabled={busy}>创建学期</button>
       </form>

@@ -161,6 +161,7 @@ async page => {
 
     stage = '教师保存草稿并退回';
     const list = await read(t, '/grades/roster', '作业批阅');
+    await click(t, '全部答卷');
     const person = list.items.find(item => item.recipientId === recipientId);
     const review = '批阅 ' + person.student + ' ' + title;
     await read(t, '/grades/detail', review);
@@ -211,7 +212,7 @@ async page => {
     await t.locator('.sp-header').getByText(/已退回/).waitFor();
 
     stage = '退回后核对班级台账与手机个人平时分';
-    let openBookData = await read(ledger, '/grades/ledger', '成绩台账');
+    let openBookData = await read(ledger, '/grades/ledger', '平时分台账');
     if (openBookData.groupId !== groupId)
       openBookData = await read(ledger, '/grades/ledger', () => field(ledger, '成绩班级').selectOption(groupId));
     const taskOf = book => book.rows.find(row => row.number === person.number)
@@ -251,7 +252,7 @@ async page => {
     await show(s, '已交卷，等待批阅');
 
     stage = '手机按班找重交答卷，核对原卷与订正';
-    await read(t, '/grades/roster', '返回');
+    await read(t, '/grades/roster', '返回名单');
     await t.setViewportSize(size(390));
     const scoped = await read(t, '/grades/roster', '查看批阅 ' + person.name + ' ' + title);
     check(scoped.items.length && scoped.items.every(row => row.groupId === groupId && row.assignmentId === person.assignmentId),
@@ -293,7 +294,11 @@ async page => {
     check(await field(t, '第 1 题得分').inputValue() === '95' &&
       await field(t, '第 1 题评语').inputValue() === '符号已统一。' &&
       await field(t, '总评').inputValue() === feedback, '切换到桌面后丢失逐题批阅或总评');
-    await t.getByText('对照上次作答', { exact: true }).click();
+    const comparison=t.getByRole('switch',{name:'对照上次作答'});
+    check(await comparison.isChecked(),'桌面未默认展开上次作答');
+    await comparison.click();
+    check(!await comparison.isChecked(),'无法收起对照');
+    await comparison.click();
     await show(t, first);
     await show(t, revised);
     await shot(t, 'compare', 1024);
@@ -374,7 +379,7 @@ async page => {
     const inspect = '查看成绩 ' + person.number;
     const studentRow = book => book.rows.find(row => row.number === person.number);
     stage = '核对计分规则与样表';
-    await openBook(t, '成绩台账');
+    await openBook(t, '平时分台账');
     await click(t, '计分规则');
     for (const [part, percent] of [['课堂', '20'], ['作业', '35'], ['测试', '20'], ['考试', '25']])
       await fill(t, part + '权重', percent);
@@ -389,18 +394,23 @@ async page => {
     const book = await read(t, '/grades/ledger', inspect);
     check(studentRow(book).scores.homework === 95 && studentRow(book).tasks.length === 1 &&
       studentRow(book).tasks[0].attempt === 2, '作业均分包含已退回版本');
+    await click(t,'录入成绩');
     await fill(t, '课堂基础分', '92');
     await fill(t, '测试分', '80');
     await fill(t, '考试分', '88');
     const recorded = studentRow(await save('record', '暂记'));
     check(recorded.status === 'provisional' && recorded.scores.total === 89.65, '暂记总评不符');
-    await t.locator('.lg-line b').filter({ hasText: '暂记' }).first().waitFor();
+    await t.locator('.pgd-total small').filter({hasText:'暂记'}).waitFor();
+    await click(t,'录入成绩');
     const approved = studentRow(await save('record', '确认成绩'));
     check(approved.status === 'confirmed' && approved.scores.total === 89.65, '确认后总评不符');
     await show(t, '已确认');
     await click(t, '返回台账');
     await s.setViewportSize(size(1024));
-    const pending = await openBook(s, '我的学情');
+    await click(s,'我的学情');
+    const chosen=field(s,'成绩班级');
+    await chosen.waitFor();
+    const pending=await read(s,'/grades/ledger',await chosen.inputValue()===groupId ? '刷新成绩' : ()=>chosen.selectOption(groupId));
     check(!pending.rows.length, '学生看到了尚未发布的总评');
     await show(s, '本班暂未发布你的成绩');
     const released = studentRow(await save('release', '发布已确认成绩'));
@@ -412,6 +422,7 @@ async page => {
 
     stage = '更正成绩与学生学情';
     await read(t, '/grades/ledger', inspect);
+    await click(t,'更正成绩');
     await fill(t, '考试分', '90');
     check(await button(t, '更正并发布').isDisabled(), '更正未要求说明');
     const correction = '核对卷面后补计两分。';
@@ -456,11 +467,14 @@ async page => {
         window.printedScores = Array.from(document.querySelectorAll('.lg-print tbody tr'), row => row.textContent);
       };
     });
-    const [file, csv] = await Promise.all([t.waitForEvent('download'), read(t, '/grades/export', '导出 CSV')]);
+    await click(t,'导出成绩单');
+    const [file, csv] = await Promise.all([t.waitForEvent('download'), read(t, '/grades/export', '导出 1 人')]);
     check(file.suggestedFilename().endsWith('.csv') && !(await file.failure()) &&
       csv.rows.length === 1 && csv.rows[0].number === person.number && csv.rows[0].scores.total === 90.15,
       'CSV 下载或范围错误');
-    await read(t, '/grades/export', '打印 PDF');
+    await click(t,'导出成绩单');
+    await field(t,'打印成绩单').check();
+    await read(t, '/grades/export', '打印 1 人');
     await t.waitForFunction(() => !!window.printedScores);
     const printed = await t.evaluate(() => window.printedScores);
     check(printed.length === 1 && printed[0].includes(person.number) && printed[0].includes('90.15'), '打印名单或总评错误');
@@ -468,10 +482,14 @@ async page => {
     await field(t, knowledge + '得分率').waitFor();
     check(await field(t, knowledge + '得分率').getAttribute('value') === '95', '知识点得分率错误');
     check(await field(t, '章节 第一章得分率').getAttribute('value') === '95', '章节得分率错误');
-    await t.locator('.lg-fold summary').filter({hasText:title}).click();
+    await t.setViewportSize(size(1024));
+    const problem=t.locator('.lg-fold').filter({hasText:title});
+    await problem.locator('summary').click();
+    await problem.locator('button[aria-label="跟进学生 '+person.number+'"]').waitFor();
     await show(t,'待跟进 · 1 人');
     await show(t,'简述基尔霍夫电流定律。');
     await shot(t, 'topics', 1024);
+    check(await problem.evaluate(d=>d.open),'失分题意外收起');
     const follow = await read(t, '/grades/ledger', '跟进学生 ' + person.number);
     check(follow.rows.length === 1 && studentRow(follow).scores.total === 90.15, '跟进学生明细错位');
     stage = '手机教师分段、个人平时分与成绩管理';
@@ -498,6 +516,7 @@ async page => {
 
     stage = '同一浏览器更换学生账号';
     await s.setViewportSize(size(1440));
+    await click(s, '账户菜单');
     await click(s, '退出登录');
     await s.locator('main[data-state="signed-out"]').waitFor();
     const identity = 'student02';
@@ -509,7 +528,9 @@ async page => {
     await field(s, '已阅读并同意体验须知').check();
     await click(s, '登录');
     await s.locator('main[data-state="signed-in"]').waitFor();
-    const switched = await openBook(s, '我的学情');
+    await click(s,'我的学情');
+    await chosen.waitFor();
+    const switched=await read(s,'/grades/ledger',await chosen.inputValue()===groupId ? '刷新成绩' : ()=>chosen.selectOption(groupId));
     await show(s, '本班暂未发布你的成绩');
     check(!switched.rows.length && !switched.topics.length && !switched.chapters.length && !switched.problems.length &&
       !(await s.locator('main').innerText()).includes('90.15'), '换人后残留其他学生的成绩或分析');

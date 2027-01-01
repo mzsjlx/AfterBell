@@ -17,6 +17,11 @@ async page => {
     action = '点击' + name;
     return button(tab, name).click();
   };
+  const profile = async tab => {
+    await press(tab, '账户菜单');
+    await press(tab, '个人中心');
+    await tab.getByRole('heading', {name: '个人中心', exact: true}).waitFor();
+  };
   const fill = (tab, name, value) => {
     action = '填写' + name;
     return field(tab, name).fill(value);
@@ -93,8 +98,12 @@ async page => {
     ]);
     check(response.ok(), '切换身份失败');
     if (tab.context() === phone) await press(tab, '我的');
+    else {
+      await tab.getByRole('heading', {name: '学习首页', exact: true}).waitFor();
+      await profile(tab);
+    }
     await button(tab, '账号与安全').waitFor();
-    if (tab.context() === phone) await press(tab, '首页');
+    await press(tab, '首页');
     return (await response.json()).user.active;
   };
   const setPassword = async (tab, password) => {
@@ -141,7 +150,10 @@ async page => {
     const { user: student } = await submit(pc, '确认加入', 'join');
     check(student.active?.role === 'student' && student.active.number === 'B0001', '邀请未按授予的身份生效');
     await home(pc);
-    await pc.getByText(school + ' · 学生', { exact: true }).waitFor();
+    await pc.getByRole('heading', {name: '学习首页', exact: true}).waitFor();
+    await profile(pc);
+    await pc.locator('.pcf-hero').getByText(school, { exact: true }).waitFor();
+    await pc.locator('.pcf-hero').getByText('学生', { exact: true }).waitFor();
     // Read the copy command's argument without touching the system clipboard.
     await pc.evaluate(() => {
       navigator.clipboard.writeText = async number => { window.__copiedNumber = number; };
@@ -154,21 +166,25 @@ async page => {
     await pc.screenshot({ path: 'output/playwright/account-1440.png', fullPage: true });
     await fits(pc, 1024);
     await fits(pc, 1440);
+    await press(pc, '返回');
     stage = '查看课程前重新校验身份';
     const [membership] = await Promise.all([
       pc.waitForResponse(r => r.url() === origin + '/auth/me'),
       press(pc, '查看全部课程'),
     ]);
     check((await membership.json()).user.active.memberId === student.active.memberId, '课程未核对成员身份');
-    await pc.getByText('暂无课程', { exact: true }).waitFor();
+    await pc.getByText('这学期还没有课程', { exact: true }).waitFor();
     await press(pc, '返回');
 
     stage = '创建个人空间、切回学生身份';
+    await profile(pc);
     await press(pc, '切换身份');
     const { user: owner } = await submit(pc, '创建个人空间', 'personal');
     check(owner.active?.role === 'teacher' && owner.members.length === 2 &&
       owner.active.workspaceId !== student.active.workspaceId, '个人空间和学校授权混淆');
-    await press(pc, '切换身份');
+    await pc.getByRole('heading', {name: '教学工作台', exact: true}).waitFor();
+    await press(pc, '账户菜单');
+    await press(pc, '身份管理');
     stage = '切换未送达，保留旧身份并只读核验';
     let switches = 0;
     pc.on('request', r => { if (r.url() === origin + '/auth/switch') switches++; });
@@ -183,6 +199,7 @@ async page => {
     check((await chooseSchool(pc)).memberId === student.active.memberId, '未恢复正确的学校编号');
 
     stage = '短信确认后首次设置密码';
+    await profile(pc);
     await press(pc, '账号与安全');
     await press(pc, '修改登录密码');
     await sms(pc, first, 'login', '当前手机号');
@@ -253,7 +270,9 @@ async page => {
     stage = '多标签页退出、旧响应到达与公共设备换人';
     const other = await open(desktop);
     await state(other, 'signed-in');
+    await profile(other);
     await press(other, '账号与安全');
+    await profile(pc);
     await press(pc, '账号与安全');
     await press(pc, '修改登录密码');
     await fill(pc, '当前密码', reset);
@@ -270,6 +289,7 @@ async page => {
       await press(other, '登录设备管理');
       check(await Promise.race([waiting, other.waitForTimeout(6500)]) === 200,
         '未暂留前一账号设备列表');
+      await press(pc, '账户菜单');
       await submit(pc, '退出登录', 'logout');
       check(confirmations.at(-1)?.includes('输入尚未提交'), '退出未提示清除草稿');
       await state(other, 'signed-out');

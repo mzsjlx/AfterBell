@@ -353,7 +353,7 @@ async page => {
   };
   const openCourse = async p => {
     await click(p, '查看全部课程');
-    await p.getByRole('heading', { name: '全部课程', exact: true }).waitFor();
+    await p.getByRole('heading', { name: p.viewportSize().width>=1024?'我的课程':'全部课程', exact: true }).waitFor();
     await click(p, circuit);
     await p.getByRole('heading', { name: '课程详情', exact: true }).waitFor();
   };
@@ -368,6 +368,7 @@ async page => {
     await s.setViewportSize({ width: 1024, height: 768 });
     await button(s, '个人中心').waitFor();
     check(!await dock(s).isVisible(), 'PC 出现手机导航');
+    check(!await s.locator('.online-pc').count(), '安卓容器误用 PC 框架');
     await fits(s);
     await s.setViewportSize({ width: 390, height: 844 });
     await home(s);

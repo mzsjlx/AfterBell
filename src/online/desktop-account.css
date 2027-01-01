@@ -1,0 +1,153 @@
+/* Account pages are separate from the full-width desktop workspace. */
+.online-pc:not([data-desktop-page="home"],[data-desktop-page="profile"],[data-desktop-page="settings"]) .account-body > .acc-root {
+  max-width: 1100px; margin-inline:auto;
+}
+.online-pc:is([data-desktop-page="personal"],[data-desktop-page="security"],[data-desktop-page="devices"],[data-desktop-page="spaces"],[data-desktop-page="invite"],[data-desktop-page="preferences"]) .account-body > .acc-root {
+  max-width: 800px;
+}
+.online-pc .account-body > .acc-root { min-width:0; }
+.online-pc .account-body:has(> .ls-float) {padding-bottom:5em}
+.online-pc .account-body > .ls-float {max-width:min(80%,46em)}
+.online-pc .account-body .mp-person {display:flex;align-items:center;gap:1em;padding-bottom:1.25em}
+.online-pc .mp-avatar {display:grid;place-items:center;width:2.75em;aspect-ratio:1;border-radius:50%;background:var(--sel)}
+.online-pc .account-body .acc-identity {display:flex;justify-content:start;gap:1em;width:100%;text-align:left;background:var(--hover);border-radius:var(--radius);padding:1.25em}
+.online-pc .acc-identity strong {display:block;font-size:1.3em}
+.online-pc .acc-identity>svg:last-child {margin-left:auto}
+.online-pc .acc-identity+.acc-group {margin-top:1em}
+.online-pc .account-body .edu-board {display:grid;grid-template-columns:minmax(0,1.44fr) minmax(0,1fr);gap:1.15em;margin:0}
+.online-pc[data-teacher=true] .edu-board {grid-template-columns:minmax(0,1.6fr) minmax(0,1fr)}
+.online-pc .pc-lead {
+  min-height:clamp(18.75em,35.8vh,22em);position:relative;isolation:isolate;display:flex;align-items:center;
+  --art:var(--sky);
+}
+.online-pc[data-teacher=true] .pc-lead {--art:var(--teacher)}
+.online-pc[data-theme=sunny] :is(.pc-lead,.pc-agenda,.pc-shelf) {
+  border-radius:1.4em;box-shadow:0 2px 9px #42231106,0 6px 28px #482b1305;background:white;
+}
+.online-pc[data-theme=sunny] .pc-lead {background:var(--art) left bottom / 170% 105% no-repeat}
+.online-pc[data-theme=sunny] .pc-lead::before {
+  content:"";position:absolute;inset:0;border-radius:inherit;z-index:-1;
+  background:var(--art) right center / auto 105% no-repeat;mask-image:linear-gradient(90deg,transparent 47%,black 64%);
+}
+.online-pc[data-theme=sunny] .pc-art {display:none}
+.online-pc .pc-lead-text {width:62%;padding-left:6%;margin-bottom:1em}
+.online-pc .pc-lead-text :is(h2,p) {white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:var(--ink)}
+.online-pc .account-body .pc-lead-text h2 {font-size:2.7em;line-height:1.3;font-weight:760;letter-spacing:-.035em;margin:.2em 0}
+.online-pc .pc-lead-text p {font-size:1.05em}
+.online-pc .pc-lead-text button {
+  min-height:2.7em;margin-top:1.25em;padding:0 1.45em;font-weight:660;font-size:1.11em;
+  border-radius:2em;background:linear-gradient(#ffd777,#ffbe3e);box-shadow:0 3px 12px #482b1317;color:#261800;
+}
+.online-pc .pc-agenda,.online-pc .pc-shelf {padding:1.25em 1.5em}
+.online-pc .pc-agenda {overflow:auto;max-height:clamp(18.75em,35.8vh,22em);scrollbar-width:thin}
+.online-pc[data-theme=studio] .edu-board {grid-template-columns:minmax(0,2.2fr) minmax(0,1fr);row-gap:1.8em;background:radial-gradient(ellipse 45% 32% at 37% 22%,#e6edfc8c,transparent)}
+.online-pc[data-theme=studio] .pc-lead-text {padding-left:2.3%;margin-bottom:2em}
+.online-pc[data-theme=studio] .pc-lead-text p:first-child {color:var(--accent)}
+.online-pc[data-theme=studio] .pc-lead-text button {background:linear-gradient(160deg,#29292b,#131315);color:white}
+.online-pc .pc-art {position:absolute;inset:0;pointer-events:none;z-index:-1}
+.online-pc .pc-art svg {width:105%;height:40%;position:absolute;bottom:-4%;left:-5%;filter:drop-shadow(0 .9em .7em #32344f21)}
+.online-pc .pc-art i {
+  position:absolute;right:8%;height:83%;bottom:15%;aspect-ratio:1;
+  background:url('../../public/student-assets/desktop/sun-poses.webp') left bottom/200% 200% no-repeat;filter:drop-shadow(0 .68em .55em #62483112);
+}
+.online-pc[data-theme=studio] .pc-agenda {padding:.3em .6em}
+.online-pc[data-theme=studio][data-teacher=true] .edu-board {grid-template-columns:minmax(0,1.65fr) minmax(0,1fr)}
+.online-pc[data-theme=studio][data-teacher=true] .pc-lead {grid-column:1/-1;min-height:clamp(16em,30vh,20em)}
+.online-pc[data-teacher=true] .pc-art i {right:12%;background-position:right top;height:90%;bottom:13%}
+.online-pc[data-teacher=true] .pc-art svg {width:96%;left:0;height:39%}
+.online-pc[data-theme=studio][data-teacher=true] .pc-agenda {grid-column:2;grid-row:2;border-left:1px solid var(--line);padding-left:1.9em}
+@media(max-width:1199px){
+  .online-pc .account-body .pc-lead-text h2 {font-size:2.2em}
+  .online-pc .pc-art i {height:70%;right:2%}
+}
+/* 7-24 to 7-27. The modal covers only the work area. Native dialog focus
+   containment keeps the mounted editor out of the tab order during preview. */
+.online-pc:has([data-rail=small]) {--pc-aside:var(--pc-slim)}
+.online-pc .pc-appearance {
+  --aside:var(--pc-aside,var(--pc-rail));--mini-wash:#fff0d6;--mini-base:#fffcfa;
+  inset:0 0 0 var(--aside);margin:0;width:calc(100vw - var(--aside));height:100dvh;max-width:none;max-height:none;
+  padding:0;border:0;box-shadow:none;border-radius:0;color:#1e1e22;font-size:var(--pc-unit);background:linear-gradient(#faf9f8,#fff);
+  overscroll-behavior:contain;
+}
+.online-pc .pc-appearance::backdrop {background:transparent;backdrop-filter:none}
+.online-pc .pc-appearance[data-preview=studio] {--mini-base:white;--mini-wash:#edf0f6;background:linear-gradient(#f6f7fb,#fff)}
+.online-pc .pc-appearance header {
+  display:flex;align-items:center;gap:1em;height:5.5em;background:white;color:#636774;
+  padding-inline:2.3em;border-bottom:1px solid #ebebef;
+}
+.online-pc .pc-appearance header strong {font-size:1.65em;color:#16171b}
+.online-pc .pc-appearance header button {font-size:1.15em;min-height:44px}
+.online-pc .pc-samples {
+  display:grid;align-items:center;grid-template-columns:minmax(0,2.28fr) minmax(15em,1fr);
+  gap:5%;width:89%;max-width:80em;margin:auto;min-height:calc(100dvh - 5.5em);padding-block:2em;
+}
+.online-pc .pc-samples[data-large=true] {grid-template-columns:minmax(0,1fr);max-width:min(80em,115vh)}
+.online-pc .pc-samples>div {container-type:inline-size}
+.online-pc .pc-samples h2 {margin:0 0 1.05em;font-size:1.42em}
+.online-pc .pc-mini {
+  display:grid;grid-template-columns:17% 1fr;aspect-ratio:1.6;font-size:1.45cqw;line-height:1.5;
+  background:var(--mini-base);box-shadow:0 1.8em 5em #37446916,0 2px 16px #35364a0c;overflow:hidden;
+  border-radius:1.55em;user-select:none;
+}
+.online-pc .pc-mini>div:first-child {display:flex;flex-direction:column;gap:1.55em;padding:1.4em 1.1em;background:#f6f5f63d;border-right:1px solid var(--line)}
+.online-pc .pc-mini>div:first-child :is(strong,span) {display:flex;align-items:center;gap:.45em}
+.online-pc .pc-mini>div:first-child strong {font-size:1.5em}
+.online-pc .pc-mini img {width:1.45em}
+.online-pc .pc-mini>div:first-child span:last-of-type {margin-top:auto}
+.online-pc .pc-mini>div:first-child svg {width:1.25em;height:1.25em}
+.online-pc .pc-mini>div:first-child b {padding:.65em;background:var(--mini-wash);border-radius:.6em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.online-pc .pc-mini .pcf-mini-shell {
+  --pcf-ink:#18181d;--pcf-muted:#65656b;--pcf-bg:var(--mini-wash);--pcf-line:#e9e9ed;--pcf-hot:#6d5b3d;
+  font-size:1.18cqw;min-width:0;overflow:hidden;line-height:1.4;
+}
+.online-pc .pc-mini .pcf-mini-title{display:flex;align-items:center;justify-content:space-between;
+  height:3.1em;font-size:1.66em;font-weight:730}
+.online-pc .pc-mini .pcf-mini-title small{font-size:.6em;border:1px solid #ddd;border-radius:.5em;padding:.25em .88em}
+.online-pc .pc-mini .pcf-overview{overflow:hidden;padding-inline:3.55%}
+.online-pc .pc-mini .pcf-board{column-gap:5%}
+.online-pc .pc-mini .pcf-board .pcf-hero{min-height:12.5em}
+.online-pc .pc-mini .pcf-board button{min-height:0}
+.online-pc .pc-mini .pcf-board button.pcf-row{min-height:3.4em}
+.online-pc .pc-mini .pcf-board button.pcf-highlight{min-height:5.5em}
+.online-pc .pc-samples footer {display:flex;align-items:center;justify-content:space-between;color:#666974;margin-top:1em}
+.online-pc .pc-samples footer button,.online-pc .pc-preview-courses {color:var(--accent);min-height:44px}
+.online-pc .pc-swatch {
+  display:flex;width:100%;padding:.9em 1em;gap:1.2em;border:1px solid #e1e2e7;border-radius:1em;
+  margin-bottom:1.1em;font-weight:680;text-align:left;justify-content:start;
+}
+.online-pc .pc-swatch[aria-pressed=true] {border-color:#f5aa26;box-shadow:inset 0 0 0 .5px #f5aa26}
+.online-pc .pc-appearance[data-preview=studio] .pc-swatch[aria-pressed=true] {border-color:#272833;box-shadow:none}
+.online-pc .pc-swatch>i {width:34%;aspect-ratio:1.14;display:grid;place-items:center;background:linear-gradient(135deg,#fff3d6,#ffd198);border-radius:.85em}
+.online-pc .pc-swatch+.pc-swatch>i {background:linear-gradient(135deg,#f8f8fa,#dce3f5)}
+.online-pc .pc-swatch .pet {height:100%;background-position:right bottom}
+.online-pc .pc-swatch+.pc-swatch .pet {background-position:left top}
+.online-pc .pc-swatch>span {font-size:1.27em}
+.online-pc .pc-swatch small {display:block;color:var(--sub);font-weight:480;font-size:.78em;margin-top:.3em}
+.online-pc .pc-swatch svg {margin-left:auto;width:1.4em}
+.online-pc .pc-samples p {display:flex;align-items:center;justify-content:center;gap:.5em;margin:1.6em 0}
+.online-pc .pc-preview-courses,.online-pc .pc-done {width:100%}
+.online-pc .pc-done {border-radius:.8em;min-height:2.85em;background:linear-gradient(120deg,#ffdc80,#ffc45b);font-size:1.1em;font-weight:700}
+.online-pc .pc-appearance[data-preview=studio] .pc-done {background:linear-gradient(#25262c,#151619);color:white}
+
+/* StudentDesktop's book and list treatments, constrained to the signed-in member. */
+.online-pc .pc-shelf {min-width:0}
+.online-pc .pc-books {display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1em;align-content:center;padding:1.25em 0}
+.online-pc .pc-books button {text-align:left;min-width:0;display:block}
+.online-pc .pc-cover {position:relative;isolation:isolate;overflow:hidden;aspect-ratio:.74;border-radius:5px;box-shadow:0 6px 10px -3px #17223229,inset 0 -2px #0001;
+  background:linear-gradient(135deg,var(--cover),white 160%);color:var(--pattern)}
+.online-pc .pc-cover::after {content:"";position:absolute;inset:0 auto 0 0;width:9%;background:linear-gradient(90deg,#0002,#fff4 55%,#0002 72%,transparent)}
+.online-pc .pc-cover-0 {--cover:#d3e7ff;--pattern:#649ee6}
+.online-pc .pc-cover-1 {--cover:#ffeadb;--pattern:#f6a35c}
+.online-pc .pc-cover-2 {--cover:#eae0ff;--pattern:#9982dc}
+.online-pc .pc-cover-3 {--cover:#fff1cc;--pattern:#ffbd34}
+.online-pc .pc-cover strong {display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:20% 3% 0 10%;color:#24201f;font-size:1.06em;text-align:center;overflow-wrap:anywhere}
+.online-pc .pc-cover svg {position:absolute;left:0;bottom:0;width:100%;height:64%;z-index:-1}
+.online-pc[data-theme=studio] .pc-shelf {border-left:1px solid var(--line)}
+@media(max-width:1279px) {
+  .online-pc .pc-books {gap:.65em}
+  .online-pc .pc-cover strong {font-size:.93em}
+}
+
+.online-pc[data-desktop-page=create] .edu-body>form,.online-pc[data-desktop-page=enroll] .edu-body>form {
+  margin:2em auto;padding:2em;border:1px solid var(--line);border-radius:1.35em;background:white;max-width:36em
+}

@@ -1,0 +1,83 @@
+/* Classroom is a full-width workspace. Keep the course page and the mobile room independent. */
+.account-layout.online-pc[data-desktop-page=lesson] {
+  --room-head:clamp(68px,5.45vw,92px);
+  background:white;
+}
+.account-layout.online-pc[data-desktop-page=lesson] > .account-body {
+  width:100%; padding:0; max-width:none;
+}
+.account-layout.online-pc[data-desktop-page=lesson] .account-body > .acc-root,
+.online-pc .ls-room.pc-room {
+  display:block; width:100%; max-width:none; min-width:0;
+}
+.online-pc[data-desktop-page=lesson][data-theme=sunny] > .pc-sidebar {
+  background:linear-gradient(145deg,#fcf6f0,#fffcf8); --sel:#ffedc9;
+}
+.online-pc[data-desktop-page=lesson][data-theme=studio] > .pc-sidebar {
+  background:linear-gradient(150deg,#fafafd,#f8f6fa); --sel:#ebe9ef;
+}
+.online-pc .pc-sidebar .pcr-slot { display:flex; flex:1; min-height:0; flex-direction:column }
+.online-pc .pcr-slot nav { flex:1 }
+.online-pc .pcr-slot .ia-tools {
+  background:none; display:flex; flex-direction:column; gap:.32em; padding:0;
+}
+.online-pc .pcr-slot .ia-tools button {
+  font-size:1.26em; font-weight:600; color:var(--ink); gap:.95em;
+}
+.online-pc .pcr-slot nav .pcr-home { font-size:1.12em; margin-bottom:1em; gap:.55em }
+.online-pc .pcr-slot .pcr-resources { margin-top:auto; min-height:0; flex:none }
+.online-pc .pcr-slot .pcr-resources button {
+  height:auto; padding-block:.64em; min-height:2.9em; margin:0; white-space:normal; overflow-wrap:anywhere;
+  background:none; color:var(--ink); border:none; line-height:1.4;
+}
+.online-pc .pcr-resources .edu-wide :is(span,svg:last-child) { display:none }
+.online-pc .pcr-resources svg:first-child { flex:none }
+.online-pc [data-rail=small] .pcr-resources button.edu-wide { font-size:0; height:46px }
+.online-pc [data-rail=small] .pcr-resources button.edu-wide svg:first-child { width:23px; height:23px }
+.online-pc .pc-room .pc-head.ls-title {
+  display:flex; align-items:center; justify-content:flex-start; min-height:var(--room-head); padding:.65em 1.1em;
+  gap:clamp(8px,1vw,20px); background:#fff; border:none; border-bottom:1px solid var(--line); border-radius:0;
+}
+.online-pc .pc-room .ls-title h1 {
+  min-width:0; flex:1; display:flex; align-items:center; gap:.86em; white-space:nowrap;
+  margin:0; font-size:clamp(18px,1.62vw,28px); font-weight:680; letter-spacing:0;
+}
+.online-pc .pc-room .ls-title h1 > * { overflow:hidden; text-overflow:ellipsis }
+.online-pc .pc-room .ls-title h1 strong { font-size:inherit; line-height:inherit; margin:0; font-weight:inherit }
+.online-pc .pc-room .ls-title h1 i { font-style:normal; flex:none }
+.online-pc .pc-room .ls-title h1 small {
+  font-size:.85em; font-weight:500; color:var(--sub); padding-left:1.12em; border-left:1px solid #c7c5ca;
+}
+.online-pc .pc-room .ls-title .pcr-state {
+  display:flex; align-items:center; white-space:nowrap; gap:.54em; font-weight:590; font-size:1.17em;
+}
+.online-pc .pcr-state::before { content:""; width:.64em; height:.64em; border-radius:50%; background:#ffad20 }
+.online-pc .pcr-state time { color:inherit; font:inherit; min-width:4.5ch }
+.online-pc .pc-room .ls-title button {
+  padding:.35em .92em; min-height:2.45em; color:var(--ink); font-weight:530; background:none; border-radius:3em;
+}
+.online-pc .pc-room .ls-title button:not(:disabled):hover { background:var(--hover); color:var(--ink) }
+.online-pc .pc-room .ls-title button[aria-label=返回] { padding:0; width:2em }
+.online-pc .pc-room .ls-title .pcr-finish {
+  color:#ba3028; border:1px solid currentColor; min-width:5.3em; font-size:1.08em;
+}
+.online-pc .pc-room .ls-title .ls-projection { max-width:40%; justify-content:flex-end }
+.online-pc .pc-room .ls-title .ls-projection button { font-size:1.06em; border:1px solid #c9c7cd; gap:.56em }
+.online-pc .pc-room .ls-title .ls-projection button[aria-pressed=true] { background:var(--sel); border-color:transparent }
+.online-pc .pc-room .ls-title .ls-projection svg { width:1.16em; height:1.16em }
+.online-pc .pc-room .ls-title .theme-button { border:none; min-height:40px; width:40px; font-size:0; gap:0 }
+.online-pc .pc-course-detail .ls-extra[open] {
+  max-height:min(47dvh,32em); overflow:auto; overscroll-behavior:contain; scrollbar-width:thin;
+}
+.online-pc .pc-course-detail .ls-extra[open] summary {
+  position:sticky; top:0; z-index:1; background:var(--rail);
+}
+.online-pc .pc-course-detail .ls-extra .ls-actions { position:sticky; bottom:0; background:var(--rail); padding:.6em 0 }
+.online-pc .pc-course-detail .ls-extra .ls-actions button { min-height:40px; padding:0 .85em }
+@media (max-width:1199px),(max-height:760px) {
+  .online-pc .pc-room .pc-head.ls-title { padding-inline:.65em; gap:.42em }
+  .online-pc .pc-room .ls-title h1 { gap:.49em }
+  .online-pc .pc-room .ls-title .ls-projection button { font-size:.95em; padding-inline:.7em }
+  .online-pc .pcr-slot .ia-tools button { font-size:1.1em; height:2.86em }
+  .online-pc .pcr-slot nav .pcr-home { margin-bottom:.3em }
+}

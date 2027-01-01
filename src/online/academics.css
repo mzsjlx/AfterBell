@@ -85,3 +85,36 @@
 @media (max-width: 1023px) {
   .edu-controls select, .edu-controls input { font-size: 16px; }
 }
+
+/* PC07-E. The permission-scoped course lookup remains separate from writing a prompt. */
+.online-pc [data-academic-page=assistant] {
+  width:min(100%,67em);margin:auto;display:grid;grid-template-columns:repeat(2,minmax(0,1fr));
+  gap:1.25em;font-size:clamp(15px,1.22vw,22px)
+}
+.online-pc [data-academic-page=assistant]>:not(.edu-wide){grid-column:1/-1}
+.online-pc [data-academic-page=assistant] .edu-assistant{
+  border-radius:1.1em;min-height:8.3em;padding:.8em 2em;justify-content:space-between;
+  flex-direction:row-reverse;background:linear-gradient(110deg,#fff7eb,#f7e4c5)
+}
+.online-pc[data-theme=studio] [data-academic-page=assistant] .edu-assistant{
+  background:linear-gradient(115deg,#f3f6ff,#e7edfc 66%,#fbf4ef)
+}
+.online-pc [data-academic-page=assistant] .edu-assistant>.pet{width:7em;height:7em}
+.online-pc [data-academic-page=assistant] .edu-assistant strong{font-size:1.7em}
+.online-pc [data-academic-page=assistant] .edu-assistant button{font-size:1em}
+.online-pc [data-academic-page=assistant] .edu-wide{
+  padding:1em 1.2em;min-height:3.75em;border-radius:1em;font-weight:620;font-size:1.04em
+}
+.online-pc [data-academic-page=assistant] .edu-grid{display:flex;flex-direction:column;gap:0}
+.online-pc [data-academic-page=assistant] .edu-card{
+  background:none;border:0;border-radius:0;border-bottom:1px solid var(--line);
+  display:grid;grid-template-columns:6em 1.3fr 1.25fr 1.65fr 1.15fr 6.6em;
+  align-items:center;padding:1.35em .45em;gap:.7em;font-size:1em;line-height:1.5;min-height:0
+}
+.online-pc [data-academic-page=assistant] .edu-card:hover{background:var(--hover)}
+.online-pc [data-academic-page=assistant] .edu-card strong{font-size:1.16em}
+.online-pc [data-academic-page=assistant] .edu-card small{font-size:.89em}
+.online-pc [data-academic-page=assistant] .edu-card span{margin:0}
+.online-pc [data-academic-page=assistant] .edu-card>b{grid-column:6;font-size:.89em;text-align:right;margin:0}
+.online-pc [data-academic-page=assistant] .edu-card small:first-child svg{display:none}
+.online-pc [data-academic-page=assistant] .edu-controls select{font-size:1em}

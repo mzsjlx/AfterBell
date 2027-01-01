@@ -7,11 +7,13 @@ import { errorText, useAcademic, useMutation, type Route } from './study';
 import { PAGE_SIZE, Pager, Pending, SearchField } from './StudyTools';
 import { groupName, stamp } from './MaterialTools';
 import { PaperComposer } from './PaperComposer';
-import { Original, QuestionJump, TargetList } from './PaperReview';
+import { TargetList } from './PaperReview';
+import { DesktopPaperPreview } from './DesktopPaperPreview';
 import { IssuedOriginal, PaperTop } from './MobilePaperUI';
 import { useMobileViewport } from './mobile-navigation';
 import { duration, sourceNames, typeSuffix, tomorrow, toISO, type TeacherProps } from './teacher-paper';
 import './teacher-paper.css';
+import './desktop-paper-release.css';
 
 // Recheck authorized class lists and student names when a background tab resumes.
 function usePaperRead<T>(auth: TeacherProps['auth'], command: string, body: object) {
@@ -127,7 +129,7 @@ function AssignmentDetail({ route, auth, go, back, onAppearance }: TeacherProps)
   const [original, showOriginal] = useState(false);
   const detailOffset = useRef<number | null>(null);
   useLayoutEffect(() => {
-    if (mobile && data && !original && detailOffset.current !== null) {
+    if (data && !original && detailOffset.current !== null) {
       window.scrollTo(0, detailOffset.current);
       detailOffset.current = null;
     }
@@ -162,17 +164,10 @@ function AssignmentDetail({ route, auth, go, back, onAppearance }: TeacherProps)
       page: 'reviews', assignmentId: data.assignmentId, groupId: groupId || undefined,
     })}><FilePenLine size={19} />查看批阅<span /><ChevronRight size={17} /></button>
     <TargetList targets={targets} total={data.total} />
-    {mobile ? <button type="button" className="edu-wide" onClick={() => {
+    <button type="button" className="edu-wide" onClick={() => {
       detailOffset.current = window.scrollY;
       showOriginal(true);
-    }}><BookOpen size={19}/>查看已发原题<span/><ChevronRight size={17}/></button> :
-    <details className="mat-section tp-original">
-      <summary>查看已发原题<ChevronRight size={17} /></summary>
-      <QuestionJump questions={paper.questions} />
-      <Original paper={paper} />
-      <button type="button" className="mat-link" onClick={() => go({ page: 'compose', paperId: paper.paperId, groupId: groupId || undefined })}>
-        <FilePenLine size={16} />打开题库最新版</button>
-    </details>}
+    }}><BookOpen size={19}/>查看已发原题<span/><ChevronRight size={17}/></button>
     <section className="mat-panel">
       <div className="mat-actions"><strong className="mat-label">接收名单 · {rows.length} 条</strong>
         <button type="button" className="mat-action" disabled={saving} onClick={() => go({
@@ -198,7 +193,15 @@ function AssignmentDetail({ route, auth, go, back, onAppearance }: TeacherProps)
       {limit < rows.length && <button type="button" className="mat-action" onClick={() => setLimit(limit + 24)}>显示更多</button>}
     </section>
   </>;
-  if (!mobile) return detail;
+  if (!mobile) return <>
+    {original && <DesktopPaperPreview paper={paper} original onAppearance={onAppearance} backLabel="返回发放详情"
+      back={() => showOriginal(false)}>
+      <button type="button" className="pcrl-action" onClick={() => go({
+        page: 'compose', paperId: paper.paperId, groupId: groupId || undefined,
+      })}>打开题库最新版</button>
+    </DesktopPaperPreview>}
+    <div className="pcrl-issued" hidden={original}>{detail}</div>
+  </>;
   // Preserve recipient filters, pagination and any unsubmitted extra-time edits.
   return <>
     {original && <IssuedOriginal data={data} groupId={groupId || undefined}
@@ -212,8 +215,10 @@ function AssignmentDetail({ route, auth, go, back, onAppearance }: TeacherProps)
 
 export function TeacherPapers(props: TeacherProps) {
   const { page } = props.route;
-  return <div className="edu-body mat-body tp-body">
+  const mobile = useMobileViewport();
+  return <div className={'edu-body mat-body tp-body' + (mobile ? '' : ' pc-papers')}>
     {page === 'issued' ? <AssignmentDetail {...props} /> :
-      page === 'compose' ? <PaperComposer {...props} /> : <Catalog {...props} />}
+      page === 'compose' ? <PaperComposer {...props} /> :
+      mobile ? <Catalog {...props}/> : <div className="pcrl-catalog"><Catalog {...props}/></div>}
   </div>;
 }

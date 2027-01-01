@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>铃后 · PC 逐屏对照</title>
+<style>
+*{box-sizing:border-box}html{--text:#27252a;--soft:#716d72;--line:#e6e4e3;--orange:#97531b;--fill:#fff1d5;--blue:#334e7a;background:#f7f7f9;color:var(--text);font:14px/1.5 "PingFang SC","Microsoft YaHei UI",system-ui,sans-serif}
+body,h1,h2,p,figure{margin:0}button,input,select{font:inherit;color:inherit;padding:7px 10px;border:1px solid var(--line);background:white;border-radius:9px;cursor:pointer;min-width:0}
+a{color:var(--blue);text-underline-offset:4px}button:disabled,select:disabled{cursor:default;opacity:.48}
+button:enabled:hover,select:enabled:hover{border-color:#aca8a6}button:focus-visible,input:focus-visible,a:focus-visible,select:focus-visible{outline:3px solid #c37329;outline-offset:2px}
+body{height:100dvh;display:grid;grid-template-rows:auto minmax(0,1fr);grid-template-columns:270px minmax(0,1fr)}
+header,nav,.bar,.chips,.pairlabel,.control,.heading{display:flex;align-items:center;gap:8px}header{padding:16px 24px;background:white;border-bottom:1px solid var(--line);grid-column:1/-1;flex-wrap:wrap;justify-content:space-between}
+.brand{display:flex;align-items:center;gap:11px}.brand svg{width:29px}.brand b{font-size:21px;letter-spacing:.025em}.brand span{border-left:1px solid var(--line);padding-left:15px;color:var(--soft)}
+.muted,small{color:var(--soft);font-size:13px;font-weight:400}header a{margin-left:12px;font-size:13px}
+aside{display:flex;min-height:0;flex-direction:column;background:white;border-right:1px solid var(--line)}
+.filters{padding:18px 16px 8px;display:grid;gap:9px}.filters input,.filters select{width:100%;font-size:13px}
+.filters input{cursor:text;background:#faf9f7}.filters>div{display:grid;gap:7px;grid-template-columns:1fr 1.2fr}
+.bar{justify-content:space-between;padding:2px 18px 10px;font-size:12px;color:var(--soft)}
+#clear{border:0;padding:4px 0;color:var(--blue);font-size:12px}
+#pages{overflow:auto;padding:0 10px 20px;scrollbar-width:thin;scrollbar-color:#cfcfce transparent}
+#pages h2{font-size:12px;letter-spacing:.045em;color:#726e6a;background:white;padding:12px 10px 8px;position:sticky;top:0}
+#pages button{text-align:left;padding:10px;width:100%;display:block;border:0;background:none;font-size:13px;margin-bottom:3px}
+#pages button:hover{background:#f4f4f6}#pages [aria-current=true],#pages [aria-current=true]:hover{background:var(--fill);font-weight:650}
+#pages button small{display:block;color:#786f68;font-size:11px;line-height:1.8;font-weight:500}
+#pages [aria-current=true] small{color:#81480b}
+main{padding:25px clamp(15px,2.4vw,48px) 35px;min-width:0;overflow:auto}main>div{max-width:3200px;margin-inline:auto}
+.heading{justify-content:space-between;gap:16px;flex-wrap:wrap}h1{font-size:clamp(22px,1.75vw,34px);letter-spacing:-.025em}#context{font-size:13px;color:var(--blue);margin-bottom:3px}
+#prev,#next{line-height:1.3}#count{font-variant-numeric:tabular-nums;min-width:66px;text-align:center}
+.control{margin-block:21px 13px;flex-wrap:wrap;gap:9px 12px}.control>*{font-size:13px}.control select{min-height:36px}
+.chips{padding:3px;gap:0;background:#eaeaee;border-radius:10px}.chips button{background:transparent;border:0;padding:5px 16px;border-radius:7px;font-weight:500}
+.chips [aria-pressed=true]{box-shadow:0 1px 4px #18182015;background:white;color:var(--orange);font-weight:680}
+.chips [aria-pressed=true][data-theme="光序"]{color:var(--blue)}
+#open{margin-left:auto;font-size:13px;color:var(--blue);white-space:nowrap}
+#panes{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+#panes[data-count="1"]{grid-template-columns:1fr}
+.pairlabel{font-size:13px;flex-wrap:wrap;justify-content:space-between;min-height:49px;gap:2px;padding:10px 0}
+.pairlabel b{font-weight:650}.pairlabel small{font-size:12px}
+figure{min-width:0}figure a,#empty,.missing{display:block;border-radius:12px;overflow:hidden;background:white;border:1px solid #e2e2e5;box-shadow:0 5px 18px #35334505}
+figure img{display:block;width:100%;height:auto}figure a{cursor:zoom-in}
+#empty,.missing{padding:54px 25px;text-align:center;color:var(--soft)}#empty button{display:block;margin:18px auto}
+#caption{display:flex;gap:.5em;align-items:baseline;flex-wrap:wrap;font-size:13px;color:var(--soft);margin:20px 0}
+#caption span{padding:3px 10px;border-radius:10px;color:var(--blue);background:#e9edf5}
+#caption span.hot{color:#89490d;background:var(--fill)}
+#caption p{margin:4px 0;flex-basis:100%}details{border-top:1px solid #dddde1;padding-top:13px;line-height:1.9;color:#66636a;font-size:13px}
+summary{cursor:pointer;font-weight:600;color:var(--text)}details li{overflow-wrap:anywhere}details ul{margin:4px;padding-left:19px}
+[hidden]{display:none!important}
+@media(max-width:1150px){body{grid-template-columns:236px minmax(0,1fr)}#panes{grid-template-columns:1fr}}
+@media(max-width:760px){body{display:block;height:auto}.brand b{font-size:18px}.brand span{font-size:12px}header{padding:12px 16px}
+#pages{max-height:155px}.filters{grid-template-columns:1fr 1fr;padding-top:12px}.filters input,.filters>div{grid-column:1/-1}
+aside{border-bottom:1px solid var(--line)}main{padding-top:16px}#open{margin-left:0}.heading{gap:6px}}
+</style>
+</head>
+<body>
+<header>
+ <div class="brand">
+  <svg viewBox="0 0 32 32" aria-hidden="true" fill="none"><defs><linearGradient id="bell" x1="0" y1="0" x2=".85" y2="1"><stop stop-color="#ffe49c"/><stop offset=".6" stop-color="#ffb635"/><stop offset="1" stop-color="#e48700"/></linearGradient></defs>
+   <circle fill="#c57112" cx="16" cy="25" r="4"/><rect x="13" y="2" width="6" height="6" rx="3" fill="#ee9317"/><path d="M3 23c0-2 2.9-2.7 3.1-7.7C6.4 7.7 10.4 5 16 5s9.6 2.7 9.9 10.3C26.1 20.3 29 21 29 23c0 3-26 3-26 0Z" fill="url(#bell)"/><path d="M10 14q.7-4.3 5-5.3" stroke="#fff3ca" stroke-linecap="round" stroke-width="2.2"/><path d="M5 22q11-3 22 0" stroke="#ba6710" stroke-width="1.6" stroke-linecap="round"/>
+  </svg><b>铃后</b><span>PC 逐屏对照　 /　 PC08-A</span>
+ </div>
+ <div class="muted" id="stats">207 张原稿　 ·　1,050 项本轮实拍，含 10 项跨组复用　<a href="screens.csv">原稿清单</a><a href="pairs.csv">全部实拍</a></div>
+</header>
+<aside aria-label="按条件查找">
+ <div class="filters">
+  <input id="q" type="search" placeholder="输入图号、页面或操作" aria-label="搜索">
+  <select id="category" aria-label="清单"><option value="design">定稿对照 · 207</option><option value="more">其他实拍 · 98</option><option value="all">全部图号及扩展状态</option></select>
+  <div><select id="role" aria-label="角色"><option value="">全部角色</option><option>学生端</option><option>教师端</option><option>公共投影</option></select>
+  <select id="group" aria-label="阶段"><option value="">全部阶段</option></select></div>
+ </div>
+ <div class="bar"><span id="results" aria-live="polite"></span><button id="clear">清除筛选</button></div>
+ <div id="pages" aria-label="页面目录"></div>
+</aside>
+<main>
+<div id="empty" hidden>没有匹配的页面<button id="reset">查看全部</button></div>
+<div id="stage">
+ <div class="heading">
+  <div><p id="context"></p><h1 id="heading"></h1></div>
+  <nav aria-label="切换页面"><button id="prev">上一页</button><small id="count"></small><button id="next">下一页</button></nav>
+ </div>
+ <div class="control">
+  <select id="mode" aria-label="对照方式"><option value="design">原稿与本轮</option><option value="past">前组与本轮</option><option value="pair">晴日与光序</option><option value="wide">本轮全宽</option></select>
+  <div class="chips" role="group" aria-label="本轮外观"><button data-theme="晴日">晴日</button><button data-theme="光序">光序</button></div>
+  <select id="size" aria-label="视口"></select>
+  <span id="open">点击图片查看原尺寸 ↗</span>
+ </div>
+ <div id="panes"></div>
+ <div id="caption"></div>
+ <details open><summary>相关入口与核对范围</summary><ul id="states"></ul>
+  <p>状态号对应 PC01 操作清单。截图记录操作当时的界面，完整流程和权限以分组测试记录为准。数字与姓名来自隔离学校。前组实拍可能早于其余页面复原，差异请结合阶段查看。</p>
+ </details>
+</div>
+</main>
+<script id="data" type="application/json">@@DATA@@</script>
+<script>
+'use strict';
+const {views,refs,draft}=JSON.parse(document.getElementById('data').textContent);
+const $=id=>document.getElementById(id);
+const groups=['PC02','PC03-A','PC03-B','PC04-A','PC04-B','PC04-C','PC05-A','PC05-B','PC05-C','PC05-D','PC06-A','PC06-B','PC06-C','PC06-D','PC07-A','PC07-B','PC07-C','PC07-D','PC07-E','PC07-F'];
+const names=['登录与框架','教学工作台','学习首页','课程与日程','教学班与成员','资料与上传','课堂签到','互动与快问快答','小结与归档','公共投影','命题与发放','作业与交卷','教师批阅','订正与反馈','小结与复盘','学情与成绩','实验与研学','消息中心','小铃与授权','个人中心与设置'];
+const groupName=g=>g+' · '+names[groups.indexOf(g)];
+for(const g of groups)$('group').add(new Option(groupName(g),g));
+const add=(root,tag,text,cls)=>{const e=document.createElement(tag);e.textContent=text;if(cls)e.className=cls;root.append(e);return e};
+if(draft)$('stats').textContent='局部预览　·　空缺位置尚未采集';
+const cards=views.flatMap((v,n)=>(v.ids.length?v.ids:['']).map(id=>{
+ const ref=refs[id], key=id||'p'+n;
+ const label=ref?.label||v.label;
+ const related=v.related.filter(line=>!ref?.state||line.startsWith(ref.state));
+ const query=[id,groupName(v.group),v.label,label,v.role,v.page,...related,ref?.theme].join(' ').toLowerCase();
+ return {key,id,v,ref,label,query,related};
+})).sort((a,b)=>groups.indexOf(a.v.group)-groups.indexOf(b.v.group)||(!a.id)-(!b.id)||a.key.localeCompare(b.key,'zh',{numeric:true}));
+const themes=[...document.querySelectorAll('[data-theme]')];
+let selected,visible,theme;
+function filter(request,scroll=true){
+ const query=$('q').value.trim().toLowerCase(), wanted=$('category').value;
+ visible=cards.filter(c=>(!query||c.query.includes(query))&&(!$('role').value||c.v.role===$('role').value)&&
+  (!$('group').value||c.v.group===$('group').value)&&(wanted==='all'||(wanted==='design')===!!c.id));
+ $('stage').hidden=!visible.length;$('empty').hidden=!!visible.length;
+ $('pages').replaceChildren();$('results').textContent=visible.length+' 项';
+ let last;
+ for(const card of visible){
+  if(last!==card.v.group)add($('pages'),'h2',groupName(last=card.v.group));
+  const b=add($('pages'),'button',card.label);b.dataset.key=card.key;
+  add(b,'small',(card.id||'扩展状态')+'　·　'+card.v.role+(card.ref?'　·　'+card.ref.rawTheme:''));
+  b.onclick=()=>activate(card);
+ }
+ if(visible.length) activate(visible.find(c=>c.key===request)||visible[0],scroll);
+}
+function activate(card,scroll=true){
+ selected=card;
+ const {v,ref,id,label,key}=card;
+ const n=visible.indexOf(card);
+ $('count').textContent=(n+1)+' / '+visible.length;
+ $('prev').disabled=n===0;$('next').disabled=n===visible.length-1;
+ $('pages').querySelector('[aria-current]')?.removeAttribute('aria-current');
+ const menu=$('pages').querySelector('[data-key="'+key+'"]');
+ menu.setAttribute('aria-current','true');
+ if(scroll){
+  const list=$('pages');
+  const top=menu.getBoundingClientRect().top-list.getBoundingClientRect().top;
+  if(top<35||top+menu.offsetHeight>list.clientHeight)list.scrollTop+=top-list.clientHeight/2;
+ }
+ $('context').textContent=groupName(v.group)+'　 /　'+v.role+(id?'　 /　'+id:'');
+ $('heading').textContent=label;
+ $('size').replaceChildren(...Object.keys(v.shots).sort((a,b)=>parseInt(a)-parseInt(b)).map(x=>new Option(x,x)));
+ $('size').value=v.shots['1672×941']?'1672×941':'1440×900';
+ $('size').disabled=$('size').options.length===1;
+ theme=ref?.theme||'晴日';
+ $('mode').options[0].disabled=!ref;
+ $('mode').options[1].disabled=!v.shots[$('size').value][theme].old;
+ $('mode').value=ref?'design':'past';
+ $('states').replaceChildren();
+ for(const line of card.related)add($('states'),'li',line);
+ render();
+}
+function frame(title,details,path){
+ const fig=add($('panes'),'figure','');
+ const h=add(fig,'figcaption','','pairlabel');
+ add(h,'b',title);add(h,'small',details);
+ if(!path){add(fig,'div','尚未采集','missing');return}
+ const a=add(fig,'a','');a.href=path;a.target='_blank';a.rel='noopener';
+ const img=document.createElement('img');img.alt=selected.label+' · '+title;img.src=path;
+ img.onerror=()=>{a.replaceChildren();add(a,'div','图片不可用，请检查离线文件','missing')};a.append(img);
+}
+function render(){
+ if(!selected)return;
+ const {v,ref,id,key}=selected, mode=$('mode').value,size=$('size').value;
+ const current=v.shots[size], row=current[theme];
+ const multi=mode==='pair';
+ for(const b of themes){b.setAttribute('aria-pressed',String(!multi&&theme===b.dataset.theme));b.disabled=multi}
+ $('panes').replaceChildren();$('caption').replaceChildren();
+ if(mode==='design'&&ref)frame('原稿　'+id+' · '+ref.rawTheme,ref.size,ref.path);
+ if(mode==='past')frame('前组　'+v.group+' · '+theme,size,row.old);
+ if(multi){
+  for(const t of ['晴日','光序'])frame('本轮　'+t,size,current[t].new);
+ }else frame('本轮　'+theme+' · '+v.role,size,row.new);
+ $('panes').dataset.count=$('panes').children.length;
+ if(!ref)add($('caption'),'span','本组无独立原稿','hot');
+ if(ref&&mode==='design'){
+  add($('caption'),'span',ref.kind);
+  if(ref.rawTheme!=='共用'&&ref.theme!==theme)add($('caption'),'span','跨外观参考','hot');
+  if(!row.old)add($('caption'),'span','本轮补拍','hot');
+ }
+ add($('caption'),'span','实拍 · '+v.label);
+ if(v.note)add($('caption'),'p',v.note);
+ if(ref?.note)add($('caption'),'p','定稿说明　'+ref.note);
+ const hash='#'+key+'~'+mode+'~'+(theme==='光序'?'opal':'sunny')+'~'+size.split('×')[0];
+ if(location.hash!==hash)history.replaceState(null,'',hash);
+}
+$('q').oninput=()=>filter(selected?.key);
+for(const id of ['role','group','category'])$(id).onchange=()=>{
+ if(id==='group'&&$('group').value==='PC02'&&$('category').value==='design')$('category').value='all';
+ filter(selected?.key)
+};
+$('clear').onclick=$('reset').onclick=()=>{
+ $('q').value=$('role').value=$('group').value='';$('category').value='all';filter(selected?.key)
+};
+$('prev').onclick=()=>activate(visible[visible.indexOf(selected)-1]);
+$('next').onclick=()=>activate(visible[visible.indexOf(selected)+1]);
+$('mode').onchange=$('size').onchange=render;
+for(const b of themes)b.onclick=()=>{theme=b.dataset.theme;render()};
+window.addEventListener('keydown',e=>{
+ if(e.altKey||e.ctrlKey||e.metaKey||e.shiftKey||!visible.length||e.target.matches('input,select'))return;
+ if(['ArrowLeft','ArrowRight'].includes(e.key)){
+  e.preventDefault();$(e.key==='ArrowLeft'?'prev':'next').click()
+ }
+});
+function load(){
+ const [key,mode,skin,width]=location.hash.slice(1).split('~');
+ const card=cards.find(c=>c.key===key);
+ if(card&&!card.id)$('category').value='more';
+ filter(card?.key||'H-03');
+ if(!card)return;
+ if([...$('mode').options].some(o=>o.value===mode&&!o.disabled))$('mode').value=mode;
+ if(['opal','sunny'].includes(skin))theme=skin==='opal'?'光序':'晴日';
+ const size=Object.keys(card.v.shots).find(s=>s.startsWith(width+'×'));
+ if(size)$('size').value=size;
+ render();
+}
+load();
+</script>
+</body>
+</html>

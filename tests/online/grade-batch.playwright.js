@@ -137,9 +137,12 @@ async page => {
       await api(tab, '/papers/submit', { recipientId, entries: drafts, allowMissing: false });
     }
     stage = '教师首页与个人资料库数量';
-    const materials = button(pc, '我的资料');
+    const materials = button(pc.locator('.edu-board'), '我的资料');
+    const home = button(pc.getByRole('navigation', { name: '主导航', exact: true }), '首页');
+    await pc.getByRole('heading', { name: '教学工作台', exact: true }).waitFor();
+    check(await home.getAttribute('aria-current') === 'page', '教师工作台未选中首页');
     await materials.getByText('0 份', { exact: true }).waitFor();
-    const empty = await read(pc, '/materials/list', '我的资料');
+    const empty = await read(pc, '/materials/list', () => materials.click());
     check(empty.total === 0 && empty.canUpload, '教师个人资料库初始状态错误');
     await click(pc, '上传资料');
     await field(pc, '选择本机文件').setInputFiles({
@@ -148,20 +151,25 @@ async page => {
     await fill(pc, '资料名称', '常用单位对照');
     const saved = await read(pc, '/materials/upload', '确认上传');
     await button(pc, '撤回资料').waitFor();
-    const summary = await read(pc, 'summary', '个人中心');
-    check(summary.pending === 2 && summary.personalMaterials === 1 && Object.keys(summary).length === 2,
-      '首页仅应汇总待过目和个人资料两项数量');
+    const summary = await read(pc, 'summary', () => home.click());
+    check(summary.pending === 2 && summary.personalMaterials === 1 && summary.dashboardCanReview &&
+      summary.dashboard.some(row => row.assignmentId===assignmentId && row.groupId===groupId &&
+        row.pending===2 && row.submitted===2 && row.assigned>=2), '首页授权任务与全局数量不一致');
+    const totals = await api(pc,'/grades/summary');
+    check(totals.pending === 2 && totals.personalMaterials === 1 && Object.keys(totals).length === 2,
+      '无参数汇总应仅包含待过目和个人资料数量');
     await materials.getByText('1 份', { exact: true }).waitFor();
     await show(pc, '2 份待过目');
-    const library = await read(pc, '/materials/list', '我的资料');
+    const library = await read(pc, '/materials/list', () => materials.click());
     check(library.total === summary.personalMaterials && library.items[0].id === saved.id &&
       library.items[0].library === 'personal', '首页数量与资料库不一致');
     await api(pc, '/materials/withdraw', { id: saved.id, revision: saved.revision });
-    const after = await read(pc, 'summary', '个人中心');
+    const after = await read(pc, 'summary', () => home.click());
     check(after.personalMaterials === 0 && after.pending === 2, '已撤回资料仍出现在首页统计中');
     await materials.getByText('0 份', { exact: true }).waitFor();
     stage = '初核与离开保护';
     const roster = await read(pc, 'roster', '作业批阅');
+    await click(pc, '全部答卷');
     const [first, second] = ids;
     for (const recipientId of ids) {
       const row = roster.items.find(r => r.recipientId === recipientId);
@@ -173,10 +181,10 @@ async page => {
         await fill(pc, '总评', '未保存的总评');
         check(await pc.evaluate(() => !window.dispatchEvent(new Event('beforeunload', { cancelable: true }))), '刷新未拦截');
         cancelNext = true;
-        await click(pc, '返回');
+        await click(pc, '返回名单');
         check(cancelled === 1 && await field(pc, '总评').inputValue() === '未保存的总评', '取消离开后总评丢失');
       }
-      await read(pc, 'roster', '返回');
+      await read(pc, 'roster', '返回名单');
     }
     stage = '切换初审来源';
     await click(pc, '批量采纳');
@@ -214,7 +222,7 @@ async page => {
     await click(pc, '客观题初核');
     await show(pc, '暂无客观题初核结果');
     stage = '保存师生独立偏好';
-    await read(other, 'ledger', '成绩台账');
+    await read(other, 'ledger', '平时分台账');
     await other.locator('summary').filter({ hasText: '助教偏好' }).click();
     await field(other, '允许助教提供初审建议').check();
     await read(other, 'preference', '保存偏好');

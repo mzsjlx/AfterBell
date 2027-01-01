@@ -1,0 +1,129 @@
+/* Extend the 7-05/06 reading sheet to approvals. The full-screen direct
+   message preview retains its own PC07-D header, recipients and footer. */
+.desk-bell .mat-panel:is(.agent-approval,.agent-finish,.weekly-panel):not(:has(.pmc-confirm-direct)) {
+  --ae-rule:#ede7df;
+  --ae-muted:#6a625a;
+  --ae-soft:#fbf7f1;
+  --ae-fill:linear-gradient(110deg,#ffda84,#ffc44e);
+  --ae-on:#34210a;
+  --ae-check:#a65a0f;
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-content:start;
+  gap:1em;
+  width:min(100%,56em);
+  margin:0 auto;
+  padding:clamp(20px,2vw,40px) clamp(22px,2.55vw,52px);
+  background:white;
+  border:1px solid var(--ae-rule);
+  border-radius:.94em;
+  box-shadow:0 6px 20px #5443260a;
+  font-size:clamp(15px,1.28vw,24px);
+  color:#211e19;
+  line-height:1.55;
+  overflow-wrap:anywhere;
+  font-variant-numeric:tabular-nums;
+
+  & :is(p,small,h2) {margin:0;font-size:inherit;line-height:1.6}
+  & small,& .weekly-scope span {font-size:.86em;color:var(--ae-muted)}
+  & :is(.aa-summary,.aa-group,h2.mat-label), & > .ag-line > strong {
+    font-size:1.32em;font-weight:680;color:inherit;
+  }
+  & svg {flex:none;width:1.09em;height:1.09em;stroke-width:1.8}
+  & strong {font-weight:650}
+  & :is(.mat-error,[role=alert],.af-warning) {color:#a13c16;font-size:.93em}
+  & .mat-field {font-size:1em;gap:.48em;font-weight:600}
+  & :is(select,textarea,input:not([type=checkbox])) {
+    font:inherit;font-weight:400;min-height:2.65em;line-height:1.55;
+    border:1px solid var(--ae-rule);padding:.48em .8em;border-radius:.58em;color:inherit;background:white;
+    text-overflow:ellipsis;min-width:0;max-width:100%;
+  }
+  & :is(select,textarea,input):focus-visible {outline:2px solid var(--ae-check);outline-offset:2px}
+  & textarea {resize:vertical;min-height:6.2em;line-height:1.7}
+  & input[type=checkbox] {flex:none;margin:0;width:1.16em;height:1.16em;accent-color:var(--ae-check);cursor:pointer}
+  & button:is(.mat-link,.mat-action,.mat-primary) {
+    display:inline-flex;align-items:center;justify-content:center;gap:.45em;
+    font-size:.94em;line-height:1.4;min-height:2.58em;color:inherit;
+  }
+  & button.mat-link {color:var(--ae-muted);padding-inline:.18em}
+  & button.mat-link:not(:disabled):hover {color:var(--ink);text-decoration:underline;text-underline-offset:.26em}
+  & button.mat-action {padding-inline:1.26em;border:1px solid var(--ae-rule);border-radius:.76em;background:white}
+  & button.mat-primary,& button.mat-primary:not(:disabled):hover {
+    font-weight:630;padding:.57em 1.32em;background:var(--ae-fill);color:var(--ae-on);border:0;border-radius:.82em;
+  }
+  & button:disabled {opacity:.48;cursor:default}
+}
+
+.desk-bell .agent-approval:not(:has(.pmc-confirm-direct)) {
+  & .mat-tabs {
+    background:none;border-radius:0;border-bottom:1px solid var(--ae-rule);padding:0;gap:1.75em;
+  }
+  & .mat-tabs button {
+    flex:none;min-height:0;padding:0 .1em .8em;color:var(--ae-muted);
+    font-size:1.06em;background:none;box-shadow:none;border-radius:0;border-bottom:3px solid transparent;
+  }
+  & .mat-tabs button[aria-pressed=true] {color:inherit;border-color:var(--ae-check)}
+  & fieldset {gap:.76em;min-width:0}
+  & fieldset>button.mat-link {justify-self:start;min-height:1.55em}
+  & .aa-item {
+    display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;
+    border-color:var(--ae-rule);gap:.28em 1em;padding-top:.72em;
+  }
+  & .aa-class label {flex:1 1 14em;gap:.76em}
+  & .aa-class input[type=datetime-local] {width:17em;max-width:100%;font-size:.92em;min-height:2.4em}
+  & .aa-find {gap:.6em;justify-content:start}
+  & .aa-find input[type=search] {width:min(48%,19em);min-height:2.42em;background:var(--ae-soft);border-color:transparent}
+  & .aa-find small {margin-left:auto}
+  & .aa-people {max-height:min(14em,27dvh);overflow:auto;overscroll-behavior:contain}
+  & .aa-people label {
+    display:grid;grid-template-columns:auto minmax(5em,.8fr) minmax(0,1fr);
+    gap:1.12em;padding:.54em .5em;border-top:1px solid var(--ae-rule);font-weight:580;
+  }
+  & .aa-people label:hover {background:var(--ae-soft)}
+  & .aa-people label small {font-weight:400;font-size:.94em}
+  & .mat-text {white-space:pre-wrap;line-height:1.72;border:1px solid var(--ae-rule);padding:1em;border-radius:.65em}
+  & .aa-actions {
+    position:sticky;bottom:0;z-index:1;gap:.75em;padding:.85em 0 .35em;
+    border-top:1px solid var(--ae-rule);background:#fff;box-shadow:0 1em #fff;
+  }
+}
+
+.desk-bell .agent-finish.mat-panel {
+  & > .ag-line {gap:.66em;justify-content:space-between}
+  & .ag-list .ag-line {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;
+    gap:1em;padding:.82em 0;border-block-start:1px solid var(--ae-rule);
+  }
+  & .ag-list .ag-line:last-child {border-block-end:1px solid var(--ae-rule)}
+  & .ag-list .ag-line strong {font-size:1em}
+  & > strong[role=status] {color:var(--ae-check)}
+  &:has(>button) {display:flex;flex-wrap:wrap}
+  & > :not(button) {flex:1 1 100%}
+  & > button.mat-primary {order:1}
+  & > button.mat-link {margin-right:auto}
+}
+
+.desk-bell .mat-panel.weekly-panel {
+  & .weekly-scope {font-size:1em}
+  & > .mat-actions {justify-content:space-between}
+  & .weekly-consent {gap:1em;padding-top:1em;border-top:1px solid var(--ae-rule)}
+  & .weekly-options {grid-template-columns:minmax(0,1.7fr) repeat(2,minmax(0,1fr));gap:1em}
+  & .weekly-check {font-size:.95em;gap:.76em;padding-top:.9em;border-top:1px solid var(--ae-rule);cursor:pointer}
+  & .weekly-check input {margin-top:.22em}
+  & .weekly-consent button {justify-self:end}
+  & .weekly-plan {background:var(--ae-soft);padding:1.1em 1.3em;gap:.55em;border-radius:.75em}
+  & .weekly-plan .mat-actions {justify-content:end;gap:1.2em}
+  & .weekly-plan .mat-actions span {margin-right:auto}
+  & .weekly-run {gap:.44em;padding-block:.9em;border-color:var(--ae-rule)}
+  & .weekly-run p {white-space:pre-wrap}
+}
+[data-theme=studio] .desk-bell .mat-panel:is(.agent-approval,.agent-finish,.weekly-panel):not(:has(.pmc-confirm-direct)) {
+  --ae-rule:#e3e6ed;
+  --ae-muted:#606570;
+  --ae-soft:#f5f6f9;
+  --ae-fill:linear-gradient(115deg,#292a30,#0d0d0f);
+  --ae-on:white;
+  --ae-check:#1b1c20;
+  color:#16171a;
+  box-shadow:0 6px 20px #2839520d;
+}

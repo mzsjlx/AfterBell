@@ -117,7 +117,7 @@ async page => {
     // The phone home feed also fetches /papers/tasks for the active group.
     // Wait for it before observing the unfiltered assignment list.
     if (tab.viewportSize().width < 1024) await tab.locator('.mf-feed .mf-row, .mf-feed .mf-empty').first().waitFor();
-    const list = await read(tab, 'tasks', '我的作业');
+    const list = await read(tab, 'tasks', () => click(tab.viewportSize().width < 1024 ? tab : tab.locator('.edu-board'), '我的作业'));
     const current = list.items.find(item => item.title === title);
     check(current && list.items.length === 1, '作业数量或课程错误');
     const sunny = tab.viewportSize().width < 1024 && await tab.locator('main[data-theme=sunny]').count();
@@ -142,7 +142,7 @@ async page => {
     const [pc] = await login('teacher01', [[1440, true]]);
     pc.on('dialog', dialog => dialog.accept());
     stage = '大学语文多份资料选材、追加与审阅';
-    await click(pc, '我的资料');
+    await click(pc.locator('.edu-board'), '我的资料');
     const titles = ['散文叙述视角', '第一人称的局限', '视角变化与读者感受'];
     for (const name of titles) {
       await click(pc, '上传资料');
@@ -154,7 +154,10 @@ async page => {
       await button(pc, '按资料出题').waitFor();
       await read(pc, '/materials/list', '返回');
     }
-    for (const name of titles.slice(0, 2)) await field(pc, '选择资料 ' + name).check();
+    for (const name of titles.slice(0, 2)) {
+      step = '勾选第 ' + (titles.indexOf(name) + 1) + ' 份资料';
+      await field(pc, '选择资料 ' + name).check();
+    }
     const chosen = await read(pc, '/materials/quiz', '按资料出题');
     check(chosen.items.length === 2, '多选出题遗漏资料');
     await click(pc, '追加资料');
@@ -162,12 +165,18 @@ async page => {
     await click(pc, '收起选材');
     await fill(pc, '试卷标题', '大学语文 · 散文的叙述视角');
     await fill(pc, '命题重点', '区分作者和叙述者');
-    await fill(pc, '生成题量', '2');
+    await fill(pc, '选择题题量', '0');
+    await fill(pc, '填空题题量', '0');
+    await fill(pc, '简答题题量', '2');
     const generated = await read(pc, 'generate', '生成题目');
     check(generated.questions.length === 2, '生成题量不符');
+    await click(pc, '整卷重新生成');
     const revised = await read(pc, 'generate', '重新生成');
+    await click(pc, '查看第 2 题');
     await click(pc, '删除第 2 题');
+    await click(pc, '编辑第 1 题');
     await fill(pc, '第 1 题标准答案', '叙述者通过有限视角组织故事，不能直接等同于作者。');
+    await click(pc, '完成修改');
     await shot(pc, 'materials', 390);
     const chinese = await read(pc, 'save', '保存试卷');
     check(chinese.count === 1 && chinese.questions[0].id === revised.questions[0].id &&
@@ -180,10 +189,20 @@ async page => {
 
     stage = '课堂复盘、课后巩固稿与原路返回';
     await click(pc, '查看全部课程');
-    await pc.getByRole('heading', { name: '全部课程', exact: true }).waitFor();
+    await pc.getByRole('heading', { name: pc.viewportSize().width>=1024?'我的课程':'全部课程', exact: true }).waitFor();
+    // On mobile the home shortcut follows today's subject, which varies by weekday.
+    if (pc.viewportSize().width < 1024) {
+      await click(pc,'切换课程');
+      await click(pc.getByRole('dialog'),'全部课程');
+    }
     const group = await read(pc, '/academic/detail', '电路原理 · ' + firstGroup);
     const lesson = await read(pc, '/lessons/start', '开始上课');
-    await read(pc, '/lessons/command', '下课');
+    if (pc.viewportSize().width >= 1024) {
+      await click(pc, '下课');
+      await read(pc, '/lessons/command', () => click(pc.getByRole('dialog'), '仅下课'));
+    } else {
+      await read(pc, '/lessons/command', '下课');
+    }
     await click(pc, '复盘');
     await click(pc, '生成复盘');
     await read(pc, '/lessons/interact', '保存复盘');
@@ -282,8 +301,13 @@ async page => {
     await click(pc, '题库');
     await read(pc, 'paper', '打开试卷 ' + title);
     await click(pc, '编辑试卷');
+    await click(pc, '查看第 3 题');
+    await click(pc, '编辑第 3 题');
     await fill(pc, '第 3 题题干', '修改后的题库题干');
     await fill(pc, '第 3 题标准答案', '修改后的标准答案');
+    await click(pc, '完成修改');
+    await click(pc, '查看第 2 题');
+    await click(pc, '编辑第 2 题');
     await fill(pc, '第 2 题选做拓展', '修改后的拓展问题');
     const updated = await read(pc, 'save', '保存试卷');
     check(updated.revision === 2 && updated.versionId !== saved.versionId, '更新题库未生成新版本');
@@ -293,8 +317,10 @@ async page => {
     check(issued.paper.versionId === saved.versionId && issued.paper.questions[2].answer === key &&
       issued.paper.questions[1].extension === saved.questions[1].extension, '题库修改覆盖已发卷');
     await pc.getByText('查看已发原题', { exact: true }).click();
+    await click(pc, '第 3 题');
     await show(pc, original);
     await shot(pc, 'frozen', 1440);
+    await click(pc, '返回发放详情');
 
     stage = '手机接收、计时和另一班隔离';
     const [mobile, desktop] = await login('student01', [[390, false], [1024, true]]);
@@ -405,6 +431,7 @@ async page => {
     const recovered = await openTask(desktop);
     check(recovered.drafts.length === 3 && recovered.drafts.some(d => d.body === long && d.fileIds.length === 1) &&
       recovered.drafts.some(d => d.body === short), '换设备后文本或图片不一致');
+    if (await button(desktop, '展开题卡').count()) await click(desktop, '展开题卡');
     await click(desktop, '第 2 题');
     await click(desktop, '第 1 小问');
     check(await field(desktop, '简答作答').inputValue() === long, '长答案未完整恢复');

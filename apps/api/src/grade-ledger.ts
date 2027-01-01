@@ -2,6 +2,7 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { AcademicContext, identifier, Input, numberIn, page } from './academic-context';
 import { digest } from './auth-store';
 import { text } from './paper-bank';
+import { allowed, sameDay } from './lesson-state';
 import { calculate, canConfirm, invalid, sample, summarize, valuesOf, weightsOf } from './grade-ledger-math';
 import { groupsFor, loadLedger, publicGrade, type GradeSnapshot, type StudentGrade } from './grade-ledger-read';
 import { recordStates, type LedgerDto, type LedgerProblemDto, type LedgerSourceDto, type RecordState } from './grade-ledger-types';
@@ -11,22 +12,36 @@ import { recordStates, type LedgerDto, type LedgerProblemDto, type LedgerSourceD
 function missedQuestions(grades:StudentGrade[]):LedgerProblemDto[] {
   const byQuestion = new Map<string, LedgerProblemDto>();
   for (const {row,facts} of grades) {
-    for (const {questionKey:key,title,prompt,error} of facts) {
+    for (const {questionKey:key,title,prompt,error,name,chapter,recipientId} of facts) {
       if (!key || !title || !prompt) continue;
       let item = byQuestion.get(key);
       if (!item) {
-        item = {key,title,prompt,count:0,errors:0,students:[]};
+        item = {key,title,prompt,topic:name,chapter,count:0,errors:0,students:[]};
         byQuestion.set(key,item);
       }
       item.count++;
       if (!error) continue;
       item.errors++;
       if (item.students.at(-1)?.memberId!==row.memberId)
-        item.students.push({memberId:row.memberId,name:row.name,number:row.number});
+        item.students.push({memberId:row.memberId,name:row.name,number:row.number,recipientId});
     }
   }
   return [...byQuestion.values()].filter(q=>q.errors)
     .sort((a,b)=>b.errors-a.errors || b.count-a.count || a.key.localeCompare(b.key)).slice(0,10);
+}
+
+// A question is a class-wide record. Keep exactly the lesson permission check,
+// including revoked assignments in *other* groups of a merged lesson.
+async function classQuestions(ctx:AcademicContext,groupId:string) {
+  const {rows}=await ctx.db.query(`SELECT q.id,q.body,q.resolved,l.id AS "lessonId",l.started_at AS "startedAt",
+    (SELECT count(*)::int FROM question_votes v WHERE v.question_id=q.id) AS votes,
+    CASE WHEN ${sameDay} THEN r.snapshot->'group'->'lectureNo' END AS "lectureNo",
+    CASE WHEN ${sameDay} THEN r.snapshot->'group'->>'lectureTitle' END AS "lectureTitle"
+    FROM lessons l JOIN lesson_rosters r ON r.lesson_id=l.id AND r.group_id=$3
+    JOIN lesson_questions q ON q.lesson_id=l.id AND q.workspace_id=l.workspace_id
+    WHERE l.workspace_id=$1 AND l.ended_at IS NOT NULL AND ${allowed(ctx)}
+    ORDER BY votes DESC,l.started_at DESC,q.id`,[ctx.workspaceId,ctx.memberId,groupId]);
+  return rows;
 }
 
 function releasedSources(source: LedgerSourceDto) {
@@ -210,9 +225,25 @@ export async function ledger(ctx: AcademicContext, action: string, input: Input,
       VALUES ($1,$2,$3,$4,$5)`,[ctx.workspaceId,groupId,ctx.memberId,input.format,JSON.stringify(scope)]);
   }
   const facts = filtered.flatMap(g=>g.facts);
+  const chapters=summarize(facts,'chapter');
+  const topics=summarize(facts);
+  if (learning && filtered.length===1) {
+    // Only attach a student's own published mistakes. Older frozen snapshots
+    // without recipient keys remain readable and never guess a link by title.
+    const visible=new Set(filtered[0].row.tasks.filter(t=>t.published).map(t=>t.recipientId));
+    const byName=new Map(topics.map(t=>[t.name,t]));
+    const byChapter=new Map(chapters.map(t=>[t.name,t]));
+    for (const {name,chapter,error,recipientId,lessonId,title,prompt} of facts) {
+      if (!error || !recipientId || !visible.has(recipientId) || !title || !prompt) continue;
+      for (const bucket of [byName.get(name),byChapter.get(chapter ?? '')]) {
+        if (bucket) (bucket.sources ??= []).push({recipientId,title,prompt,lessonId});
+      }
+    }
+  }
   return {
     ...empty, groupId, rule, token, canEdit:group.canPublish, total:filtered.length,
-    rows:selected.map(g=>g.row), topics:summarize(facts), chapters:summarize(facts,'chapter'),
+    rows:selected.map(g=>g.row), topics, chapters,
+    ...(teacher && !single && action==='ledger' && input.questions===true && {questions:await classQuestions(ctx,groupId)}),
     problems:teacher && !single && action==='ledger' ? missedQuestions(filtered) : [],
     releasableIds:group.canPublish ? filtered.filter(releasable).map(g=>g.row.memberId) : [],
   };

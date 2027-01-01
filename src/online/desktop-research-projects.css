@@ -1,0 +1,87 @@
+/* PC07-C · 8-01/02. Project browsing and the appointment calendar scroll independently. */
+.prc .prj-desk {display:grid;grid-template-columns:minmax(0,60.4fr) minmax(0,39.6fr);gap:3.5vw;margin-top:3.55vh;min-height:450px;height:calc(100dvh - 13vh);line-height:1.5}
+.prj-desk :is(.prj-main,.prj-agenda,.prj-read){min-width:0;display:flex;flex-direction:column;min-height:0}
+.prc .prj-desk small,.prc .prj-dialog small {display:block;color:var(--rc-dim);font-size:.79em;font-weight:450}
+.prc .prj-desk :is(.prj-main,.prj-agenda) button {text-align:left}
+.prc .prj-desk .prj-banner {position:relative;display:flex;align-items:flex-start;justify-content:center;flex-direction:column;gap:.39em;height:16.9vh;min-height:7em;border-radius:1.18em;width:100%;padding:0 34% 0 5%;background:linear-gradient(90deg,#fff2df 41%,#fff2df00 74%),url('../../public/student-assets/desktop/sun-read.webp') right top/51% auto no-repeat,#fff2df;flex:none;color:#201a19}
+.online-pc[data-theme=studio] .prc .prj-banner {background:linear-gradient(90deg,#f6f7fb 35%,#f6f7fb00 73%),url('../../public/student-assets/desktop/summary-reading.png') right 9%/43% auto no-repeat,#f6f7fb;color:#161618}
+.prc .prj-banner :is(span,strong) {max-width:100%;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.prc .prj-banner>span {font-size:.82em}
+.prc .prj-banner i {display:inline-block;width:.61em;height:.61em;margin-right:.7em;border-radius:50%;background:var(--rc-fill)}
+.prc .prj-banner strong {font-size:1.54em;letter-spacing:.012em;color:inherit;line-height:1.5}
+.prc .prj-banner b {display:flex;align-items:center;gap:.42em;color:var(--rc-accent);font-size:.88em;max-width:100%}
+.prc .prj-desk svg {width:1.12em;height:1.12em;stroke-width:1.8;flex:none}
+.prj-filters {display:flex;align-items:center;position:relative;gap:clamp(10px,1.78vw,44px);border-bottom:1px solid var(--rc-rule);margin-bottom:1.2vh;min-height:3em}
+.prc .prj-main .prj-filters>button {font-size:.89em;white-space:nowrap;height:clamp(40px,6.6vh,90px);border-bottom:3px solid transparent;border-radius:0;padding:.2em 0 0;color:var(--rc-dim);flex:none}
+.prc .prj-main .prj-filters>button[aria-pressed=true] {color:var(--rc-ink);font-weight:700;border-color:#ffb32c}
+.online-pc[data-theme=studio] .prc .prj-main .prj-filters>button[aria-pressed=true] {border-color:#24252a}
+.prc .prj-filters .edu-search {display:flex;align-items:center;margin-left:auto;flex:1;min-width:2em;border-radius:.6em;border:1px solid transparent;gap:0;background:transparent;padding:0}
+.prc .prj-filters .edu-search :is(button,input){border:0;border-radius:.6em;padding:.4em;box-shadow:none;font-size:.87em;color:var(--rc-dim);background:none;min-height:2.35em}
+.prc .prj-filters .edu-search input {width:0;min-width:0;flex:auto;outline:none}
+.prc .prj-filters .edu-search input::placeholder {color:transparent}
+.prc .prj-filters .edu-search:focus-within,.prc .prj-filters .edu-search:has(input:not(:placeholder-shown)) {background:var(--rc-soft);border-color:var(--rc-rule)}
+.prc .prj-filters .edu-search:focus-within {position:absolute;inset-inline:0;z-index:1}
+.prc .prj-filters .edu-search:focus-within input::placeholder {color:var(--rc-dim)}
+.prj-projects,.prj-times,.prj-read {overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--rc-rule) transparent;min-height:0}
+.prc .prj-main .prj-projects>button {display:flex;align-items:center;width:100%;min-height:10.35vh;border-radius:0;padding:.57em .43em .57em 0;gap:1em}
+.prj-projects>button+button,.prj-time+.prj-time {border-top:1px solid var(--rc-rule)}
+.prc .prj-projects>button img {width:15%;height:7.67vh;min-height:3.25em;object-fit:cover;border-radius:.68em;mask-image:linear-gradient(to right, transparent,black 21%)}
+.prc .prj-projects>button span {display:grid;grid-template-columns:minmax(0,1fr);gap:.3em;flex:1;min-width:0}
+.prj-projects>button :is(b,small) {text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.prj-projects>button:is(:hover,:focus-visible) b,.prj-time button:not(:disabled):is(:hover,:focus-visible) b {color:var(--rc-accent)}
+.prc .prj-main .edu-pages {margin-top:auto;display:flex;align-items:center;justify-content:center;gap:1em;padding:1em 0;font-size:.84em}
+.prj-agenda .prj-heading {display:flex;align-items:center;gap:.8em;min-height:2.1em}
+.prc .prj-agenda h2 {margin:0 auto 0 0;font-size:1.17em}
+.prc .prj-agenda .prj-heading button:first-of-type {font-size:.82em;color:var(--rc-dim)}
+.prc .prj-agenda .prj-heading button[aria-pressed=true] {color:var(--rc-accent);background:var(--rc-tint);padding:.4em}
+.prc .prj-period {margin:1.3em 0 .52em}
+.prc .prj-times {padding-right:.5em;margin-bottom:.6em}
+.prc .prj-time .prj-slot {width:100%;min-height:10vh;padding:.88em 0;border-radius:0;display:flex;align-items:center;gap:.9em;opacity:1;color:inherit;line-height:1.5}
+.prj-time-info {flex:1;min-width:0;overflow-wrap:anywhere}
+.prj-moment b {font-size:.89em;font-weight:650}
+.prc .prj-moment small {margin-top:.3em}
+.prj-seats {font-size:.8em;color:var(--rc-dim);white-space:nowrap}
+.prj-seats:not([data-state=free]) {font-size:.73em;padding:.31em .75em;border-radius:.55em;font-weight:570;background:var(--rc-soft)}
+.prj-seats[data-state=reserved] {background:var(--rc-tint);color:var(--rc-accent)}
+.prc .prj-slot svg {width:.95em}
+.prc .prj-agenda .prj-forum {display:flex;align-items:center;width:100%;border-radius:0;border-top:1px solid var(--rc-rule);margin-top:auto;flex:none;padding:1.22em 0 2em;gap:.7em;font-size:.88em}
+.prj-forum span {margin-left:auto}
+.prj-forum :is(span,svg:last-child){color:var(--rc-accent)}
+.prc .prj-read {gap:1.1em;padding:.44em 1.15em 2em 0;overflow-wrap:anywhere}
+.prc .prj-read h2 {font-size:1.54em;letter-spacing:.01em;color:inherit}
+.prc .prj-read p {margin:0 0 .5em;white-space:pre-wrap;line-height:1.9}
+.prc .prj-read .mat-actions {display:flex;gap:.8em;flex-wrap:wrap}
+.prc .prj-no {padding:2em 0;font-size:.92em;color:var(--rc-dim)}
+.prc .prj-dialog {margin:auto;left:var(--prj-left);width:38.55vw;min-width:400px;max-height:85dvh;padding:1.85em 1.95em;border-radius:1.28em;color:var(--rc-ink);background:white;border:0;box-shadow:0 1.4em 3.4em #1d202830;line-height:1.5;overflow-wrap:anywhere}
+.prc .prj-dialog::backdrop {background:#1d223036;backdrop-filter:blur(3px);left:var(--prj-left,0)}
+.prj-dialog :is(.prj-modal-title,.prj-confirm-time,.prj-options) {display:flex;align-items:center;gap:.84em}
+.prj-modal-title {justify-content:space-between}
+.prj-modal-title strong {font-size:1.23em}
+.prc .prj-modal-title button {padding:.22em}
+.prc .prj-modal-title svg {width:1.2em;height:1.2em}
+.prj-confirm-time {margin:1.25em 0 1em;padding:1.34em;border-radius:1.12em;background:var(--rc-soft);border:1px solid var(--rc-rule)}
+.prc .prj-dialog p {margin:0 0 1.3em;font-size:.84em;color:var(--rc-dim)}
+.prc .prj-dialog [role=alert] {color:#a23325}
+.prj-options {justify-content:flex-end;padding-top:1.08em;border-top:1px solid var(--rc-rule)}
+.prc .prj-options button {padding:.6em 1.29em;border-radius:.82em;font-size:.88em}
+.prc .prj-options .prj-cancel {background:#ad3b2d;color:white}
+.prc .lab-new-project {display:flex;flex-direction:column;gap:1.12em;max-width:none;margin:1.6em 0 2em;background:none;border:0;box-shadow:none;padding:0;line-height:1.5}
+.prc .lab-new-project>strong {display:none}
+.prc .lab-new-project .rs-fields,.prc .lab-new-project .mat-pair {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.9em 1.6em;padding:0;border:0}
+.prc .lab-new-project .rs-fields>.mat-pair:first-child,.prc .lab-new-project .rs-fields>.rs-line,.prc .lab-new-project .rs-fields>.rs-slot,.prc .lab-new-project .rs-fields>label:has(textarea),.prc .lab-new-project .rs-fields>label:has(input[name=url]) {grid-column:1/-1}
+.prc .lab-new-project .rs-fields .rs-slot {display:grid;gap:.88em;align-content:start}
+.prc .lab-new-project .rs-slot .mat-pair {grid-template-columns:minmax(0,1fr) minmax(0,1fr) minmax(0,1.3fr) minmax(0,1.3fr);gap:.8em}
+.prc .lab-new-project .mat-field {display:flex;flex-direction:column;gap:.5em;font-size:.88em;font-weight:600}
+.prc .lab-new-project .mat-field :is(select,input,textarea) {width:100%;min-width:0;padding:.65em .82em;font:inherit;font-weight:400;background:var(--rc-soft);color:inherit;border:1px solid var(--rc-rule);border-radius:.7em}
+.prc .lab-new-project .mat-field textarea {resize:vertical;line-height:1.6}
+.prc .lab-new-project .rs-files .rs-fields {display:flex;flex-direction:column;align-items:flex-start}
+.prc .lab-new-project .rs-files {align-self:start;background:var(--rc-soft);border-radius:.7em;padding:.45em 1em}
+.prc .lab-new-project summary {color:var(--rc-accent);font-size:.9em}
+.prc :is(.lab-new-project,.prj-read) .mat-action {display:inline-flex;align-items:center;gap:.4em;background:var(--rc-soft);border:1px solid var(--rc-rule);border-radius:.8em;padding:.55em 1em;font-size:.9em}
+.prc .lab-new-project .mat-primary {align-self:flex-end;border:0;border-radius:.8em;background:var(--rc-fill);color:var(--rc-on);padding:.75em 2em;font-weight:650}
+@media(max-width:1260px){
+ .prc .lab-new-project .rs-slot .mat-pair {grid-template-columns:repeat(2,minmax(0,1fr))}
+ .prj-filters {gap:.92em}
+ .prc .prj-desk {gap:2.1vw}
+}
+@media(max-width:1023px){.prc .prj-desk {height:auto;grid-template-columns:1fr}}
