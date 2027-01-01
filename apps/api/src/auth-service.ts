@@ -1,13 +1,14 @@
 import {
   BadRequestException, ConflictException, ForbiddenException, Inject, Injectable,
-  NotFoundException, UnauthorizedException,
+  NotFoundException, ServiceUnavailableException, UnauthorizedException,
 } from '@nestjs/common';
+import { setTimeout as pause } from 'node:timers/promises';
 import type { CookieOptions, Request, Response } from 'express';
 import { Pool } from 'pg';
 import type { AuthConfig } from './config';
 import { MemberDto, Purpose, purposes } from './auth-types';
 import {
-  AuthError, AuthStore, csrfFor, digest, invalidProof, matches, newToken, Profile,
+  AuthError, AuthStore, csrfFor, digest, invalidProof, LoginAddressBusy, matches, newToken, Profile,
   Session, validSession,
 } from './auth-store';
 import { checkPassword } from './password';
@@ -49,6 +50,23 @@ export class AuthService {
   constructor(private readonly pool: Pool, @Inject(AUTH_CONFIG) private readonly config: AuthConfig) {}
 
   async handle(action: Action, req: Request, res: Response) {
+    // Same-campus sign-ins can queue on one gateway. Retry only the pre-proof lock
+    // conflict, after rollback and release, so the pool stays available to live lessons.
+    const deadline = performance.now() + 2500;
+    let delay = 20;
+    for (;;) {
+      try {
+        return await this.attempt(action, req, res);
+      } catch (error) {
+        if (!(error instanceof LoginAddressBusy)) throw error;
+        await pause(Math.min(delay, Math.max(0, deadline - performance.now())));
+        if (performance.now() >= deadline) throw new ServiceUnavailableException();
+        delay = Math.min(delay * 2, 100);
+      }
+    }
+  }
+
+  private async attempt(action: Action, req: Request, res: Response) {
     const write = req.method === 'POST';
     if (write) {
       if (req.get('origin') !== this.config.origin) throw new ForbiddenException();
@@ -62,7 +80,8 @@ export class AuthService {
     const options: CookieOptions = { path: '/', secure, httpOnly: true, sameSite: 'lax' };
     const token = cookie(req, sessionName);
     const guest = cookie(req, guestName);
-    const client = await this.pool.connect();
+    // An exhausted pool fails before BEGIN.
+    const client = await this.pool.connect().catch(() => { throw new ServiceUnavailableException(); });
     const store = new AuthStore(client);
     let result: Result;
     try {

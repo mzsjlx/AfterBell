@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { lazy, useEffect, useRef, useState } from 'react';
 import { createPortal, flushSync } from 'react-dom';
 import { BookOpen, ChevronDown, ChevronRight, Download, ListFilter, Printer, RefreshCw, Send } from 'lucide-react';
 import type { Controls, User } from './auth';
@@ -13,6 +13,10 @@ import { MobileLearning } from './MobileLearning';
 import './ledger.css';
 import { MobileTeacherGrades, type Handset } from './MobileTeacherGrades';
 import { PaperTop } from './MobilePaperUI';
+
+const DesktopLearning=lazy(()=>import('./DesktopLearning').then(m=>({default:m.DesktopLearning})));
+const DesktopGradebook=lazy(()=>import('./DesktopGradebook').then(m=>({default:m.DesktopGradebook})));
+const DesktopGradeDetail=lazy(()=>import('./DesktopGradeDetail').then(m=>({default:m.DesktopGradeDetail})));
 
 type Props = { user: User; auth: Controls; route: Route; go: Navigate; back: () => void; onAppearance: () => void };
 
@@ -43,9 +47,9 @@ function PreferenceForm({ auth, teacher, pref, reload }: {
   </form>;
 }
 
-function Preferences({ auth, teacher }: { auth: Controls; teacher: boolean }) {
+function Preferences({ auth, teacher, expanded }: { auth: Controls; teacher: boolean; expanded?:boolean }) {
   const prefs = useAcademic<GradePreference>(auth, '/grades/preferences', {});
-  return <details className="mat-section lg-fold">
+  return <details open={expanded} className="mat-section lg-fold">
     <summary>{teacher ? '助教偏好' : '自习目标'}<ChevronDown size={16} /></summary>
     {prefs.data ? <PreferenceForm auth={auth} pref={prefs.data} teacher={teacher} reload={prefs.reload} /> : <Pending {...prefs} />}
   </details>;
@@ -73,7 +77,8 @@ function PrintSheet({ data }: { data: LedgerDto }) {
 
 const metrics = (route:Route) => ({metrics:true,gradeOrder:route.gradeOrder??'bonus',band:route.band,classId:route.classId});
 
-function Roster({ book, auth, go, route, reload, handset }: {
+function Roster({ book, auth, go, route, reload, handset, desktop }: {
+  desktop?:Props;
   handset?: Handset;
   book: LedgerDto; auth: Controls; go: Navigate; route: Route; reload: () => void;
 }) {
@@ -84,7 +89,7 @@ function Roster({ book, auth, go, route, reload, handset }: {
   const group = groupOf(book)!;
   const groupId = group.id;
   const base = { token, groupId };
-  const filters = { status: route.kind, q: route.q, ...(book.bands && metrics(route)) };
+  const filters = { status: route.kind, q: route.q, ...(book.bands && metrics(desktop ? {...route,gradeOrder:route.gradeOrder ?? 'number'} : route)) };
   function fail(e: unknown) { setError(errorText(e)); }
 
   function exportRows(format: 'csv'|'print') {
@@ -111,6 +116,11 @@ function Roster({ book, auth, go, route, reload, handset }: {
       () => { auth.notify('已发布 ' + releasableIds.length + ' 人的成绩'); reload(); }, fail);
   }
 
+  if (desktop) return <>
+    <DesktopGradebook {...desktop} {...{book,group,reload,error,saving,release,exportRows}}
+      preferences={<Preferences auth={auth} teacher/>}/>
+    {printing && <PrintSheet data={printing}/>}
+  </>;
   if (handset) return <>
     <MobileTeacherGrades {...handset} {...{book,go,route,reload,exportRows,release,error,saving}}/>
     {printing && <PrintSheet data={printing}/>}
@@ -188,16 +198,30 @@ function MissedQuestion({ item, open }: {
   </details>;
 }
 
-export function Ledger({ auth, user, route, go, back, onAppearance }: Props) {
-  const mobile = useMobileViewport();
+export function Ledger(props: Props & {desktop:boolean}) {
+  const {auth,user,route,go,back,onAppearance}=props;
+  const viewportMobile=useMobileViewport();
+  // Never unmount a dirty editor just because the window crossed a breakpoint.
+  const layout=useRef({desktop:props.desktop,mobile:viewportMobile,route});
+  if (layout.current.route!==route || !document.querySelector('.lg-body [data-paper-leave]'))
+    layout.current={desktop:props.desktop,mobile:viewportMobile,route};
+  const {desktop,mobile}=layout.current;
   const teacher = user.active?.role === 'teacher';
   const { groupId, memberId, ledgerTab, kind, q, offset = 0, limit = PAGE_SIZE } = route;
   const home = !ledgerTab && !memberId;
-  const hasMetrics = teacher && !memberId && ledgerTab!=='rules' &&
-    ((mobile && home) || route.band!=null || route.gradeOrder || route.classId);
+  // The shared topic drilldown has no paging controls. Keep its request stable across breakpoints.
+  const topicReport = ledgerTab==='topics' && !memberId;
+  const hasMetrics = teacher && ledgerTab!=='rules' && (desktop || (!memberId &&
+    ((mobile && home) || route.band!=null || route.gradeOrder || route.classId)));
+  const desktopFilters=memberId ? {memberId,metrics:true} : {
+    q,status:kind,offset,limit:route.limit ?? 6,
+    ...(hasMetrics && metrics({...route,gradeOrder:route.gradeOrder ?? 'number'})),
+    ...(ledgerTab==='questions' && {questions:true})
+  };
   const result = useAcademic<LedgerDto>(auth, '/grades/ledger', {
-    groupId, ...(mobile && !teacher && { learning:true }),
-    ...(teacher && { memberId, q, status: kind, offset, limit }), ...(hasMetrics && metrics(route)),
+    groupId, ...((mobile || desktop) && !teacher && { learning:true }),
+    ...(teacher && (topicReport ? {q,status:kind,...metrics(route)} :
+      desktop ? desktopFilters : {memberId,q,status:kind,offset,limit,...(hasMetrics && metrics(route))})),
   });
   const { data: book, reload } = result;
   const group = book && groupOf(book);
@@ -212,6 +236,18 @@ export function Ledger({ auth, user, route, go, back, onAppearance }: Props) {
     if (document.querySelector('.lg-body [data-paper-leave]') && !window.confirm('刷新后会放弃未保存的输入，确认继续？')) return;
     reload();
   };
+  if (desktop && !teacher) return <DesktopLearning {...props} {...{book,mine,reload}} error={result.error}
+    preferences={<Preferences auth={auth} teacher={false}/>}/>;
+  if (desktop && (ledgerTab!=='topics' || memberId)) {
+    if (!book || !group || (memberId && !mine)) return <div className="edu-body lg-body">
+      <button type="button" className="mat-link" aria-label="返回" onClick={back}>返回台账</button>
+      {!book ? <Pending {...result}/> : <div className="edu-quiet">{group?'未找到该学生':'暂无班课成绩'}</div>}
+      {groupId && (result.error || book) && <button className="mat-link" onClick={reset}>重新选择班级</button>}
+    </div>;
+    if (memberId || ledgerTab==='rules') return <DesktopGradeDetail key={memberId ?? group.id} {...props}
+      {...{book,group,row:mine}} reload={refresh} commit={reload} preferences={<Preferences auth={auth} teacher expanded/>}/>;
+    return <Roster desktop={props} {...{book,auth,go,route}} reload={refresh}/>;
+  }
   if (mobile && home && book && group) return <div className="edu-body mat-body lg-body">
     <Roster {...{book,auth,go,route}} reload={refresh}
       handset={{back,onAppearance,preferences:<Preferences auth={auth} teacher/>}}/>
@@ -251,8 +287,8 @@ export function Ledger({ auth, user, route, go, back, onAppearance }: Props) {
   </>;
   const title = home?'班级平时分':ledgerTab==='rules'?'计分规则':ledgerTab==='topics'?'知识点分析':'成绩管理';
   // Preserve the editor and its unsaved values across a viewport change.
-  return <div className={'edu-body mat-body lg-body'+(mobile?' mp-page tg-record':'')}>
-    {mobile && <PaperTop title={title} back={back}/>}
+  return <div className={'edu-body mat-body lg-body'+(viewportMobile?' mp-page tg-record':'')}>
+    {viewportMobile && <PaperTop title={title} back={back}/>}
     {content}
   </div>;
 }

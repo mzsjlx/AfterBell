@@ -1,8 +1,8 @@
 import { createPortal } from 'react-dom';
 import { useEffect, useState } from 'react';
 import {
-  CalendarClock, Check, ChevronRight, CircleCheck, Clock3, DoorOpen, History, Library, Pause,
-  NotebookPen, Play, Radio, RefreshCw, RotateCw, Search, UserRoundCheck, UsersRound, WifiOff, X,
+  ArrowRight, CalendarClock, Check, ChevronRight, CircleCheck, Clock3, DoorOpen, FolderClosed, History, Library, Pause,
+  ClipboardPenLine, NotebookPen, Play, Rabbit, Radio, RefreshCw, RotateCw, Search, UserRoundCheck, UsersRound, WifiOff, X,
 } from 'lucide-react';
 import { RequestFailure, type Controls, type User } from './auth';
 import { errorText, useAcademic, useMutation, type Catalog, type Group, type Navigate } from './study';
@@ -13,6 +13,8 @@ import type { Interact } from './activity';
 import './lessons.css';
 import { useMobileViewport } from './mobile-navigation';
 import { MobilePageBar } from './MobileChrome';
+import { DesktopHeader } from './DesktopChrome';
+import { DesktopRoom, type RoomChrome } from './DesktopRoom';
 import { MobileRoom } from './MobileRoom';
 import { MobileQuiz } from './MobileQuiz';
 import { MobileAttendance } from './MobileAttendance';
@@ -55,6 +57,7 @@ export function LiveLink({ state, go }: { state: ReturnType<typeof useLessons>; 
 }
 
 function StartLesson({ group, auth, go, extraSlot }: { group: Group; auth: Controls; go: Navigate; extraSlot?: HTMLDivElement|null }) {
+  const [expanded, expand] = useState(false);
   const [extra, choose] = useState<string[]>([]);
   const [offset, page] = useState(0);
   const { write, saving } = useMutation(auth);
@@ -65,7 +68,7 @@ function StartLesson({ group, auth, go, extraSlot }: { group: Group; auth: Contr
   if (data.termId !== group.termId) return <p className="ls-empty">仅本学期可上课</p>;
   const options = data.items.filter(g => g.offeringId === group.offeringId && g.id !== group.id);
   const groupIds = [group.id, ...extra];
-  const combined=(options.length > 0 || data.total > limit) && <details className="ls-extra">
+  const combined=(options.length > 0 || data.total > limit) && <details className="ls-extra" open={expanded} onToggle={event=>expand(event.currentTarget.open)}>
       <summary><UsersRound size={18} />合班上课<span>{groupIds.length} 个班</span><ChevronRight size={16} /></summary>
       <label><input type="checkbox" checked disabled />{group.groupName}</label>
       {options.map(g => <label key={g.id}>
@@ -87,16 +90,16 @@ function StartLesson({ group, auth, go, extraSlot }: { group: Group; auth: Contr
   </>;
 }
 
-export function LessonEntry({ auth, group, teacher, go, hideHistory, extraSlot }: {
-  auth: Controls; group: Group; teacher: boolean; go: Navigate; hideHistory?: boolean; extraSlot?: HTMLDivElement|null;
+export function LessonEntry({ auth, group, teacher, go, hideHistory, extraSlot, desktopCourse }: {
+  auth: Controls; group: Group; teacher: boolean; go: Navigate; hideHistory?: boolean; extraSlot?: HTMLDivElement|null; desktopCourse?:boolean;
 }) {
   const { list, offline, error, reload } = useLessons(auth, undefined, group.id);
   const live = list?.items[0];
   return <section className="ls-entry">
     {error || !list || offline ? <Retry message={error} reload={reload} /> :
       live ? <button className="primary" type="button" onClick={() => go({ page: 'lesson', lessonId: live.id })}>
-        <Radio size={19} />{teacher ? '继续课堂' : '进入课堂'}
-      </button> : teacher ? <StartLesson auth={auth} go={go} group={group} extraSlot={extraSlot} /> :
+        {desktopCourse && !teacher ? <ArrowRight size={21}/> : <Radio size={19} />}{teacher ? '继续课堂' : '进入课堂'}
+      </button> : teacher ? <StartLesson key={group.id} auth={auth} go={go} group={group} extraSlot={extraSlot} /> :
         <p className="ls-empty"><CalendarClock size={18} />等待老师上课</p>}
     {!hideHistory && <button className="edu-wide" type="button" aria-label="课堂记录" onClick={() => go({ page: 'history', groupId: group.id, initialGroup: group.id })}>
       <History size={20} />课堂记录<span /><ChevronRight size={17} />
@@ -106,7 +109,7 @@ export function LessonEntry({ auth, group, teacher, go, hideHistory, extraSlot }
 
 export function LessonRecord({ item, go }: { item: LessonSummary; go: Navigate }) {
   return <button type="button" className="ls-record" aria-label={'查看课堂记录 ' + stamp(item.startedAt)}
-    onClick={() => go({ page: 'lesson', lessonId: item.id })}>
+    onClick={() => go({ page: 'lesson', lessonId: item.id, lessonTool: item.kind ? 'recap' : 'attendance' })}>
     <div><strong>{item.groups[0].name}</strong><small>{names(item)}</small><small>{stamp(item.startedAt)}
       {item.kind ? ' · ' + item.kind : ''}{item.saved && ' · 已收藏'}</small></div>
     <span>{item.present}/{item.total} 已到</span><ChevronRight size={16} />
@@ -233,7 +236,8 @@ function AttendanceList({ lesson, saving, command }: Commands & { lesson: Lesson
   </section>;
 }
 
-export function LessonRoom({ auth, lessonId, teacher, go, active, user, back, onAppearance }: {
+export function LessonRoom({ auth, lessonId, teacher, go, active, user, back, onAppearance, roomChrome }: {
+  roomChrome?: RoomChrome;
   user:User; back:()=>void; onAppearance:()=>void;
   auth: Controls; lessonId: string; teacher: boolean; go: Navigate; active: Tool;
 }) {
@@ -246,15 +250,16 @@ export function LessonRoom({ auth, lessonId, teacher, go, active, user, back, on
     if (lesson?.endedAt || lesson?.status === 'present') tell('');
   }, [lesson?.endedAt, lesson?.status]);
   if (!lesson) return <>
+    {roomChrome && <DesktopHeader title="我的课堂" teacher={teacher} back={back} busy={auth.busy} appearance={roomChrome.appearance}/>}
     {mobile && <MobilePageBar title="我的课堂" onBack={back} disabled={auth.busy}/>}
     <Retry message={error} reload={reload}/>
   </>;
   const ended = !!lesson.endedAt;
-  function submit(path: string, data: object, done?: () => void) {
+  function submit(path: string, data: object, done?: (activity: Lesson['activity']) => void) {
     tell('');
     write<Lesson>('/lessons/' + path, { lessonId, ...data }, reply => {
       accept(reply);
-      done?.();
+      done?.(reply.activity);
       tell('');
     }, reason => {
       if (failed(reason)) return;
@@ -275,29 +280,39 @@ export function LessonRoom({ auth, lessonId, teacher, go, active, user, back, on
   const context = { lessonId, groupId: lesson.groups.length === 1 ? lesson.groups[0].id : undefined };
   const links = <>
     {lesson.groups.map(g => <button key={g.id} type="button" className="edu-wide" disabled={saving || offline}
+      title={roomChrome ? (teacher?'本节课件':'本节资料')+' · '+g.groupName : undefined}
       onClick={() => go({ page: 'materials', library: 'course', groupId: g.id, lessonId })}>
-      <Library size={18} />本节课件{lesson.groups.length > 1 && ' · ' + g.groupName}
+      {roomChrome ? <FolderClosed size={18}/> : <Library size={18} />}{roomChrome && !teacher ? '本节资料' : '本节课件'}{lesson.groups.length > 1 && ' · ' + g.groupName}
       <span /><ChevronRight size={17} /></button>)}
-    <button type="button" className="edu-wide" disabled={saving || offline}
+    <button type="button" className="edu-wide" title="本节练习" disabled={saving || offline}
       onClick={() => go({ page: 'papers', ...context })}>
       <NotebookPen size={18} />本节练习<span /><ChevronRight size={17} /></button>
-    {ended && <button type="button" className="edu-wide" disabled={saving || offline}
+    {roomChrome && !teacher && lesson.groups.map(g => <button type="button" key={'self-'+g.id}
+      className="edu-wide" title={'小铃自测 · '+g.groupName} disabled={saving || offline}
+      onClick={()=>go({page:'agent',groupId:g.id,
+        q:'结合《'+(g.lectureTitle || g.name)+'》的核心要点，出 1 道理解自测题考我。'})}>
+      <Rabbit size={18}/>小铃自测{lesson.groups.length>1?' · '+g.groupName:''}<span/><ChevronRight size={17}/>
+    </button>)}
+    {ended && <button type="button" className="edu-wide" title="课后答疑" disabled={saving || offline}
       onClick={() => go({ page: 'research', researchTab:teacher?'questions':'ask', ...context })}>
       <NotebookPen size={18} />课后答疑<span /><ChevronRight size={17} /></button>}
-    {ended && lesson.groups.map(g => <button key={'agent-'+g.id} type="button" className="edu-wide" disabled={saving || offline}
+    {ended && lesson.groups.map(g => <button key={'agent-'+g.id} type="button" className="edu-wide"
+      title={(teacher?'小铃课后出题':'小铃回顾本课')+' · '+g.groupName} disabled={saving || offline}
       onClick={()=>go({page:'agent',kind:teacher?'quiz':'outline',lessonId,groupId:g.id})}>
-      <NotebookPen size={18} />{teacher?'小铃课后出题':'小铃回顾本课'}{lesson.groups.length>1?' · '+g.name:''}<span /><ChevronRight size={17} /></button>)}
-    {teacher && active === 'recap' && <button type="button" className="primary" disabled={saving || offline}
+      <NotebookPen size={18} />{teacher?'小铃课后出题':'小铃回顾本课'}{lesson.groups.length>1?' · '+(roomChrome ? g.groupName : g.name):''}<span /><ChevronRight size={17} /></button>)}
+    {teacher && active === 'recap' && <button type="button" className={roomChrome?'edu-wide':'primary'}
+      title={roomChrome?'生成课后巩固':undefined} disabled={saving || offline}
       onClick={() => go({ page: 'compose', ...context })}>
-      <NotebookPen size={18} />生成课后巩固</button>}
+      {roomChrome?<ClipboardPenLine size={18}/>:<NotebookPen size={18}/>}生成课后巩固{roomChrome && <span/>}</button>}
   </>;
   const choose = (lessonTool: Tool) => {
     go({ page:'lesson',lessonId,lessonTool }, true);
     tell('');
   };
+  const retry = offline && <div className="ls-retry" role="status"><WifiOff size={17} />连接已中断
+      <button type="button" onClick={reload}><RefreshCw size={16} />重连</button></div>;
   const connection = <>
-    {offline && <div className="ls-retry" role="status"><WifiOff size={17} />连接已中断
-      <button type="button" onClick={reload}><RefreshCw size={16} />重连</button></div>}
+    {retry}
     {notice && <div role="alert" className="ls-warning">{notice}</div>}
   </>;
   if (mobile) return <MobileRoom {...{lesson,teacher,active,choose,auth,back,onAppearance,offline,links}}
@@ -308,6 +323,10 @@ export function LessonRoom({ auth, lessonId, teacher, go, active, user, back, on
       active==='quiz' ? <MobileQuiz {...{lesson,teacher,interact}} saving={saving || offline}/> :
       <Interactions mobile {...{active,lesson,teacher,interact,links,choose,auth,go}} saving={saving || offline}/>}
   </MobileRoom>;
+  if (roomChrome) return <DesktopRoom {...props}
+    {...{ roomChrome, teacher, go, active, user, back, offline, choose, links, notice, interact }}
+    busy={auth.busy} connection={active==='attendance' ? retry : connection}
+    checkIn={code=>submit('check-in',{code})} clearNotice={()=>tell('')} auth={auth} accept={accept} failed={failed}/>;
   return <article className={'ls-room' + (teacher ? ' ls-teacher' : '')} data-version={lesson.version} data-active={active}>
     <header className="ls-title">
       <div>

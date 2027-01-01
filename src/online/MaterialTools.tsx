@@ -5,7 +5,7 @@ import type { MaterialItem, MaterialList } from './material-api';
 import { errorText, useAcademic, useMutation, type MaterialRef, type Navigate, type Route } from './study';
 
 export type MaterialProps = { auth: Controls; user: User; go: Navigate; route: Route;
-  previousRoute?: Route; back: () => void; onAppearance: () => void };
+  desktop?: boolean; courseHeader?: HTMLDivElement | null; previousRoute?: Route; back: () => void; onAppearance: () => void };
 export type MaterialGroup = MaterialList['groups'][number];
 export const groupName = (g: MaterialGroup) => g.course + ' · ' + g.name;
 export const libraries = { personal: '个人资料', course: '课程资料', school: '学校资料' };

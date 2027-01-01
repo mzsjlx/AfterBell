@@ -102,7 +102,7 @@ async page => {
   const course = async (tab, groupName = '电气 2401') => {
     await click(tab, '查看全部课程');
     // The home page may already show the same course while auth refreshes.
-    await tab.getByRole('heading', { name: '全部课程', exact: true }).waitFor();
+    await tab.getByRole('heading', { name: tab.viewportSize().width>=1024?'我的课程':'全部课程', exact: true }).waitFor();
     const [group] = await Promise.all([
       tab.waitForResponse(origin + '/academic/detail'), click(tab, '电路原理 · ' + groupName),
     ]);
@@ -288,7 +288,7 @@ async page => {
 
     stage = '同一学生在另一标签页用小铃检索';
     const tool = await open(student.context());
-    await click(tool, '小铃');
+    await click(tool.viewportSize().width < 1024 ? tool : tool.locator('.edu-board'), '小铃');
     if (tool.viewportSize().width < 1024) await click(tool, '小铃工作台');
     await click(tool, '检索资料');
     await fill(tool, '检索关键词', '干路电流');

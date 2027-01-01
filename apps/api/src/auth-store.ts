@@ -50,6 +50,8 @@ export interface Profile {
   pending: boolean;
 }
 
+export class LoginAddressBusy extends Error {}
+
 // All operations use the same checked-out client. Advisory locks are transaction scoped.
 export class AuthStore {
   constructor(readonly db: PoolClient) {}
@@ -64,7 +66,14 @@ export class AuthStore {
   }
 
   async limit(key: string, limit: number) {
-    await this.lock('limit:' + key);
+    if (key.startsWith('login-ip:')) {
+      // The count and the event must still be protected by the same transaction lock.
+      const { rows } = await this.db.query<{ acquired: boolean }>(
+        'SELECT pg_try_advisory_xact_lock(hashtextextended($1, 0)) AS acquired', ['limit:' + key]);
+      if (!rows[0].acquired) throw new LoginAddressBusy();
+    } else {
+      await this.lock('limit:' + key);
+    }
     const { rows } = await this.db.query(`SELECT count(*)::int AS total FROM login_events
       WHERE key_hash=$1 AND created_at > statement_timestamp() - interval '15 minutes'`, [digest(key)]);
     if (rows[0].total >= limit) limited();

@@ -1,0 +1,188 @@
+/* PC06-B. The paper workspace supplies its own header, including the back action. */
+.account-layout.online-pc > .account-body:has(.pc-student-papers),
+.account-layout.online-pc .account-body > .acc-root:has(.pc-student-papers) {
+  width:100%;max-width:none;margin:0;padding:0;min-width:0;
+}
+.online-pc .account-body:has(.pc-student-papers > :is(.psp-editor,.psp-tasks,.psp-info)) > .pc-head {display:none}
+.online-pc .pc-student-papers {gap:0}
+.online-pc .pc-student-papers :is(.psp-info,.psp-tasks) {
+  --surface:#fffaf7;--wash:#fff0d6;--solid:#ffca54;--on-solid:#201f21;--meter:#f7a331;
+  --margin:clamp(20px,2.55vw,56px);--distance:clamp(16px,2.5vw,46px);
+  padding:0 var(--margin) 2em;background:var(--surface);min-width:0;min-height:100dvh;
+  font-size:clamp(15px,1.52vw,24px);line-height:1.5;color:var(--ink);
+}
+.online-pc[data-theme=studio] .pc-student-papers :is(.psp-info,.psp-tasks) {
+  --surface:#fff;--wash:#f2f2f6;--solid:#1e1e21;--on-solid:white;--meter:#1d1d20;
+  background:linear-gradient(#f9f9fd,#fff 86%);
+}
+.pc-student-papers :is(.psp-tasks,.psp-info) :is(h1,h2,p,dl,dd) {margin:0;line-height:1.45;letter-spacing:0}
+.online-pc .pc-student-papers :is(.psp-tasks,.psp-info) h2 {font-size:1.55em;font-weight:740;margin:0}
+.pc-student-papers :is(.psp-info,.psp-tasks) small {font-size:.91em;color:var(--sub)}
+.pc-student-papers :is(.psp-info,.psp-tasks) button {
+  display:inline-flex;justify-content:center;align-items:center;gap:.5em;min-height:2.35em;font-size:inherit;
+  border-radius:3em;line-height:1.4;min-width:0;font-weight:590;
+}
+.pc-student-papers :is(.psp-tasks,.psp-info) button:not(:disabled):hover {color:var(--hot)}
+.pc-student-papers :is(.psp-tasks,.psp-info) button:disabled {opacity:.48}
+.pc-student-papers :is(.psp-tasks,.psp-info) :is(button,div,p,b,strong)>svg {width:1.32em;height:1.32em;flex:none;stroke-width:1.8}
+.online-pc .pc-student-papers :is(.psp-info,.psp-tasks) .psp-outline {
+  padding:.36em 1.32em;border:1px solid #85858c;white-space:nowrap;
+}
+.online-pc .pc-student-papers :is(.psp-info,.psp-tasks) .psp-accent {
+  padding:.4em 1.48em;background:var(--solid);color:var(--on-solid);font-weight:740;white-space:nowrap;
+}
+.pc-student-papers :is(.psp-tasks,.psp-info) .psp-accent:not(:disabled):hover {filter:brightness(.93)}
+.online-pc .pc-student-papers .psp-head {display:flex;min-height:3.65em;gap:.85em;align-items:center;position:relative;z-index:1;font-weight:600}
+.online-pc .pc-student-papers .psp-head>button:not(.psp-outline) {flex:none;width:1.88em;min-height:2em;padding:0}
+.online-pc .pc-student-papers .psp-head>button:first-child {margin-left:-.45em}
+.online-pc .pc-student-papers .psp-head>button:last-child {margin-right:-.45em}
+.pc-student-papers .psp-head>strong {font-size:1.1em;white-space:nowrap}
+.pc-student-papers .psp-head>span {max-width:32%;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.pc-student-papers .psp-head>small {margin-left:auto;min-width:0;text-align:right}
+.pc-student-papers .psp-head .psp-outline {font-size:.84em;min-height:2.1em}
+
+/* 5-07. Keep the deadline, assignment title and status columns aligned across rows. */
+.online-pc .pc-student-papers .psp-tasks {padding-inline:clamp(16px,2vw,48px)}
+.online-pc .pc-student-papers .psp-tasks h1 {font-size:1.58em;letter-spacing:-.02em;font-weight:760}
+.online-pc .pc-student-papers .psp-tasks>h1 {font-size:1.9em}
+.pc-student-papers .psp-tasks .psp-head form.edu-search {
+  flex:0 1 19em;height:2.35em;margin-left:auto;font-size:.92em;background:transparent;
+  border:1px solid #88889268;padding:0 .75em 0 .2em;border-radius:2em;
+}
+.pc-student-papers .psp-tasks form.edu-search button {order:-1;min-width:2.4em;min-height:0}
+.pc-student-papers .psp-tasks form.edu-search input {width:100%;font-size:inherit;background:transparent;border:none}
+.pc-student-papers .psp-filters {display:flex;gap:1.36em;align-items:center;border-bottom:1px solid var(--line);margin:1.05em 0 1.4em}
+.pc-student-papers .psp-filters select {padding:.35em .15em;border:0;background:transparent;font:inherit;font-size:.9em;color:inherit}
+.pc-student-papers .psp-tasks .sp-tabs {display:flex;gap:1.68em;margin-right:auto;background:none;padding:0;border-radius:0}
+.pc-student-papers .psp-tasks .sp-tabs button {
+  position:relative;min-height:2.85em;gap:.35em;background:none;border-radius:0;box-shadow:none;color:var(--sub);
+  font-size:1.06em;white-space:nowrap;
+}
+.pc-student-papers .psp-tasks .sp-tabs button[aria-pressed=true] {font-weight:720;color:var(--ink)}
+.pc-student-papers .psp-tasks .sp-tabs button[aria-pressed=true]::after {
+  content:'';position:absolute;bottom:-1px;inset-inline:0;background:var(--meter);height:.2em;border-radius:.12em;
+}
+.pc-student-papers .psp-tasks .sp-tabs span {font-size:inherit}
+.pc-student-papers .psp-split {display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);min-height:72dvh}
+.pc-student-papers .psp-split>section:first-child {padding-right:1.1em;min-width:0}
+.pc-student-papers .psp-tasks .psp-sort {gap:.18em;margin-bottom:.72em;font-size:.96em}
+.pc-student-papers .psp-tasks .sp-list>button {
+  width:100%;justify-content:flex-start;position:relative;display:flex;gap:1.08em;min-height:5.9em;
+  padding:.7em .8em;border-radius:0;border-bottom:1px solid var(--line);text-align:left;
+}
+.pc-student-papers .psp-tasks .sp-list>button[aria-current=true] {background:var(--wash);border-color:transparent;border-radius:.6em}
+.pc-student-papers .psp-tasks .sp-list>button[aria-current=true]::before {
+  content:'';position:absolute;left:0;inset-block:.55em;width:.2em;border-radius:1em;background:var(--hot);
+}
+.pc-student-papers .psp-tasks .sp-list time {display:grid;min-width:2.5em;flex:none;font:400 2.12em/1.1 Georgia,"Times New Roman",serif}
+.pc-student-papers .psp-tasks .sp-list time small {font:500 .48em/1.4 "Noto Sans SC",sans-serif}
+.pc-student-papers .psp-tasks .sp-list>button[aria-current=true] time {color:var(--hot)}
+.pc-student-papers .psp-tasks .sp-list time+span {border-left:1px solid var(--line);padding-left:1.12em}
+.pc-student-papers .psp-tasks .sp-list strong {font-size:1.12em}
+.pc-student-papers .psp-tasks .sp-list span small {font-size:.86em;font-weight:500}
+.pc-student-papers .psp-tasks .sp-list b {font-weight:500;font-size:.94em;color:var(--sub)}
+.pc-student-papers .psp-peek {
+  position:sticky;top:1.2em;align-self:start;display:flex;flex-direction:column;gap:.65em;
+  padding:0 .15em 1.75em 1.5em;min-height:68dvh;border-left:1px solid var(--line);min-width:0;
+}
+.pc-student-papers .psp-study-art {
+  background:url('../../public/student-assets/desktop/pc-task-study.png') center/contain no-repeat;
+  aspect-ratio:538/359;mix-blend-mode:multiply;
+}
+.pc-student-papers .psp-peek>span {font-size:.95em;font-weight:600}
+.pc-student-papers .psp-actions {display:flex;gap:.68em;margin-top:1.44em;font-size:.95em;flex-wrap:wrap}
+.pc-student-papers .psp-actions button {flex:1}
+
+/* 5-06. Group and lesson scopes retain the same search, paging and filtering. */
+.pc-student-papers .psp-tasks[data-course=true] .psp-filters {margin-top:.2em}
+.pc-student-papers .psp-tasks[data-course=true] .sp-list>button {min-height:3.5em;padding:.5em 1.05em}
+.pc-student-papers .psp-tasks[data-course=true] .sp-list>button[aria-current=true] b {color:var(--hot)}
+.pc-student-papers .psp-tasks[data-course=true] .sp-list>button>span {gap:0}
+.pc-student-papers .psp-completed {display:flex;align-items:center;gap:.9em;flex-wrap:wrap;padding:.3em .5em 1.5em 0;color:var(--sub)}
+.pc-student-papers .psp-completed strong {font-size:1.24em;color:var(--ink);padding-right:.96em;border-right:1px solid var(--line)}
+.pc-student-papers .psp-completed progress {appearance:none;width:100%;height:.6em;border:0;background:var(--line);border-radius:1em}
+.pc-student-papers .psp-completed progress::-webkit-progress-bar {background:var(--line);border-radius:1em}
+.pc-student-papers .psp-completed progress::-webkit-progress-value {background:var(--meter);border-radius:1em}
+.pc-student-papers .psp-cover {
+  margin:.8em .5em 1.35em;aspect-ratio:1.63;display:flex;flex-direction:column;gap:.46em;
+  padding:1.35em 1.6em 2em;box-shadow:0 7px 14px #29304230,inset 2px 0 2px #0001;color:#192e42;border-radius:.3em;
+  background:linear-gradient(90deg,#0001,transparent 3%,#fff5 4%,#0002 5%,transparent 6%),
+    radial-gradient(ellipse 84% 42% at 90% 106%,#83b4ed55 91%,#fffc 92%,transparent 93%),
+    radial-gradient(ellipse 78% 34% at 10% 100%,#83b4ed55 95%,#fffc 96%,transparent 97%),
+    linear-gradient(135deg,#d6edff,#bad6f4);
+}
+.pc-student-papers .psp-cover strong {font-size:1.28em}
+.pc-student-papers .psp-tasks .psp-file {text-align:left;justify-content:flex-start}
+
+/* 5-14, 5-18. The illustration stays clear of the real title, including long papers. */
+.pc-student-papers .psp-info {position:relative;isolation:isolate}
+.pc-student-papers .psp-info:not([data-state=pending])::before {
+  content:'';position:absolute;top:0;right:0;width:64%;aspect-ratio:689/364;pointer-events:none;z-index:-1;
+  background:url('../../public/student-assets/desktop/pc-task-clock.png') right top/contain no-repeat;
+  mask-image:linear-gradient(to right,transparent,#000 35%);mix-blend-mode:multiply;
+}
+.pc-student-papers .psp-info[data-state=done]::before {
+  width:71%;aspect-ratio:856/417;background-image:url('../../public/student-assets/desktop/pc-task-done.png');
+}
+.online-pc .psp-info .sp-header {font-size:inherit;background:none;border:0}
+.pc-student-papers .psp-info:not([data-state=pending]) .sp-header {
+  display:flex;flex-direction:column;justify-content:center;align-items:flex-start;gap:.72em;
+  min-height:clamp(206px,21.5vw,490px);padding:1.6em 35% 1.95em .2em;border-bottom:1px solid var(--line);
+}
+.pc-student-papers .psp-info .sp-header b {display:flex;align-items:center;gap:.5em;color:var(--hot);font-weight:660}
+.pc-student-papers .psp-info .sp-header h1 {font-size:2.48em;line-height:1.34;font-weight:800;letter-spacing:-.032em}
+.pc-student-papers .psp-info .sp-header p {display:flex;align-items:center;gap:.65em;font-size:1.03em;color:var(--sub);font-weight:590}
+.pc-student-papers .psp-info .psp-intro {display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:var(--distance);padding:1.8em .2em 2em;border-bottom:1px solid var(--line)}
+.pc-student-papers .psp-info .psp-intro section+section {padding-left:var(--distance);border-left:1px solid var(--line)}
+.pc-student-papers .psp-info .psp-intro h2 {display:flex;align-items:center;justify-content:space-between;margin-bottom:.52em}
+.pc-student-papers .psp-info .psp-intro h2 small {font-size:.62em;font-weight:500}
+.pc-student-papers .psp-info .psp-kind {display:grid;grid-template-columns:1fr 1.1fr .66fr;padding:.72em .64em;border-bottom:1px solid var(--line);font-size:1.09em}
+.pc-student-papers .psp-info .psp-kind span:last-child {text-align:right;color:var(--sub)}
+.pc-student-papers .psp-intro section>strong {font-size:2.1em;font-weight:790}
+.pc-student-papers .psp-intro section>p {margin-top:.35em;color:var(--sub);line-height:1.75}
+.pc-student-papers .psp-intro .sp-card {font-size:.91em;margin-top:.7em}
+.pc-student-papers .psp-info footer {padding-top:1.6em;display:flex;align-items:center;gap:1.4em;flex-wrap:wrap}
+.pc-student-papers .psp-info>footer .psp-accent {margin-left:auto}
+.pc-student-papers .psp-info .psp-refresh {color:var(--sub);font-size:.92em}
+.pc-student-papers .psp-info .sp-receipt div {font-size:inherit}
+.pc-student-papers .psp-info[data-state=done] .sp-header {min-height:clamp(232px,24vw,540px);gap:.5em}
+.pc-student-papers .psp-info[data-state=done] .sp-header h2 {color:var(--sub);font-weight:590}
+.pc-student-papers .psp-stats {display:grid;grid-template-columns:1.68fr repeat(3,1fr);padding:1.65em 0;border-bottom:1px solid var(--line)}
+.pc-student-papers .psp-stats div+div {padding-left:1.7em;border-left:1px solid var(--line)}
+.pc-student-papers .psp-stats dt {color:var(--sub);font-size:.96em}
+.pc-student-papers .psp-stats dd {font-size:1.38em;margin-top:.4em;font-weight:730}
+.pc-student-papers .psp-info .psp-record {display:flex;gap:1.5em;align-items:center;padding:1.4em 0 .62em}
+.pc-student-papers .psp-info .psp-record strong {margin-right:auto;font-size:1.1em;color:var(--ink)}
+.pc-student-papers .psp-info .sp-receipt .psp-outline:first-of-type {margin-left:auto}
+.pc-student-papers .psp-info .sp-receipt footer button:nth-child(3) {margin-left:auto}
+
+/* 8-32. Only the receipt lookup is available until a server response arrives. */
+.pc-student-papers .psp-info .psp-pending {width:min(100%,42em);margin:7vh auto 0;display:flex;flex-direction:column;align-items:center}
+.pc-student-papers .psp-info .psp-wait-art {
+  height:7.5em;aspect-ratio:137/162;background:url('../../public/student-assets/desktop/pc-task-waiting.png') center/contain no-repeat;mix-blend-mode:multiply;
+}
+.pc-student-papers .psp-info .psp-pending small {font-size:.8em;color:#b03e1f;background:#fff0eb;border-radius:.65em;padding:.27em .72em}
+.pc-student-papers .psp-info .psp-pending h1 {font-size:1.55em;margin:.28em 0}
+.pc-student-papers .psp-info .psp-pending p {font-size:.9em;margin-bottom:9vh;text-align:center}
+.pc-student-papers .psp-info .psp-pending>div:not(.psp-wait-art) {display:flex;gap:1em;align-items:center;width:100%;padding:1.25em 0;border-bottom:1px solid var(--line)}
+.pc-student-papers .psp-info .psp-pending>div span {margin-left:auto;white-space:nowrap}
+.pc-student-papers .psp-info .psp-pending footer {width:100%;justify-content:space-between;color:var(--sub)}
+@media (max-width:1150px) {
+  .pc-student-papers .psp-tasks .sp-tabs {gap:1em}
+  .pc-student-papers .psp-filters {gap:.75em;flex-wrap:wrap}
+  .pc-student-papers .psp-tasks .sp-list time {font-size:1.75em}
+  .pc-student-papers .psp-tasks .sp-list>button {padding:.6em;gap:.6em}
+  .pc-student-papers .psp-tasks .sp-list time+span {padding-left:.6em}
+  .pc-student-papers .psp-peek {padding-left:1em}
+  .pc-student-papers .psp-info .sp-header h1 {font-size:2.2em}
+  .pc-student-papers .psp-stats dd {font-size:1.1em}
+  .pc-student-papers .psp-info footer {gap:.86em}
+}
+@media (max-width:970px) {
+  .online-pc .pc-student-papers .psp-head {gap:.42em}
+  .pc-student-papers .psp-tasks[data-course=true] .psp-head {flex-wrap:wrap;padding-block:.55em}
+  .pc-student-papers .psp-tasks[data-course=true] .psp-head form.edu-search {flex-basis:11em}
+  .pc-student-papers .psp-split {grid-template-columns:minmax(0,1.64fr) minmax(0,1fr)}
+  .pc-student-papers .psp-info .sp-header h1 {font-size:1.95em}
+  .pc-student-papers .psp-stats div+div {padding-left:.7em}
+}

@@ -1,0 +1,144 @@
+/* 7-16 · class selection and notice editor. 7-17 · audience preview. */
+.online-pc .pmc {
+  --compose-dim:var(--pmi-secondary,#685f56);
+  --compose-line:var(--pmi-line,#ede6de);
+  --compose-color:var(--pmi-accent,linear-gradient(110deg,#ffdb85,#ffc655));
+  --compose-on:#2f200d;
+  --compose-soft:#fffbf5;
+  --compose-outline:#e7b665;
+  --compose-wash:var(--pmi-wash,#fff4dd);
+  flex:1;display:flex;flex-direction:column;min-height:0;min-width:0;width:100%;overflow:auto;
+  background:#fff;color:#211d19;font-size:clamp(15px,1.38vw,27px);line-height:1.5;overflow-wrap:anywhere;
+}
+.online-pc[data-theme=studio] .pmc {
+  --compose-on:#fff;--compose-soft:#f7f8fa;--compose-outline:#9da6ba;
+  --compose-dim:var(--pmi-secondary,#596277);--compose-line:var(--pmi-line,#dee1e9);
+  --compose-wash:var(--pmi-wash,#eef1f5);
+  --compose-color:var(--pmi-accent,linear-gradient(120deg,#36383e,#141518));color:#191a1f;
+}
+.pmc :is(h1,h2,h3,p) {margin:0;line-height:1.42;color:inherit}
+.pmc :is(h2,h3){font-size:1.08em;font-weight:670}
+.pmc small {display:block;font-size:.84em;color:var(--compose-dim)}
+.pmc [role=alert] {margin-block:.6em;font-size:.9em;color:#b03b20}
+.online-pc .pmc button {
+  display:inline-flex;align-items:center;justify-content:center;gap:.46em;cursor:pointer;
+  font:inherit;color:inherit;background:none;padding:0;border:0;min-width:0;max-width:100%;
+}
+.online-pc .pmc button:disabled {opacity:.48;cursor:default}
+.pmc button:not(:disabled):hover {filter:brightness(.93)}
+.pmc :is(svg,button svg){width:1.1em;height:1.1em;flex:none;stroke-width:1.8}
+.online-pc .pmc :is(.pmc-quiet,.pmc-primary,.pmc-team .mat-primary){
+  border-radius:.68em;padding:.58em 1.25em;min-height:2.7em;
+  flex:none;white-space:nowrap;font-size:.92em;line-height:1.35;font-weight:650;
+}
+.online-pc .pmc :is(.pmc-primary,.pmc-team .mat-primary){background:var(--compose-color);color:var(--compose-on)}
+.online-pc .pmc .pmc-quiet{border:1px solid var(--compose-line)}
+.pmc :is(.pmc-head,.pmc-owner,.pmc-row,.pmc-actions,.pmc-scope span) {display:flex;align-items:center;gap:.62em;min-width:0}
+.pmc .pmc-row{justify-content:space-between}
+.pmc .pmc-head {
+  padding:.5em 1.8em;min-height:4.35em;gap:.9em;flex:none;
+  border-bottom:1px solid var(--compose-line);color:var(--compose-dim);
+}
+.pmc .pmc-head h1 {font-size:1.41em;color:#1f1e1b}
+.pmc .pmc-head small {margin-left:auto;padding:.31em .76em;border-radius:.54em;background:var(--compose-wash);font-size:.76em;font-weight:600}
+.pmc .pmc-head svg {width:1.28em;height:1.28em}
+.pmc .pmc-sheet {
+  display:grid;grid-template-columns:minmax(0,25.4%) minmax(0,1fr);align-items:start;gap:5.9%;width:84.5%;
+  margin:clamp(2em,8.65dvh,5em) auto 2em;max-width:62em;
+}
+.pmc .pmc-groups h2,.pmc .pmc-notice>.pmc-row:first-of-type {margin-bottom:1em}
+.pmc .pmc-groups>div {display:grid;gap:.52em;max-height:57dvh;overflow-y:auto}
+.online-pc .pmc .pmc-groups button {
+  padding:.73em 1em;min-height:4.45em;border-radius:.83em;text-align:left;
+  justify-content:space-between;border:1px solid var(--compose-line);
+}
+.pmc .pmc-groups b {font-weight:610}
+.pmc .pmc-groups small {margin-top:.2em}
+.pmc .pmc-groups button:hover {background:var(--compose-soft)}
+.online-pc .pmc .pmc-groups [aria-pressed=true] {background:var(--compose-wash);border-color:var(--pmi-active,#af680e)}
+.pmc .pmc-notice>.pmc-row:nth-child(1) small {max-width:65%;text-align:right}
+.pmc .pmc-paper {
+  display:flex;flex-direction:column;border:1px solid var(--compose-line);border-radius:.9em;
+  height:clamp(13em,39dvh,22em);padding:1.22em;
+}
+.pmc .pmc-paper:focus-within{border-color:var(--compose-outline)}
+.online-pc .pmc :is(.pmc-paper,.pmc-bubble) textarea {
+  width:100%;min-width:0;resize:none;padding:0;border:0;border-radius:0;background:none;color:inherit;font:inherit;
+  font-size:1em;line-height:1.82;box-shadow:none;outline:none;
+}
+.online-pc .pmc .pmc-paper textarea{flex:1;min-height:0}
+.pmc .pmc-paper svg {width:1em;height:1em}
+.pmc .pmc-scope {margin-top:1.07em}
+.pmc .pmc-scope span {color:var(--compose-dim);font-size:.94em}
+.pmc .pmc-sheet:has([data-expanded=true]) {grid-template-columns:minmax(0,1fr);margin-top:1.15em}
+.pmc .pmc-sheet:has([data-expanded=true]) .pmc-groups {display:none}
+.pmc .pmc-notice[data-expanded=true] .pmc-paper {height:max(14em,calc(100dvh - 15em))}
+.pmc .pmc-team {display:grid;gap:.8em}
+.pmc .pmc-team .mat-field {display:grid;gap:.42em;font-size:1em;font-weight:620}
+.pmc .pmc-team :is(input[type=search],input:not([type])) {
+  padding:.65em .9em;border-radius:.66em;border:1px solid var(--compose-line);
+  font:inherit;font-weight:400;font-size:.94em;width:100%;min-width:0;background:var(--compose-soft);
+}
+.pmc .pmc-team .msg-members {max-height:36dvh;overflow-y:auto}
+.pmc .pmc-team .msg-members label {display:flex;gap:.7em;align-items:center;min-height:2.8em;border-color:var(--compose-line)}
+.pmc .pmc-team input[type=checkbox]{accent-color:var(--pmi-active,#b75a00);width:1em;height:1em}
+.pmc .pmc-team .mat-primary{justify-self:end}
+.pmc .pmc-modal {
+  position:fixed;inset:0 0 0 var(--pmc-left,0px);margin:auto;width:31em;
+  max-width:calc(98vw - var(--pmc-left,0px));max-height:90dvh;
+  border:0;border-radius:1.28em;background:white;color:inherit;font:inherit;padding:1.62em 1.82em;
+  box-shadow:0 .8em 3.3em #18151622;overflow-y:auto;
+}
+.pmc .pmc-modal::backdrop {
+  background:linear-gradient(to right,transparent var(--pmc-left,0px),#1c130f3e var(--pmc-left,0px));
+  backdrop-filter:blur(4px);clip-path:inset(0 0 0 var(--pmc-left,0px));
+}
+.pmc .pmc-modal h2 {font-size:1.24em}
+.pmc .pmc-modal .pmc-owner {margin:1.15em 0;gap:.72em}
+.online-pc .pmc .pmc-modal p {
+  font:inherit;font-size:1em;padding:1.1em;white-space:pre-wrap;border:1px solid var(--compose-line);border-radius:.84em;
+  background:var(--compose-soft);max-height:37dvh;overflow:auto;line-height:1.82;
+}
+.pmc .pmc-modal .pmc-actions {margin-top:1.45em}
+.pmc .pmc-modal .pmc-actions small {margin-right:auto}
+.pmc .pmc-owner small {margin-top:.06em}
+
+/* 7-18 · individual recipients and the message each student receives. */
+.online-pc .pmc-state,.pmc .pmc-state {display:flex;align-items:center;justify-content:center;flex-direction:column;gap:1em;min-height:52dvh}
+.pmc .pmc-direct {width:82%;max-width:62em;margin:2.1em auto 1.6em}
+.pmc .pmc-direct>strong {font-size:.96em;font-weight:640}
+.pmc .pmc-target {margin:.65em 0}
+.pmc .pmc-target h2 {font-size:1.58em}
+.pmc .pmc-direct>span {color:var(--compose-dim);font-size:.94em}
+.pmc .pmc-columns {margin:2.2em 0 3em;display:grid;grid-template-columns:minmax(0,41.5%) minmax(0,1fr);gap:5.3%}
+.pmc .pmc-columns h3 {margin-bottom:.66em}
+.pmc .pmc-columns section>small {margin-top:1.25em}
+.pmc .pmc-recipients {max-height:34dvh;overflow:auto}
+.pmc .pmc-recipients>div {
+  min-height:3.86em;display:flex;align-items:center;gap:.56em;padding:.45em 0;border-bottom:1px solid var(--compose-line);
+}
+.pmc .pmc-recipients>div>small {margin-left:auto;font-size:.96em;font-variant-numeric:tabular-nums}
+.pmc .pmc-bubble {border-radius:1.1em;padding:1.22em 1.35em;background:var(--compose-soft);border:1px solid var(--compose-line)}
+.pmc .pmc-bubble:focus-within {border-color:var(--compose-outline)}
+.pmc .pmc-bubble .pmc-owner {font-size:.94em;margin-bottom:.94em}
+.online-pc .pmc .pmc-bubble p {font:inherit;font-size:1em;white-space:pre-wrap;line-height:1.82;max-height:32dvh;overflow:auto}
+.online-pc .pmc .pmc-bubble textarea {display:block;resize:vertical;min-height:3.6em;max-height:42dvh;field-sizing:content}
+.pmc .pmc-actions.pmc-send {border-top:1px solid var(--compose-line);padding-top:.95em;justify-content:flex-end}
+@media (max-height:740px) {
+  .pmc .pmc-sheet,.pmc .pmc-direct {margin-top:1.45em}
+  .pmc .pmc-columns {margin:1.25em 0 1.65em}
+}
+
+/* The same individual confirmation surface is used by AgentApproval on wide screens. */
+.online-pc .account-body:has(.pmc-confirm-direct) :is(.pc-head,.ag-head,.ag-tabs){display:none}
+.account-layout.online-pc .account-body:has(.pmc-confirm-direct),
+.account-layout.online-pc :is(.acc-root,.ag-root,.agent-approval):has(.pmc-confirm-direct){
+  margin:0;padding:0;width:100%;max-width:none;border:0;box-shadow:none;background:white;
+}
+.online-pc .pmc-confirm-direct {min-height:100dvh}
+.online-pc .pmc-confirm-direct .pmi-face {
+  flex:none;display:inline-grid;place-items:center;border-radius:50%;object-fit:cover;
+  background:#f5e9e4;color:#65585a;font-weight:650;
+}
+.online-pc .pmc-confirm-direct .pmi-face[data-tone="1"]{background:#e9edf7;color:#405074}
+.online-pc .pmc-confirm-direct .pmi-face[data-tone="2"]{background:#fff1da;color:#855915}

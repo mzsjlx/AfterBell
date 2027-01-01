@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { ChevronRight, ClipboardCheck, Layers, RefreshCw } from 'lucide-react';
 import type { Controls, User } from './auth';
+import type { components } from './generated/api';
 import type { ReviewBatch, ReviewRoster } from './grade-api';
 import { stamp } from './MaterialTools';
 import { errorText, useAcademic, useMutation, type Navigate, type Route } from './study';
@@ -8,11 +9,12 @@ import { PAGE_SIZE, Pager, Pending, SearchField } from './StudyTools';
 import { ReviewsSheet } from './ReviewsSheet';
 import { reviewLabel } from './ReviewPhoto';
 import { MobileReviewInbox, stage, type Selection } from './MobileReviewInbox';
+import { DesktopReviewBatch, DesktopReviewInbox } from './DesktopReviewInbox';
 import { PaperTop, AppearanceLink } from './MobilePaperUI';
 import { useMobileViewport } from './mobile-navigation';
 import './review.css';
 
-type Props = { auth: Controls; route: Route; user: User; go: Navigate; back: () => void; onAppearance: () => void };
+type Props = { onPending: (count:number)=>void; setPaperRail: (active:boolean)=>void; auth: Controls; route: Route; user: User; go: Navigate; back: () => void; onAppearance: () => void };
 
 const stages = { pending: '待过目', done: '已批改', returned: '待订正', missing: '未交' };
 
@@ -44,11 +46,9 @@ function Batch({ auth, selection, close, finish }: {
     report('');
     write<ReviewBatch>('/grades/batch', { source, items }, finish, e => report(errorText(e)));
   }
+  if (!mobile) return <DesktopReviewBatch {...{selection,source,selected,allowed,saving,error,close,commit,select,sourceTab}}/>;
   const controls = <>
-    {mobile ? <PaperTop title="批量采纳" back={close} disabled={saving}/> : <div className="mat-actions">
-      <strong className="mat-label">批量采纳</strong>
-      <button type="button" className="mat-link" disabled={saving} onClick={close}>返回名单</button>
-    </div>}
+    <PaperTop title="批量采纳" back={close} disabled={saving}/>
     <div className="mat-tabs" role="group" aria-label="初审来源">
       {sourceTab('ai', 'AI 初审')}{sourceTab('objective', '客观题初核')}
     </div>
@@ -87,27 +87,44 @@ function Batch({ auth, selection, close, finish }: {
       </div>
     </section>
   </>;
-  return mobile ? <div className="mp-page ri-controls">{controls}</div> : controls;
+  return <div className="mp-page ri-controls">{controls}</div>;
 }
 
 function Inbox(props: Props) {
   const { auth, route, go, back, onAppearance } = props;
   const mobile = useMobileViewport();
   const { groupId, assignmentId, kind, q, offset = 0, limit = PAGE_SIZE } = route;
-  const { data, reload, error } = useAcademic<ReviewRoster>(auth, '/grades/roster', { groupId, assignmentId });
+  const { data: roster, reload, error } = useAcademic<ReviewRoster>(auth, '/grades/roster', { groupId, assignmentId });
+  const { onPending } = props;
+  // A scoped roster cannot tell the sidebar how many papers remain across all classes.
+  const scoped = !!(groupId || assignmentId);
+  const summary = useAcademic<components['schemas']['SummaryDto']>(auth, '/grades/summary',
+    { dashboard:true }, !mobile && scoped && !!roster);
+  useEffect(() => {
+    if (mobile || !roster) return;
+    if (!scoped) onPending(roster.items.filter(item => stage(item)==='pending').length);
+    else if (summary.data) onPending(summary.data.pending);
+  }, [mobile, scoped, summary.data, roster, onPending]);
   const [batch, start] = useState<Selection>();
   const [result, completed] = useState<ReviewBatch>();
+  const [reminder, setReminder] = useState<'idle'|'selected'|'sending'>('idle');
   useEffect(() => {
-    function resume() { if (!document.hidden && !batch) reload(); }
+    // A reload unmounts the reminder, including its per-recipient retry keys and receipts.
+    function resume() { if (!document.hidden && !batch && reminder==='idle') reload(); }
     document.addEventListener('visibilitychange', resume);
     return () => document.removeEventListener('visibilitychange', resume);
-  }, [batch, reload]);
-  if (!data) return mobile ? <div className="mp-page ri-controls">
+  }, [batch, reload, reminder]);
+  if (!roster) return mobile ? <div className="mp-page ri-controls">
     <PaperTop title={assignmentId ? '提交与批阅' : '作业与批阅'} back={back}/>
     <Pending error={error} reload={reload}/>
   </div> : <Pending error={error} reload={reload} />;
-  if (batch) return <Batch auth={auth} selection={batch} close={() => { start(undefined); reload(); }}
+  // The API's groups include unrelated classes. Keep the scoped roster request and
+  // allow switching via “本次全部班级”, which reloads the authorized assignment across classes.
+  const assigned = !mobile && assignmentId ? new Set(roster.items.map(row => row.groupId)) : null;
+  const data = assigned ? {...roster, groups:roster.groups.filter(g => assigned.has(g.id))} : roster;
+  const overlay = batch && <Batch auth={auth} selection={batch} close={() => { start(undefined); reload(); }}
     finish={value => { completed(value); start(undefined); reload(); }} />;
+  if (mobile && overlay) return overlay;
   const receipt = result && <section role="status" className="mat-panel">
       <div className="mat-actions"><strong className="mat-label">已确认 {result.accepted.length} 份 · 跳过 {result.skipped.length} 份</strong>
         <button type="button" className="mat-link" onClick={() => completed(undefined)}>收起</button></div>
@@ -123,6 +140,7 @@ function Inbox(props: Props) {
   }
   if (mobile && !route.reviewPeople) return <MobileReviewInbox {...props} data={data}
     receipt={receipt} start={openBatch} reload={reload}/>;
+  const clearPeople: Route = {page:'reviews',reviewPeople:route.reviewPeople,desktopPeople:!mobile};
   const update = (patch: Partial<Route>) => go({ ...route, offset: 0, ...patch }, true);
   const matches = data.items.filter(row => (!groupId || row.groupId === groupId) &&
     (!assignmentId || row.assignmentId === assignmentId) &&
@@ -148,7 +166,7 @@ function Inbox(props: Props) {
     <div className="edu-controls">
       <SearchField route={route} go={go} label="查找学生、学号或试卷" />
       <select aria-label="批阅班级" value={groupId || ''} onChange={e => update({ groupId: e.target.value || undefined })}>
-        <option value="">全部教学班</option>
+        <option value="">{!mobile && assignmentId ? '本次全部班级' : '全部教学班'}</option>
         {groupId && !data.groups.some(g => g.id === groupId) && <option value={groupId}>原教学班</option>}
         {data.groups.map(g => <option key={g.id} value={g.id}>{g.course} · {g.name}</option>)}
       </select>
@@ -156,7 +174,7 @@ function Inbox(props: Props) {
     <div className="edu-heading">
       <small>{kind ? stages[kind as keyof typeof stages] : '全部状态'} · {filtered.length} 份</small>
       {(q || kind || assignmentId || groupId || route.reviewSource || route.paperType || offset > 0) &&
-        <button type="button" onClick={() => go({ page: 'reviews', reviewPeople: route.reviewPeople }, true)}>清除筛选</button>}
+        <button type="button" onClick={() => go(clearPeople, true)}>清除筛选</button>}
     </div>
     {filtered.length > offset ? <div className="edu-list rv-rows">
       {filtered.slice(offset, offset + limit).map(row =>
@@ -181,7 +199,7 @@ function Inbox(props: Props) {
   return mobile ? <div className="mp-page ri-controls">
     <PaperTop title="按人查看" back={back}/>{people}
     <div className="mp-tools"><AppearanceLink onAppearance={onAppearance}/></div>
-  </div> : people;
+  </div> : <DesktopReviewInbox {...props} {...{data,receipt,reload,overlay,people,reminder,setReminder}} start={openBatch}/>;
 }
 
 export function Reviews(props: Props) {

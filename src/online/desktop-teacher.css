@@ -1,0 +1,125 @@
+/* H-03 and H-04 use the same work, with a different reading order. */
+.online-pc .pc-teacher-home :is(.pc-grading,.pc-agenda) {min-width:0;display:flex;flex-direction:column}
+.online-pc .pc-teacher-home .pc-agenda {overflow:hidden}
+.online-pc .pc-teacher-home .pc-heading {display:flex;align-items:center;gap:.95em;min-height:2.35em}
+.online-pc .account-body .pc-teacher-home .pc-heading h2 {
+  font-weight:730;font-size:1.48em;letter-spacing:-.025em;margin:0;color:var(--ink)
+}
+.online-pc .pc-teacher-home .pc-heading h2 button {gap:.4em;font:inherit;letter-spacing:inherit}
+.online-pc .pc-teacher-home .pc-heading h2 svg {width:1.12em;height:1.12em}
+.online-pc .pc-teacher-home .pc-heading > button {font-size:.94em;min-height:2.6em;color:var(--sub);gap:.35em}
+.online-pc .pc-teacher-home .pc-heading > button:last-child {margin-left:auto}
+.online-pc .pc-teacher-home .pc-heading button:hover {color:var(--hot)}
+.online-pc .pc-teacher-home .pc-heading .pc-total {font-size:1.08em;font-weight:620;color:var(--hot)}
+.online-pc .pc-teacher-home .pc-timeline {overflow:auto;scrollbar-width:thin;min-height:0;flex:1;overscroll-behavior:contain}
+.online-pc .pc-teacher-home .pc-timeline small {display:block;margin:.55em 0 .15em;color:var(--sub);font-size:.92em}
+.online-pc .pc-teacher-home .pc-timeline div button {
+  display:grid;align-items:center;position:relative;min-height:3.1em;width:100%;padding-left:1.68em;text-align:left;
+  grid-template-columns:3.9em minmax(0,1fr) minmax(0,30%);gap:.45em
+}
+.online-pc .pc-teacher-home .pc-timeline div button::before {
+  content:'';position:absolute;left:.32em;width:.68em;aspect-ratio:1;border-radius:50%;background:#fff;
+  border:2px solid #ffb84b;box-sizing:border-box;z-index:1
+}
+.online-pc .pc-teacher-home .pc-timeline div:first-child button:first-of-type::before {background:#ff9900;border-color:#ffd485}
+.online-pc .pc-teacher-home .pc-timeline div button:not(:last-child)::after {
+  content:'';position:absolute;left:.62em;top:50%;height:100%;border-left:1px solid #e6dfd6
+}
+.online-pc .pc-teacher-home .pc-timeline :is(time,strong) {font-size:1.06em;font-weight:630}
+.online-pc .pc-teacher-home .pc-timeline span {color:var(--sub);text-align:right;font-size:.95em}
+.online-pc .pc-teacher-home .pc-timeline :is(strong,span),
+.online-pc .pc-teacher-home .pc-review :is(strong,small,span) {
+  min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis
+}
+.online-pc .pc-teacher-home .pc-timeline .pc-agenda-more,
+.online-pc .pc-teacher-home .pc-blank button {color:var(--accent);padding:.65em 0}
+.online-pc .pc-teacher-home .pc-blank,.online-pc .pc-teacher-home .pc-timeline p {
+  display:grid;justify-items:center;align-content:center;color:var(--sub);margin:0;min-height:8em;flex:1
+}
+.online-pc .pc-teacher-home .pc-grading {grid-column:1/-1}
+.online-pc[data-theme=sunny] .pc-teacher-home .pc-grading {
+  border-radius:1.4em;box-shadow:0 2px 9px #42231106,0 6px 28px #482b1305;background:white;padding:1em 1.55em .85em
+}
+.online-pc .pc-teacher-home .pc-grading .pc-heading {margin-bottom:.6em}
+.online-pc .pc-teacher-home :is(.pc-table-head,.pc-review) {
+  display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,.98fr) minmax(0,1.1fr) minmax(5em,.62fr) minmax(9em,1.13fr) 4.7em;
+  align-items:center;gap:1em;width:100%;padding:.56em .95em;text-align:left
+}
+.online-pc .pc-teacher-home .pc-table-head {border-radius:.5em;background:#f6f5f5;color:#514c4a}
+.online-pc .pc-teacher-home .pc-review {min-height:clamp(3.4em,6.6vh,4.6em);border-bottom:1px solid var(--line)}
+.online-pc .pc-teacher-home .pc-review:last-child {border:0}
+.online-pc .pc-teacher-home :is(.pc-timeline,.pc-teaching-tools) button:hover,
+.online-pc .pc-teacher-home .pc-review:hover {background:var(--hover);border-radius:.55em}
+.online-pc .pc-teacher-home .pc-review strong {display:block;font-weight:630;font-size:1.065em}
+.online-pc .pc-teacher-home .pc-review b {font-weight:520;white-space:nowrap}
+.online-pc .pc-teacher-home .pc-review [data-due=true] {font-weight:650;color:var(--hot)}
+.online-pc .pc-teacher-home .pc-review > span:last-child {display:flex;align-items:center;gap:.27em;justify-content:end}
+.online-pc .pc-teacher-home .pc-progress {display:block;line-height:1.35}
+.online-pc .pc-teacher-home progress {
+  display:block;appearance:none;width:94%;height:.42em;border:0;margin-top:.26em;border-radius:1em;overflow:hidden;background:#efeeef
+}
+.online-pc .pc-teacher-home progress::-webkit-progress-bar {background:#efeeef}
+.online-pc .pc-teacher-home progress::-webkit-progress-value {background:#ffbd42;border-radius:1em}
+.online-pc .pc-teacher-home progress::-moz-progress-bar {background:#ffbd42;border-radius:1em}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-agenda {max-height:30em;grid-row:2;grid-column:2;padding-top:0}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-agenda small {margin-top:1em;font-weight:550}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-timeline div button {
+  padding:.5em 0;min-height:4.35em;grid-template-columns:3.6em minmax(0,1fr);gap:0 .85em
+}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-timeline div button::before,
+.online-pc[data-theme=studio] .pc-teacher-home .pc-timeline div button::after {display:none}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-timeline span {grid-column:2;text-align:left}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-grading {grid-column:1;grid-row:2;padding-right:1.35em}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-review {
+  grid-template-columns:1.7em minmax(0,1fr) auto 1em;gap:.8em;min-height:clamp(4.5em,8.7vh,6em);padding:.65em .25em
+}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-review > svg {width:1.4em;color:var(--sub);stroke-width:1.6}
+.online-pc[data-theme=studio] .pc-teacher-home .pc-progress {margin-top:.32em;font-size:.93em;color:var(--sub)}
+.online-pc .pc-teacher-home .pc-teaching-tools {
+  grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-around;gap:.5em .25em;
+  padding-top:.65em;color:var(--sub);border-top:1px solid var(--line)
+}
+.online-pc .pc-teacher-home .pc-teaching-tools button {gap:.5em;padding:0 .65em;min-height:2.9em;font-size:.95em}
+.online-pc .pc-teacher-home .pc-teaching-tools svg {width:1.25em;height:1.25em;stroke-width:1.65}
+.online-pc .pc-teacher-home .pc-teaching-tools span {font-size:.93em}
+.online-pc .pc-teacher-home .pc-teaching-tools .pet {width:1.9em}
+@media(max-width:1199px) {
+  .online-pc .pc-teacher-home :is(.pc-table-head,.pc-review) {gap:.62em;padding-inline:.5em;font-size:.94em}
+  .online-pc .pc-teacher-home .pc-agenda {padding:1em}
+  .online-pc .pc-teacher-home .pc-timeline div button {padding-left:1.3em;gap:.2em}
+  .online-pc .pc-teacher-home .pc-teaching-tools button {font-size:.9em;padding-inline:.25em}
+  .online-pc[data-theme=studio] .pc-teacher-home .pc-agenda {padding-left:1em}
+}
+.online-pc .pc-teacher-home .pc-grading:has(.pc-review:nth-of-type(5)) + .pc-teaching-tools {margin-top:1.8em}
+.online-pc .pc-teacher-home .pc-lead .pc-teach-action {font-weight:650}
+@media(max-height:800px) {
+  .online-pc .account-body .pc-teacher-home {row-gap:1em}
+  .online-pc .pc-teacher-home .pc-lead {min-height:17.2em}
+  .online-pc[data-theme=sunny] .pc-teacher-home .pc-agenda {max-height:17.2em;padding-block:.85em}
+  .online-pc .pc-teacher-home .pc-review {min-height:3.1em}
+  .online-pc .pc-teacher-home .pc-grading .pc-heading {margin-bottom:.28em}
+  .online-pc[data-theme=studio][data-teacher=true] .pc-teacher-home .pc-lead {min-height:14em}
+  .online-pc[data-theme=studio] .pc-teacher-home .pc-review {min-height:4.1em}
+}
+@media(max-height:740px) {
+  .online-pc .account-body .pc-teacher-home {row-gap:.7em}
+  .online-pc .pc-teacher-home .pc-lead {min-height:16em}
+  .online-pc[data-theme=sunny] .pc-teacher-home .pc-agenda {max-height:16em}
+}
+
+/* Keep the original title and table hierarchy at desktop presentation sizes. */
+@media(min-width:1380px) and (min-height:840px) {
+  .online-pc .pc-teacher-home .pc-lead .pc-teach {font-size:1.16em}
+  .online-pc .account-body .pc-teacher-home .pc-heading h2 {font-size:1.82em}
+  .online-pc .pc-teacher-home .pc-heading > button {font-size:1.06em}
+  .online-pc .pc-teacher-home .pc-heading .pc-total {font-size:1.23em}
+  .online-pc .pc-teacher-home :is(.pc-table-head,.pc-review) {font-size:1.125em}
+  .online-pc .pc-teacher-home .pc-timeline {font-size:1.15em}
+  .online-pc .pc-teacher-home .pc-timeline div button + button {border-top:1px solid var(--line)}
+  .online-pc[data-theme=studio][data-teacher=true] .pc-teacher-home .pc-lead {min-height:clamp(18em,35vh,22em)}
+  .online-pc[data-theme=studio] .pc-teacher-home .pc-lead .pc-teach {font-size:1.22em;margin-bottom:1.9em}
+  .online-pc[data-theme=studio] .pc-teacher-home .pc-timeline small {font-size:1.06em;color:var(--accent)}
+  .online-pc[data-theme=studio] .pc-teacher-home .pc-review {font-size:1.18em;padding-block:.48em}
+  .online-pc[data-theme=studio] .pc-teacher-home .pc-art i {height:86%;bottom:12%}
+  .online-pc[data-theme=studio] .pc-teacher-home .pc-art svg {height:46%}
+}

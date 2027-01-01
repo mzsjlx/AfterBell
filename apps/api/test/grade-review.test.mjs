@@ -13,6 +13,84 @@ const prompt = {
 const objective = {...prompt,id:randomUUID(),kind:'blank',parts:[],answer:'正确',extension:''};
 const mark = (score,q=prompt) => [{questionId:q.id,points:score,comment:'逐题反馈'}];
 
+test('PC03-A teacher dashboard aggregates only authorized targets, before and after the five-row cutoff', async () =>
+  withAcademicDatabase(async ({make,passwords}) => {
+    const [teacher,assistant,foreign,admin,student,other]=await Promise.all(
+      ['teacher01','teacher02','teacher04','schooladmin01','student01','student04']
+        .map(name=>signIn(make,passwords,name)));
+    const summary=(who=teacher)=>who.grade('summary',{dashboard:true});
+    const empty={pending:0,personalMaterials:0,dashboard:[],dashboardCanReview:true};
+    assert.deepEqual(await summary(),empty);
+    assert.deepEqual(await summary(assistant),{...empty,dashboardCanReview:false});
+    await student.grade('summary',{dashboard:true},403);
+    await teacher.grade('summary',{dashboard:true,byGroup:true},400);
+    await teacher.grade('summary',{dashboard:'true'},400);
+    const {groups}=await teacher.paper('catalog');
+    const a=groups.find(g=>g.name==='电气 2401'), b=groups.find(g=>g.name==='自动化 2402');
+    await teacher.grade('summary',{dashboard:true,groupId:a.id},400);
+    const title='同名单元练习';
+    const targetA={groupId:a.id,dueAt:future()};
+    const targetB={groupId:b.id,dueAt:new Date(Date.now()+7200_000).toISOString()};
+    const send=async targets=>{
+      const {versionId}=await teacher.paper('save',{
+        source:'manual',revision:0,title,extension:false,minutes:0,questions:[objective],
+      });
+      const input={versionId,targets};
+      const {token}=await teacher.paper('preview',input);
+      return (await teacher.paper('publish',{...input,token})).assignmentId;
+    };
+    const submit=async (who,assignmentId)=>{
+      const {recipientId}=(await who.paper('tasks')).items.find(item=>item.assignmentId===assignmentId);
+      await who.paper('start',{recipientId});
+      const {drafts}=await who.paper('draft',{recipientId,attempt:0,entries:[{
+        questionId:objective.id,part:0,body:'正确',revision:0,fileIds:[],extension:false,
+      }]});
+      await who.paper('submit',{recipientId,attempt:0,allowMissing:false,entries:drafts});
+      return {recipientId};
+    };
+    const assignmentId=await send([targetB,targetA]);
+    const initial=await summary();
+    const expected=(target,group,assigned)=>({
+      assignmentId,title,...target,name:group.name,course:group.course,assigned,submitted:0,pending:0,returned:0,
+    });
+    assert.deepEqual(initial.dashboard,[expected(targetA,a,3),expected(targetB,b,1)]
+      .sort((x,y)=>x.groupId.localeCompare(y.groupId)));
+    assert.deepEqual(await summary(foreign),empty);
+    assert.deepEqual((await summary(assistant)).dashboard,[]);
+    const own=await submit(student,assignmentId);
+    await submit(other,assignmentId);
+    const before=(await teacher.grade('detail',own)).row;
+    const returnUntil=new Date(Date.now()+10800_000).toISOString();
+    await teacher.grade('review',{...ref(before),state:'returned',marks:mark(0,objective),reason:'订正',returnUntil});
+    assert.equal((await student.paper('view',own)).deadline,returnUntil);
+    const changed=await summary();
+    assert.equal(changed.pending,1);
+    assert.deepEqual(changed.dashboard,[
+      {...expected(targetB,b,1),pending:1,submitted:1},
+      {...expected(targetA,a,3),returned:1},
+    ]);
+
+    const newest=[];
+    for (let i=0;i<5;i++) {
+      const id=await send([targetA]);
+      await submit(student,id);
+      newest.unshift(id);
+    }
+    // A newer untouched task must not displace a pending one.
+    const untouched=await send([targetB]);
+    const top=await summary();
+    assert.equal(top.pending,6);
+    assert.deepEqual(top.dashboard.map(row=>row.assignmentId),newest);
+    assert.deepEqual(await teacher.grade('summary'),{pending:6,personalMaterials:0});
+    const {assignments}=await admin.academic('admin-overview');
+    const link=assignments.find(x=>x.memberId===teacher.user.active.memberId && x.groupId===a.id);
+    await admin.academic('admin-review',{id:link.id,status:'approved',canPublish:false});
+    const remaining=await summary();
+    assert.equal(remaining.pending,1);
+    assert.deepEqual(remaining.dashboard.map(row=>row.assignmentId),[assignmentId,untouched]);
+    assert.ok(remaining.dashboard.every(row=>row.groupId===b.id));
+  }));
+
 test('P08 per-attempt review, privacy, corrections, conflicts and batch adoption', async t =>
   withAcademicDatabase(async ({make,db,passwords,restart}) => {
     const [teacher,second,assistant,admin,student,peer,third,other,foreign] = await Promise.all(

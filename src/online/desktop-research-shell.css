@@ -1,0 +1,48 @@
+/* PC07-C · 8-01 through 8-04 and 7-14 */
+.account-layout.online-pc>.account-body:has(.prc),
+.account-layout.online-pc .account-body>.acc-root:has(.prc){
+  width:100%;max-width:none;min-width:0;margin:0;padding:0
+}
+.edu-body.rs-body.prc {
+  --rc-ink:#211c19;--rc-dim:#665e59;--rc-rule:#ebe5df;--rc-soft:#faf7f4;
+  --rc-accent:#a34c03;--rc-fill:linear-gradient(110deg,#ffd780,#ffc24c);--rc-on:#2e1906;
+  --rc-tint:#fff3df;--rc-pad:3.65vw;
+  display:flex;flex-direction:column;gap:0;min-height:100dvh;width:100%;max-width:none;min-width:0;
+  margin:0;padding:0 var(--rc-pad);background:#fff;color:var(--rc-ink);
+  font-size:clamp(14px,1.25vw,26px);font-variant-numeric:tabular-nums;line-height:1.5;overflow-wrap:anywhere
+}
+[data-theme=studio] .edu-body.rs-body.prc {
+  --rc-ink:#15161a;--rc-dim:#555962;--rc-rule:#e5e7ec;--rc-soft:#f5f6f8;
+  --rc-accent:#9c4700;--rc-fill:linear-gradient(120deg,#36383e,#141518);--rc-on:white;--rc-tint:#f1f3f7
+}
+.prc :where(button,input,select,textarea) {font:inherit;color:inherit}
+.prc :where(button) {display:inline-flex;align-items:center;justify-content:center;gap:.4em;cursor:pointer;background:none;border:none;padding:0}
+.prc :where(button):disabled {cursor:default}
+.prc :where(svg) {width:1.15em;height:1.15em;flex-shrink:0;stroke-width:1.8}
+.prc :where(h1,h2,h3,p) {margin:0}
+.prc .prc-primary,.prc .prc-plain,.prc .prc-link {
+  border:0;display:inline-flex;align-items:center;justify-content:center;gap:.55em;
+  font:inherit;font-weight:580;min-height:2.65em;padding:.5em 1.25em;border-radius:.66em
+}
+.prc .prc-primary {background:var(--rc-fill);color:var(--rc-on)}
+.prc .prc-plain {background:#fff;color:var(--rc-ink);border:1px solid var(--rc-rule)}
+.prc .prc-link {background:none;color:var(--rc-accent);padding-inline:.1em}
+.prc .prc-primary:disabled {opacity:.45}
+.prc .prc-head {
+  display:flex;align-items:center;gap:1em;flex-wrap:wrap;min-height:9.4vh;
+  border-bottom:1px solid var(--rc-rule);font-size:.93em;padding:.88em var(--rc-pad);margin-inline:calc(-1 * var(--rc-pad))
+}
+.prc .prc-head h1 {margin:0;line-height:1.35;letter-spacing:0;font-size:1.46em;font-weight:680;color:var(--rc-ink)}
+.prc .prc-head>span,.prc .prc-head .prc-path {color:var(--rc-dim)}
+.prc .prc-head .prc-path,.prc-tools>button[aria-label="切换外观"] {display:inline-flex;align-items:center;gap:1em;background:none;border:none;padding:.45em 0;font:inherit}
+.prc .prc-path:hover,.prc-tools>button[aria-label="切换外观"]:hover {color:var(--rc-accent)}
+.prc .prc-tools {margin-left:auto;display:flex;align-items:center;justify-content:flex-end;gap:1.06em;flex-wrap:wrap;min-width:0}
+.prc .prc-class {position:relative;display:block;border:1px solid var(--rc-rule);border-radius:2em;background:white;
+  max-width:min(19vw,22em);white-space:nowrap;overflow:hidden;font-size:.95em;text-overflow:ellipsis}
+.prc span.prc-class {padding:.5em 1.1em}
+.prc .prc-class select{width:100%;display:block;appearance:none;font:inherit;border:0;background:none;color:inherit;
+  padding:.5em 2.34em .5em 1.05em;cursor:pointer;text-overflow:ellipsis;border-radius:inherit}
+.prc .prc-class svg{pointer-events:none;position:absolute;right:.8em;top:50%;transform:translateY(-50%)}
+.prc .prc-class:focus-within {outline:2px solid var(--rc-accent);outline-offset:1px}
+@media(max-width:1170px){.edu-body.rs-body.prc{--rc-pad:2.6vw}.prc .prc-tools,.prc .prc-head{gap:.72em}}
+@media(max-width:1023px){.edu-body.rs-body.prc{--rc-pad:16px}.prc .prc-class{max-width:48vw}.prc .prc-head{gap:.45em}}

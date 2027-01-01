@@ -1,0 +1,136 @@
+/* 7-34..39 / 7-50..55. Security uses the shared setting rail and scroll area.
+   Keep the public-device proof and the second password in the real form. */
+.pcsecure {
+  --pcs-cover:linear-gradient(115deg,#fff6e8 28%,#f6e3c9);
+  --pcs-switch:#f9ac3c;
+  --pcs-on:#302213;
+  flex:none;width:100%;min-width:0;overflow-wrap:anywhere;
+}
+.online-pc[data-theme=studio] .pcsecure {
+  --pcs-cover:radial-gradient(ellipse at 77% -18%,#fff0de,transparent 54%),linear-gradient(110deg,#f6f7fc 14%,#e4eafa);
+  --pcs-switch:#25272f;--pcs-on:white;
+}
+.online-pc .pcsecure h2 {
+  display:flex;align-items:center;justify-content:space-between;gap:.7em;margin:0;
+  color:inherit;font-size:1.5em;font-weight:700;line-height:1.5;
+}
+.pcsecure h3 {margin:1.38em 0 .3em;font-size:1.13em;line-height:1.55;font-weight:660}
+.pcsecure small {font-size:.89em;color:var(--pcf-muted)}
+.pcsecure svg {width:1.14em;height:1.14em}
+.pcsecure .pcsecure-row {
+  width:100%;display:flex;align-items:center;gap:.84em;min-height:4.07em;
+  padding:.56em 0;text-align:left;color:inherit;border-bottom:1px solid var(--pcf-line);cursor:pointer;
+}
+.pcsecure .pcsecure-row span {flex:1;min-width:0}
+.pcsecure-row small {max-width:48%;font-size:1em;text-align:right}
+.pcsecure .pcsecure-row svg:last-child {width:1em;height:1em;color:var(--pcf-muted)}
+.pcsecure .pcsecure-row:last-child {border-bottom:none}
+.pcsecure :is(.pcsecure-row,.pcsecure-card):enabled:hover {color:var(--pcf-hot)}
+.pcsecure .pcsecure-card {
+  background:var(--pcs-cover);border-radius:1.27em;color:inherit;
+  display:flex;gap:1.15em;justify-content:flex-start;align-items:center;
+  width:100%;min-height:7.7em;padding:1.5em 1.6em;text-align:left;
+}
+.pcsecure .pcsecure-card>span:nth-child(2),.pcsecure .pcsecure-card>div {min-width:0;flex:1}
+.pcsecure .pcsecure-card>span:last-child {flex:none;display:flex;align-items:center;gap:.4em;color:var(--pcf-hot);font-weight:600}
+.pcsecure .pcsecure-card>span:last-child svg {width:.94em}
+.pcsecure .pcsecure-card strong {display:block;font-size:1.51em;margin-bottom:.13em;font-weight:720}
+.pcsecure .pcsecure-avatar {
+  display:grid;place-items:center;flex:none;width:2.52em;aspect-ratio:1;
+  font-size:1.57em;font-weight:630;border-radius:50%;color:var(--pcf-hot);background:#ffffffbd;
+}
+.pcsecure.pcsecure-account h3:first-of-type {margin-top:2.25em}
+.pcsecure-account .pcsecure-row {min-height:4.05em}
+.pcsecure-card.pcsecure-device {min-height:9.3em}
+.pcsecure .pcsecure-device>svg {width:2.78em;height:2.78em}
+.pcsecure-device summary {font-size:.91em;color:var(--pcf-muted);cursor:pointer}
+.pcsecure .pcsecure-tag {
+  display:inline-flex;flex:none;align-items:center;white-space:nowrap;
+  font-size:.86rem;background:var(--pcf-bg);color:var(--pcf-hot);padding:.28em .72em;border-radius:.55em;
+}
+.pcsecure .device-heading {
+  display:flex;align-items:center;justify-content:space-between;margin:1.75em 0 0;
+  padding-bottom:.77em;border-bottom:1px solid var(--pcf-line);
+}
+.pcsecure .device-heading>span {font-size:1.5em;font-weight:700}
+.pcsecure .device-heading button {font-size:.95em;color:var(--pcf-muted)}
+.pcsecure .devices.acc-group {border:none;box-shadow:none;padding:0;margin:0;overflow:visible}
+.pcsecure .devices li>div {min-width:0}
+.pcsecure .devices svg {height:1.6em;width:1.6em}
+.pcsecure .devices button {font-size:.95em}
+.pcsecure .devices .pcsecure-empty {
+  flex-direction:column;align-items:center;gap:.72em;margin-top:2.7em;padding:0;color:var(--pcf-muted)
+}
+.pcsecure .devices .pet {width:7em;background-position:left bottom}
+.pcsecure.pcsecure-form {max-width:35em;margin:1.63em auto 0}
+.pcsecure .pcsecure-byline {display:flex;align-items:center;gap:.83em;margin-bottom:2.28em}
+.pcsecure .pcsecure-byline .pcsecure-avatar {font-size:1.12em;background:var(--pcf-bg)}
+.pcsecure .pcsecure-byline strong {display:block;font-size:1.04em;margin-bottom:.08em}
+.pcsecure.pcsecure-form form {width:100%;max-width:none;margin-top:.73em}
+.pcsecure .info {
+  display:flex;align-items:center;gap:.55em;margin-bottom:1.92em;padding:.99em 1.2em;
+  color:inherit;font-size:.97em;line-height:1.56;border-radius:1em;background:var(--pcf-bg);
+}
+.pcsecure .fields {display:grid;gap:2.9em;margin:3.54em 0 2em}
+.pcsecure .fields .input-row {
+  position:relative;height:3.24em;padding:0 1em;gap:.5em;color:inherit;box-shadow:none;
+  border:1px solid var(--pcf-line);background:white;border-radius:.85em;
+}
+.pcsecure .fields .input-row::before {
+  content:attr(data-field);position:absolute;left:0;bottom:calc(100% + .34em);
+  font-size:.92em;color:var(--pcf-muted);pointer-events:none;
+}
+.pcsecure .input-row>svg {display:none}
+.pcsecure .input-row:has([type=tel])::after {
+  content:'+86';order:-1;padding-right:.86em;margin-right:.48em;border-right:1px solid var(--pcf-line);
+}
+.pcsecure .input-row input {font-size:1em;width:0}
+.pcsecure .input-row .send {color:var(--pcf-hot);font-size:.9em}
+.pcsecure .pcsecure-actions {
+  display:flex;align-items:center;justify-content:flex-end;gap:.6em;position:sticky;bottom:0;
+  background:white;margin-top:1.4em;padding:.3em 0;z-index:1;
+}
+.pcsecure .pcsecure-actions button {
+  width:auto;min-height:2.73em;margin:0;padding:.36em 1.22em;border:1px solid var(--pcf-line);
+  border-radius:.75em;font-size:inherit;font-weight:600;
+}
+.pcsecure .pcsecure-actions .primary {border:none}
+.pcsecure .pcsecure-actions .primary:not(.danger) {background:var(--pcf-fill);color:var(--pcs-on)}
+.pcsecure.pcsecure-privacy h2 .pcsecure-tag {font-size:.58em}
+.pcsecure.pcsecure-privacy h2 {margin-bottom:.56em}
+.pcsecure.pcsecure-privacy .acc-grants {padding:0;border:0;box-shadow:none;border-radius:0}
+.pcsecure .acc-grants .acc-row {
+  border:none;border-bottom:1px solid var(--pcf-line);border-radius:0;gap:.84em;
+  display:flex;align-items:center;min-height:4.1em;padding:.5em 0;font-size:inherit;color:inherit;
+}
+.pcsecure .acc-grants .acc-row .acc-icon {width:1.14em;height:auto;display:flex;background:none;color:inherit}
+.pcsecure .acc-grants .acc-row small {margin:.1em 0 0;font-size:.9em}
+.pcsecure .acc-grants .acc-value {color:var(--pcf-muted);font-size:.95em}
+.pcsecure .acc-grants+small {margin:1em 0 2.3em}
+.pcsecure .pcsecure-row input[type=checkbox] {
+  appearance:none;flex:none;margin:0;width:2.68em;height:1.55em;cursor:pointer;
+  display:grid;align-items:center;padding:.16em;background:#a5a6ab;border-radius:1em;
+}
+.pcsecure .pcsecure-row input[type=checkbox]::before {
+  content:'';display:block;border-radius:50%;width:1.23em;height:1.23em;background:white;
+}
+.pcsecure .pcsecure-row input[type=checkbox]:checked {background:var(--pcs-switch)}
+.pcsecure .pcsecure-row input[type=checkbox]:checked::before {transform:translateX(1.13em)}
+.pcsecure .pcsecure-row input[type=checkbox]:disabled {opacity:.6;cursor:default}
+.pcsecure.pcsecure-privacy .pf-stack {gap:.8em}
+.pcsecure.pcsecure-privacy .pf-stack>.pf-line {padding:.74em 0 0}
+.pcsecure.pcsecure-privacy .pf-stack>h2,.pcsecure.pcsecure-privacy .pf-line h2 {font-size:1.12em;margin:0}
+.pcsecure .pf-panel {padding:0;border:0;border-radius:0;border-bottom:1px solid var(--pcf-line);font-size:.94em}
+.pcsecure .pf-panel p {color:var(--pcf-muted)}
+.pcsecure .pf-panel .pf-event {border-color:var(--pcf-bg)}
+.pcsecure .pf-panel summary {cursor:pointer}
+.pcsecure .pcsecure-policy>h2 {margin-bottom:1.1em}
+.pcsecure-policy section {display:flex;gap:1.1em;align-items:flex-start;margin-bottom:1.36em}
+.pcsecure-policy section svg {margin-top:.16em;width:1.34em;height:1.34em}
+.pcsecure-policy h3 {margin:0;font-size:1.17em}
+.pcsecure-policy p {margin-top:.4em;color:var(--pcf-muted);line-height:1.7}
+.pcsecure-policy section:last-of-type {border-bottom:1px solid var(--pcf-line);padding-bottom:1.6em;margin-bottom:1em}
+@media (forced-colors:active) {
+  .pcsecure .pcsecure-row input[type=checkbox] {appearance:auto;padding:0;width:1.2em;height:1.2em}
+  .pcsecure .pcsecure-row input[type=checkbox]::before {display:none}
+}

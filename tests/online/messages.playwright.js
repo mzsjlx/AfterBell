@@ -122,7 +122,7 @@ async page => {
     stage = '查找师生会话';
     const catalog = await api(t, '/papers/catalog');
     const groupId = catalog.groups.find(g => g.name === '电气 2401').id;
-    const list = await read(t, msg('list'), '消息中心');
+    const list = await read(t, msg('list'), '消息');
     const contact = list.items.find(item => item.groupId === groupId && item.peerId === student);
     const group = list.items.find(item => item.groupId === groupId && item.kind === 'class');
     check(contact && group, '缺少私信或班级群');
@@ -142,6 +142,7 @@ async page => {
     check(await field(t, '消息内容').inputValue() === '【课件分享】' && !(await t.locator('.msg-log article').count()),
       '工具没有只写入草稿');
     await fill(t, '消息内容', body);
+    await click(t,'会话详情');
     await click(t, '会话成员');
     await show(t, '会话成员 · 2 人');
     await click(t, '返回');
@@ -163,15 +164,16 @@ async page => {
     check((await retry.json()).seq === delivered && retry.request().headers()['idempotency-key'] === firstRequest,
       '重试未使用原请求或重复发出');
     await waitText(t, body);
+    await click(t,'会话详情');
     await click(t, '通知与分享');
     await waitText(t, body);
     await fill(t, '搜索通知与分享', '第七页');
-    await inBox(t, '搜索').click();
+    await click(t.locator('.pmi-detail'),'搜索');
     await waitText(t, body);
     await click(t, '返回');
     await click(t, '查找聊天记录');
     await fill(t, '搜索聊天记录', '第七页');
-    const found = await read(t, msg('detail'), () => inBox(t, '搜索').click());
+    const found = await read(t, msg('detail'), () => click(t.locator('.pmi-detail'),'搜索'));
     check(found.total === 1 && found.items[0].body === body, '搜索匹配或重复投递');
     await click(t, '返回');
 
@@ -218,9 +220,10 @@ async page => {
     await click(t, '返回');
     stage = '班级通知和新建小组';
     await click(t, '发通知');
-    await field(t, '选择班级').selectOption(groupId);
+    await click(t,group.group);
     const announcement = '明天讨论实验方案，请提前阅读任务书。';
     await fill(t, '通知内容', announcement);
+    await click(t,'预览通知');
     const notice = await read(t, msg('send'), '发送班级通知');
     check(notice.room === group.room, '班级通知传给了错误的班级');
     await waitText(t, announcement);
@@ -236,7 +239,7 @@ async page => {
     await click(s, '返回');
     await click(t, '返回');
     await click(t, '新建小组');
-    await field(t, '选择班级').selectOption(groupId);
+    await click(t,group.group);
     const teamTitle = '周四研讨组';
     await fill(t, '小组名称', teamTitle);
     await t.locator('.msg-members label').filter({ hasText: contact.title }).getByRole('checkbox').check();
@@ -259,9 +262,10 @@ async page => {
     check(await field(s, '消息内容').inputValue() === '【课堂笔记】', '分享笔记没有写入草稿');
     await fill(s, '消息内容', note);
     await read(s, msg('send'), '发送');
+    await click(t,'会话详情');
     await click(t, '通知与分享');
     await waitText(t, note);
-    check(!await t.locator('.msg-log').getByText(personal).count(), '普通小组聊天被列为分享');
+    check(!await t.locator('.pmi-detail [role=log]').getByText(personal).count(), '普通小组聊天被列为分享');
     await click(t, '返回');
 
     stage = '学生在预览催交期间交卷';
@@ -275,7 +279,8 @@ async page => {
     const targets = [{ groupId, dueAt: new Date(Date.now() + 3600000).toISOString() }];
     const { token } = await api(t, '/papers/preview', { versionId, targets });
     await api(t, '/papers/publish', { versionId, targets, token });
-    await click(t, '试卷管理');
+    await click(t, '首页');
+    await click(t, '题库与作业');
     await click(t, '已发作业');
     await read(t, 'assignment', '查看发放 ' + title);
     const preview = await read(t, msg('preview'), '提醒未交');
@@ -304,6 +309,7 @@ async page => {
 
     stage = '同一设备切换账号，进入提醒对应作业';
     await s.setViewportSize(size(1440));
+    await click(s, '账户菜单');
     await click(s, '退出登录');
     await s.locator('main[data-state="signed-out"]').waitFor();
     const identity = 'student02';
@@ -314,8 +320,8 @@ async page => {
     await field(s, '已阅读并同意体验须知').check();
     await click(s, '登录');
     await s.locator('main[data-state="signed-in"]').waitFor();
-    await button(s, '消息中心').locator('.mail-alert').waitFor();
-    const switched = await read(s, msg('list'), '消息中心');
+    await button(s, '消息').locator('.pc-dot').waitFor();
+    const switched = await read(s, msg('list'), '消息');
     const next = switched.items.find(item => item.groupId === groupId && item.peerId === teacher);
     check(!switched.items.some(item => item.title === teamTitle) && next?.unread === 1 && !next.pinned && !next.muted,
       '换号后上一学生的小组或偏好残留');
@@ -329,6 +335,7 @@ async page => {
     check(opened.recipientId === deliveredTask.items[0].recipientId && opened.title === title, '催交链接未进入本人练习');
     stage = '批阅名单中只提醒一个人';
     const roster = await read(t, '/grades/roster', '作业批阅');
+    await click(t, '全部答卷');
     const missing = roster.items.find(row => !row.submissionId && row.recipientId !== opened.recipientId);
     const single = await read(t, msg('preview'), '提醒提交 ' + missing.student + ' ' + title);
     check(single.items.length === 1 && single.items[0].recipientId === missing.recipientId, '单人提醒错选或扩大了范围');
@@ -338,8 +345,9 @@ async page => {
 
     stage = '从班群发起匿名同问';
     await s.setViewportSize(size(1440));
-    const active = await read(s, msg('list'), '消息中心');
+    const active = await read(s, msg('list'), '消息');
     const classRoom = active.items.find(item => item.kind === 'class' && item.groupId === groupId);
+    await inBox(s,'课程与小组').click();
     await inBox(s, '班级群').click();
     await open(s, classRoom);
     await waitText(s, announcement);
@@ -372,7 +380,7 @@ async page => {
 
     stage = '协作教师无发布权时保留聊天、收起通知操作';
     const [colleague] = await login('teacher02', [[1440, true]]);
-    const catalog2 = await read(colleague, msg('list'), '消息中心');
+    const catalog2 = await read(colleague, msg('list'), '消息');
     const readonly = catalog2.items.find(item => item.kind === 'class' && item.groupId === groupId);
     await inBox(colleague, '班级群').click();
     check(group.canPublish && !readonly.canPublish && !await inBox(colleague, '发通知').count(),

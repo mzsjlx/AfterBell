@@ -1,0 +1,141 @@
+/* PC04-C. The two columns share one form so retries keep the original File,
+   the lesson, selected classes and all permission fields. */
+.account-layout.online-pc[data-desktop-page=upload] .account-body > .acc-root { max-width:none }
+.online-pc :is(.pc-mat-upload, .pc-mat-management, .me-delivery) {
+  --pm-note:#844610; --pm-wash:#ffedcc; --pm-toggle:#be670e; --pm-edge:#e4d8ca;
+  --accent:var(--pm-note); min-width:0; overflow-wrap:anywhere;
+}
+.online-pc[data-theme=studio] :is(.pc-mat-upload, .pc-mat-management, .me-delivery) {
+  --pm-note:#3e567b; --pm-wash:#eff3f9; --pm-toggle:#4c688f; --pm-edge:#d9deea;
+}
+.online-pc .pc-mat-upload .fields {
+  grid-template-columns:minmax(0,1.5fr) minmax(18em,1fr); gap:1.45em 3.1em;
+  grid-template-rows:1fr auto; min-height:calc(100dvh - 7.5em);
+  align-items:start; align-content:start; padding:1.8em 1em 0; border-top:1px solid var(--line);
+}
+.online-pc .pc-mat-upload .fields:has(> .pc-mat-notice) { grid-template-rows:auto 1fr auto }
+.online-pc .pc-mat-column {
+  display:grid; grid-template-columns:minmax(0,1fr); align-content:start; min-width:0; gap:1em;
+}
+.online-pc .pc-mat-notice, .online-pc .pc-mat-heading {
+  display:flex; align-items:center; justify-content:space-between; gap:.8em;
+}
+.online-pc .pc-mat-notice {
+  grid-column:1/-1; justify-content:start; border-radius:.8em; padding:.92em 1.15em;
+  background:var(--pm-wash); color:var(--pm-note);
+}
+.online-pc .pc-mat-notice[role=alert] { background:#fff2ec; color:#ac3522 }
+.online-pc .pc-mat-notice small { margin-left:auto; color:inherit; white-space:nowrap }
+.online-pc .pc-mat-heading strong { font-size:1.3em; font-weight:660 }
+.online-pc .pc-mat-heading small, .online-pc .pc-mat-classes small { color:var(--pm-note); font-size:.88em }
+.online-pc .pc-mat-column > .pc-mat-heading small, .online-pc .pc-mat-targets > b {
+  display:inline-block; background:var(--pm-wash); padding:.28em .76em; border-radius:.5em;
+  color:var(--pm-note); font-size:.87em; font-weight:600;
+}
+.online-pc .pc-mat-upload .mat-file {
+  grid-template-columns:auto minmax(0,1fr) auto; grid-template-rows:auto auto; gap:.2em .85em;
+  align-items:center; justify-items:start; text-align:left; min-height:5.2em; padding:.7em .45em .85em .1em;
+  color:var(--ink); background:none; border:0; border-bottom:1px solid var(--pm-edge); border-radius:0; font-size:1em;
+}
+.online-pc .pc-mat-upload .mat-file svg { grid-row:1/3 }
+.online-pc .pc-mat-upload .mat-file b { grid-area:1/3/3/4; color:var(--pm-note); font-size:.92em }
+.online-pc .pc-mat-upload .mat-file strong { font-size:1.15em; font-weight:630 }
+.online-pc .pc-mat-upload .mat-file small { color:var(--pm-note) }
+.online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-field {
+  color:var(--pm-note); font-size:.93em; grid-template-columns:minmax(0,1fr);
+}
+.online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-field > :is(input, select, textarea) {
+  color:var(--ink); min-height:2.88em; padding:.55em .9em; font-size:1.05em;
+  border-color:var(--pm-edge); border-radius:.79em;
+}
+.online-pc .pc-mat-scope { display:grid; gap:.82em }
+.online-pc .pc-mat-scope > b {
+  border:1px solid var(--pm-edge); border-radius:1.2em; padding:1.25em; font-weight:580;
+}
+.online-pc .pc-mat-targets { display:grid; grid-template-columns:minmax(0,1fr); justify-items:start; gap:1em }
+.online-pc .pc-mat-targets > div { width:100% }
+.online-pc .pc-mat-classes {
+  border:1px solid var(--pm-edge); padding:.8em; border-radius:1.24em;
+  max-height:clamp(11em,29vh,21em); overflow:auto;
+}
+.online-pc .pc-mat-classes button {
+  display:flex; width:100%; min-height:2.9em; padding:.42em .6em; gap:.8em;
+  text-align:left; border-radius:.68em;
+}
+.online-pc .pc-mat-classes button:hover,
+.online-pc .pc-mat-management .pc-mat-classes button[aria-pressed=true] { background:var(--pm-wash); color:var(--ink) }
+.online-pc .pc-mat-classes button:focus-visible { outline-offset:-2px }
+.online-pc .pc-mat-classes button > span { margin-right:auto }
+.online-pc .pc-mat-classes button > small { flex:none }
+.online-pc .pc-mat-classes button i {
+  display:grid; place-items:center; flex:none; width:1.38em; height:1.38em;
+  border:1px solid #aaaeb8; border-radius:.35em;
+}
+.online-pc .pc-mat-classes button[data-shared=true] i {
+  background:var(--primary); color:var(--primary-ink); border-color:transparent;
+}
+.online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-permissions {
+  display:grid; grid-template-columns:minmax(0,1fr); gap:0;
+}
+.online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-permissions label {
+  border-bottom:1px solid var(--line); padding:.5em .15em; gap:.72em; font-size:.98em; min-height:3.38em;
+}
+.online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-permissions input {
+  appearance:none; order:1; flex:none; margin-left:auto; border-radius:1.5em; padding:.18em;
+  width:2.8em; height:1.6em; background:#dadbe0;
+}
+.online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-permissions input:checked { background:var(--pm-toggle) }
+.online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-permissions input::before {
+  content:""; display:block; width:1.24em; height:1.24em; border-radius:50%; background:white;
+  box-shadow:0 1px 3px #1212291f;
+}
+.online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-permissions input:checked::before { margin-left:auto }
+.online-pc .pc-mat-column:last-child {
+  display:flex; flex-wrap:wrap; align-items:center; justify-content:flex-end; gap:.85em;
+  grid-column:1/-1; border-top:1px solid var(--pm-edge); margin-top:.45em; padding-top:1.3em;
+}
+.online-pc .pc-mat-column:last-child small { color:var(--pm-note); margin-right:auto; font-size:.9em }
+.online-pc .pc-mat-column:last-child button, .online-pc .me-delivery button {
+  width:auto; margin:0; min-height:2.8em; height:auto; padding:.6em 1.3em;
+  font-size:1em; font-weight:600; border:1px solid var(--pm-edge); border-radius:var(--button);
+}
+.online-pc .pc-mat-column:last-child button.primary, .online-pc .me-delivery button.me-cta {
+  background:var(--primary); color:var(--primary-ink); border-color:transparent;
+}
+.online-pc .pc-mat-management { display:grid; grid-template-columns:minmax(0,1fr); gap:1.2em }
+.online-pc .pc-mat-management > .mat-panel {
+  min-width:0; border:none; background:transparent; padding:0;
+}
+.online-pc .pc-mat-management > form.mat-panel { max-width:none; order:-1 }
+.online-pc .pc-mat-management > form .fields { grid-template-columns:minmax(0,1fr); gap:.9em }
+.online-pc .pc-mat-management > form .mat-action {
+  color:var(--primary-ink); background:var(--primary); border:0; font-weight:630;
+}
+.online-pc .pc-mat-management > .edu-drop { justify-self:start; min-height:2em; font-size:.92em }
+.online-pc .pc-mat-management .mat-version { font-size:.88em }
+.online-pc .pc-mat-management .mat-version small { font-size:.95em }
+.online-pc .me-delivery { padding:1.8em 1em 0; border-top:1px solid var(--line) }
+.online-pc .pc-mat-receipt {
+  display:grid; grid-template-columns:minmax(0,1.5fr) minmax(18em,1fr); gap:2.5em; margin:2em 0;
+}
+.online-pc .pc-mat-receipt strong { font-size:1.25em }
+.online-pc .pc-mat-receipt strong + p { margin-top:.7em; color:var(--pm-note); font-size:.9em }
+.online-pc .pc-mat-receipt ol { margin:1em 0 0; border:1px solid var(--pm-edge); padding:.5em 1em; border-radius:1em }
+.online-pc .pc-mat-receipt li { display:flex; align-items:center; justify-content:space-between; padding:.82em 0; gap:1em }
+.online-pc .pc-mat-receipt li + li { border-top:1px solid var(--line) }
+.online-pc .pc-mat-receipt li small { display:flex; align-items:center; gap:.35em; flex:none; color:var(--pm-note) }
+.online-pc .pc-mat-retry {
+  display:flex; flex-wrap:wrap; gap:.85em; justify-content:flex-end; border-top:1px solid var(--pm-edge); padding-top:1.2em;
+}
+@media (max-width:1199px) {
+  .online-pc .pc-mat-upload .fields { padding:1.35em .3em 0; column-gap:1.6em }
+}
+@media (max-height:800px) {
+  .online-pc .pc-mat-upload .fields { padding-top:1em; row-gap:1em; min-height:calc(100dvh - 6.55em) }
+  .online-pc .pc-mat-column { gap:.6em }
+  .online-pc .pc-mat-upload .mat-file { min-height:4em; padding-block:.42em }
+  .online-pc .pc-mat-column:last-child { padding-top:1em; margin-top:0 }
+}
+@media (forced-colors:active) {
+  .online-pc :is(.pc-mat-upload, .pc-mat-management) .mat-permissions input { appearance:auto }
+}

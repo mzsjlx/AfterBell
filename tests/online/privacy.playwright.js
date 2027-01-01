@@ -56,8 +56,8 @@ async page=>{
       await field(tab,'已阅读并同意体验须知').check();
       await click(tab,'登录');
       await tab.locator('main[data-state="signed-in"][data-theme="'+(width>=1024?'studio':'sunny')+'"]').waitFor();
-      if (width < 1024) await click(tab,'我的');
-      await click(tab,width>=1024?'外观':'通用设置');
+      await click(tab,width>=1024?'账户菜单':'我的');
+      await click(tab,'通用设置');
       tabs.push(tab);
     }
     return tabs;

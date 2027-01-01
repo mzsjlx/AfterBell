@@ -68,6 +68,19 @@ const postPaths = new Set([
   '/papers/submit', '/papers/request', '/papers/photo', '/papers/image',
 ]);
 
+// Only the classroom server supplies this hint. The regular PC build and
+// packaged Android assets retain their own sign-in methods.
+export function classroomAssets() {
+  const files = assets();
+  const [type, html] = files.get('/');
+  const marked = html.toString('utf8').replace('<html ', '<html data-lesson-trial="password" ');
+  if (!marked.includes('data-lesson-trial="password"')) throw Error('Missing classroom entry');
+  const page = [type, Buffer.from(marked)];
+  files.set('/', page);
+  files.set('/online.html', page);
+  return files;
+}
+
 export function gateway(authority, peerAllowed, files, apiPort) {
   return createServer({ requestTimeout: 30000, headersTimeout: 10000 }, (req, res) => {
     res.setHeader('Cache-Control', 'no-store');
@@ -200,7 +213,7 @@ async function run(host) {
   const authority = host + ':' + port;
   const origin = 'http://' + authority;
   stage = '请先运行 npm run android:prepare 准备联测环境，再检查是否已有课堂联调正在运行。';
-  const files = assets();
+  const files = classroomAssets();
   // This isolated HTTP exercise never needs a model gateway or a provider credential.
   process.env.AGENT_MODEL_MODE = 'template';
   delete process.env.AGENT_MODEL_KEY;

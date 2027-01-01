@@ -81,6 +81,7 @@ test('P05 lesson interactions and private archives', async t => withAcademicData
     const mine=latest(await detail(a));
     assert.equal(mine.responses.length,1);
     assert.equal(mine.responses[0].answer,'已确认的修订稿');
+    assert.ok(Number.isFinite(Date.parse(mine.responses[0].createdAt)));
     assert.ok(!JSON.stringify(await detail(b)).includes('已确认的修订稿'));
     const persisted=await db.query('SELECT answer,revision FROM responses WHERE id=$1',[final.id]);
     assert.deepEqual(persisted.rows,[{answer:'已确认的修订稿',revision:2}]);
@@ -134,6 +135,7 @@ test('P05 lesson interactions and private archives', async t => withAcademicData
       const q=(await detail(client)).activity.questions.at(-1);
       assert.equal(q.author,'匿名同学');
       assert.equal(q.own,false);
+      assert.ok(!('createdAt' in q));
       assert.ok(!JSON.stringify(q).includes(me));
       assert.ok(!JSON.stringify(q).includes(a.user.name));
     }
@@ -147,6 +149,7 @@ test('P05 lesson interactions and private archives', async t => withAcademicData
     assert.equal((await detail(a)).activity.questions.at(-1).resolved,true);
     const named=await act(b,'ask',{round:currentRound,body:'还有问题',anonymous:false});
     assert.equal(named.activity.questions.at(-1).author,b.user.name);
+    assert.ok(Number.isFinite(Date.parse(named.activity.questions.at(-1).createdAt)));
   });
 
   await t.test('one recap survives retries, service restart and after-class edits, with personal bookmarks',async()=>{
@@ -154,7 +157,15 @@ test('P05 lesson interactions and private archives', async t => withAcademicData
     const draft={kind:'讲授课',summary:'第一版课堂小结',revision:0};
     await act(a,'recap',draft,403);
     const saved=await act(teacher,'recap',draft,200,key);
+    const questionScope={groupId,questions:true};
+    assert.deepEqual((await teacher.grade('ledger',questionScope)).questions,[]);
     const ended=await finish();
+    const {questions}=await teacher.grade('ledger',questionScope);
+    assert.equal(questions[0].body,'请再解释一下');
+    assert.equal(questions[0].votes,1);
+    assert.equal(questions[0].lessonId,lessonId);
+    assert.deepEqual(Object.keys(questions[0]).sort(),['body','id','lectureNo','lectureTitle','lessonId','resolved','startedAt','votes']);
+    assert.equal((await a.grade('ledger',questionScope)).questions,undefined);
     assert.ok(ended.activity.rounds.every(r=>r.closedAt));
     await restart();
     const retried=await act(teacher,'recap',draft,200,key);
@@ -169,6 +180,11 @@ test('P05 lesson interactions and private archives', async t => withAcademicData
     assert.equal((await history(b,{savedOnly:true})).total,0);
     const archive=await history(a,{journal:true,savedOnly:true,groupId});
     assert.equal(archive.allCount,1);
+    const match=await history(a,{journal:true,q:'最终',offset:1});
+    assert.deepEqual([match.allCount,match.savedCount,match.items.length],[1,1,0]);
+    assert.equal((await history(a,{journal:true,q:'第一版'})).savedCount,0);
+    assert.equal((await history(teacher,{teaching:true,q:'%'})).total,0);
+    assert.equal((await history(foreign,{journal:true,q:'最终'})).allCount,0);
     assert.equal(archive.savedCount,1);
     assert.equal(archive.items[0].preview,'最终小结');
     assert.equal(archive.items[0].myStatus,'present');

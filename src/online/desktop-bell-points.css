@@ -1,0 +1,63 @@
+/* 7-65 · Rank only questions from the selected class's archived sessions. */
+.desk-bell .db-points {
+  --dp-wash:#fff2d9;
+  --dp-card:#fdfaf6;
+  --dp-rule:#ece5dc;
+  --dp-muted:#73512d;
+  --dp-tint:linear-gradient(145deg,#fff8ef,#fff0d2);
+  --dp-go:linear-gradient(115deg,#ffdb8a,#ffc553);
+  --dp-on:#35220b;
+  flex:1;display:flex;flex-direction:column;min-height:0;overflow:auto;
+  background:white;color:#201d19;padding:2.35em 8.9%;gap:1.52em;overflow-wrap:anywhere;
+  & :is(h2,h3,p){margin:0;line-height:1.54;color:inherit}
+  & :is(button,select){font:inherit;padding:0;color:inherit;background:none;border:0;cursor:pointer}
+  & :is(button,select):focus-visible {outline:2px solid var(--dp-muted);outline-offset:-2px}
+  & button:hover {filter:brightness(.96)}
+  & .dbp-header {display:flex;align-items:center;justify-content:space-between;gap:1em;flex:none}
+  & .dbp-header h2{font-size:1.57em;font-weight:700;line-height:1.45}
+  & .dbp-header select{width:auto;max-width:42%;flex:none;padding:.45em .7em;border:1px solid var(--dp-rule);font-size:.95em;border-radius:1.5em}
+  & .dbp-quiet {margin:auto;color:var(--dp-muted)}
+  & .dbp-grid {
+    flex:1;display:grid;grid-template-columns:minmax(0,1.075fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);
+    gap:5.35%;min-height:17em;align-items:start;font-size:1.06em;
+  }
+  & .dbp-list {max-height:100%;display:grid;gap:.68em;overflow:auto;scrollbar-width:thin}
+  & .dbp-list button {
+    display:grid;grid-template-columns:minmax(0,1fr) auto;gap:.72em;
+    padding:1.19em 1.15em;border-radius:1em;background:var(--dp-card);text-align:left;
+  }
+  & .dbp-list button[aria-pressed=true] {background:var(--dp-wash)}
+  & .dbp-list button strong {font-size:1.1em;font-weight:680;line-height:1.5}
+  & .dbp-list b {
+    align-self:start;border-radius:.45em;font-size:.87em;font-weight:600;
+    white-space:nowrap;padding:.22em .62em;background:#7783a10e;color:var(--dp-muted);
+  }
+  & .dbp-list small {font-size:.95em;grid-column:1/-1;color:var(--dp-muted)}
+  & .dbp-side {
+    display:flex;flex-direction:column;border-radius:1.2em;background:var(--dp-tint);
+    padding:1.6em;min-height:min(24em,100%);max-height:100%;overflow:auto;
+  }
+  & .dbp-body {flex:1 0 5.5em;overflow:auto;scrollbar-width:thin;line-height:1.8;padding-bottom:.8em}
+  & .dbp-body div,& .dbp-side button {display:flex;align-items:center;gap:.56em;flex:none}
+  & .dbp-body div {font-size:1.1em;font-weight:640}
+  & .dbp-side svg {width:1.15em;height:1.15em;flex:none;stroke-width:1.8}
+  & .dbp-body h3 {font-size:1.34em;margin-top:.76em;font-weight:690}
+  & .dbp-body p {line-height:1.8;margin-top:.72em}
+  & .dbp-source {border-top:1px solid var(--dp-rule);padding:1.06em 0;border-radius:0;text-align:left;font-size:.97em}
+  & .dbp-source:hover {text-decoration:underline;text-underline-offset:.25em}
+  & button.dbp-go {justify-content:center;min-height:2.62em;margin-top:.56em;border-radius:.72em;background:var(--dp-go);color:var(--dp-on);font-weight:640}
+}
+@container agent (max-width:940px) {
+  .desk-bell .db-points {padding:1.75em 5.8%}
+  .desk-bell .db-points .dbp-grid {gap:4%}
+}
+[data-theme=studio] .desk-bell .db-points {
+  --dp-wash:#edf2fc;
+  --dp-card:#fafafc;
+  --dp-rule:#e0e3ec;
+  --dp-muted:#485774;
+  --dp-tint:radial-gradient(ellipse at 74% 4%,#ffebdaaa,transparent 51%),linear-gradient(128deg,#f6f7fc 20%,#e5ebfa 88%);
+  --dp-go:linear-gradient(118deg,#33343b,#121216);
+  --dp-on:white;
+  color:#151924;
+}

@@ -41,14 +41,16 @@ export function allowed(ctx: Pick<LessonContext,'role'>) {
     AND (l.ended_at IS NOT NULL OR NOT ${invalidAssignment})`;
 }
 
-function summary(ctx: LessonContext, journal = false) {
+const lectureDay = "to_char(l.started_at AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD')";
+export const sameDay = "r.snapshot->'group'->>'lectureOn'=" + lectureDay;
+function summary(ctx: LessonContext, includeSchedule = false) {
   // The timetable can be edited after class. A scheduled title applies only
   // if the captured date matches the actual day of this lesson.
-  const sameDay = `r.snapshot->'group'->>'lectureOn'=to_char(l.started_at AT TIME ZONE 'Asia/Shanghai','YYYY-MM-DD')`;
-  const schedule = journal ? ` || CASE WHEN l.ended_at IS NULL THEN '{}'::jsonb ELSE
-      jsonb_strip_nulls(jsonb_build_object('room',r.snapshot->'group'->>'room',
+  // A live snapshot may display this lecture too. Room information stays in the archive.
+  const schedule = includeSchedule ? ` || jsonb_strip_nulls(jsonb_build_object(
+        'room',CASE WHEN l.ended_at IS NOT NULL THEN r.snapshot->'group'->>'room' END,
         'lectureNo',CASE WHEN ${sameDay} THEN r.snapshot->'group'->'lectureNo' END,
-        'lectureTitle',CASE WHEN ${sameDay} THEN r.snapshot->'group'->>'lectureTitle' END)) END` : '';
+        'lectureTitle',CASE WHEN ${sameDay} THEN r.snapshot->'group'->>'lectureTitle' END))` : '';
   return `l.id,l.version,v.id AS "eventId",l.started_at AS "startedAt",l.ended_at AS "endedAt",
     CASE WHEN l.ended_at IS NULL AND l.expires_at>statement_timestamp() THEN l.expires_at END AS "expiresAt",
     (SELECT json_agg(jsonb_build_object('id',g.group_id,'name',r.snapshot->'group'->>'name',
@@ -82,18 +84,37 @@ async function journalCounts(ctx: LessonContext, items: {id:string; groups:{id:s
 }
 
 export async function listLessons(ctx: LessonContext, input: Input) {
-  const { limit, offset } = page(input);
+  const { limit, offset, q } = page(input);
+  if (input.ascending !== undefined && typeof input.ascending !== 'boolean') throw new BadRequestException();
+  const order = input.history === true && input.ascending === true ? 'ASC' : 'DESC';
   const group = input.groupId === undefined ? null : identifier(input.groupId);
   if (input.month && (typeof input.month !== 'string' || !/^\d{4}-(0[1-9]|1[0-2])$/.test(input.month)))
     throw new BadRequestException();
   if (input.kind && (typeof input.kind !== 'string' || input.kind.length > 24)) throw new BadRequestException();
   const journal = ctx.role === 'student' && input.history === true && input.journal === true;
   const teaching = ctx.role === 'teacher' && input.history === true && input.teaching === true;
+  // Search only fields visible on this archive. In a merged class the other
+  // groups' names and one-off titles must not be discoverable via counts.
+  const search = input.history === true && q ? ` AND (
+    strpos(${lectureDay},$10)>0
+    OR EXISTS (SELECT FROM lesson_recaps c WHERE c.lesson_id=l.id AND
+      (strpos(lower(c.summary),lower($10))>0 OR strpos(lower(c.kind),lower($10))>0))
+    OR EXISTS (SELECT FROM lesson_groups g JOIN lesson_rosters r
+      ON r.lesson_id=g.lesson_id AND r.group_id=g.group_id
+      WHERE g.lesson_id=l.id AND ($4::uuid IS NULL OR g.group_id=$4)
+        ${ctx.role==='student' ? 'AND ' + enrolled : ''}
+        AND (strpos(lower(r.snapshot->'group'->>'name'),lower($10))>0
+          OR strpos(lower(r.snapshot->'group'->>'groupName'),lower($10))>0
+          OR (${sameDay} AND (strpos(lower(r.snapshot->'group'->>'lectureTitle'),lower($10))>0
+            OR strpos('第'||(r.snapshot->'group'->>'lectureNo')||'讲',replace($10,' ',''))>0))))
+  )` : '';
+  const args = [ctx.workspaceId,ctx.memberId,input.history===true,group,limit,offset,
+    input.month || null,input.kind || null,input.savedOnly===true,...(search ? [q] : [])];
   const scope = `${from} AND ${allowed(ctx)} AND (l.ended_at IS NOT NULL)=$3
     AND ($7::text IS NULL OR to_char(l.started_at AT TIME ZONE 'Asia/Shanghai','YYYY-MM')=$7)
     AND ($8::text IS NULL OR ${lessonKind}=$8)
     AND ($4::uuid IS NULL OR EXISTS (SELECT FROM lesson_groups g WHERE g.lesson_id=l.id AND g.group_id=$4
-      ${ctx.role === 'student' ? 'AND ' + enrolled : ''}))`;
+      ${ctx.role === 'student' ? 'AND ' + enrolled : ''}))${search}`;
   const query = `${scope} AND (NOT $9::boolean OR ${isSaved})`;
   // Aggregate over the teacher's authorized filtered set before pagination.
   // Counts match the classroom's hand responses (excluding withdrawals) and pacing votes.
@@ -101,18 +122,18 @@ export async function listLessons(ctx: LessonContext, input: Input) {
     const {rows} = await ctx.db.query(`WITH matched AS (
       SELECT l.id, l.started_at, (SELECT count(*) FROM lesson_questions q
         WHERE q.lesson_id=l.id AND NOT q.resolved)::int AS unresolved ${query}
-    ), paged AS (SELECT * FROM matched ORDER BY started_at DESC,id LIMIT $5 OFFSET $6)
+    ), paged AS (SELECT * FROM matched ORDER BY started_at ${order},id LIMIT $5 OFFSET $6)
     SELECT (SELECT count(*)::int FROM matched) AS total,
       (SELECT coalesce(sum(unresolved),0)::int FROM matched) AS "unresolvedCount",
       (SELECT count(*)::int FROM matched m JOIN activities a ON a.lesson_id=m.id AND a.kind='hand'
         JOIN responses r ON r.activity_id=a.id AND r.status<>'withdrawn') AS "handCount",
-      coalesce((SELECT json_agg(s ORDER BY s."startedAt" DESC,s.id) FROM (
+      coalesce((SELECT json_agg(s ORDER BY s."startedAt" ${order},s.id) FROM (
         SELECT ${summary(ctx,true)},p.unresolved,
           (SELECT round(100.0 * count(*) FILTER (WHERE pace='good') / nullif(count(*),0))::int
            FROM lesson_feedback f WHERE f.lesson_id=l.id) AS "pacePercent"
         FROM paged p JOIN lessons l ON l.id=p.id JOIN lesson_events v ON v.lesson_id=l.id AND v.version=l.version
       ) s),'[]') AS items`,
-    [ctx.workspaceId,ctx.memberId,true,group,limit,offset,input.month || null,input.kind || null,input.savedOnly === true]);
+    args);
     return rows[0];
   }
   const totals = journal ? `(SELECT count(*)::int ${scope}) AS "allCount",
@@ -123,9 +144,8 @@ export async function listLessons(ctx: LessonContext, input: Input) {
     coalesce((SELECT sum(r.points) FROM responses r WHERE r.lesson_id=l.id AND r.member_id=$2),0) AS score` : '';
   const { rows } = await ctx.db.query(`SELECT ${totals},
     coalesce((SELECT json_agg(s) FROM (SELECT ${summary(ctx,journal)}${personal} ${query}
-      ORDER BY l.started_at DESC,l.id LIMIT $5 OFFSET $6) s),'[]') AS items`,
-  [ctx.workspaceId, ctx.memberId, input.history === true, group, limit, offset,
-    input.month || null,input.kind || null,input.savedOnly === true]);
+      ORDER BY l.started_at ${order},l.id LIMIT $5 OFFSET $6) s),'[]') AS items`,
+  args);
   const result = rows[0];
   if (journal) {
     result.total = input.savedOnly === true ? result.savedCount : result.allCount;

@@ -66,9 +66,15 @@ async page => {
     await field(tab, '已阅读并同意体验须知').check();
     await click(tab, '登录');
     await tab.locator('main[data-state="signed-in"][data-theme="' + (studio ? 'studio' : 'sunny') + '"]').waitFor();
+    const desktop = width >= 1024 && account !== 'schooladmin01';
     if (width < 1024) await click(tab, '我的');
+    if (desktop) {
+      await click(tab, '账户菜单');
+      await click(tab, '个人中心');
+    }
     await button(tab, '账号与安全').waitFor();
     if (width < 1024) await click(tab, '首页');
+    if (desktop) await click(tab, '返回');
     return tab;
   };
   const circuit = '电路原理 · 电气 2401';

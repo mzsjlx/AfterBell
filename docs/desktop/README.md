@@ -1,5 +1,9 @@
 # 铃后 PC 师生端 · 第十阶段核对
 
+[联网 PC 端复原计划](restoration/README.md) · [逐组实施单](restoration/groups.md) · [复核记录](restoration/verification.md)
+
+以下记录原版演示端的操作与历史核对结果。联网登录后的桌面复原另用 PC01～PC08 跟踪。
+
 在仓库根目录运行 `npm ci` 和 `npm run dev`。同一个浏览器中，用两个标签页打开开发服务器输出的地址，分别加上 `#student`、`#teacher`。PC 布局从 1024 CSS 像素开始。追加 `/mobile` 可在宽屏上检查手机视图。
 
 ## 先走一遍师生流程

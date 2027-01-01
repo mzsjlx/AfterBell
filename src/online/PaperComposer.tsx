@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ChevronRight, ArrowDown, ArrowUp, FilePenLine, Plus, RefreshCw, Save, Trash2, X } from 'lucide-react';
+import { ChevronRight, ArrowDown, ArrowUp, Plus, RefreshCw, Trash2, X } from 'lucide-react';
 import { requestKey, RequestFailure } from './auth';
 import { errorText, useAcademic, useMutation } from './study';
 import { Pending } from './StudyTools';
@@ -9,19 +9,19 @@ import { MobilePaperSettings, type Counts } from './MobilePaperSettings';
 import { useMobileViewport } from './mobile-navigation';
 import { duration, kinds, paperTypes, points, sourceNames, localDeadline, toISO, tomorrow, type PaperType, type TeacherProps } from './teacher-paper';
 import type { MaterialItem } from './material-api';
-import { PaperSources } from './PaperSources';
-import { PaperReview, QuestionJump } from './PaperReview';
+import { DesktopComposer } from './DesktopPaperComposer';
+import { PaperReview } from './PaperReview';
 
 function blank(): TeacherQuestion {
   return { id: requestKey(), kind: 'text', points: 10, prompt: '', answer: '', options: [], parts: [], rubric: '', extension: '' };
 }
 
 type EditorProps = {
-  q: TeacherQuestion; index: number; count: number; extension: boolean;
+  finish?: () => void; q: TeacherQuestion; index: number; count: number; extension: boolean;
   update: (patch: Partial<TeacherQuestion>) => void; move: (delta: number) => void; remove: () => void;
 };
 
-function QuestionEditor({ q, index, count, extension, update, move, remove }: EditorProps) {
+function QuestionEditor({ finish, q, index, count, extension, update, move, remove }: EditorProps) {
   const prefix = '第 ' + (index + 1) + ' 题';
   const choice = q.kind === 'choice';
   const entries = choice ? q.options : q.parts;
@@ -31,7 +31,7 @@ function QuestionEditor({ q, index, count, extension, update, move, remove }: Ed
     // A changed/deleted option must never silently turn a different answer into the key.
     update({ options: values, answer: values.includes(q.answer) ? q.answer : '' });
   }
-  return <section className="mat-panel" id={'tp-question-' + q.id} tabIndex={-1}>
+  const question = <>
     <div className="mat-actions">
       <strong className="mat-label">{prefix}</strong>
       <button type="button" className="tp-icon" aria-label={'上移' + prefix} disabled={!index} onClick={() => move(-1)}>
@@ -81,6 +81,8 @@ function QuestionEditor({ q, index, count, extension, update, move, remove }: Ed
         disabled={entries.length >= (choice ? 8 : 12)} onClick={() => setEntries([...entries, ''])}>
         <Plus size={16} />添加{label}</button>
     </>}
+  </>;
+  const solution = <>
     <label className="mat-field">标准答案
       {choice ? <select value={q.answer} aria-label={prefix + '标准答案'} required onChange={e => update({ answer: e.target.value })}>
         <option value="">选择正确选项</option>
@@ -88,6 +90,8 @@ function QuestionEditor({ q, index, count, extension, update, move, remove }: Ed
       </select> : <textarea required rows={2} value={q.answer} maxLength={2000} aria-label={prefix + '标准答案'}
         onChange={e => update({ answer: e.target.value })} />}
     </label>
+  </>;
+  const attributes = <>
     <div className="mat-pair">
       <label className="mat-field">章节
         <input value={q.chapter || ''} maxLength={80} aria-label={prefix + '章节'}
@@ -103,14 +107,24 @@ function QuestionEditor({ q, index, count, extension, update, move, remove }: Ed
         <option value="">无</option><option value="rc">一阶 RC 串联电路</option>
       </select>
     </label>
-    <label className="mat-field">评分标准
+  </>;
+  const rubric = <label className="mat-field">评分标准
       <textarea rows={2} value={q.rubric} maxLength={2000} aria-label={prefix + '评分标准'}
         onChange={e => update({ rubric: e.target.value })} />
-    </label>
-    {extension && <label className="mat-field">选做拓展
+    </label>;
+  const extra = extension && <label className="mat-field">选做拓展
       <textarea rows={2} value={q.extension} maxLength={2000} aria-label={prefix + '选做拓展'}
         placeholder="交卷后开放，留空则本题无拓展" onChange={e => update({ extension: e.target.value })} />
-    </label>}
+    </label>;
+  if (finish) return <div className="pcs-edit">
+    <section className="pcs-sheet">{question}{extra}</section>
+    <section className="pcs-solution">
+      <h2>标准答案与评分要点</h2>{solution}{rubric}{attributes}
+      <button type="button" className="pcs-primary" onClick={finish}>完成修改</button>
+    </section>
+  </div>;
+  return <section className="mat-panel" id={'tp-question-' + q.id} tabIndex={-1}>
+    {question}{solution}{attributes}{rubric}{extra}
   </section>;
 }
 
@@ -136,14 +150,16 @@ function Editor(props: Props) {
   const { saving, write } = useMutation(auth);
   const [lessonId, link] = useState(saved ? saved.lessonId || undefined : route.lessonId);
   const [materials, select] = useState(saved?.materials || route.selected || []);
-  const library = useAcademic<{items:MaterialItem[]}>(auth, '/materials/quiz', {items:materials}, mobile && !!materials.length);
+  const library = useAcademic<{items:MaterialItem[]}>(auth, '/materials/quiz', {items:materials}, !!materials.length);
   const names = materials.length ? library.data?.items : undefined;
   const source: PaperSource = lessonId ? 'lesson' : materials.length ? 'materials' : 'manual';
   const [questions, change] = useState<TeacherQuestion[]>(saved?.questions || []);
   const [title, setTitle] = useState(saved?.title || '');
-  const [focus, setFocus] = useState(saved?.focus || '');
+  const [focus, setFocus] = useState(saved ? saved.focus || '' : route.archivePrompt?.slice(0,500) || '');
   const [minutes, setMinutes] = useState(String(saved?.minutes || 0));
-  const [count, setCount] = useState(String(saved?.count || 3));
+  const [generating, progress] = useState(false);
+  const [generationError, setGenerationError] = useState('');
+  const [current, view] = useState<string>();
   const [extension, enable] = useState(saved?.extension || false);
   const [dirty, mark] = useState(false);
   const [stale, setStale] = useState(false);
@@ -156,38 +172,43 @@ function Editor(props: Props) {
     return () => window.removeEventListener('beforeunload', warn);
   }, [dirty]);
   useEffect(() => { window.scrollTo(0, 0); }, []);
-  const touch = () => { mark(true); report(''); };
+  const touch = () => { mark(true); report(''); setGenerationError(''); };
   const edit = (items: TeacherQuestion[]) => {
     if (items.length !== questions.length || items.some((q,i)=>q.kind!==questions[i].kind)) setCounts(byKind(items));
     change(items); touch();
-    if (!items.length) { configure(true); open(undefined); }
+    if (!items.length) { configure(true); open(undefined); view(undefined); }
   };
   const fail = (message: string) => { report(message); if (!mobile) auth.notify(message); };
   const base = { source, title: title.trim(), focus, materials, lessonId, extension };
   function generate() {
-    const size = mobile ? total : Number(count);
+    const size = total;
     if (!title.trim()) return fail('请先填写试卷标题。');
     if (!Number.isInteger(size) || size < 1 || size > 50) return fail('生成题量应为 1 至 50 的整数。');
-    if (questions.length && !window.confirm('重新生成将替换本页全部题目和答案，确认继续？')) return;
-    write<{ questions: TeacherQuestion[] }>('/papers/generate', { ...base, count:size, counts:mobile ? counts : undefined },
-      reply => { setGenerated(true); edit(reply.questions); configure(false); open(undefined); window.scrollTo(0,0); }, error => fail(errorText(error)));
+    if (mobile && questions.length && !window.confirm('重新生成将替换本页全部题目和答案，确认继续？')) return;
+    report(''); setGenerationError(''); progress(true);
+    write<{ questions: TeacherQuestion[] }>('/papers/generate', { ...base, count:size, counts },
+      reply => { progress(false); view(undefined); setGenerated(true); edit(reply.questions); configure(false); open(undefined); window.scrollTo(0,0); }, error => {
+        progress(false);
+        if (mobile) fail(errorText(error));
+        else { if (questions.length) configure(false); setGenerationError(errorText(error)); }
+      });
   }
   function save(choose = false) {
     if (saved && !dirty) return done(saved,choose);
-    if (due && !toISO(due)) return fail('请核对默认截止时间。');
+    if (due && !toISO(due)) { configure(true); return fail('请核对默认截止时间。'); }
     if (!Number.isInteger(+minutes) || +minutes<0 || +minutes>1440) {
-      if (mobile) configure(true);
+      configure(true);
       return fail('作答时长应为 0 至 1440 分钟。');
     }
-    if (!title.trim()) return fail('请填写试卷标题。');
+    if (!title.trim()) { configure(true); return fail('请填写试卷标题。'); }
     if (!questions.length) return fail('请至少添加一道题。');
     if (extension && !questions.some(q => q.extension.trim())) {
-      if (mobile) open(questions[0].id);
+      configure(false); open(questions[0].id);
       return fail('请为至少一道题填写选做拓展。');
     }
     for (const [index, q] of questions.entries()) {
       function invalid(message:string) {
-        if (mobile) open(q.id);
+        configure(false); open(q.id);
         fail('第 ' + (index + 1) + ' 题' + message);
       }
       if (!Number.isInteger(q.points) || q.points<1 || q.points>100) return invalid('的分值应为 1 至 100 的整数。');
@@ -211,8 +232,8 @@ function Editor(props: Props) {
       !window.confirm('关闭后保存的新版本将不含拓展题，确认关闭？')) return;
     enable(!extension); touch();
   };
-  function questionEditor(q: TeacherQuestion, index:number) {
-    return <QuestionEditor key={q.id} {...{ q, index, extension }} count={questions.length}
+  function questionEditor(q: TeacherQuestion, index:number, finish?:()=>void) {
+    return <QuestionEditor finish={finish} key={q.id} {...{ q, index, extension }} count={questions.length}
       update={patch => edit(questions.map(item => item.id === q.id ? { ...item, ...patch } : item))}
       remove={() => { open(undefined); edit(questions.filter(item => item.id !== q.id)); }}
       move={delta => {
@@ -220,15 +241,24 @@ function Editor(props: Props) {
         next.splice(index, 1); next.splice(index + delta, 0, q); edit(next);
       }} />;
   }
+
+  const add = () => {
+    const q = blank();
+    edit([...questions,q]); configure(false); open(q.id); view(q.id);
+  };
+  const show = () => { configure(true); open(undefined); report(''); setGenerationError(''); };
+  const close = () => { if (questions.length) configure(false); else back(); };
+  const rename = (value:string) => { setTitle(value); touch(); };
+  const common = {
+    ...props, counts,setCounts,total,materials,names,lessonId,title,focus,due,minutes,extension,generate,
+    type:paperType, setType:(value:PaperType)=>{setType(value);touch();}, setTitle:rename,
+    replace:(value:typeof materials)=>{select(value);touch();}, link:(value?:string)=>{if(value!==lessonId){link(value);touch();}},
+    setFocus:(value:string)=>{setFocus(value);touch();}, setDue:(value:string)=>{setDue(value);touch();},
+    setMinutes:(value:string)=>{setMinutes(value);touch();}, busy:saving, error:error || library.error || '',
+    toggle:toggleExtension, existing:!!questions.length, dismiss:close, manual:add,
+  };
   if (mobile) {
     const selected = questions.find(q=>q.id===editing);
-    const add = () => {
-      const q = blank();
-      edit([...questions,q]); configure(false); open(q.id);
-    };
-    const show = () => { configure(true); report(''); };
-    const close = () => { if (questions.length) configure(false); else back(); };
-    const rename = (value:string) => { setTitle(value); touch(); };
     return <div data-paper-leave={dirty ? warning : undefined}>
       {!!questions.length && <div className="mp-page">
         <PaperTop title="题目与答案过目" back={back} disabled={saving}
@@ -268,13 +298,7 @@ function Editor(props: Props) {
           </div>
         </fieldset>
       </div>}
-      {(settings || !questions.length) && <MobilePaperSettings {...props}
-        {...{counts,setCounts,total,materials,names,lessonId,title,focus,due,minutes,extension,generate}}
-        type={paperType} setType={value=>{setType(value);touch();}} setTitle={rename}
-        replace={value=>{select(value);touch();}} link={value=>{if(value!==lessonId){link(value);touch();}}}
-        setFocus={value=>{setFocus(value);touch();}} setDue={value=>{setDue(value);touch();}}
-        setMinutes={value=>{setMinutes(value);touch();}} busy={saving} error={error || library.error || ''}
-        toggle={toggleExtension} existing={!!questions.length} dismiss={close} manual={add}/>}
+      {(settings || !questions.length) && <MobilePaperSettings {...common}/>}
       {selected && <PaperSheet title="编辑题目" kind="mp-edit" dismiss={()=>open(undefined)}>
         {error && <p role="alert" className="ls-warning">{error}</p>}
         {questionEditor(selected,questions.indexOf(selected))}
@@ -282,55 +306,13 @@ function Editor(props: Props) {
       </PaperSheet>}
     </div>;
   }
-  return <form data-paper-leave={dirty ? warning : undefined} onSubmit={e => { e.preventDefault(); save(); }}>
-    <fieldset className="fields" disabled={saving}>
-      <section className="mat-panel">
-        <div className="mat-actions">
-          <strong className="mat-label">{sourceNames[source]}</strong>
-          <small>{saved ? '基于第 ' + saved.revision + ' 版编辑' : '新建练习'}</small>
-        </div>
-        <PaperSources auth={auth} items={materials} groupId={route.groupId} lessonId={lessonId}
-          replace={next => { select(next); touch(); }} />
-        <label className="mat-field">试卷标题
-          <input aria-label="试卷标题" value={title} required maxLength={120} placeholder="输入练习名称"
-            onChange={e => { setTitle(e.target.value); touch(); }} />
-        </label>
-        <div className="mat-pair">
-          <label className="mat-field">作答时长（分钟）
-            <input type="number" min={0} max={1440} required aria-label="作答时长" value={minutes}
-              onChange={e => { setMinutes(e.target.value); touch(); }} />
-          </label>
-          <label className="mat-field">生成题量
-            <input type="number" aria-label="生成题量" min={1} max={50} value={count} onChange={e => setCount(e.target.value)} />
-          </label>
-        </div>
-        <small>时长填 0 表示不限时。截止时间在发放前按班设置。</small>
-        <label className="mat-field">命题重点
-          <textarea rows={2} aria-label="命题重点" value={focus} maxLength={500}
-            onChange={e => { setFocus(e.target.value); touch(); }} />
-        </label>
-        <label className="ia-check"><input type="checkbox" checked={extension} onChange={toggleExtension} />
-          选做拓展</label>
-        <small>按课堂题面、资料名称或试卷标题套用本地简答题模板。请逐题审阅并填写标准答案。</small>
-        <div className="mat-actions">
-          <button type="button" className="mat-action" onClick={generate}>
-            <RefreshCw size={16} />{questions.length ? '重新生成' : '生成题目'}</button>
-          {!questions.length && <button type="button" className="mat-action mat-primary" onClick={() => { edit([blank()]);configure(false); }}>
-            <FilePenLine size={16} />手动命题</button>}
-        </div>
-      </section>
-      {questions.map(questionEditor)}
-      {error && <p className="ls-warning" role="alert">{error}</p>}
-      <div className="mat-actions tp-footer">
-        <strong className="mat-label">{questions.length} 题 · {points(questions)} 分</strong>
-        <QuestionJump questions={questions} />
-        {!!questions.length && <button type="button" className="mat-action" disabled={questions.length >= 50}
-          onClick={() => edit([...questions, blank()])}><Plus size={16} />添加题目</button>}
-        <button type="submit" className="mat-action mat-primary" disabled={!questions.length || !dirty}>
-          <Save size={16} />{stale ? '另存为新试卷' : '保存试卷'}</button>
-      </div>
-    </fieldset>
-  </form>;
+  const selected = questions.find(q=>q.id===(editing || current)) || questions[0];
+  return <DesktopComposer {...common} {...{questions,settings,show,generated,generating,generationError,stale,dirty,save}}
+    warning={dirty ? warning : undefined} selected={selected} clearFailure={()=>{setGenerationError('');configure(false);}}
+    choose={(id,modify)=>{setGenerationError('');configure(false);view(id); open(modify?id:undefined); report('');}}
+    remove={q=>edit(questions.filter(item=>item.id!==q.id))}
+    editor={editing && selected && !generationError && questionEditor(selected,questions.indexOf(selected),()=>{view(selected.id);open(undefined);})}/>;
+
 }
 
 function Workspace(props: TeacherProps & { initial?: Paper }) {

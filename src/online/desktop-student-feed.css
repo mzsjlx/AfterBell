@@ -1,0 +1,67 @@
+/* H-01 is a stacked calendar card. H-02 puts the date in a separate column. */
+.online-pc .pc-student-home .pc-activity {
+  min-width:0;display:flex;flex-direction:column;padding:1.12em 1.45em 1.38em
+}
+.online-pc[data-theme=sunny] .pc-student-home .pc-activity {
+  background:#ffffffed;border-radius:1.4em;border:1px solid #30190008;
+  box-shadow:0 2px 9px #42231106,0 6px 28px #482b1305
+}
+.online-pc .pc-student-home .pc-activity .pc-heading {margin-bottom:0;padding-bottom:.8em}
+.online-pc .pc-student-home .pc-activity .pc-heading > button {
+  margin-left:auto;gap:.32em;color:var(--sub);white-space:nowrap
+}
+.online-pc .pc-student-home .pc-activity .pc-heading > button:hover {color:var(--accent)}
+.online-pc .pc-student-home .pc-activity .pc-task {
+  display:flex;align-items:center;gap:1em;flex:1;width:100%;min-height:4.95em;
+  text-align:left;padding:.4em .15em;border-top:1px solid var(--line)
+}
+.online-pc .pc-student-home .pc-activity .pc-task:last-child {border-bottom:1px solid var(--line)}
+.online-pc .pc-student-home .pc-activity .pc-task:hover {background:var(--hover);color:var(--ink)}
+.online-pc .pc-student-home .pc-activity .pc-task > svg {width:1.55em;height:1.55em;flex:none}
+.online-pc .pc-student-home .pc-activity .pc-task > span {min-width:0;flex:1}
+.online-pc .pc-student-home .pc-activity .pc-task :is(strong,small) {
+  display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden
+}
+.online-pc .pc-student-home .pc-activity .pc-task strong {font-size:1.05em;font-weight:630}
+.online-pc .pc-student-home .pc-activity .pc-task small {font-size:.93em;color:var(--sub);margin-top:.15em}
+.online-pc .pc-student-home .pc-activity .pc-task b {
+  display:flex;align-items:center;gap:.24em;font-weight:500;white-space:nowrap;flex:none
+}
+.online-pc .pc-student-home .pc-activity .pc-task b svg {width:1em;height:1em}
+.online-pc .pc-student-home .pc-activity .pc-task.due b {color:var(--hot);font-weight:620}
+.online-pc .pc-student-home .pc-activity .pc-feed-status {
+  display:grid;align-content:center;justify-items:center;flex:1;min-height:7em;color:var(--sub)
+}
+.online-pc .pc-student-home .pc-activity .pc-feed-status button {color:var(--accent);padding:.65em}
+.online-pc[data-theme=studio] .pc-student-home .pc-activity {padding:.3em 1.45em .3em .6em}
+.online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task {
+  border-top:none;border-bottom:1px solid var(--line);min-height:5.5em;gap:1.2em
+}
+.online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task:last-child {border-bottom:none}
+.online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task time {
+  font:300 2.2em/1.08 "Segoe UI Light","Segoe UI",sans-serif;letter-spacing:-.04em;white-space:nowrap;
+  min-width:2.75em;padding-right:.32em;border-right:1px solid var(--line);font-variant-numeric:tabular-nums
+}
+.online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task.due time {color:var(--hot)}
+.online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task.due b {
+  background:linear-gradient(160deg,#29292d,#131315);color:#fff;padding:.45em .95em;border-radius:2em;font-size:.94em
+}
+@media(min-width:1380px) and (min-height:840px) {
+  .online-pc .pc-student-home .pc-activity .pc-task strong {font-size:1.17em}
+  .online-pc .pc-student-home .pc-activity .pc-task b {font-size:1.1em}
+  .online-pc .pc-student-home .pc-activity .pc-task small {font-size:1em}
+  .online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task time {font-size:2.65em}
+  .online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task strong {font-size:1.25em}
+  .online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task.due b {font-size:1em}
+}
+@media(max-width:1199px) {
+  .online-pc .pc-student-home .pc-activity {padding-inline:1em}
+  .online-pc .pc-student-home .pc-activity .pc-task {gap:.6em}
+  .online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task {gap:.75em}
+}
+@media(max-height:800px) {
+  .online-pc .pc-student-home .pc-activity {padding-block:.8em}
+  .online-pc .pc-student-home .pc-activity .pc-heading {padding-bottom:.36em}
+  .online-pc .pc-student-home .pc-activity .pc-task {min-height:4.35em}
+  .online-pc[data-theme=studio] .pc-student-home .pc-activity .pc-task {min-height:4.8em}
+}

@@ -1,0 +1,158 @@
+/* PC07-F. The account menu and its detail pane have independent scroll positions. */
+.account-layout.online-pc[data-prefs]>.account-body{
+  --pcf-ink:#18181d;--pcf-muted:#63636d;--pcf-hot:#995001;--pcf-bg:#fff2da;
+  --pcf-line:#e9e9ed;--pcf-fill:linear-gradient(120deg,#ffdf8a,#ffc554);
+  display:flex;flex-direction:column;max-width:none;height:100dvh;min-height:0;margin:0;padding:0;
+  background:white;overflow:hidden
+}
+.account-layout.online-pc[data-prefs][data-theme=studio]>.account-body{
+  --pcf-hot:#354b76;--pcf-bg:#eef1f6;--pcf-fill:linear-gradient(#2c2c31,#16161b)
+}
+.account-layout.online-pc[data-prefs]>.account-body:has(>.ls-float){padding-bottom:4em}
+.account-layout.online-pc[data-prefs]>.account-body>.acc-root{
+  display:flex;flex-direction:column;min-width:0;min-height:0;flex:1;max-width:none;padding:0;margin:0;width:100%
+}
+.pcf{font:500 clamp(15px,1.25vw,24px)/1.5 "Noto Sans SC","PingFang SC","Microsoft YaHei",sans-serif;
+  color:var(--pcf-ink);display:flex;flex-direction:column;min-height:0;flex:1;container:account / inline-size}
+.pcf :where(h1,h2,h3,p){margin:0}
+.pcf :is(button,select,input,textarea):focus-visible{outline:2px solid var(--pcf-hot);outline-offset:-2px}
+.pcf :is(.pcf-head,.pcf-overview,.pcf-record,.pcf-menu) button{
+  display:flex;align-items:center;gap:.8em;min-width:0;background:transparent;cursor:pointer;
+  font:inherit;color:inherit;border:0;padding:0;text-align:left
+}
+.pcf :is(.pcf-head,.pcf-overview,.pcf-record,.pcf-menu) button:hover{color:var(--pcf-hot)}
+.pcf :is(.pcf-head,.pcf-overview,.pcf-record,.pcf-menu) button svg{width:1.16em;height:1.16em;flex:none;stroke-width:1.8}
+.pcf .pc-head.pcf-head{
+  display:flex;align-items:center;gap:1em;flex:none;min-height:5em;padding:0 2.1em;
+  border-bottom:1px solid var(--pcf-line);background:white;color:var(--pcf-muted)
+}
+.pcf .pc-head.pcf-head h1{font-size:1.58em;color:var(--pcf-ink);letter-spacing:-.035em;margin:0}
+.pcf .pc-head.pcf-head>button:first-child{height:2.9em;gap:.7em}
+.pcf .pc-head.pcf-head>button:first-child svg{color:var(--pcf-ink);width:1.35em;height:1.35em}
+.pcf .pcf-overview{flex:1;min-height:0;overflow:auto;padding:0 3.75% 1.2em;scrollbar-width:thin}
+.pcf .pcf-overview .pcf-head{padding:0;border:0;gap:.5em}
+.pcf .pcf-overview .pcf-head h1{font-size:1.83em}
+.pcf .pcf-overview .pcf-head>button:last-child{border:1px solid #dedee4;border-radius:.74em;
+  margin-left:auto;font-size:.94em;gap:.45em;padding:.5em 1em;color:var(--pcf-ink)}
+.pcf-overview :is(.pcf-board,.pcf-cols){
+  display:grid;grid-template-columns:minmax(0,1.13fr) minmax(0,1fr);gap:1.7em 5.15%;align-items:start
+}
+.pcf .pcf-board>section,.pcf .pcf-cols>section{min-width:0}
+.pcf .pcf-hero{
+  grid-column:1/-1;position:relative;display:flex;align-items:center;isolation:isolate;overflow:hidden;
+  padding:1.2em 4%;border-radius:1.32em;min-height:clamp(11em,25.4vh,17em);background:linear-gradient(92deg,#fff2df 44%,#fbe3ca 82%)
+}
+.pcf .pcf-hero>div{width:61%;min-width:0;overflow-wrap:anywhere}
+.pcf .pcf-hero>i{position:absolute;inset:0;z-index:-1;
+  background:url('../../public/student-assets/desktop/sun-read.webp') right 47% / auto 123% no-repeat;
+  mask-image:linear-gradient(90deg,transparent 59%,black 77%)}
+.pcf .pcf-board[data-staff=true] .pcf-hero>i{
+  background-image:url('../../public/student-assets/desktop/sun-class.webp');background-position:right 55%;
+  background-size:auto 121%;mask-image:linear-gradient(90deg,transparent 59%,black 78%)
+}
+.pcf .pcf-board[data-studio=true] .pcf-hero{
+  background:radial-gradient(ellipse at 75% -10%,#ffeddf,transparent 48%),linear-gradient(120deg,#f6f7fc 25%,#e5ebfb)
+}
+.pcf .pcf-board[data-studio=true] .pcf-hero>i{
+  inset:5% 13% 4% auto;aspect-ratio:1;mask-image:none;
+  background:url('../../public/student-assets/desktop/sun-poses.webp') right bottom/200% 200% no-repeat
+}
+.pcf .pcf-board[data-studio=true][data-staff=true] .pcf-hero>i{background-position:left top}
+.pcf .pcf-board[data-studio=true] .pcf-hero:before,.pcf .pcf-board[data-studio=true] .pcf-hero:after{
+  content:'';position:absolute;inset:30% 2% auto auto;width:43%;height:51%;border-radius:50%;transform:rotate(-15deg);
+  border:1.5px solid #fffc;box-shadow:0 2px 7px #4462aa17,inset 0 1px 5px #fff5;z-index:-2;
+  background:linear-gradient(170deg,#fff5,transparent)
+}
+.pcf .pcf-board[data-studio=true] .pcf-hero:after{transform:rotate(16deg);top:26%;right:3%}
+.pcf .pcf-hero button.pcf-name,.pcf .pcf-hero button.pcf-switch{display:inline-flex;vertical-align:middle}
+.pcf .pcf-hero button.pcf-name{max-width:87%;gap:1em}
+.pcf .pcf-name strong{font-size:2.2em;font-weight:750;letter-spacing:-.025em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pcf .pcf-name span{font-size:.93em;background:#fffc;border:1px solid #2121231a;border-radius:2em;padding:.38em .78em;white-space:nowrap}
+.pcf .pcf-hero button.pcf-switch{color:var(--pcf-muted);padding:.6em;margin-left:.2em}
+.pcf .pcf-hero p{font-size:1.1em;color:#4f505e;margin:.65em 0 .32em;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.pcf button.pcf-number{gap:.44em;color:#555765;user-select:text;overflow-wrap:anywhere}
+.pcf button.pcf-number svg{width:.96em}
+.pcf .pcf-label{display:flex;align-items:center;justify-content:space-between;gap:.5em;margin-bottom:.75em}
+.pcf .pcf-overview h2{font-size:1.4em;font-weight:730;letter-spacing:-.025em;line-height:1.6;margin:0}
+.pcf .pcf-label button{gap:.3em;color:var(--pcf-hot);font-weight:570}
+.pcf button.pcf-row{width:100%;border-bottom:1px solid var(--pcf-line);min-height:3.56em;gap:.8em}
+.pcf button.pcf-row span{margin-right:auto}
+.pcf button.pcf-row small{color:var(--pcf-muted);font-size:.89em;overflow-wrap:anywhere}
+.pcf .pcf-row svg:last-child,.pcf .pcf-label svg:last-child{width:1em;opacity:.72}
+.pcf .pcf-board .pcf-row:last-child,.pcf .pcf-cols .pcf-row:has(+h2),.pcf .pcf-cols .pcf-row:last-child{border:0}
+.pcf .pcf-board button.pcf-highlight{width:100%;gap:1.05em;min-height:5.65em;border-radius:1em;
+  background:var(--pcf-bg);padding:.8em 1.25em;margin-bottom:.55em}
+.pcf .pcf-highlight svg:first-child{width:1.56em;height:1.56em}
+.pcf .pcf-highlight span{margin-right:auto;font-size:1.16em;font-weight:680}
+.pcf .pcf-highlight small{display:block;margin-top:.32em;color:var(--pcf-muted);font-size:.8em;font-weight:500}
+.pcf .pcf-board[data-studio=false] .pcf-jumps{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));column-gap:5%}
+.pcf .pcf-board[data-studio=false] .pcf-jumps .pcf-row:nth-child(5){border-bottom:0}
+.pcf .pcf-last{margin-top:1em}
+.pcf .pcf-board[data-studio=true] .pcf-jumps button{min-height:3.85em}
+.pcf .pcf-owner,.pcf .pcf-menu button.pcf-id,.pcf-record>div{display:flex;gap:1em;align-items:center}
+.pcf .pcf-overview button.pcf-owner{width:100%;background:#faf9f8;border-radius:.8em;color:var(--pcf-hot);padding:.95em 1.3em}
+.online-pc[data-theme=studio] .pcf-overview button.pcf-owner{background:#f7f8fa}
+.pcf .pcf-owner span,.pcf .pcf-id span{min-width:0;margin-right:auto}
+.pcf .pcf-owner strong,.pcf .pcf-id strong{color:var(--pcf-ink);font-size:1.18em}
+.pcf :is(.pcf-owner,.pcf-id) :is(strong,small){display:block;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.pcf :is(.pcf-owner,.pcf-id) small{color:var(--pcf-muted);font-size:.89em}
+.pcf-face{display:grid;place-items:center;width:2.8em;aspect-ratio:1;border-radius:50%;background:var(--sel);flex:none;color:var(--pcf-ink)}
+.pcf .pcf-cols{grid-template-columns:repeat(2,minmax(0,1fr));gap:7%;margin-top:2.9em}
+.pcf .pcf-cols h2{margin:0 0 .65em}
+.pcf .pcf-cols button+h2{margin-top:1.9em}
+.pcf .pcf-cols button.pcf-row{min-height:4.15em}
+.pcf .pcf-cols .pcf-skin{width:100%;padding:.8em 1.28em;min-height:7.4em;border-radius:1.05em;
+  margin-bottom:.85em;background:linear-gradient(105deg,#fff7ea,#f7e1c3);position:relative;overflow:hidden}
+.online-pc[data-theme=studio] .pcf .pcf-skin{background:linear-gradient(145deg,#f4f6fc 23%,#ffefe280 49%,#e6edfd 80%,#fff0e7)}
+.online-pc[data-theme=studio] .pcf .pcf-skin:before{
+  content:'';position:absolute;inset:46% 3% auto auto;width:46%;height:72%;border-radius:50%;transform:rotate(-19deg);
+  border-top:2px solid #fffe;box-shadow:0 -2px 5px #fff8;pointer-events:none}
+.pcf .pcf-skin span{margin-right:auto;font-size:1.36em;font-weight:690}
+.pcf .pcf-skin small{display:block;font-size:.66em;color:var(--pcf-muted);margin-bottom:.35em;font-weight:500}
+.pcf .pcf-skin i{width:32%;height:6.2em;
+  background:url('../../public/student-assets/desktop/sun-poses.webp') right bottom/12.4em 12.4em no-repeat;max-width:6.2em}
+.online-pc[data-theme=studio] .pcf .pcf-skin i{background-position:left top}
+.pcf-layout{flex:1;min-height:0;display:grid;grid-template-columns:22.6% minmax(0,1fr);grid-template-rows:minmax(0,1fr)}
+.pcf-menu,.pcf-body{min-height:0;min-width:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.pcf .pcf-menu{border-right:1px solid var(--pcf-line);padding:.65em 5.5% 1em}
+.pcf .pcf-menu>button{justify-content:flex-start;text-align:left;min-height:3.1em;width:100%;padding:.45em .84em;gap:.65em;border-radius:.7em;font-size:.98em}
+.pcf .pcf-menu button[aria-current=page]{background:var(--sel);font-weight:680}
+.pcf .pcf-menu button.pcf-id{padding:.6em .35em 1.25em;border-bottom:1px solid var(--pcf-line);border-radius:0;margin-bottom:1em}
+.pcf .pcf-menu button:is(:nth-child(6),:nth-child(8)){margin-top:1.9em;position:relative}
+.pcf .pcf-menu button:is(:nth-child(6),:nth-child(8)):before{
+  content:'';position:absolute;left:0;right:0;top:-1em;border-top:1px solid var(--pcf-line)}
+.pcf .pcf-body{display:flex;flex-direction:column;padding:2.6em 3.4em 2em}
+.pcf .pcf-body[data-editor=true]{padding:0;overflow:hidden}
+.pcf .pcf-body>.pf-root{margin:0;padding:0;max-width:none;width:100%;font-size:inherit}
+.pcf-record{width:100%;max-width:48em;margin-inline:auto}
+.pcf-record>div{background:var(--pcf-bg);border-radius:1em;padding:1.25em 1.55em}
+.pcf-record strong{font-size:1.37em}
+.pcf-record dl{margin:1.5em 0 2em}
+.pcf-record dl>div{display:flex;justify-content:space-between;gap:1em;border-bottom:1px solid var(--pcf-line);padding:1.1em 0}
+.pcf-record dd{margin:0;overflow-wrap:anywhere}
+.pcf-record dt{color:var(--pcf-muted);flex:none}
+@container account (max-width:1100px){
+  .pcf .pcf-body{padding:1.8em 2.15em}
+  .pcf .pcf-layout{grid-template-columns:15.2em minmax(0,1fr)}
+  .pcf .pcf-board{column-gap:3.5%}
+  .pcf .pcf-hero>div{width:67%}
+  .pcf .pcf-board button.pcf-row{gap:.55em}
+}
+@media(max-height:800px){
+  .pcf .pc-head.pcf-head{min-height:4.25em}
+  .pcf .pcf-hero{min-height:10.8em}
+  .pcf .pcf-board{row-gap:1.25em}
+  .pcf .pcf-board button.pcf-row,.pcf .pcf-board[data-studio=true] .pcf-jumps button{min-height:3.28em}
+}
+
+@media(max-width:1023px){
+  /* An active desktop edit keeps its columns and uses the available scroll area. */
+  .account-layout.online-pc[data-prefs]>.account-body{overflow:auto}
+  .account-layout.online-pc[data-prefs]>.account-body>.acc-root{min-width:760px}
+}
+
+
+.pcf .pcf-hero select{font:inherit;color:inherit;border:0;border-radius:0;cursor:pointer;background:transparent;
+  padding:0 .3em 0 0;max-width:100%;text-overflow:ellipsis;field-sizing:content}
+.pcf .pcf-overview .pcf-head button.pcf-library{margin-left:auto;font-size:.94em;gap:.45em;padding:.45em .7em}
+.pcf .pcf-overview .pcf-head button.pcf-library+button{margin-left:.65em}

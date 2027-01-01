@@ -1,0 +1,81 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>铃后 · PC02 桌面对照册</title>
+<style>
+*{box-sizing:border-box}body{margin:0 auto;padding:3vw 4vw 6vw;max-width:2320px;background:#f7f7f8;color:#222229;font:500 16px/1.55 "Microsoft YaHei UI","PingFang SC",sans-serif}
+h1,p,figure,h2{margin:0}h1{font-size:clamp(25px,2.8vw,38px);letter-spacing:-.03em;margin-top:6px}
+header small{color:#8e5107;font-weight:750;letter-spacing:.13em}p{font-size:15px;color:#605d62;margin:.6rem 0 1.4rem}
+nav,fieldset,footer,figcaption{display:flex;align-items:center;flex-wrap:wrap;gap:10px}nav{padding:1.05rem 0;border-block:1px solid #dedde1;gap:20px}
+fieldset{border:0;padding:0;margin:0;gap:4px}button,select,a{font:inherit;text-decoration:none;color:inherit;border-radius:10px}
+button,select,footer a{background:white;border:1px solid #dedde1;padding:.45rem .95rem;min-height:42px;cursor:pointer}
+button[aria-pressed=true]{background:#26262c;color:white;border-color:#26262c}
+#theme [aria-pressed=true][value=sunny]{background:#ffe0a1;color:#482f11;border-color:#ffcf7c}
+#theme [aria-pressed=true][value=studio]{background:#e1e6f0;border-color:#cad1dd;color:#273043}
+button:hover,select:hover,footer a:hover{border-color:#888}button:focus-visible,a:focus-visible,select:focus-visible{outline-offset:3px;outline:2px solid #a86300}
+#full{margin-left:auto;background:#fff5e3;color:#79410c;border:1px solid #f2ce8e;padding:.5rem 1rem}
+#gallery{display:grid;gap:2vw;grid-template-columns:repeat(2,minmax(0,1fr));margin:1.6rem 0}#gallery.single{grid-template-columns:1fr}
+figcaption{justify-content:space-between;padding:.25rem 0 .8rem}figcaption small{color:#686771}figure a{display:block}
+figure img{width:100%;height:auto;display:block;border:1px solid #17152013;border-radius:12px;box-shadow:0 5px 22px #22222e09}
+figure a:hover img{box-shadow:0 4px 22px #22222e1f}footer{padding-top:1.3rem;border-top:1px solid #dedde1;color:#615f64;font-size:14px}footer span{margin-right:auto}
+@media(max-width:900px){#gallery{grid-template-columns:1fr;gap:25px}nav{gap:12px}body{padding:24px 4vw}#full{margin-left:0}figcaption{gap:0}button,select{font-size:15px;padding-inline:.7rem}}
+[hidden]{display:none!important}
+</style>
+<header>
+<small>铃后　 /　 PC02</small>
+<h1>桌面框架与登录分流</h1>
+<p>本轮看左栏、页头和页面跳转。首页正文为过渡布局，PC03 继续还原。个人中心和设置的深层内容在 PC07-F 复核。</p>
+</header>
+<nav aria-label="选择对照场景">
+<fieldset id="role" aria-label="身份"><button value="teacher" aria-pressed="true">教师端</button><button value="student" aria-pressed="false">学生端</button></fieldset>
+<fieldset id="theme" aria-label="外观"><button value="sunny" aria-pressed="true">晴日</button><button value="studio" aria-pressed="false">光序</button></fieldset>
+<select id="view" aria-label="页面">
+  <option value="home">首页框架</option><option value="profile">个人中心</option><option value="settings">设置总览</option><option value="appearance">个性化预览</option><option value="account">账户菜单</option><option value="search">搜索</option>
+</select>
+<select id="size" aria-label="首页视口">
+  <option value="1024">1024 × 768</option><option value="1280">1280 × 720</option><option value="1366">1366 × 768</option><option value="1440" selected>1440 × 900</option><option value="1920">1920 × 1080</option><option value="2560">2560 × 1440</option>
+</select>
+<a id="full" target="_blank" rel="noopener">双主题对照大图 ↗</a>
+</nav>
+<main id="gallery" aria-live="polite"></main>
+<footer><span>点击图片可另开原尺寸画面。样例学校、课程和日期因版本而异。</span><a href="captures.csv">实拍清单</a></footer>
+<script>
+const byId=id=>document.getElementById(id);
+const refs={
+  teacher:{sunny:['H-03','7-71','7-27','7-69'],studio:['H-04','7-21','7-26','7-23']},
+  student:{sunny:['H-01','7-20','7-24','7-22'],studio:['H-02','7-70','7-25','7-68']}
+};
+const gallery=byId('gallery'),view=byId('view'),size=byId('size'),full=byId('full');
+function add(file,title,info) {
+  const fig=document.createElement('figure'),cap=document.createElement('figcaption'),a=document.createElement('a'),img=new Image();
+  const h=document.createElement('strong'),s=document.createElement('small');
+  h.textContent=title;s.textContent=info;cap.append(h,s);
+  a.target='_blank';a.rel='noopener';a.href=file;img.src=file;img.alt=title+' · '+info;
+  a.append(img);fig.append(cap,a);gallery.append(fig);
+}
+const value=id=>byId(id).querySelector('[aria-pressed=true]').value;
+function draw(){
+  const r=value('role'),t=value('theme'),v=view.value,home=v==='home',res=home?size.value:v;
+  const id=refs[r][t][['home','profile','appearance','settings'].indexOf(v)];
+  const dimensions=home?size.selectedOptions[0].textContent:'1440 × 900';
+  const basename=r+'-'+t+'-'+res+'.png';
+  gallery.replaceChildren();gallery.classList.toggle('single',!id);
+  size.hidden=!home;full.hidden=!id;full.href=r+(home?'':'-'+v)+'.png';
+  if(id) add('original/'+id+'.png','原版定稿',id+'　/　'+view.selectedOptions[0].textContent);
+  add('shots/'+basename,'本轮联网实拍',dimensions+(id?'':'　/　无直接原稿'));
+  if(home){
+    add('baseline/demo-'+basename,'历史演示实拍','6525db9　/　'+dimensions);
+    add('baseline/online-'+basename,'联网改前实拍','4446eeb　/　'+dimensions);
+  }
+}
+for(const button of document.querySelectorAll('fieldset button')){
+  button.onclick=()=>{
+    for(const peer of button.parentElement.children) peer.setAttribute('aria-pressed',String(button===peer));
+    draw();
+  };
+}
+view.onchange=size.onchange=draw;
+draw();
+</script>
+</html>

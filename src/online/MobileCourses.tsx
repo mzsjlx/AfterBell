@@ -196,7 +196,7 @@ export function MobileCatalog({ route, auth, go, teacher, result, openCourses }:
   </section>;
 }
 
-function EditSchedule({group:g,auth,close,reload}:Pick<DetailProps,'group'|'auth'|'reload'> & {close:()=>void}) {
+export function EditSchedule({group:g,auth,close,reload}:Pick<DetailProps,'group'|'auth'|'reload'> & {close:()=>void}) {
   const scheduled=!!g.lectureOn && g.lectureOn===g.nextOn;
   const dialog=useRef<HTMLDialogElement>(null);
   const [dirty,changed]=useState(false);

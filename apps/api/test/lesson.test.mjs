@@ -3,6 +3,50 @@ import { randomUUID } from 'node:crypto';
 import { test } from 'node:test';
 import { withAcademicDatabase, signIn } from './academic-fixture.mjs';
 
+test('Live lessons keep their own scheduled title without carrying another date or exposing the room', async () =>
+  withAcademicDatabase(async ({ db, make, passwords }) => {
+    const teacher = await signIn(make,passwords,'teacher01');
+    const student = await signIn(make,passwords,'student01');
+    const {items} = await student.academic('catalog');
+    const groupId = items.find(item=>item.code==='CIR101').id;
+    const { rows:[{today}] } = await db.query("SELECT (now() AT TIME ZONE 'Asia/Shanghai')::date::text AS today");
+    const plan = async (lectureNo,lectureTitle) => {
+      const {groupName,room,weekday,startMin,endMin,scheduleVersion} = await teacher.academic('detail',{groupId});
+      await teacher.academic('edit',{groupId,groupName,room,weekday,startMin,endMin,scheduleVersion,
+        lectureOn:today,lectureNo,lectureTitle});
+    };
+    await plan(6,'正弦稳态');
+    const first = await teacher.lesson('start',{groupIds:[groupId]});
+    await plan(7,'下次课');
+    const lessonId = first.id;
+    const detail = await student.lesson('detail',{lessonId});
+    for (const {groups:[g]} of [first,detail]) {
+      assert.equal(g.lectureNo,6);
+      assert.equal(g.lectureTitle,'正弦稳态');
+      assert.ok(!('room' in g));
+    }
+    const archive = await teacher.lesson('command',{lessonId,command:'finish'});
+    assert.equal(archive.groups[0].lectureTitle,'正弦稳态');
+    assert.ok(archive.groups[0].room);
+    // Simulate a timetable entry left over from an earlier day.
+    await db.query('UPDATE teaching_groups SET lecture_on=lecture_on-1 WHERE id=$1',[groupId]);
+    const next = await teacher.lesson('start',{groupIds:[groupId]});
+    assert.ok(!('lectureTitle' in next.groups[0] || 'lectureNo' in next.groups[0]));
+    await teacher.lesson('command',{lessonId:next.id,command:'finish'});
+    for (const [person,flag] of [[teacher,{teaching:true}],[student,{journal:true}]]) {
+      const history = patch=>person.lesson('list',{history:true,groupId,...flag,...patch});
+      assert.equal((await history({q:'第 6 讲'})).items[0].id,first.id);
+      assert.equal((await history({q:'正弦'})).total,1);
+      assert.equal((await history({q:'下次课'})).total,0);
+      assert.equal((await history({q:today})).total,2);
+      assert.equal((await history({limit:1,ascending:true})).items[0].id,first.id);
+      assert.equal((await history({limit:1,ascending:true,offset:1})).items[0].id,next.id);
+      assert.equal((await history({limit:1})).items[0].id,next.id);
+    }
+    await student.lesson('list',{history:true,ascending:'true'},400);
+    await student.lesson('list',{history:true,q:'a'.repeat(81)},400);
+  }));
+
 test('P04 independent lessons, classroom access, check-in and recovery', async t => withAcademicDatabase(async env => {
   const { db, make, passwords, restart } = env;
   const login = name => signIn(make,passwords,name);
@@ -125,6 +169,11 @@ test('P04 independent lessons, classroom access, check-in and recovery', async t
     const assignment=school.assignments.find(r=>r.groupId===groups[1] && r.memberId===lead.user.active.memberId);
     await admin.academic('admin-review',{id:assignment.id,status:'revoked',canPublish:false});
     await read(lead,combined.id,404);
+    const search={history:true,journal:true,q:second.groups[0].groupName};
+    // The merged class is still in both students' archives, but only one belongs to both groups.
+    assert.equal((await one.lesson('list',search)).items[0].id,combined.id);
+    assert.equal((await two.lesson('list',search)).allCount,0);
+    assert.equal((await two.lesson('list',{...search,q:first.groups[0].groupName})).allCount,2);
     const again=await start(a,[groups[0]]);
     assert.ok(again.id!==first.id && again.present===0);
     const {rows}=await db.query('SELECT action FROM lesson_events WHERE lesson_id=$1 ORDER BY version DESC',[combined.id]);

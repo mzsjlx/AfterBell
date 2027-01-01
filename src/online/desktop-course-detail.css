@@ -1,0 +1,176 @@
+/* PC04-A · L-02 / 5-01 and the class transition from 1-01. */
+.online-pc .pc-head:has(.pcd-switch) .theme-button { order:1; margin-left:0 }
+.online-pc .pc-head:has(.pcd-switch) h1 { flex:none; font-size:1.31em; font-weight:620 }
+.online-pc .pcd-crumb { font-size:1.36em; font-weight:700; overflow:hidden; white-space:nowrap; text-overflow:ellipsis }
+.online-pc .pcd-crumb::before { content:'/'; color:var(--sub); margin-right:1em; font-weight:450 }
+.online-pc .pc-head .pcd-switch {
+  flex:none; margin-left:auto; gap:.6em; padding:0 1.1em; min-height:2.55em; font-size:1.06em; font-weight:590;
+  border-radius:4em; border:1px solid #29273038
+}
+.online-pc .pc-head .pcd-switch:hover { background:var(--hover) }
+.online-pc .pc-course-detail { min-width:0; color:var(--ink) }
+.online-pc .pc-course-detail button:focus-visible { outline:2px solid var(--accent); outline-offset:-2px }
+.online-pc .pcd-banner {
+  background:linear-gradient(105deg,#fff1de,#ffdfbf 58%,#f7cdae); padding:1.68em 3.8%; border-radius:1.35em;
+  min-height:clamp(16em,33.3vh,21em); isolation:isolate; position:relative; overflow:hidden;
+  display:flex; flex-direction:column; justify-content:center; align-items:flex-start
+}
+.online-pc .pcd-banner::before {
+  content:''; position:absolute; inset:0 5% 0 auto; aspect-ratio:16/9; max-width:59%; z-index:-1;
+  background:url('../../public/student-assets/desktop/sun-read.webp') right center/cover no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#000 42%,#000 87%,transparent)
+}
+.online-pc .pc-course-detail[data-teaching=true] .pcd-banner::before {
+  /* Only the empty classroom artwork (808,97)–(1563,453) in the 1585×992 design.
+     Keep all labels, controls and numbers outside the background viewport. */
+  inset:0 0 0 auto; aspect-ratio:auto; width:58.5%; max-width:none;
+  background:url('./pc-classroom-1-02.png') 97.35% 15.25% / 209.94% 278.65% no-repeat;
+  mask-image:linear-gradient(90deg,transparent,#0007 12%,#000 31%)
+}
+.online-pc[data-theme=studio] .pc-course-detail .pcd-banner {
+  background:radial-gradient(ellipse at 75% 30%,white,#f2f5fb 36%,#fff6ec 63%,#fdfdff 78%);
+  border-radius:1em
+}
+.online-pc[data-theme=studio] .pc-course-detail .pcd-banner::before {
+  inset:4% 8% 7% auto; aspect-ratio:1; max-width:37%; mask-image:none;
+  background:url('../../public/student-assets/desktop/sun-poses.webp') left bottom/200% no-repeat;
+  filter:drop-shadow(0 .65em .9em #79542423)
+}
+.online-pc[data-theme=studio] .pc-course-detail[data-teaching=true] .pcd-banner::before { width:auto; background-position:right top }
+.online-pc[data-theme=sunny] .pc-course-detail[data-teaching=true] .pcd-banner {background:linear-gradient(105deg,#fbefe3,#fffcf8 46%,#ebc698)}
+.online-pc[data-theme=sunny] .pc-course-detail[data-teaching=true] .pcd-banner:has(.ls-extra[open])::before {
+  top:auto; height:19em; mask-image:linear-gradient(90deg,transparent,#000 35%),linear-gradient(transparent,#000 25%); mask-composite:intersect
+}
+.online-pc[data-theme=sunny] .pc-course-detail[data-teaching=true] .edu-hero {
+  width:53%; text-shadow:0 0 .55em #fffbf4,0 0 .24em white
+}
+.online-pc .pcd-banner .edu-hero {
+  padding:0; background:none; display:flex; flex-direction:column; gap:.45em; width:64%; font-size:1.18em
+}
+.online-pc .pcd-banner .edu-hero :is(i,b,span) { font:inherit; color:inherit }
+.online-pc .pcd-banner .edu-hero p { margin:0; color:#393639; line-height:1.5 }
+.online-pc .pcd-banner .edu-hero p svg { display:inline-block; margin-right:.52em; vertical-align:-.15em }
+.online-pc .pcd-banner .edu-hero .pcd-title {
+  font-size:clamp(1.83em,3.33vw,2.7em); font-weight:770; letter-spacing:-.03em; line-height:1.25;
+  text-wrap:balance; margin:0; color:#201e20
+}
+.online-pc .pcd-banner .ls-entry { margin-top:1.55em; max-width:64% }
+.online-pc .pcd-banner :is(.primary,.ls-empty,.pcd-pending) {
+  min-height:2.8em; min-width:9.8em; width:fit-content; padding:.45em 1.5em; border-radius:3em;
+  font-size:1.16em; color:#211e19; font-weight:680; gap:.78em; margin:0;
+  background:linear-gradient(112deg,#ffcd55,#ffbc38 68%,#ffda67); box-shadow:inset 0 1px 1px #fff8
+}
+.online-pc .pc-course-detail[data-teaching=false] .ls-entry .primary {font-size:1.32em}
+.online-pc .pcd-banner :is(.ls-empty,.pcd-pending) { font-weight:590; background:#ffffffa8 }
+.online-pc .pcd-banner .pcd-pending { margin-top:1em; display:flex; align-items:center; justify-content:center }
+.online-pc .pcd-banner .ls-entry .primary svg { order:1; width:1.15em; height:1.15em }
+.online-pc .pcd-banner .ls-entry .primary:hover { color:#181515 }
+.online-pc[data-theme=studio] .pcd-banner .ls-entry .primary {
+  color:white; background:linear-gradient(155deg,#2c2c31,#111114)
+}
+.online-pc .pc-course-detail .ls-extra { margin-top:1em }
+.online-pc .pcd-columns {
+  display:grid; grid-template-columns:minmax(0,1fr) minmax(0,1fr); gap:1.8em;
+  margin:2.15em 0 0; padding:0 .5em
+}
+.online-pc .pcd-columns section + section { padding-left:1.9em; border-left:1px solid var(--line) }
+.online-pc .pcd-columns header,.online-pc .pcd-dialog header {
+  display:flex; align-items:center; gap:1em; min-height:2.7em
+}
+.online-pc .account-body .pc-course-detail h2 {
+  font-size:1.86em; font-weight:740; color:inherit; margin:0; line-height:1.4; letter-spacing:-.03em
+}
+.online-pc .pcd-columns header button { margin-left:auto; min-height:2.55em; gap:.22em; font-size:1.06em; color:var(--sub) }
+.online-pc .pcd-columns :is(header,button) svg:last-child { width:1.02em; height:1.02em }
+.online-pc .pcd-columns p { color:var(--sub); margin:1.75em .5em 2em }
+.online-pc .pcd-columns em { font-style:normal; color:var(--hot); font-weight:520 }
+.online-pc .pcd-columns button:hover,.online-pc .pcd-actions button:hover { color:var(--hot) }
+.online-pc .pcd-columns :is(.pcd-row,.pcd-recent) {
+  display:flex; width:100%; align-items:center; justify-content:flex-start; gap:.86em; padding:.78em .42em;
+  min-height:4.16em; font-size:1.22em; border-bottom:1px solid var(--line); text-align:left
+}
+.online-pc .pcd-columns button b { font-weight:610; overflow-wrap:anywhere; display:block }
+.online-pc .pcd-columns button>small { flex:none; margin-left:auto; font-size:.94em; color:var(--sub) }
+.online-pc .pcd-columns button>small+svg { margin-left:-.3em }
+.online-pc .pcd-columns button span small { margin-top:.18em; color:var(--sub) }
+.online-pc .pcd-columns .pcd-recent { padding:.78em .5em 1.2em; gap:1.18em }
+.online-pc .pcd-columns .pcd-recent>span:nth-child(2) { flex:1; min-width:0 }
+.online-pc .pcd-recent progress {
+  display:block; height:.44em; margin-top:1em; width:100%; border:0; border-radius:1em; background:var(--line)
+}
+.online-pc .pcd-recent progress::-webkit-progress-bar { background:var(--line); border-radius:1em }
+.online-pc .pcd-recent progress::-webkit-progress-value { background:linear-gradient(90deg,#ffbf3d,#ff960b); border-radius:1em }
+.online-pc .pcd-cover {
+  flex:none; width:7.55em; height:9em; font-weight:600; padding:1.28em .75em 0 1.1em;
+  font-size:.645em; border-radius:.2em; overflow:hidden; line-height:1.45; color:#23334c;
+  box-shadow:0 4px 8px #2b313820,inset 2px 0 2px #0001;
+  background:linear-gradient(90deg,#0001,transparent 5%,#fff4 6%,#0002 7%,transparent 8%),
+    radial-gradient(ellipse 62% 30% at 92% 107%,#83b4ed66 96%,#fffc 97%,transparent 100%),
+    radial-gradient(ellipse 78% 40% at 10% 110%,#83b4ed55 96%,#fffc 97%,transparent 100%),
+    linear-gradient(135deg,#d6edff,#bad6f4)
+}
+.online-pc .pcd-columns header.pcd-tasks { margin-top:1.2em }
+.online-pc .account-body .pcd-tasks h2 { font-size:1.53em }
+.online-pc .pcd-columns .pcd-task { font-size:1.08em; min-height:4.1em; padding-block:.68em }
+.online-pc .pcd-point {
+  width:100%; min-height:3.55em; position:relative; display:flex; justify-content:flex-start; align-items:center;
+  gap:1em; margin:.5em 0; padding:.6em 1em .6em 3em; font-size:1.08em; text-align:left
+}
+.online-pc .pcd-point::before {
+  content:''; position:absolute; left:1.4em; top:-.6em; bottom:0; width:1px; background:var(--line)
+}
+.online-pc .pcd-point:first-of-type:not(button)::before { top:50% }
+.online-pc .pcd-point:last-child::before { bottom:50% }
+.online-pc .pcd-point::after {
+  content:''; position:absolute; top:50%; left:1.4em; transform:translate(-50%,-50%);
+  width:.74em; height:.74em; border-radius:50%; background:var(--line); border:2px solid white
+}
+.online-pc .pcd-point time,.online-pc .pcd-point small { flex:none; font-size:.94em }
+.online-pc .pcd-point small { margin-left:auto; color:var(--sub) }
+.online-pc div.pcd-point { background:var(--hover); border-radius:.85em }
+.online-pc div.pcd-point::after { background:#ff990e }
+.online-pc div.pcd-point small,.online-pc .pcd-retry { color:var(--hot) }
+.online-pc .pcd-actions {
+  display:flex; align-items:center; gap:1.25em; flex-wrap:wrap; margin:2em .5em 0;
+  border-top:1px solid var(--line); padding-top:.86em; color:var(--sub)
+}
+.online-pc .pcd-actions p { margin-right:auto; font-size:.94em }
+.online-pc .pcd-actions>button {
+  border:0; background:none; width:auto; padding:.25em .52em; min-height:2.8em; font-size:.98em; gap:.48em
+}
+.online-pc .pcd-actions .edu-code { flex:1 0 100%; justify-items:start }
+.online-pc .pc-course-detail dialog {
+  position:fixed; inset:0; width:min(95vw,580px); max-width:none; margin:auto; padding:0; color:var(--ink);
+  max-height:92dvh; border:0; background:white; border-radius:1.22em; box-shadow:0 15px 80px #15172821
+}
+.online-pc .pc-course-detail dialog::backdrop { background:#12182945; backdrop-filter:blur(5px) }
+.online-pc .pcd-dialog section { display:flex; flex-direction:column; max-height:88dvh; padding:1.45em; gap:.9em }
+.online-pc .pc-course-detail dialog h2 { font-size:1.35em; margin-right:auto }
+.online-pc .pc-course-detail dialog .ms-panel { max-height:90dvh }
+.online-pc .pc-course-detail dialog .ms-body { scrollbar-width:thin }
+.online-pc .pc-course-detail dialog .ms-body::-webkit-scrollbar { display:block; width:8px }
+.online-pc .pcd-dialog header button { width:2.6em; height:2.6em }
+.online-pc .pcd-dialog .edu-search { flex:none }
+.online-pc .pcd-options { overflow:auto; min-height:0; overscroll-behavior:contain; scrollbar-width:thin }
+.online-pc .pcd-options button {
+  display:flex; width:100%; padding:.86em 1.08em; text-align:left; border-radius:.68em;
+  justify-content:space-between; font-size:1.06em; font-weight:600
+}
+.online-pc .pcd-options button:is([aria-current],:hover) { background:var(--hover) }
+.online-pc .pcd-options button small { font-weight:480; color:var(--sub); margin-top:.2em }
+@media(max-width:1199px),(max-height:800px) {
+  .online-pc .pcd-banner { min-height:clamp(13.6em,31vh,17em); padding-block:1.2em }
+  .online-pc .pcd-banner .edu-hero { font-size:1.05em; gap:.34em }
+  .online-pc .pcd-banner .ls-entry { margin-top:1em }
+  .online-pc .pcd-columns { font-size:.93em; margin-top:1.4em }
+  .online-pc .pcd-columns .pcd-row { min-height:3.8em; padding-block:.64em }
+  .online-pc .pcd-columns .pcd-recent { padding-block:.55em .8em }
+  .online-pc .pcd-columns header.pcd-tasks { margin-top:.84em }
+}
+@media(max-width:1199px) {
+  .online-pc .pcd-columns { gap:1em }
+  .online-pc .pcd-columns section + section { padding-left:1.2em }
+  .online-pc .pcd-columns header { gap:.55em }
+  .online-pc .account-body .pc-course-detail h2 { font-size:1.48em }
+  .online-pc .pcd-columns header button { font-size:.95em }
+}

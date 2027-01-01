@@ -7,7 +7,8 @@ import { trialVersion, wifiTrial } from './AndroidTrial';
 import type { Controls } from './auth';
 
 export function Login({ auth }: { auth: Controls }) {
-  const [mode, choose] = useState<'phone' | 'password' | 'qr' | 'reset'>(trialVersion ? 'password' : 'phone');
+  const passwordOnly = wifiTrial || document.documentElement.dataset.lessonTrial === 'password';
+  const [mode, choose] = useState<'phone' | 'password' | 'qr' | 'reset'>(passwordOnly || trialVersion ? 'password' : 'phone');
   const notice = useRef<HTMLDialogElement>(null);
   const resetting = mode === 'reset';
   function toggle(view: typeof mode) {
@@ -17,8 +18,8 @@ export function Login({ auth }: { auth: Controls }) {
 
   return <>
     <h1>{resetting ? '找回密码' : '欢迎来到铃后'}</h1>
-    {wifiTrial && <p className="trial-signin">Wi-Fi 联测 · 仅限临时密码账号</p>}
-    {!resetting && !wifiTrial && <div className="modes login-methods">
+    {passwordOnly && <p className="trial-signin">Wi-Fi 联测 · 仅限临时密码账号</p>}
+    {!resetting && !passwordOnly && <div className="modes login-methods">
       <button type="button" disabled={auth.busy} aria-pressed={mode === 'phone'} onClick={() => toggle('phone')}>手机号登录</button>
       <button type="button" disabled={auth.busy} data-trial-back={trialVersion && mode === 'qr' ? 'page' : undefined}
         aria-pressed={mode === 'password'} onClick={() => toggle('password')}>密码登录</button>
@@ -46,7 +47,7 @@ export function Login({ auth }: { auth: Controls }) {
       <fieldset disabled={auth.busy}>
         <div className="fields" key={mode}>
           {mode === 'password' ? <>
-            <Field label="账号" placeholder={wifiTrial ? '临时账号' : '账号或手机号'} icon={UserRound} name="account"
+            <Field label="账号" placeholder={passwordOnly ? '临时账号' : '账号或手机号'} icon={UserRound} name="account"
               autoComplete="username" maxLength={128} autoCapitalize="off" spellCheck={false} />
             <Password label="密码" />
           </> : <PhoneCode auth={auth} purpose={resetting ? 'reset' : 'login'} />}
@@ -55,7 +56,7 @@ export function Login({ auth }: { auth: Controls }) {
         {!resetting && <>
           <div className="options">
             <label><input type="checkbox" name="personal" />这是我的个人设备</label>
-            {!wifiTrial && <button type="button" onClick={() => toggle('reset')}>忘记密码</button>}
+            {!passwordOnly && <button type="button" onClick={() => toggle('reset')}>忘记密码</button>}
           </div>
           <div className="consent">
             <label>

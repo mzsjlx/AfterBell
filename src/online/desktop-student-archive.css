@@ -1,0 +1,206 @@
+/* PC07-A. Preserve the recorded date, course context and current page at every width. */
+.account-layout.online-pc>.account-body:has(.psj),.account-layout.online-pc .account-body>.acc-root:has(.psj) {
+  margin:0;max-width:none;width:100%;min-width:0;padding:0
+}
+.online-pc .account-body:has(.psj)>.pc-head {display:none}
+.online-pc .account-body:has(.psj)>.ls-float {position:static;margin:1em}
+.online-pc .account-body:has(>.ls-float) .psj {height:calc(100dvh - 5.5rem)}
+.online-pc .edu-body.psj {
+  --bg:#fffaf8;--line:#e6e1e0;--quiet:#554f51;--hilite:#ffb317;--em:#904600;
+  --tint:#ffefd2;--cta:linear-gradient(115deg,#ffd47d,#ffc051);--on-cta:#17110b;
+  --serif:'Noto Serif CJK SC','STSong','SimSun',serif;--pad:clamp(19px,2vw,56px);
+  display:block;min-width:0;height:100dvh;min-height:540px;gap:0;line-height:1.5;padding:0 var(--pad);
+  color:#181617;background:var(--bg);font-size:clamp(15px,min(1.52vw,2.49vh),30px);overflow-wrap:anywhere
+}
+.online-pc[data-theme=studio] .edu-body.psj {
+  --bg:#fff;--line:#e3e3e9;--quiet:#5b5b65;--hilite:#212124;--em:#a94500;--tint:#f0f0f5;
+  --cta:linear-gradient(135deg,#39393e,#101013);--on-cta:white;--serif:"Microsoft YaHei",sans-serif;
+  color:#121216;background:linear-gradient(#fbfbfe,white 78%)
+}
+.online-pc .psj :is(h1,h2,h3,p,small,em) {margin:0;color:inherit;letter-spacing:normal;font-weight:inherit;line-height:1.47}
+.online-pc .psj small {font-size:.92em;color:var(--quiet)}
+.online-pc .psj :is(h1,h2,h3) {font-weight:725}
+.online-pc .psj h1 {font-size:1.56em}
+.online-pc .psj h2 {font-size:1.61em}
+.online-pc .psj h3 {font-size:1.31em}
+.online-pc .psj p {white-space:pre-wrap;line-height:1.7}
+.online-pc .psj button {
+  display:inline-flex;align-items:center;justify-content:center;flex:none;gap:.41em;min-height:2.08em;min-width:0;
+  background:none;border:0;font:inherit;line-height:1.44;font-weight:560;color:inherit;padding:.2em .35em;border-radius:.44em
+}
+.online-pc .psj button:disabled {opacity:.44;cursor:default}
+.online-pc .psj button:enabled:hover {color:var(--em)}
+.online-pc .psj :is(button,input,select):focus-visible {outline:2px solid var(--em);outline-offset:-2px}
+.psj svg {width:1.2em;height:1.2em;flex:none;vertical-align:middle;stroke-width:1.85}
+.online-pc .psj button.psj-fill {
+  color:var(--on-cta);font-weight:700;background:var(--cta);padding:.29em 1.26em;border-radius:2em;min-height:2.26em
+}
+.online-pc .psj button.psj-fill:hover {filter:brightness(.95)}
+.psj-list,.psj-detail {display:flex;flex-direction:column;height:100%;min-width:0}
+.psj :is(.psj-bar,.psj-line,.psj-tools,.psj-pages,.psj-meta,.psj-assist,.psj-class,.psj-tabs) {
+  display:flex;align-items:center;gap:.82em;min-width:0;flex:none
+}
+.psj .psj-line {justify-content:space-between}
+.psj-bar {min-height:8.7vh}
+.psj-bar h1 {margin-right:auto!important}
+.online-pc .psj-bar>button:first-child {padding-left:0}
+.psj .psj-class {gap:.4em}
+.psj .psj-bar :is(.edu-search,select),.psj select {
+  display:inline-flex;flex:none;gap:.34em;align-items:center;border:1px solid var(--line);background:transparent;
+  font:inherit;color:inherit;border-radius:2em;height:2.28em;font-size:.94em;margin:0;padding:0 .76em;min-width:0
+}
+.psj .psj-bar .edu-search {width:clamp(9em,16vw,16em);flex-direction:row-reverse}
+.online-pc .psj .psj-bar .edu-search input {
+  background:transparent;min-width:0;height:100%;width:100%;font:inherit;color:inherit;border:none;padding:0
+}
+.online-pc .psj .psj-bar .edu-search button {padding:0;border:none;color:inherit;position:static}
+.psj .psj-bar .edu-search:focus-within {border-color:var(--em)}
+.psj .psj-bar select {max-width:21vw;cursor:pointer;text-overflow:ellipsis}
+.psj .psj-bar select[aria-label="查找学期的班级"] {max-width:10.5em}
+.psj .psj-bar .psj-bookmark {margin-left:auto}
+.psj .psj-bookmark[aria-pressed=true] svg {color:#e79600}
+.online-pc[data-theme=studio] .psj .psj-bookmark[aria-pressed=true] svg {color:var(--hilite)}
+.psj-bar>strong {white-space:nowrap}
+.psj-bar>b,.psj-record :is(b,strong,small),.psj-meta>small,.psj-detail>.psj-line h1,.psj-hero h2 {
+  display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0
+}
+.psj-hero {
+  position:relative;flex:none;overflow:hidden;isolation:isolate;margin:.23em 0 .54em;min-height:28.5vh;
+  padding:1.36em 1.75em;background:linear-gradient(100deg,#fff0df,#ffebd8 37%,#fbdab7);border-radius:1.1em
+}
+.psj-hero:before {
+  content:"";position:absolute;z-index:-1;inset:0 0 0 40%;background:url('../../public/student-assets/desktop/archive-window.png') center / cover no-repeat;
+  mask-image:linear-gradient(to right,transparent,black 22%)
+}
+.online-pc[data-theme=studio] .psj-hero {background:linear-gradient(110deg,#efeff6,#fff 62%);min-height:26.4vh}
+.online-pc[data-theme=studio] .psj-hero:before {
+  background:url('../../public/student-assets/desktop/summary-reading.png') 78% center / auto 112% no-repeat;
+  mask-image:linear-gradient(to right,transparent,black 29%,black 89%,transparent)
+}
+.psj-hero>span {font-size:1em;font-weight:550}
+.online-pc .psj .psj-hero h2 {font-size:2.12em;margin:.14em 0 .53em;width:57%;font-weight:755}
+.online-pc .psj .psj-hero .psj-fill {font-size:1.17em}
+.psj .psj-tabs {gap:2em;border-bottom:1px solid var(--line);min-height:7.3vh}
+.online-pc .psj-tabs>button {
+  position:relative;color:var(--quiet);padding:.52em .36em;font-size:1.12em;font-weight:540;align-self:stretch
+}
+.online-pc .psj-tabs>button[aria-pressed=true] {color:inherit;font-weight:720}
+.psj-tabs>button[aria-pressed=true]::after {
+  content:"";position:absolute;bottom:-1px;left:0;right:0;height:.25em;background:var(--hilite);border-radius:.2em
+}
+.psj .psj-tools {margin-left:auto;font-size:.94em;gap:.62em}
+.psj-tools .psj-month {display:inline-flex;position:relative;align-items:center;gap:.4em}
+.psj-month:focus-within {outline:2px solid var(--em)}
+.psj .psj-month input {cursor:pointer;position:absolute;inset:0;opacity:0;width:100%;height:100%;min-width:0}
+.psj-month input::-webkit-calendar-picker-indicator {width:100%;position:absolute;inset:0;height:100%;cursor:pointer}
+.psj .psj-rows {overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column}
+.psj-row {position:relative;border-bottom:1px solid var(--line);display:flex;min-height:3.85em;flex:1;max-height:11.4vh}
+.psj-row:hover {background:var(--tint)}
+.online-pc .psj-row button.psj-record {
+  display:grid;grid-template-columns:12% 14% minmax(0,1fr) 11%;width:100%;gap:0;text-align:left;line-height:1.3;padding:0 .67em
+}
+.psj-record time {font:700 1.86em/1.2 var(--serif);font-variant-numeric:tabular-nums}
+.psj-record>span {text-align:center;border-left:1px solid #d4ced1;line-height:1.25}
+.psj-record>svg {justify-self:end}
+.psj-record>div {min-width:0}
+.psj-record strong {font-size:1.14em;font-weight:670}
+.psj-record small {margin-top:.1em}
+.psj-row>.psj-bookmark {position:absolute;top:50%;right:5.4%;transform:translateY(-50%);font-size:1.16em!important}
+.psj .psj-pages {justify-content:center;min-height:9.8vh;gap:.5em}
+.online-pc .psj .psj-pages button {width:1.87em;min-height:1.82em;border-radius:.52em;font-size:.93em}
+.online-pc .psj .psj-pages button[aria-current=page] {background:var(--hilite);color:var(--on-cta);font-weight:660}
+
+/* 8-08/09 use an unadorned white sheet when no lessons are available yet. */
+.psj-list:is([data-state=loading],[data-state=failed]) {
+  background:white;margin-inline:calc(-1 * var(--pad));padding-inline:var(--pad)
+}
+.psj-list:is([data-state=loading],[data-state=failed]) .psj-bar {min-height:9.4vh;border-bottom:1px solid var(--line)}
+.psj-transient {display:flex;flex-direction:column;flex:1;padding:4vh .5em}
+.psj-transient>.psj-line {margin:1em 0;font-size:1.08em}
+.psj .psj-empty {display:flex;align-items:center;justify-content:center;flex:1;flex-direction:column;gap:1em;padding-bottom:4vh}
+.psj-empty .psj-bunny {width:7.4em;height:7.4em;background:url('../../public/student-assets/desktop/sun-poses.webp') left bottom / 200% 200% no-repeat}
+.psj-empty b {font-size:1.16em}
+.psj-empty button.psj-fill {border-radius:.48em;font-size:.94em}
+.psj-skeleton>div {padding:2.5vh 0;border-bottom:1px solid var(--line);display:grid;align-items:center;grid-template-columns:1fr 6fr 1.45fr;gap:1.6em}
+.psj-skeleton i {display:block;border-radius:1em;height:.61em;background:#edeef2}
+.psj-skeleton span i:first-child {width:81%}
+.psj-skeleton span i+i {width:59%;margin-top:.48em;height:.53em}
+.psj-skeleton>div:nth-child(even) span i:first-child {width:92%}
+
+/* 6-02 to 6-04. The note and the resources scroll independently. */
+.online-pc .psj .psj-detail .psj-bar {gap:.8em;min-height:8.35vh;font-size:1.12em}
+.online-pc .psj .psj-detail>.psj-line h1 {font-size:1.92em;font-weight:735}
+.online-pc .psj .psj-detail>.psj-line button {font-size:1.09em;padding-right:0}
+.online-pc .psj .psj-meta {gap:1em;color:var(--quiet);min-height:2em}
+.online-pc .psj .psj-meta small {margin-right:auto;font-size:.97em}
+.online-pc .psj .psj-meta button {font-size:.87em;padding-inline:0}
+.psj .psj-panes {height:0;flex:1;display:grid;grid-template-rows:minmax(0,1fr);grid-template-columns:minmax(0,55fr) minmax(0,45fr);margin:2.4vh 0 4vh}
+.psj-panes>.psj-content {min-height:0;display:flex;flex-direction:column;padding-right:1.2em}
+.psj-panes>.psj-related {border-left:1px solid var(--line);padding-left:1.62em}
+.psj-panes .psj-scroll {min-height:0;min-width:0;overflow:auto;flex:1;padding-block:.36em .82em}
+.psj-notes article {display:flex;gap:1.02em;margin-bottom:1.41em;padding-left:.23em}
+.psj-notes article>div {min-width:0;flex:1}
+.psj-notes article em {font:italic 700 1.75em/1.28 Georgia,serif!important;color:var(--em)!important}
+.psj-notes article h3 {margin-bottom:.13em!important}
+.psj-notes article p[data-formula=true] {
+  font:italic 1.59em/1.45 Georgia,serif;color:var(--em);margin-top:.18em;text-align:center
+}
+.psj .psj-assist {padding-top:.65em;font-size:1.08em;gap:.48em}
+.psj .psj-assist>svg {width:2.47em;height:2.47em;stroke-width:1.44}
+.online-pc .psj .psj-assist button.psj-fill {background:linear-gradient(120deg,#ffe5a7,#ffcd67);padding-inline:1.43em}
+.online-pc[data-theme=studio] .psj .psj-assist button.psj-fill {background:var(--cta)}
+.psj .psj-panes h3>button {font-weight:inherit;padding:0;min-height:1.65em}
+.psj .psj-panes h3>button svg {width:.92em;height:.92em;color:var(--quiet)}
+.psj-panes>.psj-related h3:not(:first-child) {margin-top:1em}
+.online-pc .psj .psj-panes :is(.psj-material,.psj-task) {
+  width:100%;gap:1.16em;justify-content:flex-start;text-align:left;border-bottom:1px solid var(--line);
+  border-radius:0;min-height:4.1em;padding:.63em .2em
+}
+.psj-panes :is(.psj-material,.psj-task)>span {display:grid;flex:1;gap:.15em}
+.psj-panes :is(.psj-material,.psj-task)>svg:first-child {width:1.58em;height:1.58em}
+.psj-panes :is(.psj-material,.psj-task) b {font-size:1.05em}
+.online-pc .psj .psj-panes .psj-material:has(.psj-cover) {display:grid;grid-template-columns:auto minmax(0,1fr) auto;row-gap:.65em}
+.online-pc .psj .psj-material>.psj-cover {
+  grid-column:1/-1;display:flex;flex-direction:column;align-items:start;justify-content:center;
+  gap:.7em;padding:1em 42% 1em 1.2em;min-height:10em;border-radius:.48em;overflow:hidden;
+  border:1px solid var(--line);background:linear-gradient(90deg,#fffaf5 0 41%,#fffaf500 78%),url('../../public/student-assets/desktop/archive-autumn.png') right center/auto min(100%,12em) no-repeat;
+  font-size:.92em;color:#2a231f
+}
+.online-pc[data-theme=studio] .psj .psj-material>.psj-cover {background-color:white;background-blend-mode:luminosity,normal;filter:grayscale(.78)}
+.psj .psj-cover span {font:500 .88em/1.55 var(--serif);overflow-wrap:anywhere}
+.psj .psj-cover b {border-bottom:2px solid var(--hilite);padding-bottom:.45em}
+.psj-panes .psj-task small+small {margin-top:.61em}
+.online-pc .psj-panes .psj-line h3 {display:flex;gap:.44em;align-items:center}
+.online-pc .psj-panes .psj-line em {font-size:1.15em;font-weight:640;color:var(--em);font-style:italic}
+.online-pc .psj-panes h2 {margin:.45em 0 1.32em;white-space:pre-wrap}
+.psj .psj-panes p.psj-reply {border-left:2px solid var(--hilite);margin:1.4em 0 1em;padding-left:1.08em}
+.online-pc .psj-panes button.psj-doubt {
+  display:flex;flex-direction:column;align-items:stretch;text-align:left;width:100%;min-height:5.8em;
+  border-bottom:1px solid var(--line);border-radius:0;padding:1.11em .32em;gap:.58em
+}
+.psj-doubt span {display:flex;justify-content:space-between;align-items:center;gap:.4em}
+.psj-doubt small[data-pending=true] {color:var(--em)}
+.psj .psj-panes button.psj-doubt[aria-pressed=true] {background:var(--tint)}
+.psj .psj-panes button.psj-doubt+button:not(.psj-doubt) {margin-top:1em}
+.psj-notes .psj-excerpt {position:relative;isolation:isolate;min-height:31.2vh;padding-top:1.1em}
+.psj-notes .psj-excerpt::after {
+  content:"";position:absolute;z-index:-1;inset:0 0 0 12%;background:url('../../public/student-assets/desktop/archive-autumn.png') right center/auto min(100%,12em) no-repeat;
+  mask-image:linear-gradient(to left,black 0 5em,transparent 11em)
+}
+.psj-notes .psj-excerpt p {font:600 1.42em/1.7 var(--serif);max-width:62%;text-wrap:pretty}
+.psj-notes .psj-excerpt small:before {content:"";display:block;width:2.4em;height:.23em;background:var(--hilite);margin:1.1em 0}
+.online-pc .psj-notes[data-prose=true] article {margin:.91em 0;padding-left:1.04em;border-left:.18em solid var(--hilite)}
+.online-pc .psj-notes[data-prose=true] h3 {font-size:1.14em}
+.online-pc .psj-notes[data-prose=true] article h3 {font-size:1.01em;margin:0}
+.online-pc .psj-notes[data-prose=true] article p {font-size:.95em}
+@media (max-width:1180px),(max-height:760px) {
+  .psj .psj-bar {gap:.56em}
+  .psj-hero {padding:.96em 1.48em}
+  .psj .psj-tabs {gap:1.4em}
+  .psj .psj-tools {gap:.32em}
+  .psj .psj-hero h2 {font-size:1.78em}
+  .psj .psj-row {min-height:3.58em}
+  .psj .psj-pages {min-height:8.15vh}
+  .psj-panes>.psj-content {padding-right:.9em}
+  .psj-panes>.psj-related {padding-left:1em}
+}

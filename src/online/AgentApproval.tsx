@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { CheckCircle2, ChevronLeft, RefreshCw, Send } from 'lucide-react';
-import { RequestFailure, type Controls } from './auth';
+import { RequestFailure, type Controls, type User } from './auth';
+import { DesktopDirectApproval } from './DesktopMessageCompose';
 import type { components } from './generated/api';
 import { stamp } from './MaterialTools';
 import type { PaperCatalog } from './paper-api';
@@ -8,12 +9,14 @@ import { PAGE_SIZE, Pending } from './StudyTools';
 import { errorText, type Navigate, type Roster, type Student, useAcademic, useMutation } from './study';
 import { tomorrow, toISO } from './teacher-paper';
 import './agent-approval.css';
+import './desktop-agent-execute.css';
 
 type Receipt = components['schemas']['ApprovalReceiptDto'];
 type Kind = 'paper' | 'notice' | 'direct';
 type Target = { groupId: string; dueAt: string };
 type Props = {
   auth: Controls; groupId: string; versionId?: string; go: Navigate; initialTargets?: Target[]; kind?: Kind;
+  desktopSender?:User;
 };
 const modes = { paper: '发放作业', notice: '班级通知', direct: '定向私信' };
 const sent = { paper: '作业已发放', notice: '班级通知已发送', direct: '私信已发送' };
@@ -45,11 +48,13 @@ function Recipients({ auth, groupId, selected, select }: {
   const [offset, page] = useState(0);
   const result = useAcademic<Roster>(auth,'members',{groupId,limit:PAGE_SIZE,offset,q});
   const {data} = result;
+  const find = () => { page(0); apply(query.trim()); };
   return <>
     <div className="mat-actions aa-find">
       <input type="search" aria-label="搜索姓名或学号" placeholder="搜索姓名或学号" maxLength={80}
-        value={query} onChange={e=>search(e.target.value)} />
-      <button type="button" className="mat-link" onClick={()=>{ page(0); apply(query.trim()); }}>搜索学生</button>
+        value={query} onChange={e=>search(e.target.value)}
+        onKeyDown={e=>{if (e.key==='Enter' && !e.nativeEvent.isComposing) find();}} />
+      <button type="button" className="mat-link" onClick={find}>搜索学生</button>
       <small>已选 {selected.length} 人 · 逐人私信</small>
     </div>
     {!data ? <Pending {...result} /> : <>
@@ -71,8 +76,9 @@ function Recipients({ auth, groupId, selected, select }: {
   </>;
 }
 
-function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, refresh, mode }: Props & {
+function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, refresh, mode, desktopSender, body, edit }: Props & {
   catalog: PaperCatalog; kind: Kind; refresh: () => void; mode: (kind:Kind)=>void;
+  body: string; edit: (body: string) => void;
 }) {
   const groups = catalog.groups.filter(g => g.canPublish);
   const drafts = catalog.papers.filter(p => !p.assignmentId);
@@ -80,7 +86,6 @@ function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, ref
   const [dates, change] = useState<Record<string,string>>(() =>
     initialTargets?.length ? Object.fromEntries(initialTargets.map(t => [t.groupId,localTime(t.dueAt)])) :
       groupId ? { [groupId]: tomorrow(catalog.serverTime) } : {});
-  const [body, edit] = useState('');
   const [members, select] = useState<Student[]>([]);
   const [result, set] = useState<Receipt>();
   const [checking, check] = useState(false);
@@ -99,6 +104,23 @@ function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, ref
     t.dueAt && Date.parse(t.dueAt) > Date.parse(catalog.serverTime)) :
     !!groupName(groupId) && !!body.trim() && (kind === 'notice' || !!members.length);
   const complete = result?.status === 'completed';
+  // A matching head count alone is insufficient. Confirm the exact student
+  // identities, or the paper revision and each class's own deadline.
+  function matchesPreview(preview:Receipt) {
+    if (preview.kind !== kind) return false;
+    if (kind === 'paper') {
+      return preview.versionId === version && preview.revision === current?.revision &&
+        preview.targets.length === targets.length && targets.every(t => preview.targets.some(r =>
+          r.groupId === t.groupId && r.dueAt && Date.parse(r.dueAt) === Date.parse(t.dueAt)));
+    }
+    const [target] = preview.targets;
+    if (preview.targets.length !== 1 || target.groupId !== groupId || target.count !== preview.total) return false;
+    if (kind === 'notice') return true;
+    const ids = new Set(preview.memberIds);
+    return preview.total === members.length && preview.memberIds?.length === members.length &&
+      members.every(m => ids.has(m.memberId));
+  }
+  const matches = !result || complete || matchesPreview(result);
   function receive(data:Receipt) {
     check(false);
     set(data.status === 'invalid' ? undefined : data);
@@ -106,7 +128,7 @@ function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, ref
       checking && data.status === 'pending' ? '暂未执行，可按原内容再次确认。' : '');
   }
   function send() {
-    if (checking || saving || complete || !ready) return;
+    if (checking || saving || complete || !ready || !matches) return;
     report('');
     const input = result ? { ...payload, approvalId: result.approvalId, confirmed: true } : payload;
     void write<Receipt>(path(result ? 'confirm' : 'preview'), input, receive, e => {
@@ -124,8 +146,20 @@ function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, ref
     else delete next[id];
     change(next);
   }
+  const warning=checking || saving ? '正在核对执行结果，离开后请先查收件记录或发放详情。确认离开？' :
+    result && !complete ? '预览尚未确认，离开后需要重新核对。确认离开？' : undefined;
+  if (desktopSender && kind==='direct' && result && !complete) {
+    return <div data-paper-leave={warning}><DesktopDirectApproval group={groupName(groupId)} sender={desktopSender} message={body.trim()}
+      members={members.map(m=>({id:m.memberId,name:m.name,number:m.number}))}
+      back={()=>{ set(undefined); report(''); }} disabled={checking || saving}
+      note={'请在 '+stamp(result.expiresAt)+' 前确认'}
+      warning={!matches?<p role="alert">接收范围已变更，请重新选择。</p>:error?<p role="alert">{error}</p>:null}
+      action={checking?<CheckReceipt auth={auth} approvalId={result.approvalId} receive={receive}/>:
+        <button type="button" className="pmc-primary" aria-label="确认发送"
+          disabled={saving || !ready || !matches} onClick={send}>{saving?'核对中…':'分别发送'}<Send/></button>}/></div>;
+  }
   return <>
-    <div className="mat-tabs" role="group" aria-label="选择操作">
+    <div className="mat-tabs" role="group" aria-label="选择操作" data-paper-leave={warning}>
       {(Object.keys(modes) as Kind[]).map(k => <button key={k} type="button" disabled={saving || checking}
         aria-pressed={kind===k} onClick={()=>mode(k)}>{modes[k]}</button>)}
     </div>
@@ -168,14 +202,15 @@ function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, ref
         {kind === 'direct' && !!groupName(groupId) &&
           <Recipients auth={auth} groupId={groupId} selected={members} select={select} />}
         <label className="mat-field">消息正文<textarea rows={5} maxLength={2000} value={body}
-          aria-label="消息正文" onChange={e=>edit(e.target.value)} /></label>
+          data-edited={!!body && !complete} aria-label="消息正文" onChange={e=>edit(e.target.value)} /></label>
       </>}
     </fieldset>}
+    {!matches && <p className="mat-error" role="alert">预览与所选内容不一致，请返回修改并重新预览。</p>}
     {error && <p className="mat-error" role="alert">{error}</p>}
     {checking && result ? <CheckReceipt auth={auth} approvalId={result.approvalId} receive={receive} /> :
       <div className="mat-actions aa-actions">
         {complete ? <>
-          <button type="button" className="mat-link" onClick={refresh}>新操作</button>
+          <button type="button" className="mat-link" onClick={()=>{edit('');refresh();}}>新操作</button>
           <button type="button" className="mat-primary" onClick={() => result.assignmentId ?
             go({page:'issued',assignmentId:result.assignmentId}) : go({page:'messages'})}>
             {result.assignmentId ? '查看发放详情' : '查看消息'}</button>
@@ -184,7 +219,7 @@ function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, ref
             onClick={()=>{ set(undefined); report(''); }}><ChevronLeft size={16} />返回修改</button> :
             <button type="button" className="mat-link" disabled={saving} onClick={refresh}>
               <RefreshCw size={16} />更新范围</button>}
-          <button type="button" className="mat-primary" disabled={!ready || saving} onClick={send}>
+          <button type="button" className="mat-primary" disabled={!ready || saving || !matches} onClick={send}>
             <Send size={16} />{saving ? '核对中…' : !result ? '预览操作' : kind==='paper' ? '确认发放' : '确认发送'}
           </button>
         </>}
@@ -194,10 +229,15 @@ function Form({ auth, groupId, versionId, initialTargets, go, catalog, kind, ref
 
 function Actions(props:Props) {
   const [kind, choose] = useState<Kind>(props.kind ?? 'paper');
+  // Updating the permissible audience clears the selection, not the text.
+  // A new action or class still starts with a blank draft.
+  const [body, edit] = useState('');
   const catalog = useAcademic<PaperCatalog>(props.auth,'/papers/catalog',{});
   if (!catalog.data) return <Pending {...catalog} />;
   return <section className="mat-body mat-panel agent-approval">
-    <Form key={kind} {...props} kind={kind} mode={choose} catalog={catalog.data} refresh={catalog.reload} />
+    <Form key={kind} {...props} kind={kind} body={body} edit={edit} catalog={catalog.data}
+      mode={next=>{if (next!==kind) {edit('');choose(next);}}}
+      refresh={catalog.reload} />
   </section>;
 }
 

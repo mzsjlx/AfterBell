@@ -1,0 +1,110 @@
+/* PC07-D, 7-07/15. The transcript stays put while the directory gives way to details. */
+.account-layout.online-pc>.account-body:has(.pmi),
+.account-layout.online-pc .account-body>.acc-root:has(.pmi){
+  width:100%;max-width:none;min-width:0;min-height:0;margin:0;padding:0
+}
+.account-layout.online-pc>.account-body:has(.pmi){height:100dvh;display:flex;flex-direction:column}
+.account-layout.online-pc .account-body>.acc-root:has(.pmi){flex:1;display:flex}
+.online-pc .edu-body.msg-body.pmi {
+  --pmi-line:#ebe9e8;--pmi-wash:#fff1dc;--pmi-secondary:#6a686b;--pmi-active:#ed8d19;
+  --pmi-accent:linear-gradient(115deg,#ffdb8a,#ffc553);--pmi-on:#39260d;--pmi-dim:#f5f5f7;
+  --pmi-ink:#211e1d;--pmi-link:#924a00;
+  display:flex;flex-flow:row nowrap;align-items:stretch;gap:0;flex:1;
+  color:var(--pmi-ink);font-size:clamp(15px,1.25vw,24px);line-height:1.5;background:#fff;
+  width:100%;max-width:none;min-height:0;min-width:0;margin:0;padding:0;overflow:hidden
+}
+.online-pc[data-theme=studio] .edu-body.msg-body.pmi {
+  --pmi-line:#e8e9ee;--pmi-wash:#eef0f5;--pmi-secondary:#606473;--pmi-active:#22242a;
+  --pmi-accent:linear-gradient(120deg,#3c3e44,#151619);--pmi-on:white;--pmi-ink:#181a20;--pmi-link:#373d4d
+}
+.pmi .pmi-main {display:flex;flex-direction:column;flex:1;min-width:0;min-height:0;overflow:hidden}
+.pmi :is(.pmi-list,.pmi-start,.pmi-alerts,.pmi-empty) :where(h1,h2,p){margin:0}
+.online-pc .pmi :is(.pmi-list,.pmi-start,.pmi-alerts,.pmi-empty) button:not(.mat-action){
+  background:none;padding:0;border:none;color:inherit;cursor:pointer;font:inherit;
+  display:inline-flex;align-items:center;justify-content:center;gap:.35em;min-height:0;border-radius:.52em
+}
+.online-pc .pmi :is(.pmi-list,.pmi-alerts,.pmi-start) svg {width:1.1em;height:1.1em;flex:none;stroke-width:1.8}
+.pmi :where(button,select):focus-visible {outline:2px solid var(--pmi-active);outline-offset:-2px}
+.online-pc .pmi .pmi-list{
+  flex:0 0 clamp(19.6em,29.7%,25em);display:flex;flex-direction:column;min-height:0;
+  padding:0 1.4em;border-right:1px solid var(--pmi-line);background:white
+}
+.online-pc .pmi:has([data-pmi-inspect=true]) .pmi-list {display:none}
+.pmi .pmi-heading,.pmi .pmi-actions,.pmi .pmi-tabs,.pmi .pmi-foot,.pmi .pmi-search,.pmi .pmi-sub,.pmi .pmi-alert-head {
+  display:flex;align-items:center;flex:none
+}
+.pmi .pmi-heading{gap:.65em;min-height:5.05em}
+.pmi .pmi-heading h1{font-size:1.76em;font-weight:740;letter-spacing:-.045em;margin-right:auto;line-height:1.3}
+.pmi .pmi-actions{gap:.1em;color:var(--pmi-secondary)}
+.online-pc .pmi .pmi-list .pmi-actions button,.online-pc .pmi .pmi-list .pmi-foot button{min-width:1.96em;height:2.2em}
+.online-pc .pmi .pmi-list .pmi-heading .pmi-action {
+  background:var(--pmi-accent);color:var(--pmi-on);padding:.58em 1.04em;font-size:.88em;
+  font-weight:650;border-radius:.76em;white-space:nowrap;line-height:1.4
+}
+.pmi .pmi-search {background:var(--pmi-dim);border-radius:.65em;height:2.56em;overflow:hidden;color:var(--pmi-secondary)}
+.online-pc .pmi .pmi-list .pmi-search button {width:2.35em;height:100%;font-size:.91em}
+.pmi .pmi-search:focus-within {box-shadow:0 0 0 1px var(--pmi-active)}
+.online-pc .pmi .pmi-search input {flex:1;min-width:0;width:1em;padding:0;background:none;border:0;outline:0;box-shadow:none;
+  color:var(--pmi-ink);font:inherit;font-size:.91em;height:100%}
+.pmi .pmi-search input::placeholder {color:#797986}
+.pmi .pmi-tabs{justify-content:space-between;gap:.18em;height:3.9em;margin-bottom:.48em}
+.online-pc .pmi .pmi-list .pmi-tabs button {position:relative;color:var(--pmi-secondary);height:3.1em;white-space:nowrap;font-size:.93em}
+.online-pc .pmi .pmi-list .pmi-tabs button[aria-pressed=true]{font-weight:700;color:var(--pmi-ink)}
+.pmi .pmi-tabs button[aria-pressed=true]::after{content:'';position:absolute;bottom:0;left:0;right:0;height:.17em;background:var(--pmi-active);border-radius:1em}
+.pmi .pmi-sub{font-size:.83em;gap:.6em;margin:0 0 .6em}
+.online-pc .pmi .pmi-list .pmi-sub button{padding:.38em .8em;background:var(--pmi-dim)}
+.online-pc .pmi .pmi-list .pmi-sub [aria-pressed=true]{background:var(--pmi-wash)}
+.online-pc .pmi .pmi-rows {display:block;min-height:0;flex:1;overflow-y:auto;scrollbar-width:thin;margin:0 -.72em}
+.online-pc .pmi .pmi-list .pmi-rows .pmi-contact{
+  display:flex;align-items:center;justify-content:flex-start;gap:.78em;border-radius:.87em;
+  padding:.91em .67em;width:100%;line-height:1.45;text-align:left
+}
+.online-pc .pmi .pmi-list :is(.pmi-actions,.pmi-foot) button:hover,
+.online-pc .pmi .pmi-list .pmi-rows .pmi-contact:hover,.online-pc .pmi .pmi-alert-row:hover {background:var(--pmi-dim)}
+.online-pc .pmi .pmi-list .pmi-rows .pmi-contact[aria-pressed=true]{background:var(--pmi-wash)}
+.pmi .pmi-face,.pmi .pmi-contact .pmi-face {flex:none;display:inline-flex;justify-content:center;align-items:center;
+  width:3.04em;height:3.04em;object-fit:cover;border-radius:50%;background:#e8edf9;color:#455375;font-weight:600}
+.pmi .pmi-face[data-tone="1"]{background:#f9e8e6;color:#85524b}
+.pmi .pmi-face[data-tone="2"]{background:#ffeed7;color:#865322}
+.pmi .pmi-face[data-kind=class],.pmi .pmi-face[data-kind=team]{
+  border-radius:29%;background:url('../../public/student-assets/desktop/sun-class.webp') 82% 40% / auto 119%
+}
+.pmi .pmi-face[data-kind=team]{background-image:url('../../public/student-assets/desktop/sun-teacher.webp')}
+.pmi .pmi-contact .pmi-contact-text {flex:1;display:block;min-width:0}
+.pmi .pmi-contact .pmi-contact-text small,.pmi .pmi-contact time,.pmi .pmi-search input{font-weight:400}
+.pmi .pmi-contact b{font-size:1.01em;font-weight:640}
+.pmi .pmi-contact small,.pmi .pmi-meta time {font-size:.835em;color:var(--pmi-secondary)}
+.pmi .pmi-contact small{margin-top:.32em}
+.pmi .pmi-contact .pmi-meta {flex:none;flex-direction:column;align-items:end;align-self:stretch;gap:.42em}
+.pmi .pmi-contact .pmi-meta span {gap:.35em}
+.pmi .pmi-contact .pmi-meta svg {color:var(--pmi-secondary);width:.86em;height:.86em}
+.pmi .pmi-meta i,.pmi .pmi-alert-row i{display:inline-block;border-radius:50%;background:#ff940e;width:.58em;height:.58em}
+.pmi .pmi-meta i[data-muted=true]{background:#96969c}
+.pmi .pmi-foot{min-height:4.1em;font-size:.88em;color:var(--pmi-secondary);gap:.45em}
+.pmi .pmi-foot span{flex:1;text-align:right}
+.pmi .pmi-foot [aria-pressed=true]{color:var(--pmi-link);font-weight:600}
+.online-pc .pmi .pmi-rows .pmi-more{width:100%;padding:1em;font-size:.9em}
+.pmi .pmi-empty,.pmi .pmi-start,.pmi .pmi-start>div,.pmi .pmi-connecting{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.86em}
+.pmi .pmi-start{flex:1;position:relative}
+.pmi .pmi-start h2{font-size:1.14em}
+.online-pc .pmi .pmi-start .pmi-back{position:absolute;left:1em;top:1em;width:2.2em;height:2.2em}
+.pmi .pmi-empty {padding:3.2em 0 1em;min-height:0}
+.pmi .pmi-empty i,.pmi .pmi-start i{display:block;width:6.3em;height:6.3em;background:url('../../public/student-assets/desktop/sun-poses.webp') left bottom / 200% 200% no-repeat}
+.pmi .pmi-start i{width:8em;height:8em}
+.online-pc .pmi .pmi-empty button,.online-pc .pmi .pmi-start>div button{font-size:.91em;color:var(--pmi-link);font-weight:610}
+.pmi .pmi-alerts {min-height:0;overflow:auto}
+.pmi .pmi-alert-head {padding:1.35em 2.4em;gap:.9em;border-bottom:1px solid var(--pmi-line)}
+.pmi .pmi-alert-head h1 {font-size:1.45em;letter-spacing:-.04em}
+.pmi .pmi-alert-head span {color:var(--pmi-secondary)}
+.pmi .pmi-alert-page {max-width:56em;margin:auto;padding:2em 3em}
+.pmi .pmi-alert-page .edu-search {max-width:30em;margin-bottom:1em}
+.online-pc .pmi .pmi-alerts .pmi-alert-row {display:flex;text-align:left;justify-content:start;gap:1em;
+  width:100%;padding:1.25em .6em;border-radius:0;border-bottom:1px solid var(--pmi-line)}
+.pmi .pmi-alert-row>span:nth-child(2){flex:1;min-width:0;display:grid;gap:.35em;overflow-wrap:anywhere}
+.pmi .pmi-alert-row i{margin-left:.6em}
+.pmi .pmi-alert-row :is(time,small){font-size:.88em;color:var(--pmi-secondary)}
+.pmi .pmi-alert-row time{align-self:start}
+@media(max-width:1199px){
+  .online-pc .pmi .pmi-list{flex-basis:18.65em;padding-inline:1.15em}
+  .online-pc .pmi .pmi-list .pmi-heading{gap:.25em}
+}

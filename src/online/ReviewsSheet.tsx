@@ -1,14 +1,16 @@
-import { useEffect, useState } from 'react';
-import { ChevronLeft, ChevronRight, Clock3, History, RefreshCw, Save } from 'lucide-react';
+import { useCallback, useEffect, useLayoutEffect, useRef, useState } from 'react';
+import { History, RefreshCw, Save } from 'lucide-react';
 import { RequestFailure, type Controls } from './auth';
 import type { ReviewDetail, ReviewMark, ReviewQuestion, ReviewRecord } from './grade-api';
 import { stamp } from './MaterialTools';
 import { type Navigate, type Route, errorText, useAcademic, useMutation } from './study';
 import { Pending } from './StudyTools';
-import { kinds, tomorrow, toISO } from './teacher-paper';
+import { tomorrow, toISO } from './teacher-paper';
 
-import { ReviewAnswer as Answer, ReviewRecordView as Record, reviewLabel } from './ReviewPhoto';
+import { ReviewRecordView as Record } from './ReviewPhoto';
 import { useMobileViewport } from './mobile-navigation';
+import { DesktopReviewFeedback } from './DesktopReviewFeedback';
+import { DesktopReviewSheet } from './DesktopReviewSheet';
 import { MobileReviewScript } from './MobileReviewScript';
 import { MobileFeedback } from './MobileFeedback';
 import { PaperTop } from './MobilePaperUI';
@@ -19,7 +21,7 @@ const actionLabel: Record<Action, string> = {
   published: '发布成绩', corrected: '确认更正', returned: '确认退回',
 };
 
-type Props = { go: Navigate; auth: Controls; recipientId: string; teacher: boolean; route: Route; back: () => void; onAppearance?: () => void };
+type Props = { setPaperRail: (active:boolean)=>void; go: Navigate; auth: Controls; recipientId: string; teacher: boolean; route: Route; back: () => void; onAppearance?: () => void };
 function toMarks(questions: ReviewQuestion[], record?: ReviewRecord): ReviewMark[] {
   return questions.map(q => record?.marks.find(m => m.questionId === q.id) ||
     { questionId: q.id, points: null, comment: '' });
@@ -29,8 +31,8 @@ function validMark(points: number | null, maximum: number) {
   return points === null || (Number.isFinite(points) && points >= 0 && points <= maximum && +points.toFixed(2) === points);
 }
 
-function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId, reload, update }: Props & {
-  data: ReviewDetail; reload: () => void; update: (next: ReviewDetail) => void;
+function Sheet({ route, setPaperRail, back, onAppearance, data, auth, go, teacher, recipientId, reload, update }: Props & {
+  data: ReviewDetail; reload: () => void; update: (next: ReviewDetail, after?: () => void) => void;
 }) {
   const mobile = useMobileViewport();
   const { questions, attempts, row } = data;
@@ -44,6 +46,11 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
   const [invalidMark, pointToMark] = useState<{index:number}>();
   const [blocked, setBlocked] = useState(false);
   const [stale, setStale] = useState(false);
+  useLayoutEffect(() => {
+    if (!teacher || mobile || stale || blocked) return;
+    setPaperRail(true);
+    return () => setPaperRail(false);
+  }, [teacher, mobile, stale, blocked, setPaperRail]);
   const latest = attempts.at(-1)!;
   const current = latest.history.at(-1);
   const deadline = current?.returnUntil;
@@ -66,8 +73,6 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
   const [reveal, setReveal] = useState(!!current?.revealAnswers);
   const { saving, write } = useMutation(auth);
   const attempt = attempts[attemptIdx];
-  const previous = attempts[attemptIdx - 1];
-  const previousReturn = previous?.history.find(r => r.state === 'returned');
   const history = attempt.history;
   const record = history.at(-1);
   const originalReturn = history.find(r => r.state === 'returned');
@@ -93,6 +98,9 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
     return () => window.removeEventListener('beforeunload', warn);
   }, [leave]);
 
+  // Session refresh also runs on tab focus. Its rerender must not cancel this revision check.
+  const academic = useRef(auth.academic);
+  academic.current = auth.academic;
   // A background tab must check the current assignment and revision without
   // silently replacing an unsaved grade or exposing a revoked student's work.
   useEffect(() => {
@@ -100,7 +108,7 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
     async function check() {
       if (saving || document.hidden || blocked) return;
       try {
-        const now = await auth.academic<ReviewDetail>('/grades/detail', { recipientId }, controller.signal);
+        const now = await academic.current<ReviewDetail>('/grades/detail', { recipientId }, controller.signal);
         if (controller.signal.aborted) return;
         if (now.row.submissionId === row.submissionId && now.row.revision === row.revision &&
             now.row.state === row.state && now.attempts.at(-1)?.history.at(-1)?.returnUntil === deadline) return;
@@ -113,7 +121,7 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
     }
     document.addEventListener('visibilitychange', check);
     return () => { controller.abort(); document.removeEventListener('visibilitychange', check); };
-  }, [auth, saving, blocked, row, recipientId, dirty, update, deadline]);
+  }, [saving, blocked, row, recipientId, dirty, update, deadline]);
 
   function edit(patch: Partial<ReviewMark>) {
     if (invalidMark && !stale) { pointToMark(undefined); report(''); }
@@ -131,7 +139,7 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
       if (mobile) pointToMark({index:at});
     }
   }
-  function save(action: Action) {
+  function save(action: Action, after?: () => void) {
     if (saving || !canReview || stale) return;
     const precheck = action === 'precheck';
     const returning = action === 'returned';
@@ -155,7 +163,7 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
     const summary = returning ? '，订正截止 ' + stamp(returnUntil!) :
       publishing || complete ? '，' + total + ' / ' + row.total + ' 分' +
         (publishing || correcting ? reveal ? '，开放标准答案' : '，不开放标准答案' : '') : '';
-    if (action !== 'draft' && !window.confirm(row.student + '（' + row.number + '） · ' + row.title + ' · ' +
+    if (action !== 'draft' && !window.confirm(row.student + '（' + row.number + '） · ' + row.title + ' · 第 ' + latest.attempt + ' 次答卷 · ' +
         label + summary + '？')) return;
     const base = { recipientId, submissionId: latest.submissionId, revision: row.revision };
     const body = precheck ? base : extending ? { ...base, state: action, reason: reason.trim(), returnUntil } :
@@ -164,7 +172,7 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
     report('');
     write<ReviewDetail>(precheck ? '/grades/precheck' : '/grades/review', body, next => {
       auth.notify(label + '成功');
-      update(next);
+      update(next, after);
     }, failure => {
       const code = failure instanceof RequestFailure ? failure.status : undefined;
       if (code === 403 || code === 404) { setBlocked(true); return; }
@@ -298,72 +306,34 @@ function Sheet({ route, back, onAppearance, data, auth, go, teacher, recipientId
       {historyPanel}
     </>}/>;
 
-  return <div className="sp-stack" data-paper-leave={leave}>
-    <header className="sp-card sp-header">
-      <small>{row.course} · {row.name} · {row.title}</small>
-      <div className="sp-row">
-        <strong>{teacher ? row.student + ' · ' + row.number : '我的答卷'}</strong>
-        <button type="button" className="sp-button" disabled={saving} onClick={reset}>
-          <RefreshCw size={15} />重新读取</button>
-      </div>
-      <span>{record ? reviewLabel[record.state] : teacher ? '待过目' : '等待批阅'}
-        {record?.score != null && ' · ' + record.score + ' / ' + row.total + ' 分'}</span>
-    </header>
-    {assistant}
-    <div className="sp-tools" role="group" aria-label="交卷记录">
-      {attempts.map((item, i) => <button type="button" className="sp-button" key={item.submissionId}
-        disabled={saving} aria-pressed={i === attemptIdx} onClick={() => setAttempt(i)}>
-        第 {item.attempt} 次答卷
-      </button>)}
-    </div>
-    <section className="mat-panel">
-      <div className="sp-row">
-        <small className="mat-label"><Clock3 size={15} />{attempt.late ? '补交' : '提交'}于 {stamp(attempt.submittedAt)}</small>
-        {editable && <b>已评 {marks.filter(m => m.points !== null).length} / {questions.length} 题</b>}
-      </div>
-      {notice}
-    <div className="sp-map">{questions.map((question, i) => {
-        const value = editable ? marks[i] : record?.marks.find(m => m.questionId === question.id);
-        return <button type="button" key={question.id} data-done={value?.points != null}
-          aria-label={'第 ' + (i + 1) + ' 题'} aria-current={i === index ? 'step' : undefined}
-          onClick={() => jump(i)}>{i + 1}</button>;
-      })}</div>
-    </section>
-    <section className="mat-panel" key={attempt.submissionId + '/' + q.id}>
-      <div className="sp-row"><strong>{label} · {kinds[q.kind]}</strong><small>{q.points} 分</small></div>
-      {q.knowledge && <small>知识点　{q.knowledge}</small>}
-      <p className="mat-text">{q.prompt}</p>
-      {!!q.options.length && <div className="rv-options">{q.options.map((v, i) =>
-        <p key={i}>{String.fromCharCode(65 + i)}. {v}</p>)}</div>}
-      <b>{teacher ? '学生作答' : '我的作答'}</b>
-      <Answer {...{ auth, recipientId, attempt }} question={q} />
-      {q.answer && <div className="rv-note">
-        <p className="sp-text"><b>标准答案</b>　{q.answer}</p>
-        {teacher && q.rubric && <p className="sp-text"><b>评分标准</b>　{q.rubric}</p>}
-      </div>}
-      {previous && <details className="rv-compare">
-        <summary><History size={17} />对照上次作答</summary>
-        <Answer {...{ auth, recipientId }} attempt={previous} question={q} />
-        {previousReturn && <p className="sp-text">退回原因　{previousReturn.reason}</p>}
-        {previous.history.at(-1) && <Record value={previous.history.at(-1)!} questionId={q.id} />}
-      </details>}
-      {editor}
-    {!editable && record && <Record value={record} questionId={q.id} />}
-      {questions.length > 1 && <div className="sp-row">
-        <button type="button" className="sp-button" disabled={!index} onClick={() => jump(index - 1)}>
-          <ChevronLeft size={16} />上一题</button>
-        <button type="button" className="sp-button" disabled={index === questions.length - 1} onClick={() => jump(index + 1)}>
-          下一题<ChevronRight size={16} /></button>
-      </div>}
-    </section>
-    {historyPanel}
-    {decision}
+  if (teacher) return <DesktopReviewSheet {...{ data, auth, route, go, back, onAppearance, leave,
+    attemptIdx, setAttempt, index, jump, marks, edit, total, feedback, dirty, saving, editable, stale,
+    pending, canCheck, mode, reason, until, error, reset, notice, assistant, historyPanel, decision, editor }}
+    comment={value => { setFeedback(value); touch(true); }}
+    startReturn={()=>{report('');change('return');}} cancelReturn={()=>{report('');change('normal');}}
+    setReason={v=>{explain(v);touch(true);}} setUntil={v=>{setUntil(v);touch(true);}}
+    submitReturn={()=>save('returned')} draft={()=>save('draft')} precheck={()=>save('precheck')}
+    confirm={after=>save('confirmed',after)}
+    restore={values=>{
+      const saved=toMarks(questions,values);
+      setMarks(items=>items.map((item,i)=>({...item,points:saved[i].points})));
+      touch(true);
+    }}/>;
 
-  </div>;
+  return <DesktopReviewFeedback {...{ data, auth, go, route, back, onAppearance, reload, expired, attemptIdx, setAttempt, index, jump, setPaperRail }}/>;
 }
 
 function Loaded({ value, reload, ...props }: Props & { value: ReviewDetail; reload: () => void }) {
-  const [data, update] = useState(value);
+  const [data, setData] = useState(value);
+  // Navigate only after a successful, version-checked write has retired its dirty editor.
+  const [continuation, defer] = useState<() => void>();
+  const update = useCallback((next: ReviewDetail, after?: () => void) => {
+    setData(next);
+    if (after) defer(() => after);
+  }, []);
+  useEffect(() => {
+    if (continuation) { defer(undefined); continuation(); }
+  }, [continuation]);
   const mobile = useMobileViewport();
   if (!data.attempts.length || !data.questions.length) return <>
     {mobile && <PaperTop title="答卷" back={props.back}/>}<div className="edu-quiet">暂无已提交的答卷</div></>;

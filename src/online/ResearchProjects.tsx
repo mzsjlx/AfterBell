@@ -46,6 +46,12 @@ export function ProjectEditor({ auth, data, group, go }: ResearchProps) {
   const [error, fail] = useState('');
   const { saving, write } = useMutation(auth);
   const requiresLink = kind === 'simulation' || kind === 'video';
+  useEffect(() => {
+    if (!dirty) return;
+    const warn = (event: BeforeUnloadEvent) => { event.preventDefault(); event.returnValue = true; };
+    window.addEventListener('beforeunload', warn);
+    return () => window.removeEventListener('beforeunload', warn);
+  }, [dirty]);
   return <form className="mat-panel lab-new-project" onChange={() => touch(true)}
     data-paper-leave={dirty ? '项目尚未发布，确认放弃？' : undefined}
     onSubmit={e => {
@@ -129,7 +135,7 @@ export function useProjectResource({ auth, group, go }: ResearchProps) {
   return { error, saving, open };
 }
 
-function ResourceLinks(props: ResearchProps & { item: Project }) {
+export function ResourceLinks(props: ResearchProps & { item: Project }) {
   const { auth, group, item } = props;
   const result = useAcademic<Resource>(auth,endpoint('resource'),{ groupId: group.id, id: item.id });
   const { reload, data } = result;
@@ -157,11 +163,11 @@ function ResourceLinks(props: ResearchProps & { item: Project }) {
 export function useProjectBooking({ auth, group, reload }: ResearchProps) {
   const { saving, write } = useMutation(auth);
   const [error, fail] = useState('');
-  function book(slot: Project['slots'][number], title?: string) {
+  function book(slot: Project['slots'][number], title?: string, confirmedInDialog = false) {
     const cancel = !!slot.bookingId;
     const label = cancel ? '取消预约' : '预约工位';
     if (saving || slot.closed || (!cancel && !slot.remaining)) return;
-    if (!window.confirm('确认' + label + '？' + (title ? '\n' + title + '\n' : '') + slot.room + ' · ' + stamp(slot.startsAt))) return;
+    if (!confirmedInDialog && !window.confirm('确认' + label + '？' + (title ? '\n' + title + '\n' : '') + slot.room + ' · ' + stamp(slot.startsAt))) return;
     fail('');
     write(endpoint(cancel ? 'cancel' : 'book'), { groupId: group.id, id: slot.bookingId || slot.id },
       () => { auth.notify(cancel ? '预约已取消' : '预约成功'); reload(); }, err => fail(errorText(err)));

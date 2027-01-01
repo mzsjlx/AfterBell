@@ -42,7 +42,7 @@ export function LessonTools({ lesson, active, choose, teacher }: {
   };
   return <div role="group" className="ia-tools" aria-label="课堂工具">
     {tools.map(([key, title, Icon]) => <button key={key} aria-pressed={key === active} type="button"
-      onClick={() => choose(key)} data-new={!!busy(key)}><Icon size={18} />{title}</button>)}
+      onClick={() => choose(key)} data-new={!!busy(key)}><Icon size={18} />{key==='quiz' && !teacher ? '快答' : title}</button>)}
   </div>;
 }
 
@@ -271,7 +271,7 @@ function questionStats(questions: ActivityState['questions'], round: number) {
 
 // Only aggregate values are included in the shared summary. The original
 // answers and student names remain inside the role-scoped response views.
-function summarise(lesson: Lesson) {
+export function summarise(lesson: Lesson) {
   const { questions, rounds, feedback } = lesson.activity;
   const lines = [
     lesson.groups[0].name + ' · ' + lesson.present + ' 人已到',
@@ -358,7 +358,7 @@ function Recap({ lesson, teacher, saving, interact, links, mobile }: Panel & { l
   </>;
 }
 
-function RoundDetails({lesson,teacher,mobile}: Pick<Panel,'lesson'|'teacher'> & {mobile?:boolean}) {
+export function RoundDetails({lesson,teacher,mobile}: Pick<Panel,'lesson'|'teacher'> & {mobile?:boolean}) {
   const {rounds,feedback,questions}=lesson.activity;
   const initial = questionStats(questions, 0);
   const firstPace = feedback.find(f => f.round === 0);
@@ -370,7 +370,7 @@ function RoundDetails({lesson,teacher,mobile}: Pick<Panel,'lesson'|'teacher'> & 
         {initial && <small>{initial}</small>}
       </div>}
       {rounds.map(r => <div className="ia-response" key={r.id}>
-        <b>第 {r.round} 轮 · {r.kind === 'hand' ? '抢答' : mobile && !teacher ? '快答' : '快问'}</b>
+        <b>第 {r.round} 轮 · {r.kind === 'hand' ? '抢答' : !teacher ? '快答' : '快问'}</b>
         {r.prompt && <p className="ia-text">{r.prompt}</p>}
         {teacher ? <small>{r.kind === 'hand' ? '已参与 ' + r.count + ' 人' : '已收 ' + r.count + ' 份 · 可查看原文 ' +
           r.responses.filter(s => s.answer?.trim()).length + ' 份'}</small> : !r.responses.length

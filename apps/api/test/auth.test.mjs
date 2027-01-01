@@ -3,9 +3,11 @@ import { createHash, randomBytes, randomUUID } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { test } from 'node:test';
+import { withAcademicDatabase } from './academic-fixture.mjs';
 import { createApp } from '../dist/app.js';
 import { readConfig } from '../dist/config.js';
 import { hashPassword } from '../dist/password.js';
+import { seedPeople } from '../scripts/local-fixtures.mjs';
 import { localDir, localUrls } from '../scripts/local-db.mjs';
 import { withAccountDatabase } from '../../../tests/online/fixture.mjs';
 
@@ -254,5 +256,49 @@ test('P02 isolated account lifecycle', async t => {
         assert.ok(rows.length > 0 && rows.every(r => r.code_hash.startsWith('$argon2id$')));
       });
     });
+  });
+});
+
+// The five-connection pool must still serve a live lesson while sign-ins are queued.
+test('P02 shared campus address waits for a short lock and keeps lessons available during overload', async () => {
+  await withAcademicDatabase(async ({ db, passwords, make }) => {
+    const account = 'teacher01';
+    const payload = { account, password: passwords[account], ...shared };
+    const hold = async verify => {
+      await db.query('BEGIN');
+      try {
+        await db.query('SELECT pg_advisory_xact_lock(hashtextextended($1, 0))', ['limit:login-ip:127.0.0.1']);
+        await verify();
+      } finally {
+        await db.query('ROLLBACK');
+      }
+    };
+    const teacher = make();
+    await teacher.auth('me');
+    let response;
+    await hold(async () => {
+      response = teacher.auth('password', payload);
+      const early = await Promise.race([
+        response.then(() => true), new Promise(resolve => setTimeout(() => resolve(false), 1250)),
+      ]);
+      assert.equal(early, false, 'a login bypassed the address lock');
+    });
+    assert.equal((await response).user.account, account);
+    const { items } = await teacher.academic('catalog');
+    const groupId = items.find(item => item.code === 'CIR101').id;
+    const { id: lessonId } = await teacher.lesson('start', { groupIds: [groupId] });
+    const clients = Array.from({ length: 6 }, () => make());
+    const student = { account: 'student01', password: passwords.student01, ...shared };
+    await Promise.all(clients.map(client => client.auth('me')));
+    await hold(async () => {
+      const [results, lesson] = await Promise.all([
+        Promise.all(clients.map(client => client.auth('password', student, 503))),
+        new Promise(resolve => setTimeout(resolve, 250)).then(() => teacher.lesson('detail', { lessonId })),
+      ]);
+      assert.equal(lesson.id, lessonId);
+      for (const result of results) assert.equal(result.code, 'SERVICE_UNAVAILABLE');
+    });
+    for (const client of clients) assert.equal((await client.auth('me')).user, null);
+    assert.equal((await clients[0].auth('password', student)).user.account, student.account);
   });
 });

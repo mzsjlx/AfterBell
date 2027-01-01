@@ -3,6 +3,7 @@ import { Bell, ChevronLeft, RefreshCw, X } from 'lucide-react';
 import { RequestFailure } from './auth';
 import { useAcademic } from './study';
 import { Pending } from './StudyTools';
+import { ComposePage, DesktopReminder, NoticeEditor, ReturnState } from './DesktopMessageCompose';
 import {
   box, entryKey, forbidden, forget, useDraft, useMessages, type Detail, type MessageProps,
   type Preview, type Receipt, type Room, type Sent,
@@ -18,6 +19,10 @@ export function Reminder(props: MessageProps) {
   const [sent, finish] = useState<number>();
   const draft = useDraft(props, entryKey(JSON.stringify(scope), 'remind'), '还没有收到你的作业，请及时提交。有困难可以私信我。');
   const { saving, value, error } = draft;
+  if (props.desktop && (sent !== undefined || !data || user.active?.role !== 'teacher')) {
+    return <ReturnState back={back}>{sent !== undefined ? <strong role="status">已分别私信 {sent} 人</strong> :
+      user.active?.role !== 'teacher' ? '仅教师可以发起提醒。' : <Pending {...result}/>}</ReturnState>;
+  }
   if (user.active?.role !== 'teacher') return <div className="edu-empty">仅教师可以发起提醒。</div>;
   if (sent !== undefined) return <div className="mat-panel">
     <strong role="status">已分别私信 {sent} 人</strong>
@@ -37,6 +42,7 @@ export function Reminder(props: MessageProps) {
       return false;
     });
   }
+  if (props.desktop) return <DesktopReminder data={data} sender={user.name} {...{changed, draft, reload, remind, back}}/>;
   return <>
     <div className="msg-top"><strong>{title}</strong>
       <button className="mat-action" onClick={reload} disabled={saving}><RefreshCw size={16} />刷新名单</button>
@@ -84,7 +90,7 @@ function ClassForm(props: MessageProps & { target: Room; team: boolean }) {
   function send() {
     const payload = team ? { groupId, title: value.trim(), memberIds: selected } :
       { room, body: value.trim(), kind: 'notice' };
-    if (!window.confirm(team ? '在「' + target.group + '」新建 ' + (selected.length + 1) + ' 人小组？' :
+    if ((!props.desktop || team) && !window.confirm(team ? '在「' + target.group + '」新建 ' + (selected.length + 1) + ' 人小组？' :
       '向「' + target.group + '」发送班级通知？\n' + value.trim())) return;
     void draft.send<Receipt>(team ? 'team' : 'send', payload, ({ room }) => {
       auth.notify(team ? '小组已创建' : '已发布班级通知');
@@ -95,6 +101,8 @@ function ClassForm(props: MessageProps & { target: Room; team: boolean }) {
       return true;
     });
   }
+  if (props.desktop && !team) return <NoticeEditor target={data.room} {...{data, auth, draft, send}}
+    retry={result.reload} readError={result.error} deny={deny}/>;
   const fields = <>
     {team ? <>
       <label className="mat-field">小组名称
@@ -127,12 +135,13 @@ function ClassForm(props: MessageProps & { target: Room; team: boolean }) {
       disabled={saving || !value.trim() || (team && (!selected.length || stale))}>
       {saving ? '提交中…' : team ? '创建小组' : props.mobile?'发送通知':'发送班级通知'}</button>
   </>;
+  if (props.desktop) return <section className="pmc-team">{fields}</section>;
   return props.mobile ? fields : <section className="mat-panel">{fields}</section>;
 }
 
-export function Compose(props: MessageProps & { rooms: Room[] }) {
+export function Compose(props: MessageProps & { rooms: Room[]; participants?:Room[] }) {
   const { rooms, route, user } = props;
-  const [id, choose] = useState(route.groupId || (props.mobile && rooms[0]?.groupId) || '');
+  const [id, choose] = useState(route.groupId || ((props.mobile || props.desktop) && rooms[0]?.groupId) || '');
   const team = route.messageTab === 'team';
   const target = rooms.find(r => r.groupId === id);
   const dialog=useRef<HTMLDialogElement>(null);
@@ -165,6 +174,17 @@ export function Compose(props: MessageProps & { rooms: Room[] }) {
     </form>
   </dialog>;
   if (!team && user.active?.role !== 'teacher') return <div className="edu-empty">仅教师可以发送班级通知。</div>;
+  if (props.desktop) return <ComposePage {...{rooms,id,team}} back={props.back}
+    choose={next=>{
+      if (next===id) return;
+      choose(next);
+      // Carry the current audience across the desktop/mobile breakpoint.
+      props.go({...route,groupId:next},true);
+    }}
+    teacher={user.active?.role==='teacher'} participants={props.participants}>
+    {target ? <ClassForm key={target.room} {...props} target={target} team={team}/> :
+      <p role="status">{rooms.length?'请重新选择接收班级':'暂无可选班级'}</p>}
+  </ComposePage>;
   return <>
     <div className="msg-top">
       <strong>{team ? '新建小组' : '发班级通知'}</strong>

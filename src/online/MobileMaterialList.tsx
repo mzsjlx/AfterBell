@@ -80,7 +80,7 @@ function LibraryOptions({ route, go, user, data, reload, done, onAppearance }: O
           {data.lessons.map(l=><option key={l.id} value={l.id}>{stamp(l.startedAt)}</option>)}
         </select></label>}
         <label>每页<select aria-label="每页资料" value={limit} onChange={e=>filter({limit:Number(e.target.value)})}>
-          {[3,12,24,48].map(n=><option key={n} value={n}>{n} 份</option>)}
+          {[3,...(limit===4 || limit===6 ? [limit] : []),12,24,48].map(n=><option key={n} value={n}>{n} 份</option>)}
         </select></label>
         {user.active?.role==='teacher' ? <button aria-pressed={!!route.savedOnly}
           onClick={()=>filter({savedOnly:!route.savedOnly})}><Bookmark size={17}/>已收藏</button> :

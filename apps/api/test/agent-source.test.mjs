@@ -97,6 +97,10 @@ test('P10 小铃逐次复核当前课程、来源版本和收件人',async t=>{
       const short=await finished(student,'outline',brief);
       assert.match(short.label,/仅资料摘要/);
       assert.match(short.answer,/图片摘要中的观察角度/);
+      assert.equal(short.original,undefined);
+      assert.equal((await student.agent('result',{id:short.id,materialId:summary.id})).original,'图片摘要中的观察角度');
+      await student.agent('result',{id:short.id,materialId:file.id},404);
+      assert.equal((await student.agent('history',{groupId})).items.find(x=>x.id===short.id).original,undefined);
       const key=randomUUID();
       const full=await finished(student,'outline',selected,key);
       assert.match(full.label,/资料正文/);

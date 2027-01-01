@@ -1,0 +1,111 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>铃后 · 我的课程与日程</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f5f7;color:#212229;font:15px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{width:min(95%,3060px);margin:30px auto}
+header,nav,footer,.themes{display:flex;align-items:center;flex-wrap:wrap;gap:14px}
+header{justify-content:space-between}h1{margin:0;font-size:26px}small,label,p{color:#5e606d;font-size:14px}
+nav{margin:24px 0;align-items:flex-end}
+button,select,a{font:inherit;color:inherit;border-radius:10px}
+label{display:grid;gap:5px}
+button,select{font-size:15px;color:#24252a;padding:0 14px;height:41px;background:#fff;border:1px solid #d5d6df;cursor:pointer}
+select:disabled{color:#626470;cursor:default}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #6253cc;outline-offset:3px}
+.themes{gap:5px;margin-left:auto}
+[data-theme=sunny][aria-pressed=true]{background:#ffe6b3;color:#623200;border-color:#e5c592}
+[data-theme=studio][aria-pressed=true]{background:#24252a;color:white;border-color:transparent}
+a{text-underline-offset:4px}a:hover{color:#944400}
+section{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:20px}
+figure{margin:0}figure a{display:block;cursor:zoom-in}figcaption{font-weight:600;margin:4px 0 10px}
+img{width:100%;height:auto;display:block;border-radius:10px;border:1px solid #dfdfe6}
+footer{margin-top:22px;padding-top:20px;border-top:1px solid #dddde4;gap:12px 20px}
+@media(max-width:860px){section{grid-template-columns:1fr}.themes{margin-left:0}label{flex:1}select{width:100%}}
+</style>
+<main>
+<header><h1>我的课程与日程 <small>PC04-A</small></h1><small>联网测试学校 · 点击画面查看原尺寸</small></header>
+<nav aria-label="画面对照">
+  <label>当前画面<select id="view">
+    <optgroup label="学生端">
+      <option value="student-shelf">学生 · 我的课程</option>
+      <option value="student-detail">学生 · 继续学习</option>
+      <option value="student-empty">学生 · 新学期暂无课程</option>
+      <option value="student-schedule">学生 · 课程日程</option>
+    </optgroup>
+    <optgroup label="教师端">
+      <option value="teacher-course">教师 · 单科授课安排</option>
+      <option value="teacher-catalog">教师 · 全部课程</option>
+      <option value="teacher-schedule">教师 · 课程日程</option>
+    </optgroup>
+  </select></label>
+  <label>左侧参照<select id="compare"></select></label>
+  <label>实拍视口<select id="size"></select></label>
+  <div class="themes" role="group" aria-label="右侧外观">
+    <button data-theme="sunny" aria-pressed="true">晴日</button><button data-theme="studio" aria-pressed="false">光序</button>
+  </div>
+</nav>
+<section>
+  <figure><figcaption></figcaption><a target="_blank" rel="noopener"><img alt=""></a></figure>
+  <figure><figcaption></figcaption><a target="_blank" rel="noopener"><img alt=""></a></figure>
+</section>
+<p aria-live="polite"></p>
+<footer>
+  <b>高清大图</b>
+  <a href="courses.png">课程 · 晴日</a><a href="courses-studio.png">课程 · 光序</a>
+  <a href="student.png">学生详情与空学期 · 晴日</a><a href="student-studio.png">学生详情与空学期 · 光序</a>
+  <a href="catalog.png">全部课程 · 双主题</a><a href="schedule.png">日程 · 双主题</a><a href="captures.csv">实拍清单</a>
+</footer>
+</main>
+<script>
+const originals={
+  'L-01':'我的课程层级示意','L-02':'课程详情层级示意','5-01':'继续学习晴日原稿',
+  '8-05':'空学期晴日修订稿','1-01':'授课安排晴日原稿'
+}
+const references={'student-shelf':['L-01'],'student-detail':['5-01','L-02'],'student-empty':['8-05'],'teacher-course':['1-01']}
+const sizes={1024:768,1280:720,1366:768,1440:900,1920:1080,2560:1440}
+const themes={sunny:'晴日',studio:'光序'}
+const view=document.querySelector('#view'),compare=document.querySelector('#compare'),size=document.querySelector('#size')
+const buttons=document.querySelectorAll('[data-theme]'),figures=document.querySelectorAll('figure')
+let theme='sunny',preferredWidth='1440'
+function show(i,label,path){
+  const figure=figures[i],img=figure.querySelector('img')
+  figure.querySelector('figcaption').textContent=label
+  figure.querySelector('a').href=path
+  img.alt=label
+  if(img.getAttribute('src')!==path)img.src=path
+}
+function render(){
+  const [role,page]=view.value.split('-'),id=compare.value
+  for(const button of buttons)button.setAttribute('aria-pressed',button.dataset.theme===theme)
+  function live(index,key){
+    show(index,themes[key]+'联网实拍 · '+view.selectedOptions[0].text+' · '+size.selectedOptions[0].text,
+      'shots/'+role+'-'+key+'-'+page+'-'+size.value+'.png')
+  }
+  if(id==='pair')live(0,theme==='sunny'?'studio':'sunny')
+  else show(0,id+' · '+originals[id],'original/'+id+'.png')
+  live(1,theme)
+  const note=document.querySelector('p')
+  if(id==='pair')note.textContent=(references[view.value]?'':'该画面没有独立原稿。')+'两列均为本轮同尺寸实拍，可通过右上角按钮交换外观。'
+  else note.textContent=(theme==='studio'?'该画面没有独立的光序原图，左侧仅供核对构图和功能位置。':'左侧保留原图比例。')+
+    '本轮实拍使用测试学校的数据，日期、课程和人数会与原稿不同。'
+}
+function changePage(){
+  const refs=references[view.value]||[]
+  compare.replaceChildren(...refs.map(id=>new Option(id+' · '+originals[id],id)),new Option('另一主题实拍','pair'))
+  const widths=['student-shelf','teacher-course'].includes(view.value)?Object.keys(sizes):['1440']
+  size.replaceChildren(...widths.map(w=>new Option(w+' × '+sizes[w],w)))
+  size.value=widths.includes(preferredWidth)?preferredWidth:'1440'
+  size.disabled=widths.length===1
+  compare.disabled=refs.length===0
+  render()
+}
+for(const button of buttons)button.onclick=()=>{theme=button.dataset.theme;render()}
+view.onchange=changePage
+compare.onchange=render
+size.onchange=()=>{preferredWidth=size.value;render()}
+changePage()
+</script>
+</html>

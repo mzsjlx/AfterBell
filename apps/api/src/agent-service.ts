@@ -151,19 +151,22 @@ async function verified(ctx:Context,id:string) {
   if (source.fingerprint!==row.fingerprint) throw new NotFoundException();
   return {row,source};
 }
-async function view(ctx:Context,id:string) {
+async function view(ctx:Context,id:string,reading?:string) {
   const {row:r,source}=await verified(ctx,id);
+  // Reading beside an existing answer must not record a new material open.
+  if (reading && r.source.materialId!==reading) throw new NotFoundException();
   const state=r.state==='running' && r.expired?'failed':r.state;
   return {id:r.id,groupId:r.group_id,kind:r.kind,prompt:r.prompt,state,mode:r.mode,usage:r.usage,
     durationMs:r.duration_ms,createdAt:r.created_at,source:r.source,title:source.title,label:source.label,
-    ...(r.source.recipientId && {original:source.text}),
+    ...((r.source.recipientId || reading) && {original:source.text}),
     revision:r.revision,checked:r.checked,...(state==='completed'?r.output:{})};
 }
 async function history(ctx:Context,input:Input) {
-  const {offset,limit}=page(input);
+  const {offset,limit,q}=page(input);
   const current=await group(ctx,input);
   const {rows}=await ctx.db.query(`SELECT id FROM agent_runs WHERE workspace_id=$1 AND member_id=$2 AND group_id=$3
-    ORDER BY created_at DESC,id DESC OFFSET $4 LIMIT $5`,[...owner(ctx),current.id,offset,Math.min(limit,10)+1]);
+    AND strpos(lower(prompt),lower($6))>0
+    ORDER BY created_at DESC,id DESC OFFSET $4 LIMIT $5`,[...owner(ctx),current.id,offset,Math.min(limit,10)+1,q]);
   const more=rows.length>Math.min(limit,10);
   if (more) rows.pop();
   const items=[];
@@ -188,7 +191,8 @@ export async function agent(ctx:Context,action:string,input:Input,replay?:Input)
     return sourceList(ctx,current.id,kind,input);
   }
   if (action==='history') return history(ctx,input);
-  if (action==='result' || action==='start') return view(ctx,identifier(replay?.id??input.id));
+  if (action==='result' || action==='start') return view(ctx,identifier(replay?.id??input.id),
+    action==='result' && input.materialId!=null ? identifier(input.materialId) : undefined);
   if (action==='cancel') {
     const key=identifier(input.requestKey);
     const {rows:[job]}=await ctx.db.query('SELECT id FROM agent_runs WHERE request_key=$1 AND workspace_id=$2 AND member_id=$3',

@@ -76,7 +76,7 @@ function sourceFor(data: SourceData, enrollment: string, previous?: LedgerValues
 async function populate(ctx: AcademicContext, groupId: string, data: Map<string,SourceData>) {
   const args = [ctx.workspaceId, groupId, [...data.keys()]];
   const tasks = await ctx.db.query(`
-    SELECT r.id AS "recipientId",r.enrollment_id,v.title,v.id AS "versionId",r.exception,s.attempt,
+    SELECT r.id AS "recipientId",r.enrollment_id,a.id AS "assignmentId",v.lesson_id AS "lessonId",v.title,v.id AS "versionId",r.exception,s.attempt,
       s.late,s.created_at AS "submittedAt",z.id AS "reviewId",z.state,z.score,
       CASE WHEN z.state IN ('confirmed','published','corrected') THEN z.marks ELSE '[]'::jsonb END AS marks,
       s.id IS NULL AND r.exception<>'requested' AND statement_timestamp()>=COALESCE(r.extra_until,
@@ -113,7 +113,7 @@ async function populate(ctx: AcademicContext, groupId: string, data: Map<string,
     // A return reopens the task. Keep its attempt number for history, but only
     // a new submission can count towards completion again.
     const returned = state === 'returned';
-    target.tasks.push({ recipientId,title,attempt:attempt ?? 0,late:!returned && !!late,published,
+    target.tasks.push({ recipientId,assignmentId:task.assignmentId,title,attempt:attempt ?? 0,late:!returned && !!late,published,
       ...(returned && {returned:true}),submittedAt:returned ? null : submittedAt?.toISOString() ?? null,
       canMarkMissing,score });
     for (const mark of task.marks) {
@@ -121,6 +121,7 @@ async function populate(ctx: AcademicContext, groupId: string, data: Map<string,
       if (q && typeof mark.points === 'number') {
         target.facts.push({
           name:q.knowledge ?? '',chapter:q.chapter ?? '',percent:percent(mark.points,q.points),error:mark.points<q.points,
+          recipientId,lessonId:task.lessonId,
           questionKey:versionId+':'+mark.questionId,title:title+' · 第 '+q.position+' 题',prompt:q.prompt,
         });
       }

@@ -459,7 +459,7 @@ export interface paths {
         put?: never;
         /**
          * 已授权课次的开课、签到与更新
-         * @description list 用 groupId 筛选，history=true 查已下课，可传 month、kind、savedOnly。detail 传 lessonId。
+         * @description list 用 groupId 筛选，history=true 查已下课，可传 month、kind、savedOnly，q 按课程、班级、讲次、主题、日期或小结检索，ascending=true 按时间升序。detail 传 lessonId。
          *     学生查已下课时可传 journal=true，附小结节选、本人出勤与互动分、指定班或首个可见班的资料与练习数量。
          *     开课教师查已下课时可传 teaching=true，附开课时讲次、同频、待跟进疑问与符合筛选条件的统计。
          *     watch 传 lessonId 和已读 version，变更或约 4 秒后返回本身份最新快照，重连可直接续读。
@@ -615,7 +615,7 @@ export interface paths {
         put?: never;
         /**
          * 逐题复核、退回订正、成绩台账与导出
-         * @description summary 返回本人待过目数、资料数。传 groupId 时附该班本人可批阅作业的统计和最近三项。传 byGroup=true 时仅附按班待复核数，不返回学生信息。 roster 查询批阅范围。detail 按接收记录读取历次提交和可见反馈。 precheck 进行客观题核对。review 按提交编号与批阅版本写入。batch 默认只处理 AI 初审。 ledger 读取台账和校验凭据。rule、record、release 与 export 写入前重查范围、规则和版本。 preferences、preference 分别读取与更新教学偏好，不修改历史成绩。
+         * @description summary 返回本人待过目数、资料数。传 groupId 时附该班本人可批阅作业的统计和最近三项。传 byGroup=true 时仅附按班待复核数，不返回学生信息。 summary 单独传 dashboard=true 时附跨班批阅进度和当前批阅权限。按作业与教学班分行，有待过目的优先，其次按发放时间倒序，最多五行。待过目总数包含所有可见任务。 roster 查询批阅范围。detail 按接收记录读取历次提交和可见反馈。 precheck 进行客观题核对。review 按提交编号与批阅版本写入。batch 默认只处理 AI 初审。 ledger 读取台账和校验凭据。rule、record、release 与 export 写入前重查范围、规则和版本。 preferences、preference 分别读取与更新教学偏好，不修改历史成绩。
          */
         post: operations["GradeController_handle"];
         delete?: never;
@@ -976,6 +976,8 @@ export interface components {
             unresolvedCount?: number;
         };
         ClassroomReplyDto: {
+            /** @description 首次参与时间，评价或修改回答不改变此时刻 */
+            createdAt?: string;
             id: string;
             memberId: string;
             name: string;
@@ -1006,6 +1008,8 @@ export interface components {
             mine: "fast" | "good" | "slow" | null;
         };
         ClassroomQuestionDto: {
+            /** @description 署名提问的提交时间，匿名提问不返回 */
+            createdAt?: string;
             id: string;
             round: number;
             body: string;
@@ -1428,6 +1432,22 @@ export interface components {
         AnswerImageDto: {
             fileId: string;
         };
+        DashboardProgressDto: {
+            assignmentId: string;
+            title: string;
+            submitted: number;
+            assigned: number;
+            pending: number;
+            returned: number;
+            groupId: string;
+            name: string;
+            course: string;
+            /**
+             * Format: date-time
+             * @description 该教学班的发放截止时间，不含个人补交延期。
+             */
+            dueAt: string;
+        };
         ClassProgressDto: {
             groupId: string;
             pending: number;
@@ -1441,6 +1461,9 @@ export interface components {
             returned: number;
         };
         SummaryDto: {
+            dashboard?: components["schemas"]["DashboardProgressDto"][];
+            /** @description 当前至少有一个具备批阅权限的教学班。 */
+            dashboardCanReview?: boolean;
             classes?: components["schemas"]["ClassProgressDto"][];
             pending: number;
             personalMaterials: number;
@@ -1543,18 +1566,38 @@ export interface components {
             groups: components["schemas"]["PaperGroupDto"][];
             serverTime: string;
         };
+        LedgerQuestionDto: {
+            id: string;
+            body: string;
+            votes: number;
+            resolved: boolean;
+            lessonId: string;
+            startedAt: string;
+            lectureNo: number | null;
+            lectureTitle: string | null;
+        };
+        LedgerSourceQuestionDto: {
+            recipientId: string;
+            title: string;
+            prompt: string;
+            lessonId?: string | null;
+        };
         LedgerTopicDto: {
+            sources?: components["schemas"]["LedgerSourceQuestionDto"][];
             name: string;
             count: number;
             errors: number;
             percent: number;
         };
         LedgerFollowUpDto: {
+            recipientId?: string;
             memberId: string;
             name: string;
             number: string;
         };
         LedgerProblemDto: {
+            topic?: string;
+            chapter?: string;
             key: string;
             title: string;
             prompt: string;
@@ -1601,6 +1644,7 @@ export interface components {
             createdAt: string;
         };
         LedgerTaskDto: {
+            assignmentId?: string;
             recipientId: string;
             title: string;
             attempt: number;
@@ -1650,6 +1694,7 @@ export interface components {
             current?: components["schemas"]["LedgerSourceDto"];
         };
         LedgerDto: {
+            questions?: components["schemas"]["LedgerQuestionDto"][];
             bands?: number[];
             average?: number | null;
             rosterTotal?: number;
@@ -3692,6 +3737,8 @@ export interface operations {
                     action?: "launch" | "collect" | "approve" | "call" | "evaluate" | "resolve" | "recap" | "raise" | "withdraw" | "confirm" | "answer" | "pace" | "ask" | "vote" | "bookmark";
                     kind?: string;
                     month?: string;
+                    q?: string;
+                    ascending?: boolean;
                     teaching?: boolean;
                     journal?: boolean;
                     savedOnly?: boolean;
@@ -4433,6 +4480,8 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": {
+                    /** @description 仅教师查看本人已结束且仍有权限的课堂疑问，不返回提问者。 */
+                    questions?: boolean;
                     /** @description 教师成绩分布与当期出勤，分段仅统计已发布或已更正的总评。 */
                     metrics?: boolean;
                     /** Format: uuid */
@@ -4445,6 +4494,7 @@ export interface operations {
                     /** Format: uuid */
                     groupId?: string;
                     byGroup?: boolean;
+                    dashboard?: boolean;
                     /** Format: uuid */
                     assignmentId?: string;
                     /** Format: uuid */

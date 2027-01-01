@@ -24,22 +24,39 @@ function reviewScope(ctx: Context, preview = false) {
         AND ta.can_publish AND ta.ended_at IS NULL AND ta.started_at<=a.created_at)` : 'r.member_id=$2'}`;
 }
 
-// Reuse exactly the roster authorization and latest attempts. Aggregate in SQL
-// so the mobile views don't materialize every student's detailed review row.
+type Progress = {
+  groupId:string; assignmentId:string; title:string; assigned:number; submitted:number; pending:number; returned:number;
+};
+
+// All summaries use the roster's grants and latest attempt, without student details.
 export async function reviewProgress(ctx: Context, input: Input) {
   teacher(ctx);
   const groupId = input.groupId == null ? null : identifier(input.groupId);
-  const { rows } = await ctx.db.query<{
-    groupId:string; assignmentId:string; title:string; assigned:number; submitted:number; pending:number; returned:number;
-  }>(`
-    SELECT g.id AS "groupId", a.id AS "assignmentId", v.title,
+  const params = [ctx.workspaceId,ctx.memberId,null,null,null];
+  const progressColumns = `
+      g.id AS "groupId", a.id AS "assignmentId", v.title,
       count(*)::int AS assigned,
       count(*) FILTER (WHERE s.id IS NOT NULL AND h.state IS DISTINCT FROM 'returned')::int AS submitted,
       count(*) FILTER (WHERE s.id IS NOT NULL AND coalesce(h.state,'none') IN ('none','ai','objective','draft'))::int AS pending,
-      count(*) FILTER (WHERE h.state='returned')::int AS returned
-    ${reviewScope(ctx)}
-    GROUP BY g.id,a.id,a.created_at,v.title ORDER BY a.created_at DESC,a.id,g.id`,
-    [ctx.workspaceId,ctx.memberId,null,null,null]);
+      count(*) FILTER (WHERE h.state='returned')::int AS returned`;
+  const grouped = `${reviewScope(ctx)} GROUP BY g.id,a.id,a.created_at,v.title`;
+  if (input.dashboard !== undefined && flag(input.dashboard)) {
+    if (groupId || input.byGroup===true) throw new BadRequestException();
+    // A shared assignment has one target per class. Window before LIMIT so
+    // a sixth pending task is still counted in the sidebar and section total.
+    const {rows}=await ctx.db.query<Progress & {name:string;course:string;dueAt:Date;total:number}>(`
+      WITH tasks AS (
+        SELECT a.created_at,g.name,c.name AS course,t.due_at AS "dueAt", ${progressColumns}
+        ${grouped},g.name,c.name,t.due_at
+      )
+      SELECT "assignmentId","groupId",name,course,title,"dueAt",assigned,submitted,pending,returned,
+        (sum(pending) OVER ())::int AS total FROM tasks
+      ORDER BY (pending>0) DESC,created_at DESC,"assignmentId","groupId" LIMIT 5`,params);
+    const dashboard=rows.map(({total,dueAt,...task})=>({...task,dueAt:dueAt.toISOString()}));
+    const dashboardCanReview=dashboard.length>0 || (await groupChoices(ctx)).some(group=>group.canPublish);
+    return {pending:rows[0]?.total ?? 0,dashboard,dashboardCanReview};
+  }
+  const {rows}=await ctx.db.query<Progress>(`SELECT ${progressColumns} ${grouped} ORDER BY a.created_at DESC,a.id,g.id`,params);
   const summary={pending:rows.reduce((n,r)=>n+r.pending,0)};
   if (input.byGroup===true) {
     const counts = new Map<string,number>();

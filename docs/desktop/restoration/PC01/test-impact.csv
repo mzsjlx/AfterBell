@@ -1,0 +1,61 @@
+﻿文件,分区,文案,行号,处置
+tests/online/academics.playwright.js,首页与账号,学习首页,79,检索线索，核对视口和上下文，保留移动端断言
+tests/online/academics.playwright.js,首页与账号,查看全部课程,82 135 144 174 190 226 249,检索线索，核对视口和上下文，保留移动端断言
+tests/online/academics.playwright.js,首页与账号,切换外观,61 121,检索线索，核对视口和上下文，保留移动端断言
+tests/online/account.playwright.js,首页与账号,查看全部课程,160,检索线索，核对视口和上下文，保留移动端断言
+tests/online/account.playwright.js,首页与账号,切换外观,131 132,检索线索，核对视口和上下文，保留移动端断言
+tests/online/activities.playwright.js,首页与账号,查看全部课程,57,检索线索，核对视口和上下文，保留移动端断言
+tests/online/activities.playwright.js,首页与账号,切换外观,48,检索线索，核对视口和上下文，保留移动端断言
+tests/online/activities.playwright.js,课堂与作答,开始上课,135 480,检索线索，核对视口和上下文，保留移动端断言
+tests/online/activities.playwright.js,课堂与作答,四位签到口令,101 173,检索线索，核对视口和上下文，保留移动端断言
+tests/online/activities.playwright.js,课堂与作答,快问,184 217 218 222 223 261 267 268 395 411 413 416 496,检索线索，核对视口和上下文，保留移动端断言
+tests/online/activities.playwright.js,课堂与作答,快答,184 228 229 231 236 240 253 297 458,检索线索，核对视口和上下文，保留移动端断言
+tests/online/agent.playwright.js,首页与账号,切换外观,53,检索线索，核对视口和上下文，保留移动端断言
+tests/online/android.playwright.js,首页与账号,查看全部课程,41 48 118 143,检索线索，核对视口和上下文，保留移动端断言
+tests/online/android.playwright.js,首页与账号,切换外观,33,检索线索，核对视口和上下文，保留移动端断言
+tests/online/android.playwright.js,课堂与作答,开始上课,146,检索线索，核对视口和上下文，保留移动端断言
+tests/online/android.playwright.js,课堂与作答,四位签到口令,151,检索线索，核对视口和上下文，保留移动端断言
+tests/online/android.playwright.js,课堂与作答,快问,96,检索线索，核对视口和上下文，保留移动端断言
+tests/online/android.playwright.js,课堂与作答,快答,96,检索线索，核对视口和上下文，保留移动端断言
+tests/online/courses.playwright.js,首页与账号,查看全部课程,71 203 250 461 594 632,检索线索，核对视口和上下文，保留移动端断言
+tests/online/courses.playwright.js,首页与账号,切换外观,112 215 231 463 476 638 647 650 653,检索线索，核对视口和上下文，保留移动端断言
+tests/online/courses.playwright.js,课堂与作答,课堂工具,559,检索线索，核对视口和上下文，保留移动端断言
+tests/online/courses.playwright.js,课堂与作答,开始上课,490 607,检索线索，核对视口和上下文，保留移动端断言
+tests/online/courses.playwright.js,课堂与作答,四位签到口令,500 575,检索线索，核对视口和上下文，保留移动端断言
+tests/online/courses.playwright.js,课堂与作答,快问,552 553 558 572,检索线索，核对视口和上下文，保留移动端断言
+tests/online/courses.playwright.js,课堂与作答,快答,549 555 558 566 567 568 569,检索线索，核对视口和上下文，保留移动端断言
+tests/online/fusion.playwright.js,首页与账号,个人中心,369,PC02 必查首页与个人中心职责，保留原断言
+tests/online/fusion.playwright.js,首页与账号,查看全部课程,78 355,检索线索，核对视口和上下文，保留移动端断言
+tests/online/fusion.playwright.js,首页与账号,切换外观,286 291 328 346 350 391 399,检索线索，核对视口和上下文，保留移动端断言
+tests/online/fusion.playwright.js,侧栏与业务入口,消息中心,270,检索线索，核对视口和上下文，保留移动端断言
+tests/online/fusion.playwright.js,课堂与作答,课堂工具,390 398,检索线索，核对视口和上下文，保留移动端断言
+tests/online/fusion.playwright.js,课堂与作答,开始上课,386,检索线索，核对视口和上下文，保留移动端断言
+tests/online/fusion.playwright.js,课堂与作答,四位签到口令,396,检索线索，核对视口和上下文，保留移动端断言
+tests/online/grade-batch.playwright.js,首页与账号,个人中心,151 160,PC02 必查首页与个人中心职责，保留原断言
+tests/online/grade-batch.playwright.js,首页与账号,切换外观,47,检索线索，核对视口和上下文，保留移动端断言
+tests/online/grade-batch.playwright.js,侧栏与业务入口,作业批阅,164,检索线索，核对视口和上下文，保留移动端断言
+tests/online/grade-batch.playwright.js,侧栏与业务入口,成绩台账,217,检索线索，核对视口和上下文，保留移动端断言
+tests/online/grades.playwright.js,首页与账号,切换外观,50 287 290,检索线索，核对视口和上下文，保留移动端断言
+tests/online/grades.playwright.js,侧栏与业务入口,作业批阅,163,检索线索，核对视口和上下文，保留移动端断言
+tests/online/grades.playwright.js,侧栏与业务入口,成绩台账,214 377,检索线索，核对视口和上下文，保留移动端断言
+tests/online/lessons.playwright.js,首页与账号,查看全部课程,84 88,检索线索，核对视口和上下文，保留移动端断言
+tests/online/lessons.playwright.js,首页与账号,切换外观,76,检索线索，核对视口和上下文，保留移动端断言
+tests/online/lessons.playwright.js,侧栏与业务入口,课程书架,91,检索线索，核对视口和上下文，保留移动端断言
+tests/online/lessons.playwright.js,课堂与作答,回到课堂,154 273,检索线索，核对视口和上下文，保留移动端断言
+tests/online/lessons.playwright.js,课堂与作答,开始上课,142 273,检索线索，核对视口和上下文，保留移动端断言
+tests/online/lessons.playwright.js,课堂与作答,四位签到口令,37 133 155 162 165 173 269,检索线索，核对视口和上下文，保留移动端断言
+tests/online/materials.playwright.js,首页与账号,查看全部课程,103,检索线索，核对视口和上下文，保留移动端断言
+tests/online/materials.playwright.js,首页与账号,切换外观,50 299,检索线索，核对视口和上下文，保留移动端断言
+tests/online/messages.playwright.js,首页与账号,切换外观,53,检索线索，核对视口和上下文，保留移动端断言
+tests/online/messages.playwright.js,侧栏与业务入口,作业批阅,331,检索线索，核对视口和上下文，保留移动端断言
+tests/online/messages.playwright.js,侧栏与业务入口,试卷管理,278,检索线索，核对视口和上下文，保留移动端断言
+tests/online/messages.playwright.js,侧栏与业务入口,消息中心,125 179 317 318 341 367 375,检索线索，核对视口和上下文，保留移动端断言
+tests/online/papers.playwright.js,首页与账号,查看全部课程,182,检索线索，核对视口和上下文，保留移动端断言
+tests/online/papers.playwright.js,首页与账号,切换外观,47 313,检索线索，核对视口和上下文，保留移动端断言
+tests/online/papers.playwright.js,课堂与作答,开始上课,185,检索线索，核对视口和上下文，保留移动端断言
+tests/online/preferences.playwright.js,首页与账号,切换外观,47 197,检索线索，核对视口和上下文，保留移动端断言
+tests/online/previous-release.playwright.js,侧栏与业务入口,课程书架,17,检索线索，核对视口和上下文，保留移动端断言
+tests/online/privacy.playwright.js,首页与账号,切换外观,44,检索线索，核对视口和上下文，保留移动端断言
+tests/online/qr.playwright.js,首页与账号,切换外观,42,检索线索，核对视口和上下文，保留移动端断言
+tests/online/research.playwright.js,首页与账号,查看全部课程,106,检索线索，核对视口和上下文，保留移动端断言
+tests/online/research.playwright.js,首页与账号,切换外观,47 210 228 239,检索线索，核对视口和上下文，保留移动端断言

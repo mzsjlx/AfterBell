@@ -14,6 +14,8 @@ export const weightLine = (weights: LedgerWeightsDto) => parts.map(part => names
 
 // All arithmetic here is a local preview. The server re-computes from its own source data.
 const cents = (n: number) => Math.round(n * 100);
+// Round only the displayed component. Overall totals use the unrounded weights.
+export const weightedPart=(n:number,weight:number)=>Math.round(cents(n)*weight/100)/100;
 export function project(scores: Omit<LedgerScoresDto,'total'>, weights: LedgerWeightsDto): LedgerScoresDto {
   if (parts.some(k => weights[k] > 0 && scores[k] === null)) return { ...scores, total: null };
   const weighted = parts.reduce((sum, k) => sum + cents(scores[k] ?? 0) * weights[k], 0);

@@ -2,3 +2,25 @@
 .ls-projection button { display:inline-flex; align-items:center; gap:6px; padding:8px 12px; min-height:40px; border:1px solid currentColor; color:inherit; border-radius:12px; background:transparent; font:inherit; font-size:14px; }
 .ls-projection button:hover { background:#80808014; }
 @media(max-width:760px) { .ls-projection { display:none; } }
+
+/* A private, teacher-only review. The public window is opened by the confirmation click. */
+.projection-check {
+  position:fixed; inset:0; margin:auto; padding:28px 32px; width:min(550px,92vw);
+  max-height:90dvh; overflow:auto; color:#232126; border:none; border-radius:24px;
+  background:white; box-shadow:0 22px 80px #22192826; text-align:left;
+  font:16px/1.6 "Noto Sans SC","Microsoft YaHei",sans-serif;
+}
+.projection-check::backdrop { background:#25233438; backdrop-filter:blur(3px) }
+.projection-check h2 { font:inherit; font-weight:700; font-size:1.42em; margin:0 }
+.projection-check p {
+  margin:18px 0 12px; padding:18px 20px; border-radius:16px; white-space:pre-wrap;
+  overflow-wrap:anywhere; overflow:auto; max-height:45dvh; font-size:1.12em; font-weight:550;
+  background:#fff6e6;
+}
+.projection-check small { color:#635f63; font-size:.9em }
+.projection-check footer { display:flex; align-items:center; justify-content:flex-end; gap:12px; margin-top:24px }
+.projection-check button { display:block; font:inherit; font-weight:620; border:1px solid #e2dfe2; border-radius:30px;
+  background:white; color:inherit; padding:9px 24px; cursor:pointer }
+.projection-check button:last-child { background:#ffd052; border-color:transparent }
+.projection-check[data-theme=studio] p { background:#f4f5f8 }
+.projection-check[data-theme=studio] button:last-child { background:#202124; color:white }

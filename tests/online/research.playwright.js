@@ -104,7 +104,7 @@ async page => {
     stage='教师上传本班预习资料';
     const attachment='地表温度测量记录表', content='请记录测点、时间、材料和三次读数。';
     await click(library,'查看全部课程');
-    await library.getByRole('heading',{name:'全部课程',exact:true}).waitFor();
+    await library.getByRole('heading',{name: library.viewportSize().width>=1024?'我的课程':'全部课程',exact:true}).waitFor();
     const course=await read(library,'/academic/detail','电路原理 · 电气 2401');
     const list=await read(library,'/materials/list','课程资料');
     check(list.canUpload && course.id,'缺少本班资料上传权限');

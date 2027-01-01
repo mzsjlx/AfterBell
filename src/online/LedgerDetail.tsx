@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { ChevronDown, History } from 'lucide-react';
 import type { Controls } from './auth';
 import { errorText, useMutation } from './study';
@@ -13,7 +13,7 @@ const date = (value: string) => new Date(value).toLocaleString('zh-CN', {
   timeZone: 'Asia/Shanghai', dateStyle: 'medium', timeStyle: 'short', hourCycle: 'h23',
 });
 
-export function Rules({ auth, book, reload }: Props) {
+export function Rules({ auth, book, reload, desktop, preferences }: Props & {desktop?:boolean; preferences?:ReactNode}) {
   const { rule, groupId, token, canEdit } = book;
   const [values, setValues] = useState(() => parts.map(k => String(rule.weights[k])));
   const [checked, setChecked] = useState(false);
@@ -25,10 +25,14 @@ export function Rules({ auth, book, reload }: Props) {
   const valid = values.every(n => n.trim() && Number.isInteger(+n) && +n >= 0 && +n <= 100) && sum === 100;
   const changed = parts.some((k, i) => String(rule.weights[k]) !== values[i]);
   const sample = project({ classroom: 92, homework: 95, test: 80, exam: 88 }, weights);
-  return <form className="mat-panel" data-paper-leave={changed || checked ? '规则尚未保存，确定离开？' : undefined}
+  return <><form className="mat-panel" aria-busy={saving} data-paper-leave={changed || checked ? '规则尚未保存，确定离开？' : undefined}
     onSubmit={event => {
       event.preventDefault();
       if (!valid || !canEdit || !checked || saving) return;
+      if (desktop && event.currentTarget.parentElement?.querySelector('.pgr-assist [data-paper-leave]')) {
+        setError('请先保存助教偏好，再确认规则。');
+        return;
+      }
       if (!window.confirm('为' + groupOf(book)?.name + '确认本次权重？已发布成绩保留原规则。')) return;
       setError('');
       write('/grades/rule', { groupId, token, weights, confirmed: true }, () => {
@@ -36,13 +40,21 @@ export function Rules({ auth, book, reload }: Props) {
       }, e => setError(errorText(e)));
     }}>
     <div className="lg-line"><strong>计分规则</strong><small>{ruleName(rule.revision)}</small></div>
+    {desktop && <div className="pgr-rulebar">
+      <div>{parts.map(key=><span key={key} data-part={key} style={{width:Math.max(0,Math.min(100,weights[key]))+'%'}}/>)}</div>
+      <b>合计 {sum}%</b>
+    </div>}
     <fieldset className="lg-parts" disabled={!canEdit || saving}>
-      {parts.map((key, index) => <label key={key} className="mat-field">{names[key]}（%）
+      {parts.map((key, index) => <label key={key} className="mat-field" data-part={key}>
+        {desktop ? <><span>{['课堂表现与出勤','课后作业','随堂与章节测试','阶段综合考试'][index]}</span>
+          <input type="range" min="0" max="100" step="1" value={weights[key]} aria-label={names[key]+'比例滑块'}
+            onChange={event=>{setChecked(false);setError('');setValues(values.map((v,i)=>i===index?event.target.value:v));}}/>
+          </> : names[key]+'（%）'}
         <input type="number" min="0" max="100" inputMode="numeric" required aria-label={names[key] + '权重'}
           value={values[index]} onChange={event => {
             setChecked(false); setError('');
             setValues(values.map((n, i) => i === index ? event.target.value : n));
-          }} />
+          }} />{desktop && <span>%</span>}
       </label>)}
     </fieldset>
     {!valid && <p className="mat-error" role="alert">权重需为整数，合计 100%。当前 {sum}%</p>}
@@ -64,7 +76,9 @@ export function Rules({ auth, book, reload }: Props) {
       <button className="mat-action mat-primary" type="submit" disabled={!checked || !valid || saving ||
         (rule.revision > 0 && !changed)}>确认规则</button>
     </>}
-  </form>;
+  </form>
+  {desktop && <fieldset className="pgr-assist" disabled={saving}>{preferences}</fieldset>}
+  </>;
 }
 
 export function Topics({ topics, filtered, chapter }: { topics: LedgerTopicDto[]; filtered?: boolean; chapter?: boolean }) {
@@ -86,7 +100,7 @@ export function Topics({ topics, filtered, chapter }: { topics: LedgerTopicDto[]
 
 const manual = ['classroom', 'test', 'exam'] as const;
 
-function Editor({ auth, book, row, reload }: Props & { row: LedgerRowDto }) {
+export function Editor({ auth, book, row, reload }: Props & { row: LedgerRowDto }) {
   const { saving, write } = useMutation(auth);
   const [error, setError] = useState('');
   const [reason, setReason] = useState('');

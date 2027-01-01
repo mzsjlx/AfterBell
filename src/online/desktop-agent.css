@@ -1,0 +1,243 @@
+/* PC07-E. Body, header and both functional columns scroll independently of the navigation. */
+.account-layout.online-pc>.account-body:has(.desk-bell),
+.account-layout.online-pc .account-body>.acc-root:has(.desk-bell){
+  display:flex;flex-direction:column;min-width:0;min-height:0;max-width:none;margin:0;padding:0;width:100%
+}
+.account-layout.online-pc>.account-body:has(.desk-bell){height:100dvh}
+.account-layout.online-pc .account-body>.acc-root:has(.desk-bell){flex:1}
+.online-pc .edu-body.ag-root.desk-bell{
+  --db-sky:#fff5e9;--db-key:linear-gradient(120deg,#ffb437,#ffcf76);--db-on:#24190c;
+  --db-outline:#ffc46b;--db-wash:#fff0d7;--db-note:#854500;--db-edge:#ebe8e6;
+  font-size:clamp(15px,1.25vw,24px);line-height:1.5;color:#19191e;
+  min-width:0;min-height:0;flex:1;gap:0;display:flex;flex-direction:column;
+  width:100%;max-width:none;padding:0;margin:0;background:white;position:relative;overflow:hidden
+}
+.online-pc[data-theme=studio] .edu-body.ag-root.desk-bell{
+  --db-sky:#f2f5fe;--db-key:linear-gradient(135deg,#383940,#101115);--db-on:white;
+  --db-outline:#e4e5eb;--db-wash:#eeeff4;--db-note:#414858;--db-edge:#e9eaf0
+}
+.desk-bell :where(h1,h2,h3,p,fieldset){margin:0}
+.desk-bell fieldset{padding:0;border:0;min-inline-size:0}
+.desk-bell .db-scroll{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin}
+.desk-bell :is(.db-scroll,.db-log,.db-compose-wrap){min-width:0}
+.desk-bell :is(.db-row,.db-pager,.db-actions,.db-links,.db-head-actions,.db-find){display:flex;align-items:center;gap:.8em}
+.desk-bell .db-spacer{flex:1}
+.desk-bell :is(.pc-head,.db-suggest,.db-library,.db-links,.db-actions,.db-log) button:not(.mat-primary,.mat-link),
+.desk-bell .db-line{
+  display:inline-flex;align-items:center;justify-content:center;gap:.44em;line-height:1.5;min-height:2em;
+  color:inherit;border:0;background:none;padding:.2em .35em;font-size:inherit;cursor:pointer;font-weight:530
+}
+.desk-bell :is(.pc-head,.db-library,.db-links,.db-actions,.db-suggest) svg {width:1.19em;height:1.19em;flex:none;stroke-width:1.85}
+.desk-bell button:not(:disabled):hover{color:var(--hot)}
+.desk-bell :is(button,select,summary):focus-visible{outline:2px solid var(--hot);outline-offset:-1px}
+.online-pc .desk-bell .ag-head{
+  position:relative;z-index:1;width:100%;padding:0 1.15em;min-height:4.45em;gap:.55em;
+  flex:none;display:flex;align-items:center;flex-wrap:nowrap;border-bottom:1px solid var(--db-edge)
+}
+.online-pc .desk-bell .ag-head h1{flex:none;font-size:1.54em;letter-spacing:-.02em}
+.desk-bell .db-trail{font-size:1.28em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-weight:660}
+.desk-bell .db-trail:before{content:'/';font-weight:400;color:#95939c;margin:0 .8em 0 .4em}
+.desk-bell .db-head-actions{max-width:70%;gap:1em;white-space:nowrap}
+.desk-bell .db-head-actions button{flex:none}
+.desk-bell .db-context{font:inherit;width:16em;max-width:clamp(13em,25cqw,19em);min-width:0;padding:.37em .85em;color:inherit;cursor:pointer;
+  text-overflow:ellipsis;border:1px solid #d3d2d9;background:#ffffffbb;border-radius:2em}
+.desk-bell .db-links{
+  flex:none;border-top:1px solid var(--db-edge);gap:.8em;position:relative;padding:.52em 1.86em;
+  font-size:.86em;color:var(--sub);background:#fff;white-space:nowrap
+}
+.desk-bell .db-links button[aria-pressed=true]{color:var(--ink);font-weight:680}
+.desk-bell .db-tool{padding:1.4em 2em 2em;background:linear-gradient(140deg,#fff,var(--db-sky))}
+.desk-bell .db-tool:has(.pmc-confirm-direct){padding:0}
+.desk-bell:has(.pmc-confirm-direct) .db-links{display:none}
+.desk-bell .db-tool>form{width:min(45em,100%);margin:auto;padding:2em}
+.desk-bell .db-tool>form>strong{font-size:1.35em}
+.desk-bell .db-tool>form textarea{font:inherit;line-height:1.7}
+.desk-bell .db-tool>form .mat-primary,.desk-bell .db-primary{background:var(--db-key);color:var(--db-on);padding:.7em 1.5em;border-radius:.78em}
+.desk-bell .db-tool>form .mat-primary:hover,.desk-bell button.db-primary:hover{color:var(--db-on)}
+
+/* The original boards are used as sprites. Only the type-free illustration region
+   is visible. The heading, class information and controls are live DOM. */
+.online-pc .desk-bell[data-welcome=true] .ag-head{border:0;background:transparent}
+.desk-bell[data-welcome=true] .db-home{padding:4.45em 3.4% 0;margin-top:-4.45em;position:relative;background:#fffcfb;isolation:isolate}
+.online-pc[data-theme=studio] .desk-bell .db-home{background:#fbfbfe}
+.desk-bell .db-welcome{position:relative;isolation:isolate;display:flex;align-items:center;
+  height:clamp(13em,min(33.5cqw,43vh),28em);padding:0 2% 4%;margin-bottom:.2em}
+.desk-bell .db-scene{position:absolute;max-width:none;inset:-4.45em -3.65% 0;overflow:hidden;z-index:-1;
+  background:linear-gradient(112deg,#fffdfc 5%,#fff1e6 42%,#fce2c7 80%);
+  mask-image:linear-gradient(#000 87%,transparent)}
+.desk-bell .db-scene i{position:absolute;inset:auto 0 0 auto;height:100%;aspect-ratio:2.49;width:auto;
+  max-width:100%;background:url('../../public/student-assets/desktop/bell-window.png') right top /119.65% 186.35% no-repeat;
+  mask-image:linear-gradient(90deg,transparent 41%,#000 57%),linear-gradient(transparent 14.5%,#000 21%),
+    linear-gradient(90deg,#000 68%,transparent 71%);
+  mask-composite:intersect,add}
+.online-pc[data-theme=studio] .desk-bell .db-scene{background:linear-gradient(120deg,#fcfbfe 4%,#f2f3fb 44%,#f9f1f0 70%,#f3f5fd)}
+.online-pc[data-theme=studio] .desk-bell .db-scene i{background-image:url('../../public/student-assets/desktop/bell-books.png');
+  mask-image:linear-gradient(90deg,transparent 45%,#000 56%),linear-gradient(transparent 14.5%,#000 19%)}
+.desk-bell .db-welcome>div:last-child{max-width:54%}
+.desk-bell .db-welcome>div:last-child i{display:block;width:3.15em;height:.43em;border-radius:1em;
+  margin-bottom:1.21em;background:linear-gradient(95deg,#ffa825,#ffd258)}
+.online-pc[data-theme=studio] .desk-bell .db-welcome>div:last-child i{display:none}
+.desk-bell .db-welcome h2{font-size:clamp(2.16em,4.34cqw,3.24em);line-height:1.34;letter-spacing:-.04em;font-weight:780;color:#0f0e10}
+.desk-bell .db-welcome p{font-size:1.46em;margin-top:.46em;font-weight:540}
+.online-pc[data-theme=studio] .desk-bell .db-welcome p{font-size:1.24em;color:#45454b}
+.desk-bell .db-home .db-compose-wrap,.desk-bell .db-suggest{max-width:80em;margin-inline:auto}
+.desk-bell .db-suggest{padding:0 0 1em}
+.desk-bell :is(.db-suggest,.db-previous) h2{font-weight:710;font-size:1.58em}
+.desk-bell .db-row{justify-content:space-between}
+.desk-bell :is(.db-library,.db-suggest) :is(.db-record,button.db-record),.desk-bell .db-suggest>button:not(.mat-primary,.mat-link),
+.desk-bell .db-examples>button:not(.mat-primary,.mat-link){
+  width:100%;justify-content:flex-start;gap:1.2em;font-size:1.13em;font-weight:590;
+  min-height:3.25em;padding:.5em .4em;text-align:left;border-bottom:1px solid var(--db-edge);border-radius:0
+}
+.desk-bell .db-record strong{font-weight:600;flex:1;text-overflow:ellipsis;white-space:nowrap;overflow:hidden}
+.desk-bell .db-record small{font-size:.89em;color:var(--sub);max-width:42%}
+.desk-bell :is(.db-examples,.db-suggest)>button svg:last-child{margin-left:auto}
+.desk-bell .db-quiet{padding:1.5em 0;color:var(--sub)}
+.desk-bell .db-library{width:min(82%,62em);margin:0 auto;padding:2em 0;flex:1}
+.desk-bell .db-library h3{font-size:1.07em;margin:2.2em 0 .52em}
+.desk-bell .db-find label{display:flex;align-items:center;gap:.6em;flex:1;color:#71727c;border-radius:.8em;background:#f5f5f8;padding:.67em 1em}
+.desk-bell .db-find input{width:100%;color:var(--ink);background:none;border:none;font:inherit}
+.desk-bell .db-pager{margin:2em 0;justify-content:center}
+.desk-bell .db-banner{padding:2.5em 3em;position:relative;background:linear-gradient(115deg,#fff8ee,#f5e4c9);border-radius:1.26em;margin-bottom:1.5em}
+.online-pc[data-theme=studio] .desk-bell .db-banner{background:linear-gradient(112deg,#f4f6fd,#edeefa 65%,#fcf3ed)}
+.desk-bell .db-banner h2{font-size:1.73em;margin-bottom:.35em}
+.desk-bell .db-banner span{color:var(--sub)}
+.desk-bell .db-pet{display:block;width:9.4em;aspect-ratio:1;background:url('../../public/student-assets/desktop/sun-poses.webp') left bottom/200% no-repeat}
+.desk-bell .db-banner i{position:absolute;right:7%;top:5%;height:90%;width:auto}
+.desk-bell .db-examples{margin-bottom:2.1em}
+.desk-bell .db-examples>button:not(.mat-primary,.mat-link){min-height:4.25em;font-size:1.1em}
+.desk-bell .db-voice{margin-inline:auto;width:min(71%,58em);display:flex;flex-flow:column;padding:0 0 3vh}
+.desk-bell .db-voice>div:first-child{flex:1;display:grid;justify-items:center;align-content:center;padding:1em}
+.desk-bell .db-voice h2{font-size:1.75em;margin:.45em 0}
+.desk-bell .db-voice p{color:var(--sub)}
+
+/* Composer. The task and the authorised source are always keyboard accessible. */
+.desk-bell .db-compose-wrap{flex:none}
+.desk-bell .db-composer{
+  background:#fff;border-radius:1.25em;padding:1em 1.2em .78em;
+  border:1px solid var(--db-outline);box-shadow:0 .32em .9em #44281012
+}
+.online-pc[data-theme=studio] .desk-bell .db-composer{box-shadow:0 .28em 1em #2527340d}
+.desk-bell .db-composer textarea{
+  display:block;resize:none;min-height:2.1em;width:100%;height:2.5em;max-height:24vh;color:inherit;
+  font:inherit;font-size:1.27em;line-height:1.5;border:0;outline:0;background:none;padding:0;box-shadow:none
+}
+.desk-bell .db-composer:focus-within{border-color:#f5ac45;box-shadow:0 .22em 1em #83542a13}
+.desk-bell .db-composer textarea::placeholder{color:#777679}
+.desk-bell .db-composer .db-actions{font-weight:590;font-size:1.02em;gap:.66em}
+.desk-bell .db-actions .db-fields{min-width:0;display:flex;align-items:center;gap:.55em;flex:1;flex-wrap:wrap}
+.desk-bell .db-fields .mat-field{display:block;font-size:0;flex:0 1 auto;max-width:54%;color:var(--sub)}
+.desk-bell .db-fields select{
+  margin:0;max-width:100%;padding:.3em;min-height:2em;height:auto;background:transparent;min-width:0;
+  width:auto;font-size:clamp(13px,1.05vw,19px);line-height:1.35;color:var(--sub);border:none;cursor:pointer;text-overflow:ellipsis
+}
+.desk-bell .db-fields :is(small,.mat-error,.ag-search){flex-basis:100%;order:2;font-size:.84em}
+.desk-bell .db-quota{display:block;font-size:.77em;color:var(--sub);text-align:right;line-height:2;padding:.18em .6em}
+.desk-bell .db-quota[data-warn=true]{color:#ac430b;font-weight:600}
+.desk-bell .db-actions button.bell-voice,.desk-bell .db-actions button.db-go{
+  border-radius:50%;width:2.52em;height:2.52em;padding:0;flex:none
+}
+.desk-bell .db-actions button.db-go{background:var(--db-key);color:var(--db-on);opacity:1}
+.desk-bell .db-actions button.db-go:disabled{cursor:default}
+.desk-bell .db-actions button.db-go:enabled:hover{filter:brightness(1.05)}
+.desk-bell .db-actions button.bell-voice svg{width:1.7em;height:1.7em}
+.desk-bell .db-actions button.bell-voice[aria-pressed=true]{background:var(--db-wash);color:var(--hot)}
+.desk-bell .db-actions button.db-cancel{color:var(--db-note);font-weight:bold}
+.desk-bell .db-thread{flex:1;display:flex;min-height:0;min-width:0}
+.desk-bell .db-chat{flex:1;min-height:0;margin:auto;width:min(100%,57em);max-width:57em;height:100%;display:flex;flex-direction:column}
+.desk-bell .db-split,.desk-bell .db-plan{display:grid;grid-template-columns:43fr 57fr;grid-template-rows:minmax(0,1fr)}
+.desk-bell .db-split:has(.dbs-reading){grid-template-columns:1fr 1fr}
+.desk-bell .db-plan{grid-template-columns:35fr 65fr}
+.desk-bell .db-chat .db-compose-wrap{margin:1em 1.2em 0}
+.desk-bell .db-log{padding:1.5em 1.3em .7em}
+.desk-bell .db-log .ag-answer,.desk-bell .db-outline .ag-answer{
+  display:flex;flex-direction:column;gap:.8em;padding:0;background:none;border:0;border-radius:0;box-shadow:none;font-size:inherit
+}
+.desk-bell .db-log .ag-answer>.ag-quote,.desk-bell .db-me{
+  padding:.65em .95em;margin:0 0 .42em auto;max-width:96%;white-space:pre-wrap;line-height:1.5;
+  background:var(--db-wash);font-size:1.21em;font-weight:520;border-radius:.88em;order:-1
+}
+.desk-bell .db-busy,.desk-bell .db-log h3{display:flex;align-items:center;gap:.55em}
+.desk-bell .db-log .ag-answer>.ag-line strong{font-size:1.12em;display:flex;align-items:center;gap:.5em}
+.desk-bell .db-log .ag-answer>.mat-link,.desk-bell .db-log .ag-answer>small{font-size:.86em;color:var(--sub);text-align:left}
+.desk-bell .db-log .ag-answer article{border:1px solid #e0dfe5;border-radius:1em;padding:1.15em 1.25em}
+.desk-bell .ag-answer .mat-text{font-size:1.12em;line-height:1.85;color:var(--ink);white-space:pre-wrap}
+.desk-bell .ag-answer .mat-actions{margin-top:1em;padding-top:.6em;border-top:1px solid var(--db-edge);justify-content:flex-end}
+.desk-bell .ag-answer .ag-list label{font-size:.96em;cursor:pointer}
+.desk-bell .db-log .ag-answer .mat-actions button{color:var(--ink)}
+.desk-bell .db-plan .db-log .db-me{font-size:1.08em;margin:.5em 0 1.6em;line-height:1.7}
+.desk-bell .db-plan .db-log h3{margin-bottom:1em}
+.desk-bell .db-plan .db-from{margin:2em 0 .6em;color:var(--sub);font-size:.9em}
+.desk-bell .db-plan .db-log button.db-line{border-bottom:1px solid var(--db-edge);text-align:left;padding:.7em 0}
+.desk-bell .db-outline{background:var(--db-sky);padding:1.2em}
+.desk-bell .db-outline .ag-answer{border-radius:1em;background:white;padding:1.7em;min-height:100%;box-shadow:0 .35em 1.2em #1c203411}
+.desk-bell .db-outline .ag-answer :is(.ag-quote,.ag-line){display:none}
+.desk-bell .db-outline .ag-answer .mat-text{font-size:1.14em;line-height:2}
+.desk-bell .db-outline .ag-answer h2{font-size:1.83em;margin:0 0 .5em}
+.desk-bell .db-outline .db-primary{margin-top:auto;align-self:flex-end;display:flex;gap:.5em;align-items:center}
+.desk-bell :is(.db-log,.db-outline) .ag-list input{accent-color:var(--db-note)}
+.desk-bell :is(.db-plan,.db-missing) .db-composer{padding:.7em .8em;font-size:.91em}
+.desk-bell :is(.db-plan,.db-split,.db-missing) .db-actions>button:first-child span{display:none}
+.desk-bell :is(.db-plan,.db-missing) .db-actions{gap:.22em}
+.desk-bell :is(.db-plan,.db-missing) .db-fields{gap:0}
+.desk-bell :is(.db-plan,.db-missing) .db-fields .mat-field{max-width:100%}
+.desk-bell :is(.db-plan,.db-missing) .db-quota{font-size:12px}
+@container agent (max-width:1020px){
+  .online-pc .desk-bell .ag-head{font-size:.9em;padding-inline:.65em}
+  .desk-bell .db-links{gap:.4em;padding-inline:1em}
+  .desk-bell .db-head-actions{gap:.5em}
+  .desk-bell .db-welcome h2{font-size:4.3cqw}
+  .desk-bell .db-split .db-actions{gap:.16em}
+  .desk-bell .db-plan{grid-template-columns:39fr 61fr}
+}
+@media(max-height:825px){
+  .desk-bell .db-welcome{height:clamp(11.5em,37vh,20em)}
+  .desk-bell .db-composer textarea{height:2em;min-height:1.85em}
+  .desk-bell .db-composer{padding:.7em 1em}
+  .desk-bell .db-suggest>button:not(.mat-primary,.mat-link){min-height:2.7em}
+}
+
+
+/* Keep live-class navigation outside the input and the action rail. */
+.online-pc .account-body:has(.desk-bell)>.ls-float{flex:none;position:static;margin:.18em auto;font-size:.83em}
+.online-pc .account-body:has(.desk-bell)>.ls-float button{min-height:2.45em}
+.online-pc[data-teacher=true] .desk-bell .db-welcome{height:clamp(11.4em,min(31cqw,38vh),26em)}
+.online-pc[data-teacher=true] .desk-bell .db-home textarea{height:1.9em;min-height:1.85em}
+.online-pc[data-teacher=true] .desk-bell .db-home .db-suggest>button{min-height:2.75em}
+.online-pc[data-teacher=true] .account-body:has(.ls-float) .desk-bell .db-welcome{height:clamp(10em,34vh,24em)}
+.desk-bell .db-timeline>div{display:grid;grid-template-columns:7.4em minmax(0,1fr);border-bottom:1px solid var(--db-edge);padding:.53em 0}
+.desk-bell .db-timeline>div>b{color:#c05a03;font-size:1.12em}
+.desk-bell .db-timeline>div>div{border-left:1px solid #dedee5;padding:0 1.26em}
+.desk-bell .db-timeline strong{font-size:1.15em}
+.desk-bell .db-timeline p{font-size:1.03em;margin:.3em 0;line-height:1.52;white-space:pre-wrap}
+.desk-bell .db-outline .ag-answer:has(.db-timeline){gap:.45em;padding:1.3em 1.6em}
+.desk-bell .db-outline .ag-answer:has(.db-timeline) .ag-list{display:flex;flex-wrap:wrap;gap:.35em 1em}
+.desk-bell .db-outline .ag-answer:has(.db-timeline) .ag-list label{border:none;padding:.22em 0;font-size:.83em;gap:.3em}
+.desk-bell .db-outline .ag-answer:has(.db-timeline) .mat-actions{margin:0;padding:0;border:none}
+.desk-bell .db-outline .ag-answer:has(.db-timeline) .mat-link{align-self:start;font-size:.9em}
+@media(max-height:780px){
+  .online-pc[data-teacher=true] .account-body:has(.ls-float) .desk-bell .db-welcome{height:30vh}
+}
+
+
+.online-pc .desk-bell .db-tool>form.mat-panel.ag-stack{
+  margin:1em auto;max-width:100%;padding:2em;font-size:inherit;border-radius:1.1em;
+  box-shadow:0 .3em 1.2em #55462608
+}
+.desk-bell .db-note{color:var(--sub);font-size:.88em}
+.desk-bell .db-outline .ag-answer .db-note{order:-1}
+.desk-bell .db-chat .db-compose-wrap .db-composer textarea{max-height:24vh;resize:vertical}
+.desk-bell .db-composer textarea:focus-visible{outline:0}
+.desk-bell .db-composer .db-fields .ag-search input{min-width:0;flex:1}
+.desk-bell .db-composer .db-fields .ag-search{flex-wrap:wrap}
+.desk-bell .db-composer .db-fields .ag-search button{font-size:.85em;flex:none}
+.desk-bell .db-composer .db-fields small{font-size:13px}
+.desk-bell .db-links button,.desk-bell .db-composer button{flex:none}
+.desk-bell .db-line svg{flex:none}
+.desk-bell .db-row button{white-space:nowrap}
+.desk-bell .db-outline .ag-answer .ag-list input{flex:none}
+@container agent (max-width:950px){
+  .desk-bell .db-links{font-size:13px;gap:.26em}
+  .desk-bell .db-head-actions{max-width:61%}
+  .desk-bell .db-trail{font-size:1.16em}
+}

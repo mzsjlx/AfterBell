@@ -6,6 +6,7 @@ import {
 import { stamp } from './MaterialTools';
 import { useMutation } from './study';
 import { Pager, Pending, SearchField } from './StudyTools';
+import { DesktopBubble, DesktopEntry, DesktopMessageRoom } from './DesktopMessageRoom';
 import {
   RoomBar, RoomInfo, RoomSearch, RoomEntry, Bubble, type Drawer,
 } from './MobileMessageRoom';
@@ -14,7 +15,7 @@ import {
   type Receipt, type Room,
 } from './message-data';
 
-type Props = MessageProps & { room: string };
+type Props = MessageProps & { room: string; refreshList?: () => void };
 type Live = Props & { data: Detail; deny: () => void; reload: () => void };
 const shortcuts = {
   teacher: ['收到，我课后会补充一道同类例题。', '先把思路写下来，我们一起看看卡在哪一步。', '记得按时交作业，有疑问随时来问我。', '下节课我们再用五分钟讲讲这道题。'],
@@ -32,7 +33,9 @@ function Composer(props: Live & {drawer?: Drawer; selectDrawer?: (value: Drawer)
   const { user, room, reload, deny, data } = props;
   const followUp = data.room.kind==='direct' && props.route.memberId && user.active?.role==='teacher'
     ? props.route.followUp : undefined;
-  const draft = useDraft(props, entryKey(room), followUp);
+  // A cleared desktop suggestion should not suppress the next explicit action
+  // from the roster. Non-empty drafts always take precedence over suggestions.
+  const draft = useDraft(props, entryKey(room), followUp, props.mobile || !followUp);
   const { saving, value, error } = draft;
   const [expanded, open] = useState(false);
   const text = useRef<HTMLTextAreaElement>(null);
@@ -48,7 +51,10 @@ function Composer(props: Live & {drawer?: Drawer; selectDrawer?: (value: Drawer)
     if (lesson && !window.confirm('向「' + data.room.group + '」发送课堂通知？')) return;
     void draft.send<Receipt>('send', { room, kind: lesson ? 'lesson' : 'text', body: value.trim() }, () => {
       open(false);
-      if (props.mobile && (props.route.offset || props.route.focusSeq)) props.go({page:'messages',room},true);
+      props.refreshList?.();
+      if (props.desktop && (props.route.offset || props.route.focusSeq))
+        props.go({...props.route,room,messageTab:undefined,offset:undefined,focusSeq:undefined},true);
+      else if (props.mobile && (props.route.offset || props.route.focusSeq)) props.go({page:'messages',room},true);
       else reload();
     }, e => {
       if (!forbidden(e)) return false;
@@ -58,6 +64,8 @@ function Composer(props: Live & {drawer?: Drawer; selectDrawer?: (value: Drawer)
   }
   if (props.mobile) return <RoomEntry draft={draft} submit={submit} room={data.room}
     drawer={props.drawer} select={props.selectDrawer!} replies={shortcuts[role]} tools={tools[role]}/>;
+  if (props.desktop) return <DesktopEntry draft={draft} submit={submit} room={data.room}
+    replies={shortcuts[role]} tools={tools[role]}/>;
   return <div className="msg-compose">
     {expanded && <section className="msg-tools">
       <div>{tools[role].map(([Icon, label, body]) =>
@@ -119,10 +127,13 @@ function Options(props: Live) {
   </div>;
 }
 
-function Timeline({ user, data, go, route, room, auth, deny, mobile, closeDrawer }: Live & {closeDrawer?:()=>void}) {
+function Timeline({ user, data, go, route, room, auth, deny, mobile, desktop, refreshList,
+  closeDrawer, showShared, searching }: Live & {
+  closeDrawer?:()=>void; showShared?:()=>void; searching?:boolean;
+}) {
   const { items } = data;
   const last = items.at(-1);
-  const latest = !route.messageTab && !(data.offset ?? route.offset);
+  const latest = (desktop || !route.messageTab) && !(data.offset ?? route.offset);
   const log = useRef<HTMLDivElement>(null);
   const viewed = useRef(0);
   const bottom = useRef(true);
@@ -130,7 +141,7 @@ function Timeline({ user, data, go, route, room, auth, deny, mobile, closeDrawer
   const memberId = user.active?.memberId;
   useLayoutEffect(() => {
     const el = log.current;
-    if (!el || !mobile) return;
+    if (!el || (!mobile && !desktop)) return;
     if (route.focusSeq) {
       const match = el.querySelector<HTMLElement>('[data-found="true"]');
       if (match) {
@@ -146,23 +157,23 @@ function Timeline({ user, data, go, route, room, auth, deny, mobile, closeDrawer
     });
     resize.observe(el);
     return () => resize.disconnect();
-  }, [mobile, route.focusSeq]);
+  }, [mobile, desktop, route.focusSeq]);
   useLayoutEffect(() => {
     const el = log.current;
-    if (!el || (mobile && route.focusSeq)) return;
+    if (!el || ((mobile || desktop) && route.focusSeq)) return;
     if (bottom.current || last?.senderId === memberId) el.scrollTop = el.scrollHeight;
-  }, [last?.id, last?.senderId, memberId, route.focusSeq, mobile]);
+  }, [last?.id, last?.senderId, memberId, route.focusSeq, mobile, desktop]);
   useEffect(() => {
     if (!latest || !last || !caughtUp || !data.room.unread || last.seq <= viewed.current) return;
     const seq = last.seq;
     if (document.hidden) return;
     viewed.current = seq;
-    void auth.academic(box('update'), { room, readSeq: seq }).catch(e => {
+    void auth.academic(box('update'), { room, readSeq: seq }).then(()=>refreshList?.()).catch(e => {
       viewed.current = 0;
       if (forbidden(e)) deny();
     });
-  }, [auth, last, latest, caughtUp, room, data.room.unread, deny]);
-  return <div className={mobile?'lt-river':'msg-log'} role="log" aria-label="聊天记录" ref={log}
+  }, [auth, last, latest, caughtUp, room, data.room.unread, deny, refreshList]);
+  return <div className={mobile?'lt-river':'msg-log'} role={searching?'region':'log'} aria-label="聊天记录" ref={log}
     onClick={closeDrawer} onScroll={event => {
     const el = event.currentTarget;
     bottom.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
@@ -175,6 +186,8 @@ function Timeline({ user, data, go, route, room, auth, deny, mobile, closeDrawer
       const mine = item.senderId === memberId;
       if (mobile) return <Bubble key={item.id} {...{item, mine, go, user}} group={data.room.kind!=='direct'}
         previous={items[index-1]} last={item===last} focused={item.seq===route.focusSeq} room={room}/>;
+      if (desktop) return <DesktopBubble key={item.id} {...{item,mine,go,user}} previous={items[index-1]}
+        focused={item.seq===route.focusSeq} showShared={showShared!}/>;
       return <article key={item.id} data-own={mine}>
         <small>{mine ? '我' : item.sender} · {stamp(item.createdAt)}</small>
         <div>
@@ -203,6 +216,9 @@ function Content(props: Live) {
   if (focusSeq && !data.items.some(item=>item.seq===focusSeq)) return <div className="edu-empty" role="alert">
     <p>该消息已清空或不可见。</p><button type="button" aria-label="返回" data-trial-back="page" onClick={back}>返回</button>
   </div>;
+  if (props.desktop) return <DesktopMessageRoom {...props} pager={pager} composer={<Composer {...props}/>}
+    timeline={(showShared,searching)=><Timeline {...props} key={JSON.stringify([offset,focusSeq])}
+      showShared={showShared} searching={searching}/>}/>;
   if (mobile) return <div className="lt-room" data-page={messageTab==='history'?'search':messageTab==='shared'?'notices':messageTab || 'thread'}>
     <RoomBar {...props} back={drawer ? ()=>change(undefined) : back}/>
     {messageTab==='info' ? <Options {...props}/> : people || history ?
@@ -244,14 +260,16 @@ function Content(props: Live) {
 export function Conversation(props: Props) {
   const { auth, route, drafts, room } = props;
   const { messageTab, q, offset } = route;
-  const result = useMessages<Detail>(auth, 'detail', { room, q: messageTab === 'members' ? undefined : q,
-    shared: messageTab === 'shared' || undefined, offset, focusSeq:route.focusSeq, limit: 30 });
+  // Desktop search is a separate query. The conversation must keep its own cursor and live updates.
+  const result = useMessages<Detail>(auth, 'detail', { room, q: props.desktop || messageTab === 'members' ? undefined : q,
+    shared: !props.desktop && messageTab === 'shared' || undefined, offset, focusSeq:route.focusSeq, limit: 30 });
   const { data, denied, error, reload, deny } = result;
   useEffect(() => {
     if (denied) forget(drafts, room);
   }, [denied, room, drafts]);
   if (denied || !data) return <>
     {props.mobile && <RoomBar {...props} />}
+    {props.desktop && (denied || error) && <button className="mat-link" onClick={props.back}>返回</button>}
     {denied ? <div role="alert" className="edu-empty">该会话已不可访问，请返回消息中心。</div> :
       <Pending {...result} />}
   </>;
