@@ -3,7 +3,6 @@ import { Bookmark, Check, ChevronRight, CloudOff, CloudUpload, Download, Noteboo
 import { BunnyIcon } from '../components/assistant/Bunny';
 import { BookCoverArt } from '../components/mobile/BookCoverArt';
 import { SoftCloseIcon, SoftFolderPlusIcon } from '../components/mobile/MuseIcons';
-import { TEACHER_MATERIAL_GROUPS } from '../types';
 import { requestKey } from './auth';
 import type { MaterialDetail } from './material-api';
 import { fileSize, groupName, stamp, type MaterialGroup, type MaterialProps } from './MaterialTools';
@@ -33,8 +32,7 @@ export function MobileMaterialSheet({ title, busy, back, onAppearance, children 
       if (event.clientY < box.top || event.clientX < box.left || event.clientX > box.right) dismiss();
     }}>
     <div className="me-handle" aria-hidden="true" />
-    <div className="me-tools">
-      <button type="button" aria-label="切换外观" onClick={onAppearance}><SwatchBook size={16} /></button>
+    <div className="me-tools" style={{justifyContent:'flex-end'}}>
       <button type="button" aria-label="返回" title="关闭" disabled={busy} onClick={dismiss}><SoftCloseIcon /></button>
     </div>
     <InMaterialSheet.Provider value={true}>{children}</InMaterialSheet.Provider>
@@ -55,22 +53,25 @@ export function MobileFileDetail({ auth, user, item, saving, bookmark, download,
   const related = tasks.length>0;
   const content = <div className="me-content">
     <p>{body || '暂无正文'}</p>
-    <small>{item.category} · {item.folder}</small>
-    <small>{item.filename} · {stamp(item.updatedAt)} 更新</small>
+    <details className="me-properties">
+      <summary>文件信息</summary>
+      <dl>{[['原件',item.filename],['分类',item.category],['目录',item.folder],['更新',stamp(item.updatedAt)]].map(([key,value])=>
+        value && <div key={key}><dt>{key}</dt><dd>{value}</dd></div>)}</dl>
+    </details>
     <small>{item.retrieve && body ? '允许小铃检索正文' : '小铃无法检索此资料的正文'}</small>
   </div>;
   const permission = item.download ? '下载原件' : '未开放原件下载';
-  const info = fileSize(item.byteSize) + '　·　' + format;
+  const info = fileSize(item.byteSize);
   return <article className="me-file">
     <div className="me-top">
       <div className="me-cover" aria-hidden="true">
         <BookCoverArt index={0} circuits={false} /><b>{format}</b>
       </div>
       <div>
-        <small>{item.lessonAt ? '关联课次 · ' + stamp(item.lessonAt) : item.folder?.split(' · ')[0] || item.category}</small>
+        <small>{item.lessonAt ? stamp(item.lessonAt) : item.folder && item.folder!=='未分组' ? item.folder : item.category}</small>
         <h2>{item.title}</h2>
         {related ? <button type="button" className="me-original" aria-label={permission} disabled={saving || !item.download}
-          onClick={download}>{info}{item.download ? <Download size={15}/> : ' · 仅阅读'}</button> : <small>{info}</small>}
+          onClick={download}>{info}{item.download ? <Download size={15}/> : '　仅阅读'}</button> : <small>{info}</small>}
       </div>
       <button type="button" disabled={saving} aria-pressed={item.saved}
         aria-label={item.saved ? '取消收藏' : '收藏'} onClick={bookmark}>
@@ -79,7 +80,7 @@ export function MobileFileDetail({ auth, user, item, saving, bookmark, download,
     </div>
     {related ? <>
       <details open={plain && !!body && body.length <= 160}>
-        <summary className="me-summary" aria-label={'查看正文 · ' + (summary || item.title)}>
+        <summary className="me-summary" aria-label={'查看正文 ' + (summary || item.title)}>
           {summary || '查看正文'}<ChevronRight size={16}/>
         </summary>
         {content}
@@ -109,20 +110,19 @@ export function MobileFileDetail({ auth, user, item, saving, bookmark, download,
   </article>;
 }
 
-// 074. The real extension is read from the selected file. The seven preset
-// categories are shortcuts, not a restriction on the existing custom field.
-export function MobileUploadStart({ target, file, fileError, pick, title, name, category, setCategory, edit }: {
+// The named field is either the selected preset or the custom input, never both.
+export function MobileUploadStart({ target, file, fileError, pick, title, name, category, categories, setCategory }: {
   target: string; file?: File; fileError?: string; pick: (file?: File) => void;
   title: string; name: (value: string) => void; category: string; setCategory: (value: string) => void;
-  edit: () => void;
+  categories: string[];
 }) {
+  const [custom,setCustom]=useState(()=>!categories.includes(category));
   return <>
-    <div className="me-heading"><strong>上传资料</strong><small>{target}</small></div>
+    <div className="me-heading"><strong>上传资料</strong><small>{target.replaceAll(' · ','　')}</small></div>
     <label className="me-choose">
       <SoftFolderPlusIcon size={20} />
-      <span><strong>{file ? file.name : '课件或文档'}</strong>
-        <small>{file ? fileSize(file.size) + ' · ' + file.name.split('.').at(-1)?.toUpperCase() :
-          '文档或图片 · 单份上限 12 MiB'}</small></span>
+      <span><strong>{file ? file.name : '文档或图片'}</strong>
+        <small>{file ? fileSize(file.size) : '单份上限 12 MiB'}</small></span>
       <b>{file ? '重新选择' : '选择文件'}</b>
       <input required type="file" aria-label="选择本机文件" accept=".txt,.md,.pdf,.docx,.pptx,.xlsx,.png,.jpg,.jpeg"
         onChange={e => pick(e.target.files?.[0])} />
@@ -130,10 +130,15 @@ export function MobileUploadStart({ target, file, fileError, pick, title, name, 
     {fileError && <p role="alert" className="mat-error">{fileError}</p>}
     <input value={title} required type="text" name="title" aria-label="资料名称" placeholder="资料名称"
       maxLength={120} onChange={e => name(e.target.value)} />
-    <div className="me-options">资料分类
-      <div>{TEACHER_MATERIAL_GROUPS.map(option => <button type="button" key={option}
-        aria-pressed={category === option} onClick={() => { setCategory(option); edit(); }}>{option}</button>)}</div>
-    </div>
+    <label className="me-category">资料分类
+      <select aria-label="资料分类" name={custom?undefined:'category'} value={custom?'':category}
+        onChange={e=>{setCustom(!e.target.value);setCategory(e.target.value);}}>
+        {categories.map(option=><option key={option} value={option}>{option}</option>)}
+        <option value="">自定义分类</option>
+      </select>
+    </label>
+    {custom && <input type="text" required maxLength={40} name="category" aria-label="自定义分类"
+      placeholder="输入分类名称" value={category} onChange={e=>setCategory(e.target.value)}/>}
   </>;
 }
 
@@ -141,12 +146,13 @@ export function MobileTargets({ groups, selected, toggle }: {
   groups: MaterialGroup[]; selected: string[]; toggle: (id: string) => void;
 }) {
   const unique = new Set(groups.map(g => g.name)).size === groups.length;
-  return <div className="me-options me-targets">下发班级
+  return <details className="me-options me-targets">
+    <summary>下发班级{selected.length>0 && <b>{selected.length}</b>}</summary>
     <div>{groups.map(g => <button key={g.id} type="button" aria-pressed={selected.includes(g.id)}
       aria-label={groupName(g)} onClick={() => toggle(g.id)}>
-      {selected.includes(g.id) && <Check size={12} />}<span>{unique ? g.name : groupName(g)}</span>
+      {selected.includes(g.id) && <Check size={12} />}<span>{unique ? g.name : g.course+'　'+g.name}</span>
     </button>)}</div>
-  </div>;
+  </details>;
 }
 
 type Rights = Pick<MaterialDetail, 'download' | 'quiz' | 'retrieve'>;
@@ -207,7 +213,7 @@ export function DeliverMaterial({ delivery, auth, go, desktop }: Pick<MaterialPr
   </div>;
   return <div className="me-delivery" data-delivering={problem ? undefined : ''} role="status">
     <strong>{item.title} 已保存至我的资料</strong>
-    <p>已确认 {index} / {groups.length} 个班 · {groupName(groups[index])}</p>
+    <p>已确认 {index} / {groups.length} 个班　{groups[index].name}</p>
     {problem ? <>
       <p role="alert" className="mat-error">{problem}</p>
       <button type="button" className="me-cta" onClick={() => report('')}>重试并继续下发</button>

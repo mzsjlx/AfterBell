@@ -3,7 +3,7 @@ import { Check, Ellipsis, History, MessageSquareText, PencilLine, X } from 'luci
 import { SeriesRC } from '../components/mobile/QuestionDiagram';
 import type { Controls } from './auth';
 import type { ReviewAttempt, ReviewDetail, ReviewMark, ReviewQuestion, ReviewRecord } from './grade-api';
-import { AppearanceLink, PaperSheet, PaperTop } from './MobilePaperUI';
+import { PaperSheet, PaperTop } from './MobilePaperUI';
 import { ReviewAnswer, ReviewRecordView, reviewLabel } from './ReviewPhoto';
 import { kinds, localDeadline } from './teacher-paper';
 import './mobile-review-script.css';
@@ -206,7 +206,6 @@ export function MobileReviewScript(props: Props) {
         </div>
         {props.tools}
         {props.history}
-        <AppearanceLink onAppearance={props.onAppearance}/>
       </>}
       {panel==='decision' && props.decision}
       {alert}

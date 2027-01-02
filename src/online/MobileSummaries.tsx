@@ -1,3 +1,4 @@
+import {useMobileEnd} from './useMobileEnd';
 import { useState } from 'react';
 import {
   Bookmark, BookOpen, Check, CheckCheck, ChevronRight, Clock3, FileText, MapPin, MessageCircle,
@@ -9,7 +10,7 @@ import { useLessons, type Lesson, type LessonList, type LessonSummary } from './
 import { attendance } from './classroom-summary';
 import { fileSize, useLibraryRead } from './MaterialTools';
 import type { MaterialList } from './material-api';
-import { AppearanceLink, PaperTop } from './MobilePaperUI';
+import { PaperTop } from './MobilePaperUI';
 import type { StudentTasks } from './paper-api';
 import { errorText, useAcademic, useMutation, type Navigate, type Route } from './study';
 import { PAGE_SIZE, Pager, Pending } from './StudyTools';
@@ -34,6 +35,7 @@ function JournalList({auth,go,back,route,onAppearance}:Props) {
     groupId,history:true,journal:true,offset,limit,month,kind,savedOnly,
   });
   const {data,reload}=result;
+  useMobileEnd(reload,!!data);
   const filter = (next:Partial<Route>) => go({...route,...next,offset:0},true);
   const first = data?.items[0];
   const scope = first && selected(first,groupId);
@@ -84,8 +86,7 @@ function JournalList({auth,go,back,route,onAppearance}:Props) {
         value={month || ''} onChange={e=>filter({month:e.target.value || undefined})}/></label>
       {(groupId || month || kind) && <button type="button"
         onClick={()=>filter({groupId:undefined,month:undefined,kind:undefined})}>清除筛选</button>}
-      <button type="button" onClick={reload}><RefreshCw size={16}/>刷新</button>
-      <AppearanceLink onAppearance={onAppearance}/>
+
     </div>
   </div>;
 }
@@ -132,6 +133,7 @@ function JournalResources({auth,go,lessonId,groupId}:{auth:Controls;go:Navigate;
 function JournalEntry({auth,go,route,back,onAppearance}:Props & {route:Route & {lessonId:string}}) {
   const {lessonId}=route;
   const {lesson,accept,offline,error,reload,failed}=useLessons(auth,lessonId);
+  useMobileEnd(reload,!!lesson);
   const {write,saving}=useMutation(auth);
   const [duration,showDuration]=useState(false);
   const [failure,tell]=useState('');
@@ -196,8 +198,7 @@ function JournalEntry({auth,go,route,back,onAppearance}:Props & {route:Route & {
       <button type="button" onClick={()=>go({page:'lesson',lessonId,lessonTool:'recap'})}>查看课堂记录<ChevronRight size={16}/></button>
       <button type="button" onClick={()=>go({page:'research',researchTab:'ask',...context})}>课后答疑<ChevronRight size={16}/></button>
       <button type="button" onClick={()=>go({page:'agent',kind:'outline',...context})}>小铃回顾本课<ChevronRight size={16}/></button>
-      <button type="button" onClick={reload}><RefreshCw size={16}/>刷新</button>
-      <AppearanceLink onAppearance={onAppearance}/>
+
     </div>
   </div>;
 }

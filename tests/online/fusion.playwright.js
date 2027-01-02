@@ -10,6 +10,13 @@ async page => {
   const check = (condition, reason) => {
     if (!condition) { action = reason; throw Error(); }
   };
+  // A semester may begin halfway through a week, before the first scheduled Monday.
+  const fullWeek=async tab=>{
+    const week=tab.getByLabel('选择周次',{exact:true});
+    await week.waitFor();
+    await week.selectOption('2');
+    await tab.locator('.tt-course').first().waitFor();
+  };
   const button = (p, name) => p.getByRole('button', { name, exact: typeof name === 'string' });
   const field = (p, name) => p.getByLabel(name, { exact: true });
   const pane = (p, name) => p.getByRole('dialog', { name, exact: true });
@@ -77,16 +84,15 @@ async page => {
     action = '等待课程首页';
     await button(p, '查看全部课程').waitFor();
     await button(p, '切换课程').waitFor();
-    await p.locator('.edu-board .edu-card, .edu-board .edu-time').first().waitFor();
+    await p.locator('.fs-cover .fs-title').waitFor();
+    check(!await p.locator('.fs-more,.fs-extra,.fs-teacher-tools').count(), '首页重复展示快捷操作');
     await nav(p, '首页');
   };
-  const classThread = async (p, student) => {
-    // Entering Messages refreshes the session and restores the previous filter.
-    // The student sub-tab toggles off on a second click. Select it from a known parent.
-    await button(p, '刷新消息').waitFor();
-    if (student) await click(p, '课程与小组');
-    await click(p, '班级群');
-    check(await button(p, '班级群').getAttribute('aria-pressed') === 'true', '未选中班级群');
+  const classThread = async p => {
+    await button(p, '通讯录').waitFor();
+    if (!await field(p,'筛选类型').count()) await click(p,'搜索会话');
+    await field(p,'筛选类型').selectOption('class');
+    check(await field(p,'筛选类型').inputValue() === 'class', '未选中班级群');
     const thread = p.locator('.msg-index .msg-preview[aria-label^="打开会话 ' + circuit + ' "]');
     await thread.waitFor();
     return thread;
@@ -123,12 +129,12 @@ async page => {
     stage = label + ' · 四入口';
     await shot(p, label + '-home');
     await click(dock(p), '消息');
-    await button(p, '刷新消息').waitFor();
+    await button(p, '通讯录').waitFor();
     await nav(p, '消息');
     // WebView adjustResize simulation. Only focused text editing should hide the dock.
     const size = p.viewportSize();
     const query = field(p, '搜索会话或最新消息');
-    await click(p, '搜索会话');
+    if (!await query.count()) await click(p, '搜索会话');
     await query.focus();
     await p.setViewportSize({ width: size.width, height: 380 });
     action = '输入时底栏让出短视口';
@@ -137,18 +143,34 @@ async page => {
     await query.blur();
     await click(p, '关闭搜索');
     await nav(p, '消息');
-    await classThread(p, label.startsWith('student'));
+    await classThread(p);
     await click(dock(p), '小铃');
+    await click(p, '小铃菜单');
     await button(p, '小铃工作台').waitFor();
+    await click(p, '关闭菜单');
     await nav(p, '小铃');
     await click(dock(p), '我的');
     await button(p, '账号与安全').waitFor();
+    check(await p.locator('.campus-links [data-art]').evaluateAll(items =>
+      items.length === 3 && items.every(icon => icon.clientWidth >= 40 && getComputedStyle(icon).backgroundImage.includes('sun-icons'))),
+      '个人中心快捷入口缺少首页插画');
+    await button(p, label.startsWith('student') ? '学校资料' : '题库与作业').waitFor();
+    await button(p, '实验与研学').waitFor();
     await nav(p, '我的');
     await fits(p);
     await click(dock(p), '消息');
-    await button(p, '刷新消息').waitFor();
-    check(await button(p, '班级群').getAttribute('aria-pressed') === 'true', '切回消息丢失筛选');
+    await button(p, '通讯录').waitFor();
+    check(await field(p, '筛选类型').inputValue() === 'class', '切回消息丢失筛选');
     await click(dock(p), '首页');
+    await home(p);
+  };
+  const appearance = async (p,label) => {
+    await click(dock(p),'我的');
+    await click(p,'个性化');
+    const panel=pane(p,'个性化');
+    await click(panel,label);
+    await click(panel,'完成');
+    await click(dock(p),'首页');
     await home(p);
   };
   const exercise = async (p, role, personal) => {
@@ -170,13 +192,17 @@ async page => {
     await click(p, '切换课程');
     await button(courses, name).waitFor();
     check(await button(courses, name).getAttribute('aria-pressed') === 'true', '未保留新选教学班');
-    await click(courses, '个性化');
+    check(!await button(courses,'个性化').count(),'切换课程不应混入外观入口');
+    await back(p);
+    await click(dock(p),'我的');
+    await click(p,'个性化');
     await button(options, '光序').waitFor();
     await click(options, '光序');
     await theme(p, 'studio');
     await shot(p, role + '-appearance');
     await click(options, '完成');
     await options.waitFor({ state: 'hidden' });
+    await click(dock(p),'首页');
     await home(p);
     await click(p, '切换课程');
     await button(courses, name).waitFor();
@@ -226,6 +252,7 @@ async page => {
     await back(p);
     await home(p);
     await click(p, '查看课表');
+    await fullWeek(p);
     await button(p, circuit).waitFor();
     await back(p);
     await home(p);
@@ -242,6 +269,7 @@ async page => {
     await p.mouse.up();
     await p.locator('.fs-cover[data-slide="1"]').waitFor();
     await click(p,'查看课表');
+    await fullWeek(p);
     await button(p, circuit).waitFor();
     await back(p);
     await p.locator('.fs-cover[data-slide="1"]').waitFor();
@@ -260,7 +288,7 @@ async page => {
     });
     check(before > 20, '短视口缺少滚动范围');
     await click(dock(p), '小铃');
-    await button(p, '小铃工作台').waitFor();
+    await button(p, '小铃菜单').waitFor();
     await click(dock(p), '首页');
     await home(p);
     action = '还原首页滚动位置';
@@ -268,7 +296,7 @@ async page => {
     await p.setViewportSize(full);
     stage = role + ' · 输入、短视口与跨页草稿';
     await click(p, '消息中心');
-    const thread = await classThread(p, role === 'student');
+    const thread = await classThread(p);
     await thread.click();
     const draft = '只是草稿，不发送。';
     const entry = field(p, '消息内容');
@@ -283,13 +311,14 @@ async page => {
       const peer = await p.context().newPage();
       await peer.goto(origin);
       await theme(peer, 'studio');
-      await click(peer, '切换外观');
+      await appearance(peer,'晴日');
       await theme(peer, 'sunny');
       await peer.close();
     } else {
-      await click(p, '会话详情');
-      await click(p, '切换外观');
-      await click(p, '返回');
+      await back(p);
+      await appearance(p,'晴日');
+      await click(dock(p),'消息');
+      await thread.click();
       await entry.waitFor();
     }
     await theme(p, 'sunny');
@@ -301,6 +330,7 @@ async page => {
       stage = '取消可能切换空间的选课';
       await click(dock(p), '首页');
       await home(p);
+      await click(p, '查看全部课程');
       await click(p, '加入课程');
       const invite = field(p, '选课邀请码');
       await invite.fill('TEST-CANCEL');
@@ -313,6 +343,8 @@ async page => {
       check(warned && await invite.inputValue() === 'TEST-CANCEL', '取消选课时未保护草稿');
       await invite.fill('');
       await back(p);
+      await button(p, '加入课程').waitFor();
+      await back(p);
       await home(p);
       await click(dock(p), '消息');
       await thread.waitFor();
@@ -321,11 +353,11 @@ async page => {
     check(await entry.inputValue() === draft, '重进原会话后草稿被清除');
     await entry.fill('');
     await back(p);
-    await button(p, '刷新消息').waitFor();
+    await button(p, '通讯录').waitFor();
     await click(dock(p), '首页');
     await home(p);
     stage = role + ' · 偏好和设备范围';
-    await click(p, '切换外观');
+    await appearance(p,'光序');
     await theme(p, 'studio');
     const stored = await p.evaluate(key => localStorage.getItem(key), key);
     check(personal ? stored === 'studio' : stored === null, '公共设备写入了个人外观或个人设备未持久化');
@@ -343,11 +375,11 @@ async page => {
     const cover = p.locator('.fs-cover');
     await cover.getByText(/电气 2401/).first().waitFor();
     for (const value of [initial, initial === 'sunny' ? 'studio' : 'sunny']) {
-      if (value !== initial) await click(p, '切换外观');
+      if (value !== initial) await appearance(p,value==='studio'?'光序':'晴日');
       await theme(p, value);
       await shot(p, role + '-' + value + '-compare');
     }
-    await click(p, '切换外观');
+    await appearance(p,initial==='studio'?'光序':'晴日');
     await theme(p, initial);
     await p.setViewportSize(size);
   };
@@ -382,22 +414,32 @@ async page => {
       '底栏未避开模拟系统栏');
     await shot(s, 'student-large');
     await large.evaluate(el => el.remove());
-    stage = '切换主题时保留师生课堂';
+    stage = '师生课堂保留状态与唯一主题入口';
+    await appearance(t,'光序');
     await openCourse(t);
     await click(t, '开始上课');
+    await click(t,'确认开课');
     const digits = t.locator('[data-lesson-code]');
     const code = (await digits.innerText()).replace(/\s/g, '');
+    check(!await t.locator('.dl-boarding .dl-row small').count(), '教师签到卡重复显示地点');
     check(/^\d{4}$/.test(code), '课堂没有开启签到');
-    await click(t, '课堂工具');
-    await click(t, '切换外观');
+    await click(t, '课件');
+    check(!await button(t,'切换外观').count(),'课件里不应出现换肤');
+    await click(t,'关闭');
     await theme(t, 'studio');
     check((await digits.innerText()).replace(/\s/g, '') === code, '教师换肤后课堂改变');
     await openCourse(s);
     await click(s, '进入课堂');
     const input = field(s, '四位签到口令');
     await input.fill(code.slice(0, 2));
+    check(!await s.locator('.dl-travel .dl-tag').count(), '学生签到卡重复显示地点');
     await click(s, '课堂工具');
-    await click(s, '切换外观');
+    check(!await button(s,'切换外观').count(),'学生课堂不应出现换肤');
+    await click(s,'关闭');
+    const peer = await s.context().newPage();
+    await peer.goto(origin);
+    await appearance(peer,'晴日');
+    await peer.close();
     await theme(s, 'sunny');
     check(await input.inputValue() === code.slice(0, 2), '课堂输入被换肤清除');
     await input.fill(code);

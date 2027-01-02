@@ -2251,7 +2251,7 @@
     },
     "/lessons/{action}": {
       "post": {
-        "description": "list 用 groupId 筛选，history=true 查已下课，可传 month、kind、savedOnly，q 按课程、班级、讲次、主题、日期或小结检索，ascending=true 按时间升序。detail 传 lessonId。\n学生查已下课时可传 journal=true，附小结节选、本人出勤与互动分、指定班或首个可见班的资料与练习数量。\n开课教师查已下课时可传 teaching=true，附开课时讲次、同频、待跟进疑问与符合筛选条件的统计。\nwatch 传 lessonId 和已读 version，变更或约 4 秒后返回本身份最新快照，重连可直接续读。\nstart 提交同一学期开课下的 groupIds。check-in 传 lessonId、四位字符串 code。\ncommand 使用 lessonId、command。教师可提交原 version。approve、reject、mark 需 memberId，mark 另传 status。\ninteract 传 lessonId、action。launch 使用 kind 和 prompt。raise、call、answer、collect 按 activityId 操作。\nwithdraw、approve、confirm 和 evaluate 使用 responseId 与 revision。首次 answer 或 recap 传 revision=0。\npace 指定 round。ask 提交 round、body 和 anonymous。vote、resolve 传 questionId。bookmark 传 saved。",
+        "description": "list 用 groupId 筛选，history=true 查已下课，可传 month、kind、savedOnly，q 按课程、班级、讲次、主题、日期或小结检索，ascending=true 按时间升序。detail 传 lessonId。\n学生查已下课时可传 journal=true，附小结节选、本人出勤与互动分、指定班或首个可见班的资料与练习数量。\n开课教师查已下课时可传 teaching=true，附开课时讲次、同频、待跟进疑问与符合筛选条件的统计。\nwatch 传 lessonId 和已读 version，变更或约 4 秒后返回本身份最新快照，重连可直接续读。\nstart 提交同一学期开课下的 groupIds，可选 kind 记录开课课型。check-in 传 lessonId、四位字符串 code。\ncommand 使用 lessonId、command。教师可提交原 version。approve、reject、mark 需 memberId，mark 另传 status。\ninteract 传 lessonId、action。launch 使用 kind 和 prompt。raise、call、answer、collect 按 activityId 操作。\nwithdraw、approve、confirm 和 evaluate 使用 responseId 与 revision。首次 answer 或 recap 传 revision=0。\npace 指定 round。ask 提交 round、body 和 anonymous。vote、resolve 传 questionId。bookmark 传 saved。",
         "operationId": "LessonController_handle",
         "parameters": [
           {
@@ -4174,7 +4174,7 @@
     },
     "/community/{action}": {
       "post": {
-        "description": "message-list 返回可访问班群、联系人与小组。message-detail 从最新一页开始，页内按序号升序。 notifications 可附带可见的班级、课堂及作业通知。focusSeq 定位会话原文所在页，原文不可见时返回空页。 message-preview 读取未交范围，message-remind 携带对应凭据和正文。范围改变返回 409，须重新预览。 research 系列按当前教学班授权，preference 系列按当前空间身份授权。",
+        "description": "message-feed 返回当前教学班动态。message-post 发布至指定 groupId，附带 parentId 可评论。message-like 按 active 设置点赞，message-remove 删除自己的动态或评论。 message-list 返回可访问班群、联系人与小组。message-detail 从最新一页开始，页内按序号升序。 message-send 可单独发送一张 JPEG 或一条语音，限 512 KiB。message-media 按 room 和 id 读取可见附件。 notifications 可附带可见的班级、课堂及作业通知。focusSeq 定位会话原文所在页，原文不可见时返回空页。 message-preview 读取未交范围，message-remind 携带对应凭据和正文。范围改变返回 409，须重新预览。 research 系列按当前教学班授权，preference 系列按当前空间身份授权。",
         "operationId": "CommunityController_handle",
         "parameters": [
           {
@@ -4208,8 +4208,10 @@
             "in": "path",
             "schema": {
               "enum": [
+                "message-feed",
                 "message-list",
                 "message-detail",
+                "message-media",
                 "message-preview",
                 "research-projects",
                 "research-resource",
@@ -4218,6 +4220,9 @@
                 "preference-help",
                 "preference-tickets",
                 "preference-queue",
+                "message-post",
+                "message-like",
+                "message-remove",
                 "message-team",
                 "message-send",
                 "message-update",
@@ -4246,6 +4251,10 @@
                 "type": "object",
                 "properties": {
                   "groupId": {
+                    "type": "string",
+                    "format": "uuid"
+                  },
+                  "parentId": {
                     "type": "string",
                     "format": "uuid"
                   },
@@ -4313,6 +4322,20 @@
                     "type": "integer",
                     "minimum": 1
                   },
+                  "mediaType": {
+                    "type": "string",
+                    "enum": [
+                      "image/jpeg",
+                      "audio/webm",
+                      "audio/ogg",
+                      "audio/mp4"
+                    ]
+                  },
+                  "media": {
+                    "type": "string",
+                    "format": "byte",
+                    "maxLength": 699052
+                  },
                   "token": {
                     "type": "string"
                   },
@@ -4328,6 +4351,9 @@
                     "type": "boolean"
                   },
                   "muted": {
+                    "type": "boolean"
+                  },
+                  "contact": {
                     "type": "boolean"
                   },
                   "topic": {
@@ -4434,6 +4460,12 @@
                 "schema": {
                   "oneOf": [
                     {
+                      "$ref": "#/components/schemas/FeedPageDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/FeedReceiptDto"
+                    },
+                    {
                       "$ref": "#/components/schemas/MailListDto"
                     },
                     {
@@ -4441,6 +4473,9 @@
                     },
                     {
                       "$ref": "#/components/schemas/MailReceiptDto"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MailMediaDto"
                     },
                     {
                       "$ref": "#/components/schemas/ReminderPreviewDto"
@@ -9032,6 +9067,78 @@
           "serverTime"
         ]
       },
+      "FeedPostDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "groupId": {
+            "type": "string"
+          },
+          "body": {
+            "type": "string"
+          },
+          "author": {
+            "type": "string"
+          },
+          "mine": {
+            "type": "boolean"
+          },
+          "createdAt": {
+            "type": "string"
+          },
+          "likes": {
+            "type": "number"
+          },
+          "replies": {
+            "type": "number"
+          },
+          "liked": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "groupId",
+          "body",
+          "author",
+          "mine",
+          "createdAt",
+          "likes",
+          "replies",
+          "liked"
+        ]
+      },
+      "FeedPageDto": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/FeedPostDto"
+            }
+          },
+          "more": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "items",
+          "more"
+        ]
+      },
+      "FeedReceiptDto": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ]
+      },
       "MailRoomDto": {
         "type": "object",
         "properties": {
@@ -9072,6 +9179,9 @@
             "type": "number"
           },
           "pinned": {
+            "type": "boolean"
+          },
+          "contact": {
             "type": "boolean"
           },
           "muted": {
@@ -9209,6 +9319,15 @@
       "MailItemDto": {
         "type": "object",
         "properties": {
+          "mediaType": {
+            "type": "string",
+            "enum": [
+              "image/jpeg",
+              "audio/webm",
+              "audio/ogg",
+              "audio/mp4"
+            ]
+          },
           "id": {
             "type": "string"
           },
@@ -9298,6 +9417,22 @@
         "required": [
           "room",
           "seq"
+        ]
+      },
+      "MailMediaDto": {
+        "type": "object",
+        "properties": {
+          "mediaType": {
+            "type": "string"
+          },
+          "media": {
+            "type": "string",
+            "format": "byte"
+          }
+        },
+        "required": [
+          "mediaType",
+          "media"
         ]
       },
       "ReminderTargetDto": {

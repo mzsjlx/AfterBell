@@ -6,7 +6,7 @@ import { SeriesRC } from '../components/mobile/QuestionDiagram';
 import type { Controls } from './auth';
 import type { ReviewAttempt, ReviewDetail, ReviewQuestion, ReviewRecord } from './grade-api';
 import { stamp } from './MaterialTools';
-import { AppearanceLink, PaperSheet, PaperTop } from './MobilePaperUI';
+import { PaperSheet, PaperTop } from './MobilePaperUI';
 import { ReviewAnswer, ReviewRecordView } from './ReviewPhoto';
 import type { Navigate } from './study';
 import { localDeadline, paperTypes } from './teacher-paper';
@@ -191,7 +191,6 @@ export function MobileFeedback(props: Props) {
     </>}
     {explain && <button type="button" onClick={ask}><BunnyIcon size={17}/>小铃讲解错题</button>}
     <button type="button" onClick={reload}><RefreshCw size={16}/>重新读取</button>
-    <AppearanceLink onAppearance={onAppearance}/>
   </div>;
   const earlier = history.length > 1 && <details key={attempt.submissionId} className="fb-earlier">
     <summary><History size={16}/>历次批阅 · 第 {index + 1} 题</summary>

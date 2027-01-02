@@ -17,6 +17,7 @@ export class MailRoomDto {
   @ApiProperty({enum:['teacher','student'],required:false}) role?: 'teacher'|'student';
   @ApiProperty() unread!: number;
   @ApiProperty() pinned!: boolean;
+  @ApiProperty({required:false}) contact?: boolean;
   @ApiProperty() muted!: boolean;
   @ApiProperty() lastSeq!: number;
   @ApiProperty() lastText!: string;
@@ -25,6 +26,8 @@ export class MailRoomDto {
 }
 
 export class MailItemDto {
+  @ApiProperty({required:false,enum:['image/jpeg','audio/webm','audio/ogg','audio/mp4']})
+  mediaType?: string;
   @ApiProperty() id!: string;
   @ApiProperty() seq!: number;
   @ApiProperty() senderId!: string;
@@ -34,6 +37,11 @@ export class MailItemDto {
   @ApiProperty() createdAt!: string;
   @ApiProperty({required:false}) recipientId?: string;
   @ApiProperty({required:false}) assignmentId?: string;
+}
+
+export class MailMediaDto {
+  @ApiProperty() mediaType!: string;
+  @ApiProperty({format:'byte'}) media!: string;
 }
 
 export class MailNotificationDto {
@@ -84,4 +92,25 @@ export class ReminderSentDto {
   @ApiProperty() sent!: number;
 }
 
-export const mailModels = [MailListDto,MailDetailDto,MailReceiptDto,ReminderPreviewDto,ReminderSentDto];
+export class FeedPostDto {
+  @ApiProperty() id!: string;
+  @ApiProperty() groupId!: string;
+  @ApiProperty() body!: string;
+  @ApiProperty() author!: string;
+  @ApiProperty() mine!: boolean;
+  @ApiProperty() createdAt!: string;
+  @ApiProperty() likes!: number;
+  @ApiProperty() replies!: number;
+  @ApiProperty() liked!: boolean;
+}
+
+export class FeedPageDto {
+  @ApiProperty({type:[FeedPostDto]}) items!: FeedPostDto[];
+  @ApiProperty() more!: boolean;
+}
+
+export class FeedReceiptDto {
+  @ApiProperty() id!: string;
+}
+
+export const mailModels = [FeedPageDto,FeedReceiptDto,MailListDto,MailDetailDto,MailReceiptDto,MailMediaDto,ReminderPreviewDto,ReminderSentDto];

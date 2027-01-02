@@ -44,7 +44,12 @@ async page => {
       });
       await tab.goto(origin);
       await click(tab, '密码登录');
-      if (studio) await click(tab, '切换外观');
+      if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
       await fill(tab, '账号', identity);
       await fill(tab, '密码', proof);
       await field(tab, '已阅读并同意体验须知').check();
@@ -195,7 +200,9 @@ async page => {
     await click(student,'返回');
     await click(student,'返回');
     await click(student,'返回');
-    await click(student,'切换外观');
+    await click(student,'个性化');
+    await click(student,'光序');
+    await click(student,'完成');
     await student.locator('main[data-theme="studio"]').waitFor();
     student.once('dialog',dialog=>dialog.accept());
     await click(student,'退出登录');

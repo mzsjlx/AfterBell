@@ -7,7 +7,7 @@ body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:
   background:var(--fusion-air); color:var(--fusion-ink);
 }
 .fusion-profile-tools { margin-top:20px; }
-.fs-cover,.fs-empty {
+.fs-poster,.fs-empty {
   color:var(--fusion-home-ink); position:relative; isolation:isolate;
   height:clamp(230px,63cqw,290px); touch-action:pan-y pinch-zoom;
 }
@@ -19,7 +19,7 @@ body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:
 }
 [data-teacher=true] .fs-sky { background-image:var(--teacher) }
 .fs-story { position:absolute; left:6.05%; top:13%; width:49%; }
-.fs-story>div,.fs-story p,.fs-story small,.fs-title strong,.fs-time strong,.fs-time small {
+.fs-story>div,.fs-story p,.fs-story small,.fs-title strong {
   overflow:hidden; text-overflow:ellipsis; white-space:nowrap; min-width:0;
 }
 .fs-story>div { font-size:clamp(12px,3.46cqw,15px); font-weight:600; }
@@ -59,6 +59,7 @@ body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:
 .fs-dots button[aria-pressed=true] { width:23px; }
 .fs-dots i { width:6px; height:6px; background:currentColor; opacity:.23; border-radius:8px; }
 .fs-dots [aria-pressed=true] i { width:17px; opacity:.8; }
+.fs-cover[data-classroom=true] .fs-poster { cursor:pointer; }
 .fs-main { position:relative; margin-top:-5px; padding:10px 0 16px; border-radius:28px 28px 0 0; background:var(--canvas); font-size:var(--fusion-size); }
 .fs-links { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); padding:7px 9px 18px; }
 .fs-links button { display:grid; justify-items:center; gap:7px; padding:2px 0 6px; font-size:min(4.1cqw,.875em); line-height:1.45; font-weight:550; }
@@ -67,7 +68,7 @@ body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:
   .fs-links { padding-bottom:24px; }
 }
 @media(max-height:730px) {
-  .fs-cover,.fs-empty { height:clamp(211px,58cqw,245px); }
+  .fs-poster,.fs-empty { height:clamp(211px,58cqw,245px); }
   .fs-links { padding-bottom:11px; }
 }
 /* StudentLiveIslandBanner and TeacherHomeFlow place this between cover and shortcuts. */
@@ -105,32 +106,10 @@ body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:
 .fs-links button:nth-child(2) i { background-position:100% 0; }
 .fs-links button:nth-child(3) i { background-position:0 100%; }
 .fs-links button:nth-child(4) i { background-position:100% 100%; }
-.fs-heading,.fs-time,.fs-teacher-tools,.fs-extra { margin-inline:var(--fusion-pad); }
-.fs-heading { display:flex; align-items:center; justify-content:space-between; }
+.fs-heading { display:flex; align-items:center; justify-content:space-between; margin-inline:var(--fusion-pad); }
 .fs-heading strong { position:relative; font-size:1.3em; font-weight:750; isolation:isolate; }
 .fs-heading strong::after { content:''; position:absolute; bottom:1px; left:1px; right:-2px; transform:rotate(-2deg); border-radius:50%; height:8px; background:#ffe395; z-index:-1; }
 .fs-heading button { font-size:.83em; color:var(--fusion-muted); gap:1px; min-height:44px; }
-.fs-board button.fs-time,.fs-teacher-tools button {
-  display:flex; width:calc(100% - 2 * var(--fusion-pad)); border-radius:0; border:0;
-  background:none; padding:12px 0; min-height:78px; justify-content:flex-start; align-items:center;
-  color:var(--fusion-ink); text-align:left; gap:10px; border-bottom:1px solid var(--fusion-line);
-}
-.fs-board button.fs-time>span { display:block; min-width:0; }
-.fs-board button.fs-time strong { display:block; font-size:clamp(14px,4.1cqw,18px); color:inherit; }
-.fs-board button.fs-time small,.fs-teacher-tools button small { display:block; font-size:.79em; color:var(--fusion-muted); margin-top:4px; }
-.fs-board button.fs-time>span.fs-number { display:none; }
-.fs-board button.fs-time .fs-hour { flex:none; margin-left:auto; font-size:.8em; color:var(--accent); }
-.fs-time>svg:last-child { display:none; }
-.fs-board .fs-time>svg:first-child { margin-left:0; }
-.fs-board .fs-time>span:not(.fs-number,.fs-hour) { flex:1; }
-.fs-extra { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin-top:10px; }
-.fs-extra button,.fs-teacher-tools button { min-height:48px; justify-content:flex-start; font-size:.9em; }
-.fs-extra svg { width:18px; }
-.fs-teacher-tools button { width:100%; }
-.fs-teacher-tools button small { margin:0 0 0 auto; }
-.fs-none { text-align:center; padding:24px; font-size:.9em; }
-.fs-more { margin-top:22px; }
-.mf-feed:has(.mf-row:nth-of-type(3)) + .fs-more { margin-top:clamp(32px,100svh - 752px,92px); }
 .fs-story b { display:none; }
 .fs-story strong { display:block; font-size:1.7em; margin:8px 0; }
 .fs-story .fs-title strong { font-size:1em; margin:0; }
@@ -151,7 +130,7 @@ body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:
   --opal-top:#dee9fb; --opal-mid:#fff0e7; --opal-edge:#f7f8fb; background:white;
 }
 [data-theme=studio] [data-teacher=true] .fs-board { --opal-top:#fae5d2; --opal-mid:#e5e0f5; --opal-edge:#fcf8f5; }
-[data-theme=studio] :is(.fs-cover,.fs-empty) { height:clamp(260px,73cqw,337px); overflow:hidden; }
+[data-theme=studio] :is(.fs-poster,.fs-empty) { height:clamp(260px,73cqw,337px); overflow:hidden; }
 [data-theme=studio] .fs-sky {
   inset:0; mask-image:none; overflow:hidden;
   background:linear-gradient(#fff,#fff0 33%,#fff0 76%,#fff 99%),
@@ -205,12 +184,6 @@ body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:
 [data-theme=studio] .fs-links button { font-size:min(4cqw,.85em); font-weight:500; gap:9px; letter-spacing:-.01em; }
 [data-theme=studio] .fs-links svg { display:block; stroke-width:1.6; }
 [data-theme=studio] .fs-heading { border-top:1px solid var(--fusion-line); padding-top:12px; }
-[data-theme=studio] .fs-time>svg:first-child,[data-theme=studio] .fs-board button.fs-time>span.fs-hour { display:none; }
-[data-theme=studio] .fs-board button.fs-time>span.fs-number {
-  display:block; flex:none; width:3em; font-weight:600; font-size:1.04em; text-align:center; color:#a2541d;
-}
-[data-theme=studio] .fs-board button.fs-time .fs-number small { margin:0; font-size:12px; }
-[data-theme=studio] .fs-time>svg:last-child { display:block; margin-left:auto; }
 [data-theme=studio] .fs-cover[data-classroom=false] .fs-enter { bottom:16%; }
 [data-theme=studio] .fs-cover[data-classroom=false] .fs-story p { -webkit-line-clamp:2; }
 [data-theme=studio] .fs-cover[data-classroom=false] .fs-story>div span { display:inline; }
@@ -228,7 +201,7 @@ body[data-eye-care=on] .account-layout.fusion-mobile[data-home=true] { --canvas:
   .fs-now strong { white-space:normal; overflow-wrap:anywhere; }
 }
 @media(max-height:750px) {
-  [data-theme=studio] :is(.fs-cover,.fs-empty) { height:clamp(232px,65cqw,282px); }
+  [data-theme=studio] :is(.fs-poster,.fs-empty) { height:clamp(232px,65cqw,282px); }
   [data-theme=studio] .fs-story { top:9%; }
   [data-theme=studio] .fs-enter { bottom:15%; height:40px; }
   [data-theme=studio] .fs-board .fs-companion { width:44.5%; }

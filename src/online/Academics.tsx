@@ -15,7 +15,9 @@ import { PAGE_SIZE, Pager, Pending, SearchField } from './StudyTools';
 import { Materials } from './Materials';
 import './academics.css';
 import { useMobileViewport } from './mobile-navigation';
-import { MobileCatalog, MobileDetail, MobileRoster } from './MobileCourses';
+import { TeachingCatalog } from './TeachingCatalog';
+import { MobilePeriodDetails } from './MobileTimetable';
+import { MobileCatalog, MobileSchedule, MobileDetail, MobileRoster } from './MobileCourses';
 import { MobileSummaries } from './MobileSummaries';
 import { MobileTeacherRecaps } from './MobileTeacherRecaps';
 
@@ -122,9 +124,10 @@ function CatalogView({ route, auth, go, user, openCourses }: Props) {
   const teacher = user.active?.role === 'teacher';
   const result = useAcademic<Catalog>(auth, assistant ? 'tool' : calendar ? 'schedule' : 'catalog', {
     ...(assistant && { name: 'list_my_courses' }), termId: route.termId, limit: PAGE_SIZE,
-    ...(mobile && teacher && !assistant && !calendar && {agenda:true,offeringId:route.offeringId}),
     offset: route.offset, q: route.q,
-  });
+  }, !(mobile && !assistant && (teacher || calendar)));
+  if (mobile && calendar) return <MobileSchedule {...{route,auth,go,teacher,openCourses}}/>;
+  if (mobile && teacher && !assistant && !calendar) return <TeachingCatalog school={user.active?.workspaceName} {...{auth,route,go}}/>;
   const { data } = result;
   if (mobile && !assistant) return <MobileCatalog {...{ route, auth, go, teacher, result, openCourses }} />;
   return <>
@@ -179,6 +182,8 @@ function Detail({ route, auth, user, go, showDetail, openProfile }: Props) {
   },[mobile,g,showDetail]);
   if (!g) return <Pending {...result} />;
   const teacher = user.active?.role === 'teacher';
+  if (mobile && route.scheduleTerm && route.courseDay)
+    return <MobilePeriodDetails {...{teacher,go,route}} group={g} term={route.scheduleTerm} date={route.courseDay}/>;
   const enrollment = teacher ? g.status === 'approved' && (!invitation ?
     <button className="edu-wide" type="button" disabled={saving}
       onClick={() => write('invite', { groupId: g.id }, show)}><UserRoundPlus size={19} />邀请学生</button>
@@ -456,7 +461,7 @@ export function Academics(props: Props) {
   return <div className="edu-body" data-academic-page={page}>
     {page === 'history' ? <HistoryView {...props} /> :
       page === 'create' ? <Create {...props} /> : page === 'enroll' ? <Enroll {...props} /> :
-      page === 'detail' ? <Detail key={props.route.groupId} {...props} /> : page === 'roster' ? <RosterView {...props} /> :
+      page === 'detail' ? <Detail key={props.route.groupId+(props.route.scheduleTerm?'@schedule':'')} {...props} /> : page === 'roster' ? <RosterView {...props} /> :
       page === 'student' ? <StudentView {...props} /> :
       props.openProfile && (page==='courses' || page==='schedule') ?
         <DesktopCatalog {...props} openProfile={props.openProfile}/> : <CatalogView {...props} />}

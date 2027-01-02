@@ -1,3 +1,4 @@
+import { useMobileEnd } from './useMobileEnd';
 import { useEffect } from 'react';
 import { BookOpenCheck, ChevronRight, NotebookPen, NotepadText, RefreshCw, type LucideIcon } from 'lucide-react';
 import type { components } from './generated/api';
@@ -69,7 +70,7 @@ function Entry({ task, go }: { task: StudentTask; go: Navigate }) {
   const label = task.source==='lesson'?'练习':'作业';
   return <Reading title={task.title} Icon={Icon} first={stamp?.slice(8,10) || '—'}
     last={stamp ? Number(stamp.slice(5,7))+' 月' : '日期'}
-    kind={label+(stamp ? ' · ' : '')} date={stamp?.slice(0,10)}
+    kind={label+(stamp ? '　' : '')} date={stamp?.slice(0,10)}
     extra={stamp ? stamp.slice(-5)+(task.status==='open'?' 截止':' 提交') : ''}
     activity={taskLabel(task)} strong={actionable(task)}
     open={()=>go({page:'answer',recipientId:task.recipientId})}/>;
@@ -79,7 +80,7 @@ function Checking({ item, group, go }: { item:Review;group:Group;go:Navigate }) 
     : !item.submitted ? '待提交' : item.submitted===item.assigned ? '已批阅' : '收集中';
   const Icon = item.pending ? NotebookPen : item.submitted ? BookOpenCheck : NotepadText;
   return <Reading title={item.title} Icon={Icon} first={String(item.submitted)} last="人提交"
-    kind={group.groupName} extra={' · '+item.submitted+' 人提交'} activity={label} strong={!!item.pending}
+    kind={group.groupName} extra={'　'+item.submitted+' 人提交'} activity={label} strong={!!item.pending}
     open={()=>go({page:'reviews',groupId:group.id,assignmentId:item.assignmentId})}/>;
 }
 
@@ -88,6 +89,7 @@ export function MobileFeed({ feed, group, teacher, go }: {
   feed:MobileFeedData;group:Group;teacher:boolean;go:Navigate;
 }) {
   const { tasks,summary,ready,pending,reload,error } = feed;
+  useMobileEnd(reload,ready);
   const rows = teacher ? summary?.recent : tasks;
   const all = ()=>go({page:teacher && group.canPublish ? 'reviews':'papers',groupId:group.id});
   return <section className="mf-feed" aria-label={teacher?'批阅进度':'学习动态'}>
@@ -101,7 +103,6 @@ export function MobileFeed({ feed, group, teacher, go }: {
     {!ready ? <Pending error={error} reload={reload}/> : !rows?.length ?
       <div className="mf-empty">
         <span>{teacher ? group.canPublish ? '暂无可批阅的作业' : '当前班级无批阅权限' : '本课暂无作业'}</span>
-        <button type="button" onClick={reload} aria-label="刷新动态"><RefreshCw size={17}/></button>
       </div> :
       teacher ? summary?.recent?.map(item=><Checking key={item.assignmentId} {...{item,group,go}}/>) :
         tasks?.slice(0,3).map(task=><Entry key={task.recipientId} {...{task,go}}/>)}

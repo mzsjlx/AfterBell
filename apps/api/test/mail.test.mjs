@@ -1,6 +1,7 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { randomUUID } from 'node:crypto';
+import { readFile } from 'node:fs/promises';
 import { signIn, withAcademicDatabase } from './academic-fixture.mjs';
 
 const call=(who,action,body={},status=200,key,headers)=>who.community('message-'+action,body,status,key,headers);
@@ -182,8 +183,94 @@ test('P09 messaging, current course relationships, private reminders and replay'
       await detail(bob,ownGroup,{focusSeq:original.seq},404);
     });
 
+    await t.test('adding a contact is private, scoped and independent of pinned state',async()=>{
+      await call(teacher,'update',{room:group,contact:true},400);
+      await call(teacher,'update',{room:direct,contact:true});
+      const saved=await contact(teacher,alice);
+      assert.equal(saved.contact,true);
+      assert.equal(saved.pinned,false);
+      assert.equal((await contact(alice,teacher)).contact,undefined);
+      await call(teacher,'update',{room:direct,pinned:true});
+      assert.equal((await contact(teacher,alice)).contact,true);
+      await call(teacher,'update',{room:direct,contact:false});
+      const removed=await contact(teacher,alice);
+      assert.equal(removed.contact,undefined);
+      assert.equal(removed.pinned,true);
+    });
+
+    let photoId;
+    await t.test('attachments follow private conversation visibility, replay and per-person clearing',async()=>{
+      const media=(await readFile(new URL('../../../public/student-assets/hero-campus-dusk.jpg',import.meta.url))).toString('base64');
+      const picture={room:direct,mediaType:'image/jpeg',media};
+      await call(teacher,'send',{...picture,body:'text'},400);
+      await call(teacher,'send',{...picture,mediaType:'audio/webm'},400);
+      await call(teacher,'send',{...picture,media:media.slice(0,-8)},400);
+      await call(teacher,'send',{...picture,media:Buffer.alloc(524289).toString('base64')},400);
+      await call(teacher,'send',{...picture,room:group,kind:'notice'},400);
+      const once=randomUUID();
+      const receipt=await call(teacher,'send',picture,200,once);
+      assert.deepEqual(await call(teacher,'send',picture,200,once),receipt);
+      const target=(await detail(alice,mine)).items.at(-1);
+      assert.equal(target.seq,receipt.seq);
+      assert.equal(target.mediaType,'image/jpeg');
+      assert.equal(target.body,'[图片]');
+      assert.equal(target.media,undefined);
+      assert.equal((await contact(alice,teacher)).lastText,'[图片]');
+      photoId=target.id;
+      const file={room:mine,id:photoId};
+      assert.equal((await call(alice,'media',file)).media,media);
+      await call(bob,'media',file,404);
+      await call(foreign,'media',file,404);
+      await call(alice,'media',{...file,room:ownGroup},404);
+      await call(alice,'update',{room:mine,clearSeq:target.seq});
+      await call(second,'media',file,404);
+      assert.equal((await call(teacher,'media',{room:direct,id:photoId})).media,media);
+    });
+
+    const oldPost={groupId,body:'雨后操场出现了彩虹。'};
+    const postKey=randomUUID();
+    let post;
+    await t.test('shared class posts, replies, likes, retries and owner deletion',async()=>{
+      await call(admin,'feed',{},403);
+      for (const who of [other,foreign]) await call(who,'post',oldPost,404);
+      await call(alice,'post',{groupId,body:' '},400);
+      await call(alice,'post',{groupId,body:'字'.repeat(1001)},400);
+      post=await call(alice,'post',oldPost,200,postKey);
+      assert.deepEqual(await call(second,'post',oldPost,200,postKey),post);
+      const seen=async who=>(await call(who,'feed')).items.filter(i=>i.id===post.id);
+      assert.equal((await seen(second)).length,1);
+      assert.ok((await seen(alice))[0].mine);
+      assert.equal((await seen(teacher))[0].body,oldPost.body);
+      for (const who of [other,foreign]) {
+        assert.equal((await seen(who)).length,0);
+        await call(who,'like',{...post,groupId,active:true},404);
+        await call(who,'feed',{groupId,parentId:post.id},404);
+      }
+      await call(teacher,'remove',{...post,groupId},403);
+      for (const active of [true,true,false]) {
+        await call(teacher,'like',{...post,groupId,active});
+        assert.equal((await seen(teacher))[0].liked,active);
+        assert.equal((await seen(alice))[0].likes,Number(active));
+      }
+      const thread={groupId,parentId:post.id};
+      const reply=await call(teacher,'post',{...thread,body:'我也看到了！'});
+      assert.equal((await seen(alice))[0].replies,1);
+      assert.equal((await call(alice,'feed',thread)).items[0].id,reply.id);
+      await call(alice,'post',{groupId,parentId:reply.id,body:'不能嵌套回复'},404);
+      await call(alice,'remove',{groupId,...reply},403);
+      await call(teacher,'remove',{groupId,...reply});
+      assert.equal((await call(alice,'feed',thread)).items.length,0);
+      const removed=await call(alice,'post',{groupId,body:'撤回测试'});
+      await call(alice,'remove',{groupId,...removed});
+      await call(teacher,'post',{groupId,parentId:removed.id,body:'已删除'},404);
+    });
+
     await t.test('withdrawal cuts off old search, delivery, request replay and team access',async()=>{
       await alice.academic('drop',{groupId});
+      await call(alice,'post',oldPost,404,postKey);
+      await call(teacher,'like',{...post,groupId,active:true},404);
+      assert.ok(!(await call(teacher,'feed')).items.some(i=>i.id===post.id));
+      await call(teacher,'media',{room:direct,id:photoId},404);
       assert.ok(!(await call(second,'list',{notifications:true})).notifications.some(n=>n.room===ownGroup));
       await detail(second,ownGroup,{focusSeq:1},404);
       for (const room of [mine,ownGroup,team]) await detail(second,room,{q:'复习'},404);

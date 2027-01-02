@@ -1,12 +1,16 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import {
-  Bell, BellOff, ChevronLeft, Megaphone, PenLine, Pin, RefreshCw, Search, SwatchBook, UsersRound, X,
+  Bell, BellOff, ChevronLeft, ChevronRight, Pin, Plus, Search, X,
 } from 'lucide-react';
-import { entryKey, canNotify, type MailList, type MessageProps, type Room } from './message-data';
-import { MessageFace } from './MobileMessageFace';
-import { PAGE_SIZE, Pager, SearchField } from './StudyTools';
+import { entryKey, box, forbidden, type MailList, type MessageProps, type Room } from './message-data';
+import { MessageFace, roomName } from './MobileMessageFace';
+import { DesktopMessageFace } from './DesktopMessageFace';
+import { Pager, SearchField } from './StudyTools';
+import { useMutation } from './study';
+import { Discover } from './MobileDiscover';
 
-type ListProps = MessageProps & { list:MailList; reload:()=>void };
+type ListProps = MessageProps & { list:MailList; reload:()=>void; selectedRoom?:string };
+const tabs = { all:'全部', contacts:'通讯录', discover:'发现' };
 const labels = {all:'全部', unread:'未读', direct:'私信', group:'课程与小组', class:'班级群',
   teacher:'同事', student:'学生', team:'小组'};
 const calendar = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',
@@ -25,51 +29,109 @@ function matches(item:Room,kind:string) {
   if (kind==='teacher'||kind==='student') return item.kind==='direct' && item.role===kind;
   return item.kind===kind;
 }
-const noticeLabel={notice:'公告',lesson:'课堂',task:'作业',text:''};
 
-// Match PersonalPages.Inbox. Keep room ids and unread watermarks from the live account.
-export function MobileInbox({list,route,go,user,drafts,back,reload,studio,onAppearance,rootTab}:ListProps) {
-  const {kind='all',q='',offset=0}=route;
-  const teacher=user.active?.role==='teacher';
-  const canPost=teacher && list.items.some(canNotify);
-  const tabs=teacher ? ['all','unread','student','class','teacher'] as const :
-    ['all','unread','direct','group'] as const;
-  const searching=!!route.mailSearch || !!q;
-  const grouped=studio && !searching && kind==='all';
-  const needle=q.trim().toLocaleLowerCase();
-  const draftOf=(r:Room)=>drafts.get(entryKey(r.room));
-  const rank=(r:Room)=>r.pinned?3:grouped && r.unread?2:r.lastAt || draftOf(r) || r.kind!=='direct'?1:0;
-  const sections=['班级联系人','最近联系','未读消息','置顶'];
-  // Empty direct rooms are the school directory, not recent conversations.
-  // They remain available by name, group or role, even with no message history.
-  const active=(r:Room)=>r.pinned || r.lastAt || draftOf(r) || r.kind==='team';
-  const recentOnly=kind==='all' && !searching && list.items.some(active);
-  const shown=list.items.filter(r=>(!recentOnly || active(r)) && matches(r,kind) && (!needle ||
-    [r.title,r.group,r.lastText,draftOf(r)].some(value=>value?.toLocaleLowerCase().includes(needle))))
-    .sort((a,b)=>rank(b)-rank(a));
-  const duplicates=new Set<string>();
-  const seen=new Set<string>();
-  for (const r of shown) {
-    if (seen.has(r.title)) duplicates.add(r.title);
-    seen.add(r.title);
+// Save a favourite only within the current school directory. Never merge room
+// keys across classes or change the user's separate choice to pin a chat.
+export function AddContact({list,auth,reload,back,desktop}:ListProps) {
+  const [query,search]=useState('');
+  const [status,report]=useState('');
+  const {write,saving}=useMutation(auth);
+  const needle=query.trim().toLowerCase();
+  const directory=new Map<string,Room[]>();
+  for (const r of list.items) {
+    if (r.kind!=='direct'||!r.peerId) continue;
+    const entries=directory.get(r.peerId);
+    if (entries) entries.push(r);
+    else directory.set(r.peerId,[r]);
   }
-  const selected=kind==='team' || !teacher && kind==='class' ? teacher?'class':'group' : kind;
-  const filter=(value:string)=>go({...route,kind:value,offset:0},true);
-  const closeSearch=()=>go({...route,q:undefined,mailSearch:false,offset:0},true);
+  const contacts=Array.from(directory.values()).flatMap(rooms=>{
+    const match=rooms.find(r=>[r.title,r.group].some(s=>s.toLowerCase().includes(needle)));
+    return match ? [rooms.find(r=>r.contact) ?? match] : [];
+  })
+    .sort((a,b)=>a.title.localeCompare(b.title,'zh-CN'));
+  const change=(r:Room)=>{
+    report('');
+    void write(box('update'),{room:r.room,contact:!r.contact},()=>{
+      report(r.contact?'已从常用联系人移除':'已添加到常用联系人');
+      reload();
+    },e=>{
+      report(forbidden(e)?'该联系人已不可用':'设置未同步，请重试');
+      reload();
+    });
+  };
+  return <div className="sun-inbox mail-add">
+    <div className="sun-inbox-top">
+      <div className="sun-inbox-bar">
+        <button aria-label="返回" data-trial-back="page" onClick={back}><ChevronLeft/></button>
+        <h1>添加联系人</h1>
+      </div>
+      <div className="inbox-search" role="search">
+        <Search size={18}/>
+        <input aria-label="搜索联系人" type="search" value={query} maxLength={80} enterKeyHint="search"
+          placeholder="搜索姓名或班级" onChange={e=>search(e.target.value)}/>
+      </div>
+      <p role="status">{status || '添加到常用联系人'}</p>
+    </div>
+    <div className="sun-inbox-list">
+      {!contacts.length && <div className="inbox-zero">{needle?'没有匹配的联系人':'暂无可添加的联系人'}</div>}
+      {contacts.map(r=><div key={r.room} className="mail-contact">
+        {desktop?<DesktopMessageFace name={r.title}/>:<MessageFace name={r.title}/>}
+        <div><b>{r.title}</b></div>
+        <button disabled={saving} aria-pressed={r.contact}
+          aria-label={(r.contact?'移除 ':'添加 ')+r.title+' '+r.group}
+          onClick={()=>change(r)}>{r.contact?'移除':'添加'}</button>
+      </div>)}
+    </div>
+  </div>;
+}
+
+export function MobileInbox(props:ListProps) {
+  const {list,route,go,user,drafts,back,rootTab,desktop,selectedRoom}=props;
+  const {kind='all',q=''}=route;
+  const teacher=user.active?.role==='teacher';
+  const contacts=kind==='contacts';
+  const tab=kind==='discover' || contacts?kind:'all';
+  const inFeed=desktop && tab==='discover';
+  const showNotices=kind==='all' && !route.mailSearch && !q;
+  const latest=list.notifications?.[0];
+  const searching=!!route.mailSearch || !!q || kind!==tab;
+  const needle=q.trim().toLowerCase();
+  const draftOf=(r:Room)=>drafts.get(entryKey(r.room));
+  const active=(r:Room)=>r.contact || r.pinned || r.lastAt || draftOf(r) || r.kind==='team';
+  const recentOnly=(inFeed || kind==='all') && !searching && list.items.some(active);
+  const filtered=list.items.filter(r=>(!recentOnly || active(r) || r.room===selectedRoom) && (inFeed || contacts || matches(r,kind)) && (!needle ||
+    [r.title,r.group,...(contacts?[]:[r.lastText,draftOf(r)])].some(value=>value?.toLowerCase().includes(needle))));
+  // The same person may share several classes with me. Keep their separate,
+  // authorised histories, but only list their name once in the directory.
+  const peers=new Map<string,Room[]>();
+  const shown=filtered.filter(r=>{
+    if ((contacts || (!recentOnly && !searching)) && r.kind==='direct' && r.peerId) {
+      const rooms=peers.get(r.peerId);
+      if (rooms) {rooms.push(r);return false;}
+      peers.set(r.peerId,[r]);
+    }
+    return true;
+  });
+  const [pick,setPick]=useState<string>();
+  const chooser=useRef<HTMLDialogElement>(null);
+  const choices=pick?peers.get(pick):undefined;
+  useEffect(()=>{
+    if (pick && choices?.length) chooser.current?.showModal();
+    else chooser.current?.close();
+  },[pick,choices?.length]);
+  const saved=(r:Room)=>r.contact || !!(r.peerId && peers.get(r.peerId)?.some(x=>x.contact));
+  const groupOf=(r:Room)=>r.kind!=='direct'?'群聊':saved(r)?'常用联系人':'联系人';
+  if (contacts) {
+    const rank=(r:Room)=>r.kind!=='direct'?2:saved(r)?0:1;
+    shown.sort((a,b)=>rank(a)-rank(b) || roomName(a).localeCompare(roomName(b),'zh-CN'));
+  }
+  const select=(value:string)=>go({...route,kind:value,q:undefined,mailSearch:false,offset:0},true);
   const input=useRef<HTMLInputElement>(null);
+  const menu=useRef<HTMLDialogElement>(null);
   useEffect(()=>{
     if (searching) input.current?.focus({preventScroll:true});
   },[searching]);
-  useEffect(()=>{
-    if (!route.messageTab && offset && offset>=shown.length) go({...route,offset:0},true);
-  },[offset,shown.length,route,go]);
-  const tools=<div className="mail-actions" role="group" aria-label="消息工具">
-    <button onClick={()=>go({page:'messages',messageTab:'notifications'})}><Bell size={17}/>系统通知</button>
-    <button onClick={()=>go({...route,messageTab:'team'})}><UsersRound size={18}/>新建小组</button>
-    <button aria-label="刷新消息" title="刷新消息" onClick={reload}><RefreshCw size={17}/></button>
-    <button aria-label="切换外观" title="切换外观" onClick={onAppearance}><SwatchBook size={18}/></button>
-  </div>;
-  const rows=shown.slice(offset,offset+PAGE_SIZE);
+  if (route.messageTab==='contacts') return <AddContact {...props}/>;
   return <div className="sun-inbox">
     <div className="sun-inbox-top">
       <div className="sun-inbox-bar">
@@ -77,76 +139,101 @@ export function MobileInbox({list,route,go,user,drafts,back,reload,studio,onAppe
         <h1>消息</h1>
         <div aria-hidden className="letter-pet pose-mail"/>
         <button aria-label={searching?'关闭搜索':'搜索会话'} data-trial-back={searching?'prompt':undefined}
-          onClick={()=>searching ? closeSearch() : go({...route,mailSearch:true,offset:0},true)}>
+          onClick={()=>searching ? select(tab) : go({...route,kind:contacts?'contacts':'all',mailSearch:true,offset:0},true)}>
           {searching?<X/>:<Search/>}
         </button>
-        {canPost && <button className="inbox-create" onClick={()=>go({...route,messageTab:'notice'})}>
-          <Megaphone/>发通知</button>}
-        {!teacher && <button className="inbox-create" aria-label="发起同问"
-          onClick={()=>go({page:'research',researchTab:'ask',groupId:route.groupId})}><PenLine/>提问</button>}
+        <button aria-label="添加" aria-haspopup="dialog" onClick={e=>{
+          const bounds=e.currentTarget.getBoundingClientRect();
+          const panel=menu.current!;
+          panel.style.top=bounds.bottom+4+'px';
+          panel.style.right=Math.max(10,document.documentElement.clientWidth-bounds.right)+'px';
+          panel.showModal();
+        }}><Plus/></button>
+        <dialog ref={menu} className="mail-plus" aria-label="添加"
+          onClick={e=>{if(e.target===e.currentTarget)menu.current?.close();}}>
+          <button onClick={()=>{menu.current?.close();go({page:'messages',messageTab:'contacts'});}}>添加联系人</button>
+          <button onClick={()=>{menu.current?.close();go({page:'messages',messageTab:'team'});}}>新建小组</button>
+        </dialog>
       </div>
+      <nav aria-label="筛选消息">
+        {Object.entries(tabs).map(([id,label])=><button key={id} aria-pressed={tab===id} aria-label={label}
+          aria-description={id==='all'?list.unread+' 条未读':undefined} onClick={()=>select(id)}>
+          {label}{id==='all' && list.unread>0 && <sup>{list.unread>99?'99+':list.unread}</sup>}
+        </button>)}
+      </nav>
       {searching && <div className="inbox-search" role="search">
-        <Search size={18}/>
+        {!contacts && <select aria-label="筛选类型" value={kind}
+          onChange={e=>go({...route,kind:e.target.value,mailSearch:true,offset:0},true)}>
+          {Object.entries(labels).map(([value,label])=><option key={value} value={value}>
+            {!teacher && value==='teacher'?'教师':label}</option>)}
+        </select>}
         <input ref={input} aria-label="搜索会话或最新消息" value={q} maxLength={80} enterKeyHint="search"
-          onKeyDown={e=>{if (e.key==='Escape') closeSearch();}}
+          onKeyDown={e=>{if (e.key==='Escape') select(tab);}}
           onChange={e=>go({...route,mailSearch:true,q:e.target.value,offset:0},true)}
-          placeholder={teacher?'搜索学生、班级或同事':'搜索联系人或群消息'}/>
+          placeholder={contacts?'搜索联系人或群聊':'搜索会话或消息'}/>
         {q && <button aria-label="清空搜索" onClick={()=>{go({...route,q:'',mailSearch:true,offset:0},true);input.current?.focus();}}>
           <X size={17}/></button>}
       </div>}
-      <nav aria-label="筛选消息">
-        {tabs.map(tab=><button key={tab} aria-pressed={tab===selected} aria-label={labels[tab]}
-          aria-description={tab==='unread'?list.unread+' 条未读':undefined} onClick={()=>filter(tab)}>
-          {labels[tab]}{tab==='unread' && list.unread>0 && <sup>{list.unread>99?'99+':list.unread}</sup>}
-        </button>)}
-      </nav>
     </div>
-    {searching && tools}
-    {(selected==='group'||selected==='class') && <div role="group" aria-label="群聊类型" className="mail-subtabs">
-      {!teacher && <button aria-pressed={kind==='class'} onClick={()=>filter(kind==='class'?'group':'class')}>班级群</button>}
-      <button aria-pressed={kind==='team'} onClick={()=>filter(kind==='team'?(teacher?'class':'group'):'team')}>小组</button>
-      <button onClick={()=>go({...route,messageTab:'team'})}>创建学习小组</button>
-    </div>}
-    <div className="sun-inbox-list msg-index" key={kind}>
-      {!shown.length && <div className="inbox-zero">
-        <div className="letter-pet pose-mail"/>
-        <b>{needle?'没有匹配的会话':kind==='unread'?'消息都读完了':'暂无会话'}</b>
-        <button onClick={()=>go({page:'messages'},true)}>查看全部</button>
+    {tab==='discover' && !desktop?<Discover {...props} key={list.items.filter(r=>r.kind==='class').map(r=>r.room).sort().join()}/>:<div className="sun-inbox-list msg-index" key={kind}>
+      {showNotices && <div className="mail-row">
+        <button className="sun-letter msg-preview" aria-label="系统通知"
+          onClick={()=>go({page:'messages',messageTab:'notifications'})}>
+          <span className="sun-letter-pic mail-bell" aria-hidden="true"><Bell size={21}/></span>
+          <span className="sun-letter-copy">
+            <span><strong>系统通知</strong>
+              {latest && <time dateTime={latest.createdAt}>{shortDate(latest.createdAt)}</time>}
+            </span>
+            {latest && <span><span>{latest.preview}</span>{latest.unread && <i aria-label="未读"/>}</span>}
+          </span>
+        </button>
       </div>}
-      {rows.map((item,i)=>{
-        const draft=draftOf(item);
-        const tag=!draft && item.lastKind ? noticeLabel[item.lastKind] : '';
-        const heading=grouped && (!i || rank(rows[i-1])!==rank(item)) ? sections[rank(item)] : '';
-        const parts=item.group.split(' · ');
-        const course=teacher?parts.at(-1):parts[0];
-        const duplicate=duplicates.has(item.title);
-        const sameName=item.kind==='class' && shown.some(other=>other.kind==='class' &&
-          item.room!==other.room && (teacher?other.group.split(' · ').at(-1):other.group.split(' · ')[0])===course);
-        const name=item.kind==='class' ? (sameName?item.group:course)+' · 课程群' :
-          duplicate?item.title+' · '+parts.at(-1):item.title;
+      {!showNotices && !shown.length && <div className="inbox-zero">
+        <div className="letter-pet pose-mail"/>
+        <b>{needle?'没有匹配的会话':kind==='unread'?'消息都读完了':contacts?'暂无联系人':'暂无会话'}</b>
+        {searching && <button onClick={()=>select(tab)}>查看全部</button>}
+      </div>}
+      {shown.map((item,i)=>{
+        const draft=selectedRoom===item.room?undefined:draftOf(item);
+        const name=roomName(item);
+        const preview=!contacts && (draft || item.lastText);
+        const multiple=!!item.peerId && (peers.get(item.peerId)?.length??0)>1;
+        const selected=selectedRoom && (item.room===selectedRoom || (multiple && peers.get(item.peerId!)?.some(r=>r.room===selectedRoom)));
+        const heading=contacts && (!i || groupOf(shown[i-1])!==groupOf(item)) && groupOf(item);
         return <div key={item.room} className="mail-row">
-          {heading && <h2 className="shore-inbox-label">{heading}</h2>}
-          <button className={'sun-letter msg-preview'+(item.pinned?' is-pinned':'')}
-            aria-label={'打开会话 '+item.title+' '+item.group}
-            aria-description={[draft?'草稿':tag,item.lastText,item.unread?item.unread+' 条未读':'',item.muted?'免打扰':'',item.pinned?'已置顶':''].filter(Boolean).join(' ')}
-            onClick={()=>go({page:'messages',room:item.room})}>
-            <MessageFace name={item.title} kind={item.kind} warm={teacher && item.role==='teacher'}/>
+          {heading && <h2 className="mail-heading">{heading}</h2>}
+          <button className={'sun-letter msg-preview'+(contacts?' is-contact':item.pinned?' is-pinned':'')}
+            aria-current={selected?'true':undefined}
+            aria-label={multiple?'选择会话 '+name:'打开会话 '+item.title+' '+item.group}
+            aria-description={[draft?'草稿':'',item.lastText,item.unread?item.unread+' 条未读':'',item.muted?'免打扰':'',item.pinned?'已置顶':''].filter(Boolean).join(' ')}
+            onClick={()=>multiple?setPick(item.peerId):go({page:'messages',room:item.room})}>
+            {desktop?<DesktopMessageFace name={name} kind={item.kind}/>:<MessageFace name={name} kind={item.kind} warm={teacher && item.role==='teacher'}/>}
             <span className="sun-letter-copy">
               <span><strong>{name}</strong>
-                {item.muted && <BellOff size={13} aria-label="免打扰"/>}{item.pinned && <Pin size={13} aria-label="已置顶"/>}
-                {item.lastAt && <time dateTime={item.lastAt} title={calendar.format(new Date(item.lastAt))}>{shortDate(item.lastAt)}</time>}
+                {!contacts && item.muted && <BellOff size={13} aria-label="免打扰"/>}
+                {!contacts && item.pinned && <Pin size={13} aria-label="已置顶"/>}
+                {!contacts && item.lastAt && <time dateTime={item.lastAt} title={calendar.format(new Date(item.lastAt))}>{shortDate(item.lastAt)}</time>}
               </span>
-              <span>{(draft||tag) && <em>{draft?'草稿':tag}</em>}
-                <span>{draft||item.lastText||(item.kind==='class'?'班级群':item.group)}</span>
+              {preview && <span>{draft && <em>草稿</em>}
+                <span>{preview}</span>
                 {!!item.unread && <i className={item.muted?'quiet':''} aria-label={item.unread+' 条未读'}/>}
-              </span>
+              </span>}
             </span>
           </button>
         </div>;
       })}
-    </div>
-    <Pager route={route} go={go} total={shown.length}/>
-    {!searching && tools}
+    </div>}
+    <dialog className="mail-peer" aria-label="选择会话" ref={chooser} onClose={()=>setPick(undefined)}
+      onClick={e=>{if(e.target===e.currentTarget)chooser.current?.close();}}>
+      <div>
+        <header><strong>{choices?.[0]?.title}</strong>
+          <button aria-label="关闭" onClick={()=>chooser.current?.close()}><X size={19}/></button></header>
+        {choices?.map(item=><button key={item.room} aria-label={'打开会话 '+item.title+' '+item.group}
+          onClick={()=>{chooser.current?.close();go({page:'messages',room:item.room});}}>
+          <span>{item.group.replaceAll(' · ','　')}</span><ChevronRight size={16}/>
+        </button>)}
+      </div>
+    </dialog>
   </div>;
 }
 
@@ -162,7 +249,7 @@ export function Notifications({list,go,route,back}:ListProps) {
       return <button key={n.room+':'+n.seq} onClick={()=>go({page:'messages',room:n.room,focusSeq:n.seq})}>
         <span><b>{n.mine?'我发布的':''}{n.kind==='task'?'作业提醒':n.kind==='notice'?'班级通知':'课堂通知'}</b>
           {n.unread && <i aria-label="未读"/>}<time dateTime={n.createdAt}>{shortDate(n.createdAt)}</time></span>
-        <strong>{room.kind==='direct'?room.title+' · ':''}{room.group}</strong><span>{n.preview}</span>
+        <strong>{room.kind==='direct'?room.title+'　':''}{room.group.replaceAll(' · ',' ')}</strong><span>{n.preview}</span>
       </button>;
     })}
     {!list.notifications?.length && <p role="status">{route.q?'没有匹配的通知':'暂无通知'}</p>}

@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ArrowRight, BadgeCheck, Check, ChevronRight, MapPin, RefreshCw, Search, SlidersHorizontal, TicketCheck } from 'lucide-react';
+import { ArrowRight, BadgeCheck, Check, ChevronRight, RefreshCw, Search, SlidersHorizontal, TicketCheck } from 'lucide-react';
 import type { Controls, User } from './auth';
 import type { Attendance, Lesson } from './lesson';
 import type { Panel } from './Lessons';
@@ -83,7 +83,7 @@ function Roll({lesson,command,saving}:Pick<Panel,'lesson'|'command'|'saving'>) {
   </section>;
 }
 
-function TeacherTicket({lesson,remaining,open,command,saving,room,offline}:Panel & {room:string;offline:boolean}) {
+function TeacherTicket({lesson,remaining,open,command,saving,offline}:Panel & {offline:boolean}) {
   const valid=!lesson.endedAt && open && !offline && !!lesson.code;
   const code=valid?lesson.code:undefined;
   return <>
@@ -92,7 +92,6 @@ function TeacherTicket({lesson,remaining,open,command,saving,room,offline}:Panel
         <div className="dl-boarding">
           <div className="dl-row">
             <span className="dl-dot" data-off={!valid}>{offline?'等待重连':valid?'课堂口令':'签到已关闭'}</span>
-            <small><MapPin size={14}/>{room}</small>
           </div>
           <div className="dl-number" aria-label={valid?'当前签到口令':undefined} data-lesson-code={valid || undefined}>
             {(code || '––––').split('').map((d,i)=><span key={i}>{d}</span>)}
@@ -120,8 +119,8 @@ function TeacherTicket({lesson,remaining,open,command,saving,room,offline}:Panel
   </>;
 }
 
-function StudentTicket({lesson,open,remaining,command,saving,user,checkIn,onRecap,group,room}:
-  Pick<Props,'lesson'|'open'|'remaining'|'command'|'saving'|'user'|'checkIn'|'onRecap'> & {group?:Group;room:string}) {
+function StudentTicket({lesson,open,remaining,command,saving,user,checkIn,onRecap,group}:
+  Pick<Props,'lesson'|'open'|'remaining'|'command'|'saving'|'user'|'checkIn'|'onRecap'> & {group?:Group}) {
   const [code,fill]=useState('');
   const signed=lesson.status==='present';
   const pending=lesson.status==='pending';
@@ -132,7 +131,6 @@ function StudentTicket({lesson,open,remaining,command,saving,user,checkIn,onReca
   return <>
     <section className={'dl-pass'+(signed?' is-signed':'')}>
       <div className="dl-travel">
-        <div className="dl-tag"><MapPin size={15}/>{room}</div>
         <h2>{topic || lesson.groups[0].name}</h2>
         <span className="dl-pass-id">{groupName}</span>
       </div>
@@ -179,14 +177,13 @@ function StudentTicket({lesson,open,remaining,command,saving,user,checkIn,onReca
 export function MobileAttendance(props:Props) {
   const {lesson,teacher,offline,auth}=props;
   // The snapshot freezes group names, but the live course detail can change.
-  // Do not attach today's topic or room to an archived lesson or a merged class.
+  // Do not attach today's topic to an archived lesson or a merged class.
   const single=lesson.groups.length===1;
-  const result=useAcademic<Group>(auth,'detail',{groupId:lesson.groups[0].id},single && !lesson.endedAt && !offline);
+  const result=useAcademic<Group>(auth,'detail',{groupId:lesson.groups[0].id},!teacher && single && !lesson.endedAt && !offline);
   const day=dayInShanghai.format(new Date(lesson.startedAt));
   const group=result.data?.lectureOn===day?result.data:undefined;
-  const room=result.data?.room || (single?lesson.groups[0].groupName:'合班上课');
   return <>
-    {teacher?<TeacherTicket {...props} room={room}/>:<StudentTicket {...props} group={group} room={room}/>}
+    {teacher?<TeacherTicket {...props}/>:<StudentTicket {...props} group={group}/>}
     {result.error && <button className="dl-link" type="button" onClick={result.reload}>重试读取授课安排</button>}
   </>;
 }

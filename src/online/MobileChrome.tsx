@@ -31,10 +31,7 @@ export function MobileHomeBar({
 }: HomeBarProps) {
   return <header className="fusion-homebar" data-teacher={teacher}>
     <h1>{title}</h1>
-    <button type="button" className="fusion-wordmark" aria-label="切换外观" title="切换外观"
-      disabled={disabled} onClick={onAppearance}>
-      <i aria-hidden="true" />铃后
-    </button>
+    <span className="fusion-wordmark"><i aria-hidden="true"/>铃后</span>
     <button type="button" className="fusion-course" aria-label="切换课程" aria-haspopup="dialog"
       title={course} disabled={disabled} onClick={onCourses}>
       <span>{course || '选课'}</span><ChevronDown size={15} />
@@ -69,8 +66,7 @@ export function MobilePageBar({ title, heading, subtitle, onBack, hiddenBack, on
       <SoftBackIcon size={24} />
     </button>}
     <h1 aria-label={heading ? title : undefined}>{heading || title}{subtitle && <small>{subtitle}</small>}</h1>
-    <div>{actions}{onAppearance && <button type="button" aria-label="切换外观" title="切换外观"
-      onClick={onAppearance} disabled={disabled}><SwatchBook size={21} /></button>}</div>
+    <div>{actions}</div>
   </header>;
 }
 

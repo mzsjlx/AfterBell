@@ -1,3 +1,4 @@
+import { useMobileEnd } from './useMobileEnd';
 import { useState, type ReactNode } from 'react';
 import {
   ArrowRight, BookOpen, Check, CheckCheck, ChevronRight, ClipboardList, Clock3, Ellipsis, Layers, NotebookPen,
@@ -9,7 +10,7 @@ import type { StudentPaper, StudentTask, StudentTasks } from './paper-api';
 import { field, partsOf, readDraft, type PaperSession } from './student-paper';
 import { localDeadline, paperTypes } from './teacher-paper';
 import { PAGE_SIZE, Pager, Pending } from './StudyTools';
-import { AppearanceLink, PaperSheet, PaperTop } from './MobilePaperUI';
+import { PaperSheet, PaperTop } from './MobilePaperUI';
 import { Conflicts, SaveStatus } from './StudentPaperEditor';
 import './mobile-student-tasks.css';
 
@@ -94,8 +95,6 @@ function TaskFilters({ route, go, reload, onAppearance, close, course }: ListPro
       </select></label>
       <div className="mp-tools">
         <button type="button" onClick={() => { go(all, true); close(); }}>清除筛选</button>
-        <button type="button" onClick={() => { reload(); close(); }}><RefreshCw size={15}/>刷新作业</button>
-        <AppearanceLink onAppearance={() => { close(); onAppearance(); }}/>
       </div>
       <button type="submit" className="mp-primary">确定</button>
     </form>
@@ -105,6 +104,7 @@ function TaskFilters({ route, go, reload, onAppearance, close, course }: ListPro
 // Original screens 017–019. Keep source and status independent, including assignments
 // made by hand and older schools with only one source.
 export function MobileStudentTasks(props: ListProps) {
+  useMobileEnd(props.reload);
   const { route, data, go, back, progress } = props;
   const { groupId, lessonId, q, paperAll, paperType, kind, paperStage, offset = 0, limit = PAGE_SIZE } = route;
   const [filtering, filter] = useState(false);
@@ -265,7 +265,6 @@ export function MobileTaskInfo({ session, auth, back, clock, onAnswer, onNotes, 
       <button type="button" disabled={offline || !!busy} onClick={() => { setMore(false); void run('view'); }}>
         <RefreshCw size={16}/>{uncertain ? '查询回执' : '刷新状态'}
       </button>
-      <AppearanceLink onAppearance={() => { setMore(false); onAppearance(); }}/>
     </div>
     <small className="mt-caption">{paper.course} · {paper.name}{paper.extension && ' · 含选做拓展'}</small>
   </>;

@@ -221,9 +221,9 @@ function UploadForm({ auth, route, go, user, data, previous, desktop, back }: Ed
       <EditorColumn desktop={desktop}>
         {desktop && <div className="pc-mat-heading"><strong>资料信息</strong>
           <small>{file ? file.name.split('.').at(-1)?.toUpperCase() : libraries[library]}</small></div>}
-        {mobile ? <MobileUploadStart {...{ file, fileError, pick, title, name, category, setCategory }}
+        {mobile ? <MobileUploadStart {...{ file, fileError, pick, title, name, category, categories, setCategory }}
           target={previous ? target + ' · V' + previous.revision + ' → V' + (previous.revision + 1) :
-            groups.length ? '按所选班级同步' : target} edit={changed} /> : <>
+            groups.length ? '按所选班级同步' : target} /> : <>
           {!desktop && <div className="mat-target"><small>{libraries[library]}{previous && ' · V' + previous.revision + ' → V' +
             (previous.revision + 1)}</small><strong>{target}</strong>
             {shared.length > 0 && <small>新版本将同步到 {shared.join('、')}。</small>}
@@ -249,11 +249,11 @@ function UploadForm({ auth, route, go, user, data, previous, desktop, back }: Ed
               defaultValue={previous?.folder || route.folder || '未分组'} />
             <datalist id="mat-folders">{data.folders.map(f => <option key={f} value={f} />)}</datalist>
           </label>
-          <label className="mat-field">{mobile ? '自定义分类' : '分类'}
+          {!mobile && <label className="mat-field">分类
             <input name="category" required maxLength={40} aria-label="分类" list="mat-categories"
               value={category} onChange={e => setCategory(e.target.value)} />
             <datalist id="mat-categories">{categories.map(c => <option key={c} value={c} />)}</datalist>
-          </label>
+          </label>}
         </div>
         {course && <label className="mat-field">关联课次
           <select name="lessonId" aria-label="关联课次" defaultValue={lessonId || ''}>
@@ -261,11 +261,11 @@ function UploadForm({ auth, route, go, user, data, previous, desktop, back }: Ed
             {data.lessons.map(l => <option key={l.id} value={l.id}>{stamp(l.startedAt)}</option>)}
           </select>
         </label>}
-        {mobile && !file && <div className="me-types" aria-label="支持的文件格式">
-          {['PPTX','PDF','DOCX','XLSX','图片','TXT','MD'].map(type=><span key={type}>{type}</span>)}
-        </div>}
+        {mobile && !file && <details className="me-types"><summary>支持的文件格式</summary>
+          <p>PDF、PPTX、DOCX、XLSX、TXT、MD、PNG、JPG、JPEG</p>
+        </details>}
         {mobile && choices.length > 0 && <MobileTargets groups={choices} selected={selected} toggle={toggle}/>}
-        {mobile && file && <small>单份上限 12 MiB · 空间总额 512 MiB</small>}
+        {mobile && file && <small>单份上限 12 MiB　空间总额 512 MiB</small>}
         <label className="mat-field" hidden={mobile && !file}>摘要
           <textarea rows={2} name="summary" aria-label="摘要" maxLength={1000} placeholder="选填，供阅读时快速了解内容" />
         </label>

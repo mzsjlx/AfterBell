@@ -15,8 +15,10 @@ import { useMobileViewport } from './mobile-navigation';
 import { MobilePageBar } from './MobileChrome';
 import { DesktopHeader } from './DesktopChrome';
 import { DesktopRoom, type RoomChrome } from './DesktopRoom';
+import { LessonEnd } from './LessonFiles';
 import { MobileRoom } from './MobileRoom';
 import { MobileQuiz } from './MobileQuiz';
+import { MobileLaunch } from './MobileLaunch';
 import { MobileAttendance } from './MobileAttendance';
 
 const shortDate = new Intl.DateTimeFormat('zh-CN', {
@@ -57,13 +59,18 @@ export function LiveLink({ state, go }: { state: ReturnType<typeof useLessons>; 
 }
 
 function StartLesson({ group, auth, go, extraSlot }: { group: Group; auth: Controls; go: Navigate; extraSlot?: HTMLDivElement|null }) {
+  const mobile = useMobileViewport();
   const [expanded, expand] = useState(false);
   const [extra, choose] = useState<string[]>([]);
   const [offset, page] = useState(0);
   const { write, saving } = useMutation(auth);
   const limit = 100;
   // Schedule returns approved groups for this teacher in the current semester.
-  const { data, error, reload } = useAcademic<Catalog>(auth, 'schedule', { q: group.code, offset, limit });
+  const { data, error, reload } = useAcademic<Catalog>(auth, 'schedule', { q: group.code, offset, limit },!mobile);
+  if (mobile) return <>
+    <button type="button" className="primary" onClick={()=>expand(true)}>开始上课</button>
+    {expanded && <MobileLaunch {...{auth,group,go}} close={()=>expand(false)}/>}
+  </>;
   if (!data) return <Retry message={error || ''} reload={reload} />;
   if (data.termId !== group.termId) return <p className="ls-empty">仅本学期可上课</p>;
   const options = data.items.filter(g => g.offeringId === group.offeringId && g.id !== group.id);
@@ -244,6 +251,7 @@ export function LessonRoom({ auth, lessonId, teacher, go, active, user, back, on
   const { lesson, error, reload, offline, accept, failed, deadline } = useLessons(auth, lessonId);
   const { write, saving } = useMutation(auth);
   const [notice, tell] = useState('');
+  const [endedSheet,showEnd]=useState(false);
   const clock = useCountdown(deadline);
   const mobile = useMobileViewport();
   useEffect(() => {
@@ -274,7 +282,10 @@ export function LessonRoom({ auth, lessonId, teacher, go, active, user, back, on
     if (row && command === 'mark' &&
       !window.confirm('确认将 ' + row.name + '（' + row.number + '）设为' + labels[status] + '？')) return;
     submit('command', { command, memberId: row?.memberId, status: command === 'mark' ? status : undefined,
-      version: teacher ? lesson?.version : undefined });
+      version: teacher ? lesson?.version : undefined }, mobile && command==='finish' ? ()=>{
+        choose('recap');
+        showEnd(true);
+      } : undefined);
   }
   const props = { ...clock, command, saving, lesson };
   const context = { lessonId, groupId: lesson.groups.length === 1 ? lesson.groups[0].id : undefined };
@@ -315,13 +326,20 @@ export function LessonRoom({ auth, lessonId, teacher, go, active, user, back, on
     {retry}
     {notice && <div role="alert" className="ls-warning">{notice}</div>}
   </>;
-  if (mobile) return <MobileRoom {...{lesson,teacher,active,choose,auth,back,onAppearance,offline,links}}
+  const followUp=<div className="lesson-small-links">
+    {teacher && ended && <button type="button" disabled={saving||offline} onClick={()=>showEnd(true)}>小铃课后出题</button>}
+    {teacher && <button type="button" disabled={saving||offline} onClick={()=>go({page:'compose',...context})}>手动命题</button>}
+    {!teacher && ended && <button type="button" disabled={saving||offline}
+      onClick={()=>go({page:'agent',kind:'outline',...context})}>小铃回顾本课</button>}
+  </div>;
+  if (mobile) return <MobileRoom {...{lesson,teacher,active,choose,auth,back,go,offline}}
     {...clock} finish={()=>command('finish')} saving={saving}>
     {connection}
     {active==='attendance' ? <MobileAttendance {...props} {...{teacher,offline,auth,user}}
       checkIn={code=>submit('check-in',{code})} onRecap={()=>choose('recap')} /> :
       active==='quiz' ? <MobileQuiz {...{lesson,teacher,interact}} saving={saving || offline}/> :
-      <Interactions mobile {...{active,lesson,teacher,interact,links,choose,auth,go}} saving={saving || offline}/>}
+      <Interactions mobile links={followUp} {...{active,lesson,teacher,interact,choose,auth,go}} saving={saving || offline}/>}
+    {teacher && ended && endedSheet && <LessonEnd {...{lesson,auth,go}} close={()=>showEnd(false)}/>}
   </MobileRoom>;
   if (roomChrome) return <DesktopRoom {...props}
     {...{ roomChrome, teacher, go, active, user, back, offline, choose, links, notice, interact }}

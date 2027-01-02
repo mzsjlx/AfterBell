@@ -59,9 +59,7 @@ export function PaperSheet({title,dismiss,children,kind='',disabled}:{
   </dialog>;
 }
 
-export function AppearanceLink({onAppearance}: Pick<TeacherProps,'onAppearance'>) {
-  return onAppearance ? <button className="mp-aux" type="button" onClick={onAppearance}><SwatchBook size={16}/>切换外观</button> : null;
-}
+
 
 export function QuestionBody({q,extension,original=false}:{q:TeacherQuestion;extension:boolean;original?:boolean}) {
   const choice=q.kind==='choice';
@@ -139,7 +137,6 @@ export function SavedReview({paper,route,edit,choose,go,back,onAppearance}:Teach
     <PaperInfoLine paper={paper}/>
     <div className="mp-tools">
       <button type="button" onClick={back}>返回来源</button><Jump questions={paper.questions}/>
-      <AppearanceLink onAppearance={onAppearance}/>
       {!paper.assignmentId && route.agentTab==='draft' && <button type="button" onClick={()=>go({
         page:'agent',agentTab:'approval',groupId:route.groupId,agentVersion:paper.versionId,agentTargets:route.agentTargets,
       },true)}>用小铃预览发放</button>}
@@ -171,7 +168,6 @@ export function IssuedOriginal({data,groupId,back,go,onAppearance}:Pick<TeacherP
       <Jump questions={paper.questions}/>
       <button type="button" onClick={()=>go({page:'compose',paperId:paper.paperId,groupId:groupId || undefined})}>
         打开题库最新版</button>
-      <AppearanceLink onAppearance={onAppearance}/>
     </div>
   </div>;
 }

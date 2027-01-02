@@ -92,7 +92,8 @@ export async function start(ctx:Context,input:Input,key:string) {
   if (selected==='off') throw new AuthError('MODEL_DISABLED','本空间未启用生成，请使用手动操作。',409);
   const prompt=text(input.prompt,1500,true).trim();
   const ref=reference(input);
-  const source=await resolveSource(ctx,current.id,kind,ref);
+  const source=await resolveSource(ctx,current.id,kind,ref,true);
+  if (source.lessonFiles) ref.lessonFiles=source.lessonFiles;
   const mem=await memory(ctx);
   const {rows:[{id}]}=await ctx.db.query(`INSERT INTO agent_runs
     (workspace_id,member_id,group_id,request_key,kind,source,fingerprint,prompt,state,mode)
@@ -128,6 +129,7 @@ export async function processJob(job:Job,transaction:(fn:(ctx:Context)=>Promise<
         const ref=row.source;
         const draft=await save(ctx,{source:ref.materialId?'materials':ref.lessonId?'lesson':'manual',
           ...(ref.materialId?{materials:[{id:ref.materialId,revision:ref.revision,groupId:row.group_id}]}:{}),
+          ...(source.lessonFiles && {materials:source.lessonFiles.map(({id,revision})=>({id,revision,groupId:row.group_id}))}),
           lessonId:ref.lessonId,title:source.title.replace(/[\x00-\x1f]/g,' ').trim().slice(0,88)+' · 小铃练习',
           questions:result.questions,revision:0,extension:false,minutes:0});
         output.paperId=draft.paperId;

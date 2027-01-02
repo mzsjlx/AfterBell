@@ -241,6 +241,9 @@ async page => {
     await click(nav(s),'往期小结');
     await state('ready');
     await button(root,'下一页').waitFor();
+    check(await root.locator('.psj-record').evaluateAll(rows=>rows.length>0 && rows.every(row=>
+      row.querySelector('time') && row.querySelector('strong') && !row.querySelector('small'))),
+      '小结列表缺少日期、标题或仍显示班级与时长等小字');
     await shoot(s,'archive',true);
     await click(root,'下一页');
     await row(root,arts).waitFor();

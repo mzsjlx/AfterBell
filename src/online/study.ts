@@ -19,7 +19,7 @@ export type Route = {
   termId?: string; offset?: number; limit?: number; q?: string; classId?: string; sort?: 'name' | 'number';
   gradeExport?: boolean; gradeOrder?: 'name'|'number'|'high'|'low'|'bonus'; followUp?: string;
   band?: number; courseSearch?: boolean; offeringId?: string;
-  courseAll?: boolean; courseDay?: string; courseView?: 'day'|'week'|'list';
+  courseAll?: boolean; scheduleTerm?: Term; courseDay?: string; courseView?: 'day'|'week'|'list';
   month?: string; kind?: string; savedOnly?: boolean; initialGroup?: string;
   archiveTab?: string; archiveRound?: string; archiveItem?: string; archiveAscending?: boolean; archivePrompt?: string;
   materialId?: string; uploadNarrow?: boolean; library?: 'personal' | 'course' | 'school' | 'tool';

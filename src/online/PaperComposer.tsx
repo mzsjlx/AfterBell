@@ -4,7 +4,7 @@ import { requestKey, RequestFailure } from './auth';
 import { errorText, useAcademic, useMutation } from './study';
 import { Pending } from './StudyTools';
 import type { Paper, PaperSource, TeacherQuestion } from './paper-api';
-import { PaperSheet, PaperSteps, PaperSummary, PaperTop, QuestionHead, QuestionBody, AppearanceLink, Jump } from './MobilePaperUI';
+import { PaperSheet, PaperSteps, PaperSummary, PaperTop, QuestionHead, QuestionBody, Jump } from './MobilePaperUI';
 import { MobilePaperSettings, type Counts } from './MobilePaperSettings';
 import { useMobileViewport } from './mobile-navigation';
 import { duration, kinds, paperTypes, points, sourceNames, localDeadline, toISO, tomorrow, type PaperType, type TeacherProps } from './teacher-paper';
@@ -288,7 +288,6 @@ function Editor(props: Props) {
             <button type="button" disabled={questions.length>=50} onClick={add}><Plus size={15}/>添加题目</button>
             <Jump questions={questions}/>
             <button type="button" disabled={!dirty} onClick={()=>save()}>{stale?'另存为新试卷':'保存试卷'}</button>
-            <AppearanceLink onAppearance={onAppearance}/>
             <button type="button" onClick={back}>返回来源</button>
           </div>
           <div className="mp-bottom">

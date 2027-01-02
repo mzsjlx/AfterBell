@@ -138,6 +138,10 @@ async function verifyFlows(flows, progress) {
         progress.stage = 'browser startup';
         await cli('open', auth.origin, '--browser=chrome');
         for (const flow of flows) {
+          if (flow==='lesson-polish') {
+            const { deck } = await import('../apps/api/test/agent-slides.mjs');
+            await (await import('node:fs/promises')).writeFile('output/playwright/lesson-fixture.pptx',deck('控制变量法'));
+          }
           progress.stage = 'tests/online/' + flow + '.playwright.js';
           const result = await cli('run-code', '--filename=tests/online/' + flow + '.playwright.js');
           console.log(result.split('### Result')[1].split('###')[0].trim());
@@ -165,7 +169,7 @@ function fusionStep(error) {
 
 // Give each course workflow pristine rosters and single-use test inboxes.
 // For example, npm run verify:online -- --materials-only runs P06 in isolation.
-const isolated = ['desktop', 'teacher-home', 'student-home', 'pc-courses', 'pc-members', 'pc-materials', 'pc-attendance', 'pc-interactions', 'pc-recap', 'pc-projection', 'pc-composer', 'pc-answer', 'pc-review', 'pc-feedback', 'pc-archive', 'pc-ledger', 'pc-research', 'pc-inbox', 'pc-agent', 'pc-settings', 'pc-boundaries', 'pc-school', 'pc-final-live', 'pc-final-work', 'fusion', 'lessons', 'activities', 'materials', 'papers', 'grades', 'grade-batch', 'messages', 'research', 'preferences', 'agent', 'privacy', 'qr', 'courses'];
+const isolated = ['desktop', 'teacher-home', 'student-home', 'pc-courses', 'pc-members', 'pc-materials', 'pc-attendance', 'pc-interactions', 'pc-recap', 'pc-projection', 'pc-composer', 'pc-answer', 'pc-review', 'pc-feedback', 'pc-archive', 'pc-ledger', 'pc-research', 'pc-inbox', 'pc-agent', 'pc-settings', 'pc-boundaries', 'pc-school', 'pc-final-live', 'pc-final-work', 'fusion', 'lessons', 'activities', 'materials', 'papers', 'grades', 'grade-batch', 'messages', 'chat-media', 'lesson-polish', 'research', 'preferences', 'agent', 'privacy', 'qr', 'courses', 'timetable'];
 // The first three tests share a school. Keep them together for a split run, too.
 const only = ['core', ...isolated].find(flow => process.argv.includes('--' + flow + '-only'));
 for (const flow of only ? [only] : ['core', ...isolated]) {

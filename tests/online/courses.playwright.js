@@ -10,6 +10,13 @@ async page => {
   const check = (condition, reason) => {
     if (!condition) { action = reason; throw Error(); }
   };
+  // A semester may begin halfway through a week, before the first scheduled Monday.
+  const fullWeek=async tab=>{
+    const week=tab.getByLabel('选择周次',{exact:true});
+    await week.waitFor();
+    await week.selectOption('2');
+    await tab.locator('.tt-course').first().waitFor();
+  };
   const button = (p, name) => p.getByRole('button', { name, exact: typeof name === 'string' });
   const field = (p, name) => p.getByLabel(name, { exact: true });
   const pane = (p, name) => p.getByRole('dialog', { name, exact: true });
@@ -70,7 +77,7 @@ async page => {
     action = '等待课程首页';
     await button(p, '查看全部课程').waitFor();
     await button(p, '切换课程').waitFor();
-    await p.locator('.edu-board .edu-card, .edu-board .edu-time').first().waitFor();
+    await p.locator('.fs-cover .fs-title').waitFor();
     await nav(p, '首页');
   };
   const login = async (account, width, personal) => {
@@ -108,15 +115,14 @@ async page => {
     await home(p);
     await p.locator('.fs-story').getByText(label.split(' · ')[1],{exact:false}).first().waitFor();
   };
+  // Preserve the active screen while another window changes the device theme in 我的.
   const change=async(p,name)=>{
-    await click(p,'切换外观');
+    await p.evaluate(value=>{
+      const key='afterbell.mobile.appearance.v1';
+      localStorage.setItem(key,value);
+      window.dispatchEvent(new StorageEvent('storage',{key,newValue:value}));
+    },name);
     await theme(p,name);
-  };
-  const agendaAction=async(p,name)=>{
-    await click(p,'切换课程');
-    const sheet=pane(p,'切换课程');
-    await click(sheet,name);
-    await sheet.waitFor({state:'hidden'});
   };
   const pose=async(p,expected,detail=false)=>{
     const actual=await p.locator(detail?'.mc-lead':'.fs-companion').evaluate((el,course)=>{
@@ -154,7 +160,7 @@ async page => {
   const detail=async(p,t=false)=>{
     await p.locator('.fs-title').click();
     await p.locator('.mc-detail').waitFor();
-    await p.locator(t?'.mc-stats .mc-distribution':'.mc-task').waitFor();
+    await p.locator(t?'.tc-class-actions':'.mc-task').waitFor();
     await button(p,'课程资料').getByText('0 份',{exact:true}).waitFor();
     await fits(p);
   };
@@ -192,8 +198,8 @@ async page => {
       await s.locator('.fs-dots button').nth(i+1).click();
       await s.locator('.fs-cover[data-slide="'+(i+1)+'"]').waitFor();
       await pose(s,['0% 0%','100% 100%','100% 0%'][i]);
-      if(i===1) await s.locator('.fs-story').getByText(/课堂档案 ·/).waitFor();
-      if(i===2) await s.locator('.fs-story').getByText(/平时成绩 ·/).waitFor();
+      if(i===1) await s.locator('.fs-story').getByText(/课堂档案/).waitFor();
+      if(i===2) await s.locator('.fs-story>div').getByText(/平时成绩.*分/).waitFor();
       await shot(s,name);
     }
     await s.locator('.fs-dots button').first().click();
@@ -212,8 +218,7 @@ async page => {
     const tint=()=>button(s,circuit).evaluate(el=>getComputedStyle(el).getPropertyValue('--bar'));
     const light=await tint();
     check(await shelfColumns()===1 && !!light,'光序应为单列');
-    await catalogAction('切换外观');
-    await theme(s,'sunny');
+    await change(s,'sunny');
     check(await shelfColumns()===2,'晴日应为双列书架');
     const sunnyTint=await tint();
     await shot(s,'shelf-sunny');
@@ -223,13 +228,12 @@ async page => {
     await button(s,'问小铃').waitFor();
     check(await tint()===sunnyTint,'查找改变课程色');
     await click(s,'每周课表');
-    await s.locator('.mc-day').first().waitFor();
+    await fullWeek(s);
     check(await tint()===sunnyTint && await field(s,'搜索课程').inputValue()==='电路原理','课表颜色或筛选丢失');
     await click(s,'学期书架');
     await click(s,'取消搜索');
     await s.locator('.mc-book').first().waitFor();
-    await catalogAction('切换外观');
-    await theme(s,'studio');
+    await change(s,'studio');
     check(await tint()===light,'换回光序的课程颜色不一致');
     const terms=field(s,'选择学期');
     const current=await terms.inputValue();
@@ -244,36 +248,61 @@ async page => {
     check(await terms.inputValue()===prior,'未保留往期课程');
     await returnHome(s);
     await click(s,'查看课表');
-    await screen(s,'014','.mc-day');
+    await fullWeek(s);
+    await screen(s,'014','.tt-course');
     await returnHome(s);
     stage='单科授课安排和全部课程 · 每班待批与去重人数';
     await click(t,'查看全部课程');
-    const planner=t.locator('.mc-teaching');
-    const groups=t.locator('.mc-shelf .mc-time');
+    const planner=t.locator('.tc-heading');
+    const groups=t.locator('.tc-class');
     const pending=label=>button(t,label).getByText('3 份待过目',{exact:true});
-    await pending(chinese).waitFor();
-    await planner.getByText('大学语文',{exact:true}).waitFor();
-    check(await groups.count()===1,'单科页混入其他课程');
-    await agendaAction(t,'全部课程');
-    await t.locator('.mc-shelf .mc-lesson em').nth(1).waitFor();
-    await pending(chinese).waitFor();
     await pending(circuit).waitFor();
-    check(await groups.count()===3 && /3 个班级.*共 4 人/.test(await planner.textContent()),
-      '合班学生重复计数或授课班不全');
-    await agendaAction(t,'查找课程');
+    await pending(chinese).waitFor();
+    await button(t,/重修班/).waitFor();
+    await shot(t,'teacher-offerings');
+    check(!await button(t,'全部批阅').count(),'课程目录仍有全部批阅');
+    await field(t,'选择学期').selectOption(current);
+    await pending(chinese).waitFor();
+    await button(t,/重修班/).waitFor({state:'hidden'});
+    check(await groups.count()===3 && await t.locator('.tc-card').count()===2,'授课班未按课程聚合');
+    await click(t,'打开课程 大学语文');
+    await planner.getByText(/共 4 人/).waitFor();
+    check(await groups.count()===1,'单科页混入其他课程');
+    await back(t);
     await field(t,'搜索课程').fill('电路原理');
     await click(t,'搜索');
     await button(t,'问小铃').waitFor();
-    await planner.getByText('电路原理',{exact:true}).waitFor();
     await pending(circuit).waitFor();
     check(await groups.count()===2 && !await button(t,chinese).count(),'按课程查找未限定教学班');
-    await click(t,'取消搜索');
+    await click(t,'打开课程 电路原理');
+    await planner.getByText(/共 4 人/).waitFor();
+    await click(t,'资料');
+    await button(pane(t,'资料　选择班级'),'电气 2401').waitFor();
+    await back(t);
+    await click(t,'开始上课');
+    const pick=pane(t,'电路原理');
+    await button(pick,'确认开课').waitFor();
+    check(await pick.locator('input[type=checkbox]:checked').count()===1,'开课默认选择了多个班');
+    await pick.locator('input[type=checkbox]:not(:checked)').locator('..').click();
+    check(await pick.locator('input[type=checkbox]:checked').count()===2,'不能选择合班开课');
+    await shot(t,'teacher-pick-classes');
+    await back(t);
+    await click(t,circuit);
+    await button(t,'班级成员').waitFor();
+    await back(t);
+    await planner.waitFor();
+    await back(t);
+    check(await field(t,'搜索课程').inputValue()==='电路原理','课程层级返回丢失搜索');
+    await field(t,'搜索课程').fill('');
     await pending(chinese).waitFor();
-    await agendaAction(t,'每周课表');
-    await t.locator('.mc-day').first().waitFor();
+    await click(t,'每周课表');
+    await fullWeek(t);
+    await back(t);
+    await pending(chinese).waitFor();
     await returnHome(t);
     await click(t,'查看课表');
-    await screen(t,'teacher-week','.mc-day');
+    await fullWeek(t);
+    await screen(t,'teacher-week','.tt-course');
     await returnHome(t);
     await detail(t,true);
     await click(t,'班级成员');
@@ -438,7 +467,7 @@ async page => {
     check(await field(dialog,'上课地点').inputValue()!=='不应保存','误保存编辑');
     const today=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
     const topic='正弦稳态与相量法';
-    const lecture='第 6 讲 · '+topic;
+    const lecture=new RegExp('第 6 讲[\\s·]+'+topic);
     await field(dialog,'上课地点').fill('知行楼 302');
     await field(dialog,'讲次').fill('6');
     await field(dialog,'本讲标题').fill(topic);
@@ -459,11 +488,13 @@ async page => {
     stage='单科电路原理 · 两班讲次与待批互不串班';
     const other='电路原理 · 自动化 2402';
     await click(t,'查看全部课程');
+    await pending(circuit).waitFor();
+    await button(t,'打开课程 电路原理').first().click();
     for(const style of ['studio','sunny']) {
-      if(style==='sunny') await agendaAction(t,'切换外观');
+      if(style==='sunny') await change(t,'sunny');
       await theme(t,style);
       await pending(circuit).waitFor();
-      await planner.getByText('电路原理',{exact:true}).waitFor();
+      await planner.getByText(/共 4 人/).waitFor();
       await button(t,circuit).getByText(lecture,{exact:true}).waitFor();
       check(await groups.count()===2 && /2 个班级.*共 4 人/.test(await planner.textContent()),
         '单科授课班级或人数不符');
@@ -473,8 +504,9 @@ async page => {
         '另一教学班出现相同待批或讲次');
       await shot(t,style==='studio'?'033':'teacher-agenda-sunny');
     }
-    await agendaAction(t,'切换外观');
-    await theme(t,'studio');
+    await change(t,'studio');
+    await back(t);
+    await pending(circuit).waitFor();
     await returnHome(t);
     await detail(s);
     await s.locator('.mc-poster').getByText('知行楼 302').waitFor();
@@ -488,6 +520,16 @@ async page => {
     await button(waiting,'刷新课堂').waitFor();
     await shot(s,'wait');
     await click(t,'开始上课');
+    await button(pick,'确认开课').waitFor();
+    check(await field(pick,'电气 2401').isChecked() && !await field(pick,'自动化 2402').isChecked(),'首页开课选班范围不符');
+    await field(pick,'课堂类型').selectOption('实践课');
+    const [started]=await Promise.all([
+      t.waitForResponse(r=>r.url()===origin+'/lessons/start' && r.request().method()==='POST'),
+      click(pick,'确认开课')
+    ]);
+    const startedLesson=await started.json();
+    check(startedLesson.groups?.length===1 && startedLesson.groups[0].groupName==='电气 2401' &&
+      startedLesson.kind==='实践课','开课未限定到当前班或未保存课型');
     const digits=t.locator('[data-lesson-code]');
     const code=(await digits.innerText()).replace(/\s/g,'');
     check(/^\d{4}$/.test(code),'没有签到口令');
@@ -526,7 +568,7 @@ async page => {
             const end=rect(view).bottom;
             if(end>rect(el('.fusion-dock-rail')).top+1 || !hit(live) ||
               rect(live).top<rect(el('.fs-cover')).bottom-1 || rect(live).bottom>rect(el('.fs-links')).top+1) return false;
-            for(const row of document.querySelectorAll('.mf-row,.fs-extra button:last-child')){
+            for(const row of document.querySelectorAll('.mf-row,.fs-links button')){
               row.scrollIntoView({block:'center',behavior:'instant'});
               if(!hit(row) || rect(row).bottom>end+1 || rect(row).top<0) return false;
             }
@@ -594,9 +636,9 @@ async page => {
       click(assistant,'查看全部课程'),
     ]);
     check(limited.ok() && (await limited.json()).classes?.length===0,'未授权教师收到待批进度');
-    await assistant.locator('.mc-teaching').waitFor();
-    check(!await assistant.locator('.mc-lesson').getByText(/待过目/).count(),'未授权教师看到待批进度');
-    await agendaAction(assistant,'创建课程');
+    await assistant.locator('.tc-list').waitFor();
+    check(!await assistant.locator('.tc-class').getByText(/待过目/).count(),'未授权教师看到待批进度');
+    await click(assistant,'创建课程');
     await field(assistant,'课程名称').fill('中国古代文学');
     await field(assistant,'课程编号').fill('CHN305');
     await field(assistant,'教学班名称').fill('诗歌研习班');
@@ -630,31 +672,29 @@ async page => {
         await returnHome(p);
       }
       await click(p,'查看全部课程');
-      await p.locator('.mc-shelf').waitFor();
+      await p.locator(p===single?'.mc-shelf':'.tc-list').waitFor();
       const large=await p.addStyleTag({content:'html { font-size:125% !important; }'});
       await shot(p,kind+'-shelf-large');
       if(p===single) {
-        await click(p,'换课');
-        await click(pane(p,'切换课程'),'切换外观');
-        await theme(p,'sunny');
+        await change(p,'sunny');
         await shot(p,kind+'-shelf-sunny-large');
         check(await p.locator('.mc-jacket').evaluateAll(covers=>covers.length>0 && covers.every(el=>{
           const text=el.querySelector('.mc-label span').getBoundingClientRect();
           const cover=el.getBoundingClientRect();
           return text.bottom<=cover.bottom-cover.width*.69+1 && el.scrollHeight<=el.clientHeight+1;
         })),'长课名和教师信息被封面插画遮挡');
-        await click(p,'换课');
-        await click(pane(p,'切换课程'),'切换外观');
-        await theme(p,'studio');
+        await change(p,'studio');
       } else {
-        await agendaAction(p,'切换外观');
-        await theme(p,'sunny');
+        await change(p,'sunny');
         await shot(p,kind+'-shelf-sunny-large');
-        await agendaAction(p,'切换外观');
-        await theme(p,'studio');
+        await change(p,'studio');
       }
-      check(await p.locator('.mc-hour strong').evaluateAll(t=>t.every(x=>
-        x.offsetHeight<=parseFloat(getComputedStyle(x).lineHeight)+1)),'上课时间断行');
+      if(p===lead) {
+        await p.locator('.tc-subject').first().click();
+        await p.locator('.tc-class').first().waitFor();
+        await fits(p);
+        await back(p);
+      }
       await large.evaluate(el=>el.remove());
       await returnHome(p);
     }

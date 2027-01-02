@@ -288,7 +288,8 @@ async page => {
     const main=await tab('student02',undefined,ticket);
     const remote=await tab('student02',undefined,ticket);
     const openReading=async p=>{
-      await click(side(p),'设置');
+      await click(side(p),'账户菜单');
+      await click(side(p).locator('.pc-pop'),'设置');
       await open(p,'通用设置');
       await button(p,'舒适').waitFor();
     };

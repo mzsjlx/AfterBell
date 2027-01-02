@@ -249,8 +249,6 @@ export function MobileStudentNotes({ session, auth, index: questionIndex, part, 
       <div className="sp-tools">
         <button type="button" className="sp-button" disabled={!!busy || offline}
           onClick={() => session.run('view')}>刷新状态</button>
-        {onAppearance && <button type="button" className="sp-button"
-          onClick={() => { setOptions(false); onAppearance(); }}>切换外观</button>}
         {history && <button type="button" className="sp-button"
           onClick={() => { setOptions(false); history(); }}>批阅与历史</button>}
       </div>

@@ -1,10 +1,11 @@
+import {useMobileEnd} from './useMobileEnd';
 import { useState, type ReactNode } from 'react';
 import { ArrowUpRight, BookOpenCheck, ChevronDown, ChevronRight, RefreshCw } from 'lucide-react';
 import type { Controls } from './auth';
 import type { LedgerDto, LedgerRowDto, LedgerTopicDto } from './ledger-api';
 import { deltaText, groupOf, names, parts, ruleName, states, visibleToStudent } from './ledger-utils';
 import { ScoreHistory, Sources, Topics } from './LedgerDetail';
-import { AppearanceLink, PaperTop } from './MobilePaperUI';
+import { PaperTop } from './MobilePaperUI';
 import type { StudentTasks } from './paper-api';
 import { Pending } from './StudyTools';
 import { useAcademic, type Navigate, type Route } from './study';
@@ -141,9 +142,7 @@ export function MobileLearning({auth,book,mine,route,back,go,error,reload,onAppe
   const group = book && groupOf(book);
   const detail = !!route.groupId;
   const groups = [...book?.groups ?? []].sort((a,b)=>Number(a.releasedScore==null)-Number(b.releasedScore==null));
-  function refresh() {
-    if (!document.querySelector('.lg-body [data-paper-leave]') || window.confirm('刷新后会放弃未保存的输入，确认继续？')) reload();
-  }
+  useMobileEnd(reload,!!book);
   return <div className={'mp-page lr-page '+(detail?'ml-course':'ml-overview')}>
     <PaperTop title={detail?'平时分与学情':'我的学情'} subtitle={group?.course} back={back}/>
     <div className="st-scroll">
@@ -165,8 +164,7 @@ export function MobileLearning({auth,book,mine,route,back,go,error,reload,onAppe
       </select></div>}
       {book && preferences}
       <div className="lr-actions">
-        <button className="mp-aux" onClick={refresh}><RefreshCw size={16}/>刷新成绩</button>
-        <AppearanceLink onAppearance={onAppearance}/>
+
       </div>
       {error && detail && <button className="mp-aux" onClick={()=>go({page:'ledger'},true)}>重新选择班级</button>}
     </div>

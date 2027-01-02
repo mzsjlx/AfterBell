@@ -6,7 +6,8 @@ import {
 import { stamp } from './MaterialTools';
 import { useMutation } from './study';
 import { Pager, Pending, SearchField } from './StudyTools';
-import { DesktopBubble, DesktopEntry, DesktopMessageRoom } from './DesktopMessageRoom';
+import { DesktopMessageRoom } from './DesktopMessageRoom';
+import { DesktopMessageFace } from './DesktopMessageFace';
 import {
   RoomBar, RoomInfo, RoomSearch, RoomEntry, Bubble, type Drawer,
 } from './MobileMessageRoom';
@@ -46,26 +47,27 @@ function Composer(props: Live & {drawer?: Drawer; selectDrawer?: (value: Drawer)
     open(false);
     text.current?.focus();
   }
+  function refresh() {
+    open(false);
+    props.selectDrawer?.(undefined);
+    props.refreshList?.();
+    if ((props.desktop || props.mobile) && (props.route.offset || props.route.focusSeq))
+      props.go(props.desktop
+        ? {...props.route,room,messageTab:undefined,offset:undefined,focusSeq:undefined,inboxRecord:undefined}
+        : {page:'messages',room},true);
+    else reload();
+  }
   function submit() {
     if (!value.trim() || saving) return;
     if (lesson && !window.confirm('向「' + data.room.group + '」发送课堂通知？')) return;
-    void draft.send<Receipt>('send', { room, kind: lesson ? 'lesson' : 'text', body: value.trim() }, () => {
-      open(false);
-      props.refreshList?.();
-      if (props.desktop && (props.route.offset || props.route.focusSeq))
-        props.go({...props.route,room,messageTab:undefined,offset:undefined,focusSeq:undefined},true);
-      else if (props.mobile && (props.route.offset || props.route.focusSeq)) props.go({page:'messages',room},true);
-      else reload();
-    }, e => {
+    void draft.send<Receipt>('send', { room, kind: lesson ? 'lesson' : 'text', body: value.trim() }, refresh, e => {
       if (!forbidden(e)) return false;
       deny();
       return true;
     });
   }
-  if (props.mobile) return <RoomEntry draft={draft} submit={submit} room={data.room}
+  if (props.mobile || props.desktop) return <RoomEntry desktop={props.desktop} auth={props.auth} deny={deny} refresh={refresh} draft={draft} submit={submit} room={data.room}
     drawer={props.drawer} select={props.selectDrawer!} replies={shortcuts[role]} tools={tools[role]}/>;
-  if (props.desktop) return <DesktopEntry draft={draft} submit={submit} room={data.room}
-    replies={shortcuts[role]} tools={tools[role]}/>;
   return <div className="msg-compose">
     {expanded && <section className="msg-tools">
       <div>{tools[role].map(([Icon, label, body]) =>
@@ -173,21 +175,25 @@ function Timeline({ user, data, go, route, room, auth, deny, mobile, desktop, re
       if (forbidden(e)) deny();
     });
   }, [auth, last, latest, caughtUp, room, data.room.unread, deny, refreshList]);
-  return <div className={mobile?'lt-river':'msg-log'} role={searching?'region':'log'} aria-label="聊天记录" ref={log}
+  return <div className={desktop?'msg-log lt-river':mobile?'lt-river':'msg-log'}
+    role={searching?'region':'log'} aria-label="聊天记录" ref={log}
+    onLoadCapture={event=>{
+      if (bottom.current && !route.focusSeq && !searching && event.target instanceof HTMLImageElement)
+        event.currentTarget.scrollTop=event.currentTarget.scrollHeight;
+    }}
     onClick={closeDrawer} onScroll={event => {
     const el = event.currentTarget;
     bottom.current = el.scrollTop + el.clientHeight >= el.scrollHeight - 24;
     catchUp(bottom.current);
   }}>
-    {!items.length && <div className={mobile?'lt-empty':'edu-quiet'}>
-      {mobile && <span aria-hidden className="letter-pet pose-mail"/>}
+    {!items.length && <div className={mobile || desktop?'lt-empty':'edu-quiet'}>
+      {(mobile || desktop) && <span aria-hidden className="letter-pet pose-mail"/>}
       {route.messageTab ? '没有匹配的记录' : '暂无消息'}</div>}
     {items.map((item,index) => {
       const mine = item.senderId === memberId;
-      if (mobile) return <Bubble key={item.id} {...{item, mine, go, user}} group={data.room.kind!=='direct'}
-        previous={items[index-1]} last={item===last} focused={item.seq===route.focusSeq} room={room}/>;
-      if (desktop) return <DesktopBubble key={item.id} {...{item,mine,go,user}} previous={items[index-1]}
-        focused={item.seq===route.focusSeq} showShared={showShared!}/>;
+      if (mobile || desktop) return <Bubble key={item.id} {...{item,mine,go,user,room,auth,showShared}}
+        avatar={desktop && <DesktopMessageFace name={item.sender} size={42}/>}
+        group={data.room.kind!=='direct'} previous={items[index-1]} last={item===last} focused={item.seq===route.focusSeq}/>;
       return <article key={item.id} data-own={mine}>
         <small>{mine ? '我' : item.sender} · {stamp(item.createdAt)}</small>
         <div>
@@ -216,9 +222,10 @@ function Content(props: Live) {
   if (focusSeq && !data.items.some(item=>item.seq===focusSeq)) return <div className="edu-empty" role="alert">
     <p>该消息已清空或不可见。</p><button type="button" aria-label="返回" data-trial-back="page" onClick={back}>返回</button>
   </div>;
-  if (props.desktop) return <DesktopMessageRoom {...props} pager={pager} composer={<Composer {...props}/>}
+  if (props.desktop) return <DesktopMessageRoom {...props} pager={pager}
+    composer={<Composer {...props} drawer={drawer} selectDrawer={change}/>}
     timeline={(showShared,searching)=><Timeline {...props} key={JSON.stringify([offset,focusSeq])}
-      showShared={showShared} searching={searching}/>}/>;
+      showShared={showShared} searching={searching} closeDrawer={()=>change(undefined)}/>}/>;
   if (mobile) return <div className="lt-room" data-page={messageTab==='history'?'search':messageTab==='shared'?'notices':messageTab || 'thread'}>
     <RoomBar {...props} back={drawer ? ()=>change(undefined) : back}/>
     {messageTab==='info' ? <Options {...props}/> : people || history ?

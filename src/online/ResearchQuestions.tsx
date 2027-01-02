@@ -1,3 +1,4 @@
+import { useMobileEnd } from './useMobileEnd';
 import { useState } from 'react';
 import { flushSync } from 'react-dom';
 import { Check, ChevronRight, MessageCircle, RefreshCw, ThumbsUp, UsersRound } from 'lucide-react';
@@ -105,7 +106,6 @@ function MobileQuestion({ item, actions, group, go, reload }: ResearchProps & Qu
       <p>{group.course} · {group.name}</p>
       <div className="lab-line">
         <QuestionVote item={item} actions={actions}/>
-        <button className="lab-refresh" disabled={actions.saving} onClick={reload}><RefreshCw size={15}/>刷新答疑</button>
       </div>
     </div>
   </div>;
@@ -117,6 +117,7 @@ export function QuestionDetail(props: ResearchProps & { item: Question; mobile?:
   const [editing, edit] = useState(!item.answer);
   const [preview, showPreview] = useState(false);
   const actions = useQuestionActions(props);
+  useMobileEnd(reload,!!mobile && !actions.saving && body===item.answer);
   if (mobile && !teacher && !group.canPublish) return <MobileQuestion {...props} actions={actions}/>;
   const { saving, error } = actions;
   const dirty = editing && body !== item.answer;
@@ -138,7 +139,7 @@ export function QuestionDetail(props: ResearchProps & { item: Question; mobile?:
             onClick={() => send('vote',{ active: !item.voted })}>
             <UsersRound size={16} />{item.voted ? '已同问' : '同问'} {item.votes}
           </button>}
-        <button className="mat-link" disabled={saving} onClick={refresh}><RefreshCw size={15} />刷新答疑</button>
+        {!mobile && <button className="mat-link" disabled={saving} onClick={refresh}><RefreshCw size={15} />刷新答疑</button>}
       </div>
     </section>
     {!teacher && <button className="mat-action" disabled={saving}

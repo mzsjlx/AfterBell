@@ -1,0 +1,103 @@
+.lesson-presentation {
+  --lp-paper:#fffdf9;
+  --lp-line:var(--fusion-line,#eeeae3);
+  --lp-accent:#ffcf68;
+  color:var(--fusion-ink,#332d29);
+  background:var(--lp-paper);
+  width:100vw;
+  height:100dvh;
+  max-width:100vw;
+  max-height:100dvh;
+  padding:0;
+  border:0;
+  margin:auto;
+  overflow:hidden;
+}
+[data-theme=studio] .lesson-presentation {
+  --lp-paper:#fff;
+  --lp-line:#e7e8ec;
+  --lp-accent:#e9ebf2;
+}
+.lesson-presentation::backdrop {background:#19191980}
+.lesson-presentation .lp-stage {
+  height:100%;
+  width:100%;
+  display:flex;
+  flex-direction:column;
+  box-sizing:border-box;
+  padding:env(safe-area-inset-top,0px) env(safe-area-inset-right,0px) env(safe-area-inset-bottom,0px) env(safe-area-inset-left,0px);
+  background:var(--lp-paper);
+}
+.lp-stage > header,.lp-stage > footer {
+  display:flex;
+  flex:none;
+  align-items:center;
+  gap:2px;
+  min-height:54px;
+  padding:0 8px;
+  border-bottom:1px solid var(--lp-line);
+}
+.lp-stage > header strong {
+  padding-inline:6px;
+  overflow:hidden;
+  white-space:nowrap;
+  text-overflow:ellipsis;
+  font-size:16px;
+  flex:1;
+}
+.lp-stage > footer {
+  justify-content:center;
+  gap:20px;
+  border:none;
+  border-top:1px solid var(--lp-line);
+  font-size:14px;
+  font-variant-numeric:tabular-nums;
+}
+.lesson-presentation .lp-stage button {
+  display:grid;
+  place-items:center;
+  background:transparent;
+  border:none;
+  flex:none;
+  min-width:44px;
+  height:44px;
+  color:inherit;
+  border-radius:50%;
+}
+.lesson-presentation .lp-stage button svg {width:21px;height:21px}
+.lesson-presentation .lp-stage button:disabled {opacity:.25}
+.lesson-presentation .lp-stage button:active:not(:disabled) {background:var(--lp-accent)}
+.lp-content {
+  flex:1;
+  min-height:0;
+  overflow:auto;
+  overscroll-behavior:contain;
+  display:flex;
+  flex-direction:column;
+  overflow-wrap:anywhere;
+  line-height:1.65;
+  font-size:clamp(17px,2.2vw,32px);
+}
+.lp-content > * {flex:none;margin:auto}
+.lp-content > p {padding:20px;color:var(--fusion-muted,#746f6b);font-size:15px}
+.lp-content > img,.lp-content object {display:block;width:100%;height:100%;object-fit:contain;border:none}
+.lp-content article {
+  white-space:pre-wrap;
+  width:min(100%,44em);
+  padding:clamp(20px,5vw,88px);
+  box-sizing:border-box;
+  text-align:left;
+  user-select:text;
+}
+.lp-content .lp-slide {white-space:normal}
+.lp-content .lp-slide h2 {color:inherit;font-size:1.42em;font-weight:680;line-height:1.35;margin:0 0 .65em}
+.lp-content .lp-slide p {font-size:inherit;line-height:inherit;margin:.46em 0}
+.lp-content .lp-slide img {display:block;max-width:100%;max-height:68dvh;object-fit:contain;margin:.75em auto}
+.lp-stage[data-full=true] > header strong,.lp-stage[data-full=true] button[aria-label="另存原件"] {display:none}
+.lp-stage[data-full=true] > header {min-height:44px;border:none;justify-content:space-between}
+.lp-stage[data-full=true] > footer {min-height:44px;border:none}
+.lp-stage[data-full=true] .lp-content {font-size:clamp(21px,3.2vw,54px)}
+@media (max-height:460px) {
+  .lp-content article {padding:12px 28px}
+  .lp-stage > header,.lp-stage > footer {min-height:44px}
+}

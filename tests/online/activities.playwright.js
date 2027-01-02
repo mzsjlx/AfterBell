@@ -45,7 +45,12 @@ async page => {
     });
     await tab.goto(origin);
     await click(tab, '密码登录');
-    if (studio) await click(tab, '切换外观');
+    if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
     const inbox = await page.request.post(origin + '/__browser-inbox', { headers: { 'x-test-inbox': account } });
     check(inbox.ok(), '仅可使用临时测试身份');
     await fill(tab, '账号', account);
@@ -415,11 +420,11 @@ async page => {
 
     stage = 'U06.2 教学手记、零同频和历次快问';
     await pc.setViewportSize({width:390,height:844});
-    const diary = pc.locator('.tg-diary');
+    const diary = pc.locator('.tr-entries');
     await button(diary,/^查看课堂记录/).waitFor();
-    check((await pc.locator('.tg-archive p').innerText()).includes('1 个疑问待跟进'),'归档待跟进数不符');
-    await click(pc.locator('.tg-types'),'实验课');
-    await pc.locator('.tr-page .tg-empty').filter({hasText:'暂无课堂记录'}).waitFor();
+    check(!await diary.getByText(/暂无反馈|到课/).count(),'复盘列表多余注释');
+    await field(pc,'筛选课型').selectOption('实验课');
+    await pc.locator('.tr-entries p').filter({hasText:'暂无课堂记录'}).waitFor();
     await field(pc,'筛选课型').selectOption(updated.recap.kind);
     await click(diary,/^查看课堂记录/);
     await pc.locator('.tg-insights').waitFor();

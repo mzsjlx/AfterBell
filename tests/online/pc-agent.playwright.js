@@ -132,7 +132,76 @@ async page => {
   const prompt=p=>field(p,'给小铃的要求');
   const answer=p=>p.locator('.ag-answer');
   const select=(p,name,value)=>field(p,name).selectOption(value);
-  const group=(p,id)=>select(p,'当前教学班',id);
+  const drawer=p=>p.locator('dialog.db-drawer');
+  async function openMenu(p) {
+    await click(p,'小铃菜单');
+    await drawer(p).waitFor();
+  }
+  async function menu(p,name) {
+    await openMenu(p);
+    await click(drawer(p),name);
+    await drawer(p).waitFor({state:'hidden'});
+  }
+  async function group(p,id) {
+    await openMenu(p);
+    const current=field(drawer(p),'当前教学班');
+    if(await current.inputValue()===id) await click(drawer(p),'关闭菜单');
+    else await current.selectOption(id);
+    await drawer(p).waitFor({state:'hidden'});
+  }
+  async function choose(p,kind,source) {
+    await openMenu(p);
+    await select(drawer(p),'任务类型',kind);
+    if(source)await select(drawer(p),'参考来源',source);
+    await click(drawer(p),'关闭菜单');
+  }
+  async function checkHome(p,teacher) {
+    stage='首屏精简、菜单与本机文件导入';
+    const home=p.locator('.desk-bell[data-welcome=true]');
+    await button(home,'上传文件').waitFor();
+    check(!await home.locator('.db-links,.db-suggest,.db-previous,.db-home select,.pc-head select,.db-home .db-quota').count() &&
+      !await button(home,'对话历史').isVisible() && !await button(home,'切换外观').isVisible() &&
+      !await button(home,'常用提问').isVisible(),'首屏仍有多余操作');
+    await openMenu(p);
+    const panel=drawer(p);
+    await field(panel,'参考来源').waitFor();
+    await button(panel,'对话历史').waitFor();
+    check(await button(panel,'审批执行').isVisible()===teacher && await button(panel,'私有周报').isVisible()===teacher &&
+      await button(panel,'课堂结束').isVisible()===teacher && (await home.locator('.db-files').count()>0)===teacher &&
+      !!await field(panel,'任务类型').locator('option[value="quiz"]').count()===teacher,'师生操作权限错误');
+    if(teacher)await button(panel,'核对未交作业名单').waitFor();
+    await shoot(p,teacher?'teacher-menu':'student-menu');
+    await p.keyboard.press('Escape');
+    await panel.waitFor({state:'hidden'});
+    const draft=teacher?'拟一道题':'解释下文';
+    const file=teacher?'课堂笔记.md':'读书笔记.txt';
+    const excerpt=teacher?'# 参考方向\n支路电流法':'为什么故事停在这里？';
+    const requests=[];
+    const count=r=>{if(['/agent/start','/materials/upload'].includes(new URL(r.url()).pathname))requests.push(r);};
+    p.on('request',count);
+    await prompt(p).fill(draft);
+    if(teacher) {
+      await click(home,'上传文件');
+      await button(home,'上传到我的资料').waitFor();
+      await p.screenshot({path:'output/playwright/pc-bell-files.png',animations:'disabled'});
+    }
+    const [chooser]=await Promise.all([p.waitForEvent('filechooser'),teacher?
+      home.locator('.db-files button').filter({hasText:'导入文字'}).click():click(home,'上传文件')]);
+    await chooser.setFiles({name:file,mimeType:teacher?'text/markdown':'text/plain',buffer:Buffer.from(excerpt)});
+    await show(home,'已将「'+file+'」');
+    const expected=draft+'\n'+excerpt;
+    check(await prompt(p).inputValue()===expected,'文件内容未追加至原草稿');
+    await shoot(p,teacher?'teacher-import':'student-import');
+    await prompt(p).fill(expected+'。');
+    for(const [name,content,warning] of [['空.txt','  ','正文'],['超长.md','字'.repeat(1500),'1500'],['异常.txt','a\x00b','正文'],['错误.pdf','abc','TXT 或 MD']]) {
+      await field(home,'选择本机文件').setInputFiles({name,mimeType:'text/plain',buffer:Buffer.from(content)});
+      await home.locator('[role=alert]').filter({hasText:warning}).waitFor();
+      check(await prompt(p).inputValue()===expected+'。','错误文件覆盖了草稿');
+    }
+    check(!requests.length,'文件导入未经确认即发出请求');
+    p.off('request',count);
+    await prompt(p).fill('');
+  }
   const wrong='为什么我选的 440 W 不对？';
   const planText='请帮我梳理电压、电流参考方向的复习步骤。';
   const article='铃声之后';
@@ -174,8 +243,7 @@ async page => {
   }
 
   async function generate(p,kind,source,text) {
-    await select(p,'任务类型',kind);
-    if(source) await select(p,'参考来源',source);
+    await choose(p,kind,source);
     await prompt(p).fill(text);
     const item=await agent(p,'start','生成草稿');
     check(item.kind===kind && item.state==='completed' && item.mode==='template','生成结果类型或状态异常');
@@ -204,15 +272,14 @@ async page => {
     await shoot(s,'student-search');
     check(!starts,'搜索自行发送了问题');
     await prompt(s).fill('');
-    await click(s,'查询我的课程');
+    await menu(s,'查询我的课程');
     await button(s,'小铃工作台').waitFor();
     await show(s,'电路原理');
     await shoot(s,'student-courses');
     const ctx=await agent(s,'context','小铃工作台');
     check(ctx.mode==='template' && ctx.groups.some(g=>g.id===groupId),'不在本地模板或课程错误');
     await group(s,arts);
-    check(!await button(s,'审批执行').count() && !await button(s,'私有周报').count() &&
-      !await button(s,'课堂结束').count() && !await field(s,'任务类型').locator('option[value="quiz"]').count(),'学生可用教师操作');
+    await checkHome(s,false);
     stage='听写不可用与班级草稿隔离';
     const draft='请帮我比较一下这两段里，灯光的描写有什么变化？';
     await prompt(s).fill(draft);
@@ -241,10 +308,9 @@ async page => {
     await prompt(s).fill('那就是 440 VA，对吗？');
     await shoot(s,'student-wrong');
     await prompt(s).fill('');
-    await click(s,'新对话');
+    await menu(s,'新对话');
     stage='等待、勾选与保留';
-    await select(s,'任务类型','plan');
-    await select(s,'参考来源',practice);
+    await choose(s,'plan',practice);
     await prompt(s).fill(planText);
     // Hold only the client delivery of the real server response while inspecting the waiting state.
     let release;
@@ -265,15 +331,15 @@ async page => {
     await agent(s,'check',()=>answer(s).locator('.ag-list input').first().click());
     await answer(s).locator('.ag-list input:checked').first().waitFor();
     await shoot(s,'student-plan');
-    await click(s,'问小铃');
-    await s.locator('.db-record').filter({hasText:wrong}).first().waitFor();
+    await menu(s,'新对话');
+    await button(s,'上传文件').waitFor();
     await shoot(s,'student-home',true);
-    await click(s,'常用提问');
-    await s.locator('.db-record').filter({hasText:wrong}).first().waitFor();
+    await menu(s,'常用提问');
+    await s.locator('.db-examples button').first().waitFor();
     await shoot(s,'student-prompts');
-    await click(s,'问小铃');
+    await menu(s,'问小铃');
     stage='对话历史和检索';
-    await click(s,'对话历史');
+    await menu(s,'对话历史');
     const rows=s.locator('.db-record');
     await rows.filter({hasText:wrong}).waitFor();
     check(!await rows.filter({hasText:entry}).count(),'错误班级对话');
@@ -283,7 +349,7 @@ async page => {
     await rows.filter({hasText:planText}).click();
     await answer(s).locator('.ag-list input:checked').first().waitFor();
     stage='个人偏好保存、隔离、删除';
-    await click(s,'个人记忆');
+    await menu(s,'个人记忆');
     const memo='先举一个生活里的例子，再解释原理。遇到公式时请标明单位。';
     await fill(s,'学习与教学偏好',memo);
     await agent(s,'memory-save','保存记忆');
@@ -339,11 +405,20 @@ async page => {
     await t.bringToFront();
     await click(nav(t),'小铃');
     await group(t,groupId);
-    await button(t,'核对未交作业名单').waitFor();
     await t.locator('.db-welcome p').filter({hasText:/3 人/}).waitFor();
+    await checkHome(t,true);
+    stage='教师从加号上传到个人资料库并返回';
+    await click(t,'上传文件');
+    await click(t,'上传到我的资料');
+    const localFile=field(t,'选择本机文件');
+    await localFile.waitFor({state:'attached'});
+    check((await localFile.getAttribute('accept')).includes('.pptx'),'未到达教师原件上传页');
+    await click(t,'取消');
+    await prompt(t).waitFor();
+    await group(t,groupId);
     await shoot(t,'teacher-home',true);
     stage='合班下课核对及回执';
-    await click(t,'课堂结束');
+    await menu(t,'课堂结束');
     const preview=await agent(t,'finish-preview','预览下课');
     check(preview.targets.length===2 && preview.present===3 && preview.lessonId===live.id && !preview.endedAt,'下课预览范围错误');
     await button(t,'确认下课').waitFor();
@@ -354,14 +429,16 @@ async page => {
     await shoot(t,'teacher-closed');
 
     stage='课堂疑问高频卡点与复讲提纲';
-    await click(t,'问小铃');
-    await click(t,'汇总最近课堂复盘高频卡点');
+    await menu(t,'问小铃');
+    await menu(t,'汇总最近课堂复盘高频卡点');
     const points=t.locator('.db-points');
     await show(points,doubts[0]);
     await shoot(t,'teacher-points');
     await click(points,'看 10 分钟复讲提纲');
+    await openMenu(t);
     check(await field(t,'任务类型').inputValue()==='outline' && await field(t,'参考来源').inputValue()===live.id,
       '卡点带入提纲课次错误');
+    await click(drawer(t),'关闭菜单');
     const outline=await agent(t,'start','生成草稿');
     check(outline.kind==='outline' && outline.state==='completed' && outline.source.lessonId===live.id,
       '提纲生成失败或课次错误');
@@ -370,8 +447,8 @@ async page => {
     await shoot(t,'teacher-outline');
 
     stage='名单选择、预览与返回保稿';
-    await click(t,'问小铃');
-    await click(t,'核对未交作业名单');
+    await menu(t,'新对话');
+    await menu(t,'核对未交作业名单');
     const missing=t.locator('.db-missing');
     const job='电阻的串联与并联';
     const option=missing.locator('option').filter({hasText:job}).first();
@@ -387,11 +464,11 @@ async page => {
     check(await field(missing,'提醒草稿').inputValue()===note,'返回丢失提醒草稿');
 
     stage='命题草稿和历史记录';
-    await click(t,'问小铃');
+    await menu(t,'问小铃');
     const quiz=await generate(t,'quiz',live.id,'根据本讲疑问，围绕实际线圈的发热功率拟两道练习。');
     await button(t,'审阅并改题').waitFor();
     check(!!quiz.versionId,'小铃未保存试卷版本');
-    await click(t,'对话历史');
+    await menu(t,'对话历史');
     await t.locator('.db-record').filter({hasText:quiz.prompt}).waitFor();
     check(await t.locator('.db-record').filter({hasText:outline.prompt}).count()===1,'本班提纲未保存');
     await shoot(t,'teacher-history');
@@ -402,7 +479,7 @@ async page => {
     stage='两班发卷与丢包查回执';
     const tasks=async()=> (await api(s,'/papers/tasks',{groupId})).items;
     const before=(await tasks()).length;
-    await click(t,'审批执行');
+    await menu(t,'审批执行');
     await select(t,'选择试卷版本',quiz.versionId);
     await field(t,'选择班级 电气 2401').check();
     await field(t,'选择班级 自动化 2402').check();
@@ -477,7 +554,7 @@ async page => {
 
   async function weekly(t,groupId) {
     stage='每周教学周报明确授权、暂停恢复和取消';
-    await click(t,'私有周报');
+    await menu(t,'私有周报');
     const box=t.locator('.weekly-panel');
     const enable=button(box,'授权并开启周报');
     await enable.waitFor();
@@ -509,7 +586,7 @@ async page => {
   async function extraChecks(s,t,arts) {
     stage='模拟听写停止、迟到、追加和拒绝，中文组词';
     await s.bringToFront();
-    await click(s,'问小铃');
+    await menu(s,'问小铃');
     await group(s,arts);
     await s.evaluate(()=>{
       Object.defineProperty(window,'SpeechRecognition',{configurable:true,value:class {
@@ -541,10 +618,10 @@ async page => {
     check(!sent && await prompt(s).inputValue()===draft+'有什么作用？','组词或听写自动发送，或听写失败后内容丢失');
     s.off('request',count);
     await prompt(s).fill('');
-    await click(s,'问小铃');
+    await menu(s,'问小铃');
 
     stage='模拟历史来源失权和复制拒绝';
-    await click(s,'对话历史');
+    await menu(s,'对话历史');
     const row=s.locator('.db-record').filter({hasText:entry}).first();
     await row.waitFor();
     await s.route(origin+'/agent/result',route=>route.fulfill({status:403,
@@ -581,6 +658,7 @@ async page => {
     });
     await click(nav(empty),'小铃');
     await field(empty,'学习与教学偏好').waitFor();
+    await openMenu(empty);
     await button(empty,'检索资料').waitFor();
     await button(empty,'查询我的课程').waitFor();
     const shell=empty.locator('.online-pc');
@@ -605,9 +683,9 @@ async page => {
     await notice(t,s,c,first);
     await weekly(t,first);
     await extraChecks(s,t,find('大学语文合班'));
-    check(pictures.size===72,'实拍数 '+pictures.size+'/72');
+    check(pictures.size===80,'实拍数 '+pictures.size+'/80');
     check(!issues.length,issues[0]);
-    return 'PC07-E 双主题 26 态共 72 张，师生首页六尺寸。搜索仅预填、课程查询、语音不可用、草稿隔离、错题与正文并读、复习清单、等待、历史检索与个人记忆，课堂疑问、提纲、未交核对、合班下课、两班发卷、私信同人数换人拦截、丢包读回执、退课后拒绝旧通知及周报授权、暂停恢复取消与历史通过。另测教师资料提纲并读，以及模拟中文组词、听写停止与拒绝、复制失败、历史失权和无班切换外观。';
+    return 'PC07-E 双主题 30 态共 80 张，师生首页六尺寸。抽屉、TXT/MD 导入与错误保稿、搜索仅预填、课程查询、语音不可用、草稿隔离、错题与正文并读、复习清单、等待、历史检索与个人记忆，课堂疑问、提纲、未交核对、合班下课、两班发卷、私信同人数换人拦截、丢包读回执、退课后拒绝旧通知及周报授权、暂停恢复取消与历史通过。另测教师资料提纲并读，以及模拟中文组词、听写停止与拒绝、复制失败、历史失权和无班切换外观。';
   } catch(error) {
     throw Error('PC07-E · '+issues.slice(0,1).join('/')+' · '+stage+' · '+action+' · 实拍 '+pictures.size+' · '+error.name+' · '+error.stack?.match(/<anonymous>:\d+:\d+/g)?.join(' '));
   } finally {

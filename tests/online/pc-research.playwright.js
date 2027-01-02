@@ -245,10 +245,15 @@ async page => {
     await row(first).waitFor();
     check(await field(root(s),'筛选知识点').inputValue()==='一阶暂态','提问返回丢失知识点');
     stage='从消息发起同问、切班与取消返回';
-    await entry(s,'消息');
-    // The previous forum can still be visible while the account refreshes.
+    const messages=await read(s,'/community/message-list',()=>entry(s,'消息'));
+    const target=messages.items.find(item=>item.kind==='class' && item.groupId===data.groupId);
+    check(target,'研学教学班缺少对应的班级群');
     const directory=s.getByRole('region',{name:'会话目录'});
-    const scope=await questions(s,()=>click(directory,'发起同问'));
+    await click(directory,'通讯录');
+    await click(directory,'打开会话 '+target.title+' '+target.group);
+    await click(s,'会话详情');
+    const scope=await questions(s,()=>click(s.locator('.pmi-detail'),'发起同问'));
+    check(scope.groupId===target.groupId,'从班级群发起同问时教学班错位');
     check(scope.groups.length>1,'测试身份缺不同班级');
     const alt=scope.groups.find(g=>g.id!==scope.groupId);
     await questions(s,()=>choose(s,'研学教学班',alt.id));
@@ -265,7 +270,7 @@ async page => {
     await failOnce(s,'post','发布问题');
     check(await field(ask,'匿名提问').isChecked() && await field(ask,'问题内容').inputValue()===body,'发布失败后丢失匿名或正文');
     await click(ask,'取消');
-    await button(directory,'发起同问').waitFor();
+    await button(s,'会话详情').waitFor();
     check(await nav(s).locator('[aria-current="page"]').getAttribute('aria-label')==='消息','取消未返回消息');
   }
   async function teacher(t){

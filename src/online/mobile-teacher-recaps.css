@@ -122,3 +122,24 @@
   .tr-page .tg-tabs.tg-types,.tr-page .tg-overview {gap:7px}
   .tr-page .tg-types button,.tr-page .tg-overview button {font-size:13px}
 }
+
+.tr-library .tr-filter-row{display:flex;align-items:center;padding:6px var(--fusion-pad) 12px;gap:8px}
+.tr-library .tr-filter-row label{position:relative;display:flex;gap:5px;align-items:center;justify-content:center;
+ background:var(--mp-panel,#8881);border-radius:14px;min-height:42px;padding-inline:10px;white-space:nowrap;font-size:.94em}
+.tr-library .tr-filter-row label:first-child{flex:1;min-width:0}
+.tr-filter-row label span{overflow:hidden;text-overflow:ellipsis}
+.tr-filter-row label svg{flex:none}
+.tr-library .tr-filter-row :is(select,input){position:absolute;inset:0;opacity:0;width:100%;height:100%;cursor:pointer}
+.tr-library .tr-filter-row label:focus-within{outline:2px solid var(--fusion-muted)}
+.tr-library .tr-filters-active{padding-inline:var(--fusion-pad);display:flex;align-items:center;justify-content:space-between;color:var(--fusion-muted)}
+.tr-library .tr-filters-active button{font-size:.93em;min-height:36px}
+.tr-library .tr-entries{padding-inline:var(--fusion-pad);padding-bottom:calc(36px + var(--fusion-safe))}
+.tr-library .tr-entries h2{font-size:.94em;font-weight:500;color:var(--fusion-muted);margin:20px 0 2px}
+.tr-library .tr-entries section>button{width:100%;padding:17px 0;gap:12px;display:flex;justify-content:space-between;align-items:center;
+ text-align:left;border-bottom:1px solid var(--fusion-line);border-radius:0;background:none}
+.tr-entries button span{min-width:0;display:grid;gap:5px;overflow-wrap:anywhere}
+.tr-entries button b{font-size:1.17em;font-weight:620}
+.tr-library .tr-entries :is(small,time){color:var(--fusion-muted);font-size:.94em;font-variant-numeric:tabular-nums}
+.tr-entries time{flex:none}
+.tr-library .tr-entries>p{padding:60px 0;color:var(--fusion-muted);text-align:center}
+@media(max-width:360px){.tr-library .tr-filter-row label{gap:2px;padding-inline:7px}.tr-library .tr-entries time{font-size:.84em}}

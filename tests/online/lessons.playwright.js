@@ -73,7 +73,12 @@ async page => {
     });
     await tab.goto(origin);
     await click(tab, '密码登录');
-    if (studio) await click(tab, '切换外观');
+    if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
     const inbox = await page.request.post(origin + '/__browser-inbox', { headers: { 'x-test-inbox': account } });
     check(inbox.ok(), '仅在专用临时库内运行');
     await field(tab, '账号').fill(account);

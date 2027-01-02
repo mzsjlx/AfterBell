@@ -126,17 +126,19 @@ async page => {
     const contact = list.items.find(item => item.groupId === groupId && item.peerId === student);
     const group = list.items.find(item => item.groupId === groupId && item.kind === 'class');
     check(contact && group, '缺少私信或班级群');
-    await inBox(t, '同事').click();
+    await click(t,'搜索会话');
+    await field(t,'筛选类型').selectOption('teacher');
     await t.locator('.msg-preview').first().waitFor();
-    check(await t.locator('.msg-index').getByText('教师', { exact: false }).count() > 0,
-      '同事筛选没有教师');
-    await inBox(t, '学生').click();
+    const colleagues=list.items.filter(r=>r.role==='teacher' && r.kind==='direct');
+    check(colleagues.length && await t.locator('.msg-index .msg-preview').count()===colleagues.length,
+      '同事筛选没有匹配教师');
+    await field(t,'筛选类型').selectOption('student');
     await fill(t, '搜索会话或最新消息', contact.title);
-    await inBox(t, '搜索').click();
     const direct = await open(t, contact);
     check(direct.members.length === 2 && direct.members.every(m => [teacher, student].includes(m.memberId)), '私信成员范围错误');
-    await click(t, '快捷回复与工具');
-    check(await t.locator('.msg-tools > div button').count() === 4, '教师工具数不符');
+    await click(t, '更多功能');
+    await click(t, '更多');
+    check(await t.locator('.chat-more button').count() === 5, '教师工具数不符');
     await click(t, '发送课件');
     const body = '【课件分享】请重点阅读第七页。';
     check(await field(t, '消息内容').inputValue() === '【课件分享】' && !(await t.locator('.msg-log article').count()),
@@ -181,17 +183,24 @@ async page => {
     const mine = await read(s, msg('list'), '消息中心');
     const target = mine.items.find(item => item.groupId === groupId && item.peerId === teacher);
     check(target?.unread === 1 && mine.unread === 1, '学生未读数量错误');
-    await inBox(s, '未读').click();
+    const filterMessages = async value => {
+      if (!await field(s, '筛选类型').count()) await click(s,'搜索会话');
+      await field(s,'筛选类型').selectOption(value);
+    };
+    check((await s.locator('.sun-inbox nav button').allTextContents()).length===3 &&
+      !await s.locator('.sun-inbox .edu-pages,.sun-inbox .mail-actions').count(), '消息导航仍有旧分页或工具栏');
+    await filterMessages('unread');
     const [seen] = await Promise.all([
       s.waitForResponse(r => r.url() === origin + msg('update') && r.request().postDataJSON().readSeq),
       open(s, target),
     ]);
     check(seen.ok(), '阅读状态未保存');
     await waitText(s, body);
-    await click(s, '快捷回复与工具');
-    check(await s.locator('.lt-tools button').count() === 4, '学生工具数不符');
+    await click(s, '更多功能');
+    check((await s.locator('.chat-tray button').allTextContents()).join() === '相册,拍摄,表情,更多', '聊天工具不符');
     await shot(s, 'tools', 390);
     const reply = '老师，这一步可以再讲讲吗？';
+    await click(s, '更多');
     await click(s, '快捷短语');
     await click(s, reply);
     check(await field(s, '消息内容').inputValue() === reply && !(await s.getByRole('log').getByText(reply).count()),
@@ -219,6 +228,11 @@ async page => {
     await t.setViewportSize(size(1440));
     await click(t, '返回');
     stage = '班级通知和新建小组';
+    if (!await field(t,'筛选类型').count()) await click(t,'搜索会话');
+    await field(t,'筛选类型').selectOption('class');
+    await fill(t,'搜索会话或最新消息','');
+    await open(t,group);
+    await click(t,'会话详情');
     await click(t, '发通知');
     await click(t,group.group);
     const announcement = '明天讨论实验方案，请提前阅读任务书。';
@@ -227,17 +241,20 @@ async page => {
     const notice = await read(t, msg('send'), '发送班级通知');
     check(notice.room === group.room, '班级通知传给了错误的班级');
     await waitText(t, announcement);
-    const updated = await read(s, msg('list'), '刷新消息');
+    await click(s, '系统通知');
+    await show(s, announcement);
+    await click(s, '返回');
+    const updated = await api(s, msg('list'));
     const classes = updated.items.filter(item => item.kind === 'class' && item.lastText.includes(announcement));
     check(classes.length === 1 && classes[0].groupId === groupId, '通知超出了班级范围');
-    await inBox(s, '课程与小组').click();
-    await inBox(s, '班级群').click();
+    await filterMessages('class');
     await open(s, classes[0]);
     await waitText(s, announcement);
     check(!await field(s, '消息内容').inputValue(), '私信草稿串入了班级群');
     await shot(s, 'notice', 320);
     await click(s, '返回');
     await click(t, '返回');
+    await click(t, '添加');
     await click(t, '新建小组');
     await click(t,group.group);
     const teamTitle = '周四研讨组';
@@ -248,15 +265,40 @@ async page => {
     const personal = '周四课后讨论。';
     await fill(t, '消息内容', personal);
     await read(t, msg('send'), '发送');
-    const teams = await read(s, msg('list'), '刷新消息');
+    stage = '班级动态、互动和作者删除';
+    await read(s,msg('feed'),'发现');
+    check(!await s.locator('button').filter({hasText:/系统通知|发通知|刷新消息|切换外观/}).count(),'发现仍有旧工具');
+    await click(s,'发动态');
+    if (mine.items.filter(row=>row.kind==='class').length>1)
+      await s.locator('.moment-target').filter({hasText:'电气 2401'}).click();
+    const moment='雨后的教学楼，阳光又出来了。';
+    await fill(s,'动态内容',moment);
+    const post=await read(s,msg('post'),'发布');
+    await show(s,moment);
+    const feed=await api(t,msg('feed'));
+    check(feed.items.some(row=>row.id===post.id && row.groupId===groupId && row.body===moment),'教师没有收到班级动态');
+    const row=s.locator('.moment').filter({hasText:moment});
+    await read(s,msg('like'),()=>button(row,'点赞').click());
+    await row.locator('[aria-label="点赞"][aria-pressed=true]').waitFor();
+    await button(row,'评论').click();
+    await fill(s,'评论内容','明天一起散步。');
+    await read(s,msg('post'),'发送');
+    await row.locator('[aria-label="评论"]').filter({hasText:'1'}).waitFor();
+    await shot(s,'moments',390);
+    await read(s,msg('remove'),()=>button(row,'删除').click());
+    await row.waitFor({state:'hidden'});
+    check(!(await api(t,msg('feed'))).items.some(item=>item.id===post.id),'删除的动态仍然可见');
+    await inBox(s,'全部').click();
+    const teams = await api(s,msg('list'));
     const team = teams.items.find(item => item.kind === 'team' && item.title === teamTitle);
-    await inBox(s, '小组').click();
+    await filterMessages('team');
     const teamData = await open(s, team);
     check(teamData.members.length === 2 && teamData.items[0].body === personal, '小组成员或消息不符');
     await shot(s, 'team', 320);
 
     stage = '分享的课堂笔记可查，普通聊天不进入分享列表';
-    await click(s, '快捷回复与工具');
+    await click(s, '更多功能');
+    await click(s, '更多');
     await click(s, '分享笔记');
     const note = '【课堂笔记】先标注参考方向。';
     check(await field(s, '消息内容').inputValue() === '【课堂笔记】', '分享笔记没有写入草稿');
@@ -325,7 +367,8 @@ async page => {
     const next = switched.items.find(item => item.groupId === groupId && item.peerId === teacher);
     check(!switched.items.some(item => item.title === teamTitle) && next?.unread === 1 && !next.pinned && !next.muted,
       '换号后上一学生的小组或偏好残留');
-    await inBox(s, '私信').click();
+    await click(s, '搜索会话');
+    await field(s,'筛选类型').selectOption('direct');
     const deliveredTask = await open(s, next);
     check(deliveredTask.total === 1 && deliveredTask.items[0].kind === 'task' &&
       deliveredTask.items[0].body.includes(reminder) && !await field(s, '消息内容').inputValue() &&
@@ -347,11 +390,12 @@ async page => {
     await s.setViewportSize(size(1440));
     const active = await read(s, msg('list'), '消息');
     const classRoom = active.items.find(item => item.kind === 'class' && item.groupId === groupId);
-    await inBox(s,'课程与小组').click();
-    await inBox(s, '班级群').click();
+    await click(s, '搜索会话');
+    await field(s,'筛选类型').selectOption('class');
     await open(s, classRoom);
     await waitText(s, announcement);
     const subject = '电流方向约定', question = '在不同坐标系下参考方向如何选择？';
+    await click(s, '会话详情');
     const forum = await read(s, '/community/research-questions', '发起同问');
     check(forum.groupId === groupId, '消息发起同问时班级错位');
     await fill(s, '知识点', subject);
@@ -382,17 +426,22 @@ async page => {
     const [colleague] = await login('teacher02', [[1440, true]]);
     const catalog2 = await read(colleague, msg('list'), '消息');
     const readonly = catalog2.items.find(item => item.kind === 'class' && item.groupId === groupId);
-    await inBox(colleague, '班级群').click();
+    await click(colleague,'搜索会话');
+    await field(colleague,'筛选类型').selectOption('class');
     check(group.canPublish && !readonly.canPublish && !await inBox(colleague, '发通知').count(),
       '无发布权的教师仍能发班级通知');
     await open(colleague, readonly);
     await waitText(colleague, newNotice);
-    await click(colleague, '快捷回复与工具');
-    await show(colleague, '快捷回复');
+    await click(colleague, '会话详情');
+    check(!await button(colleague,'发通知').count(),'协作教师仍有发布入口');
+    await click(colleague,'关闭详情');
+    await click(colleague, '更多功能');
+    await click(colleague, '更多');
+    await show(colleague, '快捷短语');
     check(!await inBox(colleague, '课堂通知').count() && await field(colleague, '消息内容').isEditable(),
       '协作教师的课堂通知权限或普通聊天能力错误');
     check(!issues.length, issues[0]);
-    return 'P09 消息联网通过。私信、班级通知、小组、快捷工具、师生分享、丢包重试、搜索、已读、免打扰、清空、角标、换号隔离、催交冲突重查和逐人打开作业、班群匿名提问、跨会话退课撤权及教师发布权限，覆盖晴日、光序与四种宽度。';
+    return 'P09 消息联网通过。动态、点赞、评论、作者删除、系统通知、私信、班级通知、小组、快捷工具、师生分享、丢包重试、搜索、已读、免打扰、清空、角标、换号隔离、催交冲突重查和逐人打开作业、班群匿名提问、跨会话退课撤权及教师发布权限，覆盖晴日、光序与四种宽度。';
   } catch (error) {
     const reason = error?.name === 'TimeoutError' ? '超时' : '失败';
     throw Error('P09 消息验收' + reason + ' · ' + stage + ' · ' + step + ' · ' + events.join(' / '));

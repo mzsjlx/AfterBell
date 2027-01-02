@@ -33,6 +33,7 @@
     "verify:release": "npm run build && node scripts/check-release.mjs"
   },
   "dependencies": {
+    "fflate": "^0.8.2",
     "framer-motion": "^15.0.3",
     "lucide-react": "^0.511.0",
     "qrcode.react": "4.2.0",

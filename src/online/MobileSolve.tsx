@@ -203,7 +203,6 @@ export function MobileSolve(props:Props) {
       {!readOnly && <SaveStatus session={session} extension={false}/>}
       <div className="sl-actions-row">
         <button type="button" disabled={offline || !!busy} onClick={()=>run('view')}><RefreshCw size={16}/>刷新状态</button>
-        {onAppearance && <button type="button" onClick={()=>{close();onAppearance();}}><SwatchBook size={16}/>切换外观</button>}
         {history && (readOnly || paper.returned) && <button type="button" onClick={history}>批阅与历史</button>}
       </div>
     </SolvePanel>}

@@ -1,4 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
+import {useMobileEnd} from './useMobileEnd';
+import {useCourseRows} from './desktop-catalog-data';
+import {errorText} from './study';
 import {
   Award, Check, ChevronDown, ChevronRight, Clock3, Lightbulb, NotebookPen, RefreshCw, ScanSearch, ThumbsUp,
 } from 'lucide-react';
@@ -6,7 +9,7 @@ import { classKinds } from './activity';
 import { lectureTitle as title, pacePercent } from './classroom-summary';
 import type { Controls } from './auth';
 import { useLessons, type Lesson, type LessonList, type LessonSummary } from './lesson';
-import { AppearanceLink, PaperSheet, PaperTop } from './MobilePaperUI';
+import { PaperSheet, PaperTop } from './MobilePaperUI';
 import { useAcademic, type Catalog, type Navigate, type Route } from './study';
 import { PAGE_SIZE, Pager, Pending } from './StudyTools';
 import '../components/mobile/sun-ledger.css';
@@ -17,97 +20,87 @@ type Round = Lesson['activity']['rounds'][number];
 const dateTime = (iso:string) => new Date(Date.parse(iso)+8*3600000).toISOString().slice(0,16).replace('T',' ');
 const byGroup = (item:LessonSummary,id?:string) => item.groups.find(g=>g.id===id) || item.groups[0];
 const caption = (item:LessonSummary) => [item.groups.map(g=>g.groupName).join('、'),item.kind].filter(Boolean).join(' · ');
-const kinds = ['讲授课','习题课','实验课',...classKinds.filter(k=>!['讲授课','习题课','实验课'].includes(k))];
-
-function Diary({auth,route,go,back,onAppearance}:Props) {
-  const {groupId,month,kind,offset,limit=PAGE_SIZE}=route;
-  const [selecting,open]=useState(false);
-  const [termId,term]=useState(route.termId);
-  const [start,page]=useState(0);
-  const groups=useAcademic<Catalog>(auth,'catalog',{termId,offset:start,limit:100},selecting || !!groupId);
-  const records=useAcademic<LessonList>(auth,'/lessons/list',{groupId,history:true,teaching:true,month,kind,offset,limit});
-  const {data}=records;
-  const {data:catalog}=groups;
+function Diary({auth,route,go,back}:Props) {
+  const {groupId,month,kind}=route;
+  const catalog=useCourseRows(auth,false,undefined,true);
+  const classes=catalog.data?.items.filter(g=>g.status==='approved') ?? [];
+  const [items,show]=useState<LessonSummary[]>([]);
+  const [total,count]=useState<number>();
+  const [busy,wait]=useState(false);
+  const [error,report]=useState('');
+  const current=useRef<AbortController|null>(null);
   const filter=(values:Partial<Route>)=>go({...route,...values,offset:0},true);
-  const groupName=groupId && (catalog?.items.find(g=>g.id===groupId)?.groupName ||
-    data?.items[0]?.groups.find(g=>g.id===groupId)?.groupName || '当前教学班');
-  const clear=()=>{open(false);term(undefined);page(0);go({page:'history'},true);};
-  const choose=(id?:string)=>{open(false);filter({groupId:id,termId:catalog?.termId ?? undefined});};
-  return <div className="mp-page tr-page tg-page">
+  async function load(offset:number,retain=0) {
+    if(current.current)return;
+    const ctrl=new AbortController();
+    current.current=ctrl;
+    wait(true);report('');
+    try {
+      const batch:LessonSummary[]=[];
+      let size=0;
+      do {
+        const page=await auth.academic<LessonList>('/lessons/list',{
+          groupId,history:true,teaching:true,month,kind,offset:offset+batch.length,limit:30,
+        },ctrl.signal);
+        if (ctrl.signal.aborted) return;
+        size=page.total;
+        batch.push(...page.items);
+        if(!page.items.length) break;
+      } while(batch.length<Math.min(size,retain));
+      show(old=>Array.from(new Map([...(offset?old:[]),...batch].map(r=>[r.id,r])).values()));
+      count(size);
+    } catch(e) {if(!ctrl.signal.aborted)report(errorText(e));}
+    finally {if(current.current===ctrl){current.current=null;wait(false);}}
+  }
+  useEffect(()=>{
+    show([]);count(undefined);void load(0);
+    return ()=>{current.current?.abort();current.current=null;};
+  },[groupId,month,kind]);
+  const more=total!==undefined && items.length<total;
+  // At the end, refresh from the latest session without retaining revoked records.
+  const advance=()=>more ? load(items.length) : load(0,items.length);
+  useMobileEnd(advance);
+  const monthTitle=(value:string)=>Number(value.slice(0,4))+' 年 '+Number(value.slice(5,7))+' 月';
+  const activeClass=classes.find(g=>g.id===groupId);
+  return <div className="mp-page tr-page tr-library">
     <PaperTop title="课堂复盘" back={back}/>
-    <div className="tg-reading">
-      <div className="tg-archive">
-        <button type="button" onClick={()=>open(true)}><span>{groupName || '全部班级'}</span><ChevronDown size={16}/></button>
-        <h1>教学手记</h1>
-        {data && <p>{data.total} 堂课 <span>·</span> {data.unresolvedCount ? data.unresolvedCount+' 个疑问待跟进':
-          data.handCount+' 次互动'}{month && ' · '+month}</p>}
-      </div>
-      <nav className="tg-tabs tg-types" aria-label="课堂类型">
-        {['全部',...kinds].map((label,i)=>{
-          const value=i?label:undefined;
-          return <button type="button" key={label} aria-pressed={kind===value} onClick={()=>filter({kind:value})}>
-            {label}{kind===value && <i/>}
-          </button>;
-        })}
-      </nav>
-      {!data ? <Pending {...records}/> : <>
-        {!data.total && <div className="tg-empty"><NotebookPen size={28}/>暂无课堂记录
-          {(month || kind || groupId) && <button type="button" onClick={clear}>查看全部</button>}
-        </div>}
-        <div className="tg-diary">
-          {data.items.map(item=>{
-            const [day,time]=dateTime(item.startedAt).split(' ');
-            const group=byGroup(item,groupId);
-            return <button key={item.id} type="button" aria-label={'查看课堂记录 '+day+' '+time+' '+caption(item)+' '+title(group)}
-              onClick={()=>go({page:'history',groupId:group.id,lessonId:item.id})}>
-              <time aria-label={dateTime(item.startedAt)} dateTime={item.startedAt}>
-                <small>{day.slice(0,7)}</small><b>{day.slice(-2)}</b>{time}
-              </time>
-              <span>
-                <small>{caption(item)}</small><strong>{title(group)}</strong>
-                <span>{item.present}/{item.total} 到课 <em/>
-                  {item.unresolved ? <b>{item.unresolved} 个待跟进</b> :
-                    item.pacePercent==null?'暂无反馈':item.pacePercent+'% 同频'}
-                </span>
-              </span>
-              <ChevronRight size={16}/>
-            </button>;
-          })}
-        </div>
-        <Pager {...{route,go}} total={data.total}/>
-      </>}
-      <div className="tr-tools">
-        <select aria-label="筛选课型" value={kind || ''} onChange={e=>filter({kind:e.target.value || undefined})}>
-          <option value="">全部课型</option>
-          {kinds.map(k=><option key={k}>{k}</option>)}
-        </select>
-        {(kind || groupId || month) && <button type="button" onClick={clear}>清除筛选</button>}
-        <button type="button" onClick={records.reload}><RefreshCw size={16}/>刷新</button>
-        <AppearanceLink onAppearance={onAppearance}/>
-      </div>
-    </div>
-    {selecting && <PaperSheet title="按班级筛选" kind="tr-filters" dismiss={()=>open(false)}>
-      <label>筛选月份<input type="month" aria-label="筛选月份" min="2000-01" max="2199-12" value={month || ''}
-        onChange={e=>filter({month:e.target.value || undefined})}/></label>
-      {!catalog ? <Pending {...groups}/> : <>
-        <label>查找学期的班级<select value={termId || catalog.termId || ''} aria-label="查找学期的班级"
-          onChange={e=>{term(e.target.value || undefined);page(0);}}>
-          {!catalog.termId && <option value="">选择学期</option>}
-          {catalog.terms.map(t=><option key={t.id} value={t.id}>{t.name}</option>)}
+    <div className="tr-filter-row">
+      <label><span>{activeClass?.groupName || (groupId?'当前班级':'全部班级')}</span><ChevronDown size={14}/>
+        <select value={groupId || ''} aria-label="按班级筛选" onChange={e=>filter({groupId:e.target.value || undefined,initialGroup:undefined})}>
+          <option value="">全部班级</option>
+          {classes.map(g=><option key={g.id} value={g.id}>{g.name}　{g.groupName}　{catalog.data?.terms.find(t=>t.id===g.termId)?.name}</option>)}
         </select></label>
-        <div role="group" aria-label="筛选教学班">
-          <button type="button" aria-pressed={!groupId} onClick={()=>choose()}>全部班级{!groupId && <Check size={17}/>}</button>
-          {catalog.items.filter(g=>g.status==='approved').map(g=>
-            <button key={g.id} type="button" aria-pressed={groupId===g.id} onClick={()=>choose(g.id)}>
-              {g.name} · {g.groupName}{groupId===g.id && <Check size={17}/>}
-            </button>)}
-        </div>
-        {catalog.total>100 && <div className="tr-tools">
-          <button type="button" disabled={!start} onClick={()=>page(start-100)}>上一组</button>
-          <button type="button" disabled={start+100>=catalog.total} onClick={()=>page(start+100)}>下一组</button>
-        </div>}
-      </>}
-    </PaperSheet>}
+      <label><span>{kind || '全部课型'}</span><ChevronDown size={14}/>
+        <select aria-label="筛选课型" value={kind || ''} onChange={e=>filter({kind:e.target.value || undefined})}>
+          <option value="">全部课型</option>{classKinds.map(k=><option key={k}>{k}</option>)}
+        </select></label>
+      <label><span>{month?Number(month.slice(5))+' 月':'月份'}</span><ChevronDown size={14}/>
+        <input type="month" aria-label="筛选月份" min="2000-01" max="2199-12" value={month || ''}
+          onClick={e=>{try{e.currentTarget.showPicker?.();}catch{/* Native input can still open. */}}}
+          onChange={e=>filter({month:e.target.value||undefined})}/></label>
+    </div>
+    {catalog.error && <Pending {...catalog}/>}
+    {(groupId || month || kind) && <div className="tr-filters-active">
+      <span>{total!=null && total+' 堂课'}</span><button onClick={()=>go({page:'history'},true)}>清除筛选</button>
+    </div>}
+    <div className="tr-entries">
+      {items.map((item,index)=>{
+        const [day,time]=dateTime(item.startedAt).split(' ');
+        const group=byGroup(item,groupId);
+        const first=!index || dateTime(items[index-1].startedAt).slice(0,7)!==day.slice(0,7);
+        const names=item.groups.map(g=>g.groupName).join('、');
+        return <section key={item.id}>
+          {first && <h2>{monthTitle(day)}</h2>}
+          <button type="button" aria-label={'查看课堂记录 '+day+' '+time+' '+names+' '+group.name}
+            onClick={()=>go({page:'history',groupId:group.id,lessonId:item.id})}>
+            <span><b>{group.name}</b>{names!==group.name && <small>{names}</small>}</span>
+            <time dateTime={item.startedAt}>{Number(day.slice(5,7))}月{Number(day.slice(8))}日　{time}</time>
+          </button>
+        </section>;
+      })}
+      {error?<Pending error={error} reload={advance}/>:busy?<p role="status">正在读取…</p>:
+        !items.length && <p>暂无课堂记录</p>}
+    </div>
   </div>;
 }
 
@@ -166,6 +159,7 @@ function Insights({lesson,analyse,pace}:{lesson:Lesson;analyse:()=>void;pace:num
 
 function RecordEntry({auth,route,back,go,onAppearance,lessonId}:Props & {lessonId:string}) {
   const {lesson,reload,error,offline}=useLessons(auth,lessonId);
+  useMobileEnd(reload,!!lesson);
   const [tab,change]=useState('ai');
   const [selected,select]=useState('');
   if (!lesson) return <div className="mp-page tr-page">
@@ -229,8 +223,7 @@ function RecordEntry({auth,route,back,go,onAppearance,lessonId}:Props & {lessonI
         <button type="button" onClick={()=>go({page:'lesson',lessonTool:'recap',...context})}>
           进入课堂记录<ChevronRight size={16}/></button>
         <button type="button" onClick={()=>go({page:'research',researchTab:'questions',...context})}>课后答疑</button>
-        <button type="button" onClick={reload}><RefreshCw size={16}/>刷新</button>
-        <AppearanceLink onAppearance={onAppearance}/>
+
       </div>
     </div>
     <footer className="tg-recap-foot mp-bottom">

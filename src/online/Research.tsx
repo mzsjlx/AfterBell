@@ -132,6 +132,5 @@ export function Research({ auth, user, route, go, back, onAppearance, fromMessag
       tab === 'question' && id && data.questions[0] ? <QuestionDetail {...props} mobile={mobile} item={data.questions[0]} /> :
       tab === 'project' && id && data.projects[0] ? <ProjectDetail {...props} item={data.projects[0]} /> :
       <div className="edu-quiet">当前操作不可用</div>}
-    {mobile && !list && onAppearance && <button className="mp-aux" onClick={onAppearance}>切换外观</button>}
   </div>;
 }

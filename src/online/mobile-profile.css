@@ -32,7 +32,13 @@
 }
 .mp-shell .mp-viewport .letter-pet {background-image:url('../../public/student-assets/desktop/inside-poses.webp')}
 .mp-shell .mp-viewport .campus-stats button {display:block;padding:0;line-height:1.5}
-.mp-shell .mp-viewport .campus-links button {display:grid;line-height:1.5}
+.mp-shell .mp-viewport .campus-links button {display:grid;line-height:1.5;justify-items:center;gap:7px}
+.mp-shell .campus-links [data-art] {
+  width:clamp(42px,12vw,56px);aspect-ratio:1;clip-path:inset(1px);
+  background:url('../../public/student-assets/sun-icons.png') 0 0/200% 200% no-repeat;
+}
+.mp-shell .campus-links [data-art=check] {background-position:100% 0}
+.mp-shell .campus-links [data-art=chart] {background-position:100% 100%}
 .mp-shell .mp-viewport .campus-services button:not(.acc-row) {justify-content:flex-start;min-height:50px;height:auto}
 .mp-shell .mp-viewport .campus-services small {margin-left:auto;color:var(--line-icon);font-size:12px}
 .mp-shell .mp-viewport .campus-services small+svg {margin-left:0}

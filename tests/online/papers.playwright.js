@@ -44,7 +44,12 @@ async page => {
       });
       await tab.goto(origin);
       await click(tab, '密码登录');
-      if (studio) await click(tab, '切换外观');
+      if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
       await fill(tab, '账号', identity);
       await fill(tab, '密码', proof);
       await field(tab, '已阅读并同意体验须知').check();
@@ -336,7 +341,7 @@ async page => {
     await click(mobile, '更多');
     const options = mobile.getByRole('dialog', { name: '作业选项' });
     await options.getByText(firstGroup, { exact: false }).waitFor();
-    await button(options, '切换外观').waitFor();
+    check(!await button(options, '切换外观').count(),'作业选项不应出现换肤');
     const unopened = await read(mobile, 'view', '刷新状态');
     check(!unopened.startedAt && !unopened.questions.length, '作业选项刷新后错误开答');
     const otherBook = await read(peer, 'start', '开始作答');

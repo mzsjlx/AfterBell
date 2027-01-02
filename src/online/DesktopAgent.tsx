@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from 'react';
 import {
   ArrowLeft, ArrowUp, ArrowUpRight, BookOpen, ChartNoAxesColumn, ChevronRight, CirclePlus,
-  Clock3, FilePenLine, ListChecks, MessageCircle, Mic, MicOff, Presentation, RefreshCw, Search,
-  SquarePen, SwatchBook,
+  ClipboardCheck, Clock3, FilePenLine, FileUp, ListChecks, Menu, MessageCircle, Mic, MicOff,
+  NotebookPen, Presentation, RefreshCw, Search, SquarePen, SwatchBook, X,
 } from 'lucide-react';
 import { Dictation } from '../components/assistant/Dictation';
 import { BunnyIcon } from '../components/assistant/Bunny';
@@ -33,6 +33,42 @@ function leaveTool() {
 const outlinePrompt='根据本讲的疑问，给我一份 10 分钟复讲提纲。';
 const groupName=(name:string)=>name.endsWith('班')?name:name+' 班';
 
+function BellHeader({desk,go,picker,back,title,children,busy,groupId,teacher}:{
+  desk:NonNullable<Props['desk']>;go:Props['go'];picker:React.ReactNode;back:()=>void;
+  title?:string;busy?:boolean;groupId?:string;teacher:boolean;children?:(close:()=>void,course:React.ReactNode)=>React.ReactNode;
+}) {
+  const panel=useRef<HTMLDialogElement>(null);
+  const close=()=>panel.current?.close();
+  const course=<label className="mat-field">当前教学班{picker}</label>;
+  return <>
+    <header className="ag-head pc-head">
+      <button aria-label="返回" onClick={back}><ArrowLeft/></button>
+      <button aria-label="小铃菜单" title="小铃菜单" aria-haspopup="dialog"
+        onClick={()=>panel.current?.showModal()}><Menu/></button>
+      <h1 aria-label="小铃工作台" className={title?'db-trail':'db-hidden'}>{title || '小铃工作台'}</h1>
+    </header>
+    <dialog ref={panel} className="db-drawer" aria-label="小铃菜单" onClick={e=>{
+      if(e.target===e.currentTarget)close();
+    }}>
+      <div className="db-drawer-body">
+        <div className="db-drawer-title"><BunnyIcon size={32}/><strong>小铃</strong>
+          <button aria-label="关闭菜单" onClick={close}><X/></button>
+        </div>
+        <fieldset disabled={busy} aria-label="小铃功能">
+          {children?children(close,course):course}
+          <div className="db-nav">
+            {groupId && <button onClick={()=>{close();go({page:'detail',groupId,tool:true});}}><BookOpen/>打开课程</button>}
+            <button onClick={()=>{close();go({page:'assistant',tool:true});}}><Search/>查询我的课程</button>
+            <button onClick={()=>{close();go({page:'materials',library:'tool'});}}><FilePenLine/>检索资料</button>
+            {teacher && !groupId && <button onClick={()=>{close();go({page:'upload',library:'personal'});}}><FileUp/>上传到我的资料</button>}
+            <button onClick={()=>{close();desk.onAppearance();}}><SwatchBook/>切换外观</button>
+          </div>
+        </fieldset>
+      </div>
+    </dialog>
+  </>;
+}
+
 export default function DesktopAgent(props:DeskProps) {
   const {context,route}=props;
   const [current,select]=useState(route.groupId ?? context.groups[0]?.id);
@@ -45,18 +81,14 @@ export default function DesktopAgent(props:DeskProps) {
     {!group && <option value="">请选择可访问的教学班</option>}
     {context.groups.map(g=><option key={g.id} value={g.id}>{g.course} / {groupName(g.name)}</option>)}
   </select>;
-  if(!group && !props.desk) return mobileWorkbench(props,context,choose,emptyTab,changeEmptyTab);
-  if(!group) return <div className="edu-body ag-root desk-bell">
-    <header className="ag-head pc-head"><button aria-label="返回" onClick={props.desk?.back}><ArrowLeft/></button>
-      <h1 aria-label="小铃工作台">小铃</h1>{picker}<span className="db-spacer"/>
-      <button aria-label="切换外观" onClick={props.desk?.onAppearance}><SwatchBook/></button></header>
-    <p className="edu-quiet">暂无可用的教学班，请重新选择。</p>
-    <div className="db-links">
-      <button onClick={()=>props.go({page:'assistant',tool:true})}>查询我的课程</button>
-      <button onClick={()=>props.go({page:'materials',library:'tool'})}>检索资料</button>
-    </div>
-    <div className="db-scroll db-tool"><Memory auth={props.auth}/></div>
-  </div>;
+  if(!group) {
+    if(!props.desk) return mobileWorkbench(props,context,choose,emptyTab,changeEmptyTab);
+    return <div className="edu-body ag-root desk-bell">
+      <BellHeader desk={props.desk} back={props.desk.back} picker={picker} go={props.go} teacher={props.user.active?.role==='teacher'}/>
+      <p className="edu-quiet">暂无可用的教学班，请重新选择。</p>
+      <div className="db-scroll db-tool"><Memory auth={props.auth}/></div>
+    </div>;
+  }
   return <Workspace key={group.id} {...props} group={group} picker={picker} choose={choose} route={initial?route:{page:'agent'}}/>;
 }
 
@@ -65,9 +97,9 @@ function Workspace(props:Board & DeskProps & {picker:React.ReactNode;choose:(id:
   const teacher=user.active?.role==='teacher';
   const canPublish=teacher && group.canPublish;
   const links=['ask','memory',...(canPublish?['approval','weekly']:[]),...(teacher?['finish']:[])];
-  const [tab,switchTo]=useState(links.includes(route.agentTab||'')?route.agentTab!:'ask');
+  const [tab,switchTo]=useState(!desk && route.agentTab==='history'?'history':
+    links.includes(route.agentTab||'')?route.agentTab!:'ask');
   const [voice,unavailable]=useState(false);
-  const [started,begin]=useState(false);
   const a=useAsk(props);
   if(!desk)return mobileWorkbench(props,context,props.choose,tab,switchTo,group,a);
   const {reply,busy,prompt,kind,open}=a;
@@ -86,7 +118,6 @@ function Workspace(props:Board & DeskProps & {picker:React.ReactNode;choose:(id:
   function newChat() {
     if(!visit('ask'))return;
     open('ask');
-    begin(false);
   }
   function back() {
     if (voice) unavailable(false);
@@ -103,47 +134,56 @@ function Workspace(props:Board & DeskProps & {picker:React.ReactNode;choose:(id:
     if(!visit('ask'))return;
     open(item.kind,item.source,'',item);
   }
-  const recent=(full:boolean)=><Recent {...props} full={full} resume={resume} all={()=>visit('history')}/>;
-  const composer=<Composer {...{a,voice,teacher}} mode={context.mode} fail={()=>tab==='roster'?auth.notify('听写不可用，已保留输入的内容。'):unavailable(true)}
-    prompts={()=>visit('prompts')} send={()=>{if(visit('ask')){begin(true);void a.start();}}}/>;
+  const composer=<Composer key={kind+JSON.stringify(a.source)} {...{a,voice}} mode={context.mode}
+    upload={teacher?()=>go({page:'upload',library:'personal'}):undefined}
+    fail={()=>tab==='roster'?auth.notify('听写不可用，已保留输入的内容。'):unavailable(true)}
+    send={()=>{
+      if(context.mode==='model' && !window.confirm('使用模型辅助？问题、个人偏好和所选来源的必要文本可能交给模型服务。'))return;
+      if(visit('ask'))void a.start();
+    }}/>;
   const replyView=reply && <Reply {...props} key={reply.id} item={reply} animate={!a.past}
     refresh={a.refresh}/>;
-  const active=home || voice;
-  const historyButton=<button aria-label="对话历史" className="db-clock" onClick={()=>visit('history')}>
-    <Clock3/>最近对话</button>;
   return <div className="edu-body mat-body ag-root desk-bell" data-page={tab} data-welcome={home} data-voice={voice}>
-    <header className="ag-head pc-head">
-      <button aria-label="返回" onClick={back}><ArrowLeft/></button>
-      <h1 aria-label="小铃工作台">小铃</h1>
-      {!active && <>
-        {chat && <span className="db-trail">{teacher?groupName(group.name):group.course}</span>}
-        <b className="db-trail">{title}</b>
-      </>}
-      <span className="db-spacer"/>
-      <fieldset disabled={busy} className="db-head-actions">
-        {!teacher && tab!=='history' && !voice && historyButton}
-        {picker}
-        {teacher && tab!=='history' && !voice && historyButton}
-        {!active && <button onClick={newChat}><SquarePen/>新对话</button>}
-      </fieldset>
-      <button aria-label="切换外观" title="切换外观" onClick={desk.onAppearance}><SwatchBook/></button>
-    </header>
+    <BellHeader {...{desk,back,picker,go,teacher,busy}} groupId={group.id} title={home || voice?undefined:title}>
+      {(close,course)=>{
+        const navigate=(key:string)=>()=>{if(visit(key))close();};
+        return <>
+          <div className="db-nav db-shortcuts">
+            <button onClick={()=>{close();newChat();}}><SquarePen/>新对话</button>
+            <button aria-label="对话历史" onClick={navigate('history')}><Clock3/>最近对话</button>
+            <button onClick={navigate('ask')}><MessageCircle/>问小铃</button>
+            <button onClick={navigate('prompts')}><ListChecks/>常用提问</button>
+          </div>
+          <div className="db-fields">{course}{a.selectors}</div>
+          {teacher && <div className="db-nav">
+            {canPublish && <button onClick={navigate('roster')}><ListChecks/>核对未交作业名单</button>}
+            <button onClick={navigate('points')}><ChartNoAxesColumn/>汇总最近课堂复盘高频卡点</button>
+            <button onClick={()=>{close();ask('outline',outlinePrompt);}}><Presentation/>生成下节课 10 分钟复讲提纲</button>
+          </div>}
+          <div className="db-nav">
+            <button onClick={navigate('memory')}><NotebookPen/>个人记忆</button>
+            {canPublish && <>
+              <button onClick={navigate('approval')}><ClipboardCheck/>审批执行</button>
+              <button onClick={navigate('weekly')}><ChartNoAxesColumn/>私有周报</button>
+            </>}
+            {teacher && <button onClick={navigate('finish')}><Presentation/>课堂结束</button>}
+          </div>
+          {context.mode!=='off' && <small className="db-quota">
+            {context.mode==='model'?'模型辅助 · 核对后使用':'本地模板 · 不联网调用模型'}<br/>
+            24 小时内还可生成 {a.remaining} 次
+          </small>}
+        </>;
+      }}
+    </BellHeader>
     {home?<div className="db-home db-scroll">
       <Welcome {...props} teacher={teacher}/>
       {composer}
-      <section className="db-suggest">
-        {teacher?<><h2>常用提问</h2>
-          <button onClick={()=>visit('roster')}><ListChecks/>核对未交作业名单<ArrowUpRight/></button>
-          <button onClick={()=>visit('points')}><ChartNoAxesColumn/>汇总最近课堂复盘高频卡点<ArrowUpRight/></button>
-          <button onClick={()=>ask('outline',outlinePrompt)}><Presentation/>生成下节课 10 分钟复讲提纲<ArrowUpRight/></button>
-        </>:recent(false)}
-      </section>
     </div>:voice?<div className="db-voice db-scroll">
       <div role="status"><i className="db-pet"/><h2>可以继续打字问我</h2>
         <p>麦克风不可用，已保留输入的内容。</p></div>{composer}
-    </div>:tab==='history'?recent(true):tab==='prompts'?<div className="db-scroll db-library">
+    </div>:tab==='history'?<Recent {...props} resume={resume}/>:tab==='prompts'?<div className="db-scroll db-library">
       <div className="db-banner"><h2>{group.course}</h2><span>{groupName(group.name)}　·　{tasks[kind]}</span><i className="db-pet"/></div>
-      <Suggestions {...props} a={a} close={()=>visit('ask')}/>{recent(false)}
+      <Suggestions {...props} a={a} close={()=>visit('ask')}/>
     </div>:tab==='roster' && teacher?<DesktopBellMissing {...{group,auth,go}}>{composer}</DesktopBellMissing>:
       tab==='points' && teacher?<DesktopBellPoints {...{auth,group,go}} outline={(id,q)=>ask('outline','针对「'+q+'」，'+outlinePrompt,id)}/>:
       tab==='ask'?<div className={'db-thread'+(paired?' db-split':teacherOutline?' db-plan':'')}>
@@ -168,16 +208,6 @@ function Workspace(props:Board & DeskProps & {picker:React.ReactNode;choose:(id:
           tab==='weekly' && canPublish?<AgentWeekly auth={auth} groupId={group.id}/>:
           tab==='finish' && teacher?<AgentFinish auth={auth} groupId={group.id} go={go}/>:null}
       </div>}
-    <div className="db-links" role="group" aria-label="小铃功能">
-      {links.map(k=><button key={k} aria-pressed={k===tab} disabled={busy} onClick={()=>{
-        if(k==='ask' && (started || chat || voice))newChat();
-        else visit(k);
-      }}>{k==='ask'?'问小铃':titles[k]}</button>)}
-      <span className="db-spacer"/>
-      <button disabled={busy} onClick={()=>go({page:'detail',groupId:group.id,tool:true})}>打开课程</button>
-      <button disabled={busy} onClick={()=>go({page:'assistant',tool:true})}>查询我的课程</button>
-      <button disabled={busy} onClick={()=>go({page:'materials',library:'tool'})}>检索资料</button>
-    </div>
   </div>;
 }
 
@@ -190,33 +220,87 @@ function Welcome({user,auth,group,teacher}:Board & {teacher:boolean}) {
   </div>;
 }
 
-function Composer({a,mode,voice,fail,send,prompts,teacher}:{
-  a:Ask;mode:string;voice:boolean;fail:()=>void;send:()=>void;prompts:()=>void;teacher:boolean;
+const questionLimit=1500;
+function Composer({a,mode,voice,fail,send,upload}:{
+  a:Ask;mode:string;voice:boolean;fail:()=>void;send:()=>void;upload?:()=>void;
 }) {
-  const {prompt,edit,busy,cancel,ready,remaining,error,selectors}=a;
+  const {prompt,edit,busy,cancel,ready,remaining,error}=a;
   const input=useRef<HTMLTextAreaElement>(null);
-  const enabled=!!(ready && prompt.trim() && !busy);
-  const quota=mode==='off'?'本空间未启用生成，可继续手动操作。':
-    (mode==='template'?'本地模板 · 不联网调用模型':'模型辅助 · 核对后使用')+' · 24 小时内还可生成 '+remaining+' 次';
+  const picker=useRef<HTMLInputElement>(null);
+  const files=useRef<HTMLDialogElement>(null);
+  const [reading,read]=useState(false);
+  const [fileError,report]=useState('');
+  const [imported,mark]=useState('');
+  const enabled=!!(ready && prompt.trim() && !busy && !reading);
+  const reason=mode==='off'?'本空间未启用生成，可继续手动操作。':
+    !remaining?'过去 24 小时的生成次数已用完。':!ready?'请在左上角小铃菜单中检查任务类型和参考来源。':'';
+  async function addFile(file:File) {
+    if(busy || reading)return;
+    mark('');
+    report('');
+    if(!/\.(txt|md)$/i.test(file.name))return report('请选择 TXT 或 MD 文件。');
+    const over='文件和已有文字合计不能超过 1500 个字符，请分段导入。';
+    // UTF-8 uses at most three bytes per UTF-16 code unit, plus a possible BOM.
+    if(file.size>questionLimit*3+3)return report(over);
+    read(true);
+    try {
+      const body=new TextDecoder('utf-8',{fatal:true}).decode(await file.arrayBuffer()).replace(/\r\n?/g,'\n');
+      // Changing class, task or source unmounts this editor. Ignore a late read.
+      if(!input.current)return;
+      if(!body.trim() || /[\x00-\x08\x0b\x0c\x0e-\x1f]/.test(body))return report('请选择含有正文的纯文本文件。');
+      const current=input.current.value;
+      const next=current?current+'\n'+body:body;
+      if(next.length>questionLimit)return report(over);
+      edit(next);
+      mark(file.name);
+      input.current.focus();
+    } catch {
+      report('无法读取文件，请用 UTF-8 编码保存后重试。');
+    } finally {
+      read(false);
+    }
+  }
   return <div className="db-compose-wrap">
     <form className="db-composer" onSubmit={e=>{e.preventDefault();if(enabled)send();}}>
-      <textarea aria-label="给小铃的要求" ref={input} value={prompt} required maxLength={1500} disabled={busy}
-        placeholder={teacher?'和小铃聊聊教学…':'给小铃发消息…'}
-        onChange={e=>edit(e.target.value)}
+      <textarea aria-label="给小铃的要求" ref={input} value={prompt} required maxLength={questionLimit} disabled={busy}
+        placeholder={upload?'和小铃聊聊教学…':'给小铃发消息…'}
+        onChange={e=>{report('');mark('');edit(e.target.value);}}
         onKeyDown={e=>{if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.keyCode!==229){
           e.preventDefault();if(enabled)send();
         }}}/>
       <div className="db-actions">
-        <button type="button" aria-label="常用提问" onClick={prompts} disabled={busy}><CirclePlus/><span>常用提问</span></button>
-        <fieldset disabled={busy} className="db-fields">{selectors}</fieldset>
+        <input type="file" hidden ref={picker} aria-label="选择本机文件" accept=".txt,.md" disabled={busy || reading}
+          onChange={e=>{
+            const file=e.currentTarget.files?.[0];
+            e.currentTarget.value='';
+            if(file)void addFile(file);
+          }}/>
+        <button type="button" className="db-upload" aria-label="上传文件" aria-haspopup={upload?'dialog':undefined}
+          title={upload?'导入文字或上传资料':'导入 TXT 或 MD 文件，编辑后发送'}
+          disabled={busy || reading} onClick={e=>{
+            if(!files.current) return picker.current?.click();
+            const rect=e.currentTarget.getBoundingClientRect();
+            files.current.style.left=Math.min(rect.left,window.innerWidth-235)+'px';
+            files.current.style.bottom=window.innerHeight-rect.top+6+'px';
+            files.current.showModal();
+          }}><CirclePlus/></button>
+        {upload && <dialog ref={files} className="db-files" aria-label="添加文件"
+          onClick={e=>{if(e.target===e.currentTarget)files.current?.close();}}>
+          <button type="button" onClick={()=>{files.current?.close();picker.current?.click();}}>
+            <FilePenLine/>导入文字 <small>TXT / MD</small>
+          </button>
+          <button type="button" onClick={()=>{files.current?.close();upload();}}><FileUp/>上传到我的资料</button>
+        </dialog>}
         {busy?<button type="button" className="db-cancel" onClick={()=>void cancel()}>取消生成</button>:<>
-          <Dictation key={a.kind+JSON.stringify(a.source)} icon={voice?<MicOff/>:<Mic/>}
-            onText={text=>{edit((prompt+text).slice(0,1500));input.current?.focus();}} onUnavailable={fail}/>
+          <Dictation icon={voice?<MicOff/>:<Mic/>}
+            onText={text=>{edit((prompt+text).slice(0,questionLimit));input.current?.focus();}} onUnavailable={fail}/>
           <button type="submit" className="db-go" aria-label="生成草稿" title="生成草稿" disabled={!enabled}><ArrowUp/></button></>}
       </div>
     </form>
+    {fileError && <div className="mat-error" role="alert">{fileError}</div>}
+    {imported && prompt && !busy && <small role="status">已将「{imported}」的文字加入提问，可编辑后发送。</small>}
     {error && <div className="mat-error" role="alert">{error}</div>}
-    <small className="db-quota" data-warn={mode==='off' || !remaining}>{quota}</small>
+    {reason && <small role="status">{reason}</small>}
   </div>;
 }
 
@@ -241,7 +325,7 @@ function day(iso:string) {
     date.toLocaleDateString('zh-CN',{year:'numeric',month:'long',day:'numeric'});
 }
 
-function Recent({auth,group,full,resume,all,user}:Board & {full:boolean;resume:(item:Run)=>void;all:()=>void}) {
+function Recent({auth,group,resume,user}:Board & {resume:(item:Run)=>void}) {
   const [offset,page]=useState(0);
   const [q,search]=useState('');
   const [typed,type]=useState('');
@@ -260,7 +344,7 @@ function Recent({auth,group,full,resume,all,user}:Board & {full:boolean;resume:(
       if(!control.signal.aborted) { fail(errorText(e));reload(); }
     }
   }
-  const limit=full?10:2;
+  const limit=10;
   const result=useAcademic<{items:Run[];more:boolean}>(auth,'/agent/history',{groupId:group.id,offset,limit,q});
   const {data,reload}=result;
   useEffect(()=>{
@@ -272,26 +356,26 @@ function Recent({auth,group,full,resume,all,user}:Board & {full:boolean;resume:(
     const timer=window.setTimeout(()=>{page(0);search(typed.trim());},220);
     return ()=>window.clearTimeout(timer);
   },[typed]);
-  return <section className={full?'db-library db-scroll':'db-previous'}>
-    {full?<div className="db-find">
+  return <section className="db-library db-scroll">
+    <div className="db-find">
       <label><Search/><input type="search" aria-label="搜索对话" value={typed} maxLength={60}
         placeholder="搜索提问" onChange={e=>type(e.target.value)}/></label>
       <button onClick={reload}><RefreshCw/>刷新</button>
-    </div>:<div className="db-row"><h2>接着上次聊</h2><button onClick={all}>全部<ChevronRight/></button></div>}
+    </div>
     {error && <p className="mat-error" role="alert">{error}</p>}
     {!data?<Pending {...result}/>:<>
       {!data.items.length && <p className="db-quiet">{q?'没有匹配的提问':'本班暂无可查看的对话'}</p>}
       {data.items.map((item,i)=>{
         const Icon=item.source.materialId?BookOpen:item.kind==='outline'?Presentation:item.kind==='plan'?ListChecks:FilePenLine;
         return <div key={item.id}>
-          {full && (!i || day(data.items[i-1].createdAt)!==day(item.createdAt)) && <h3>{day(item.createdAt)}</h3>}
+          {(!i || day(data.items[i-1].createdAt)!==day(item.createdAt)) && <h3>{day(item.createdAt)}</h3>}
           <button className="db-record" onClick={()=>void revisit(item)}>
             <Icon/><strong>{item.prompt}</strong>
             <small>{user.active?.role==='teacher'?groupName(group.name):group.course+'　·　'+(item.source.materialId?'阅读':tasks[item.kind])}
               {item.state!=='completed' && '　·　'+(item.state==='running'?'生成中':item.state==='cancelled'?'已取消':'未完成')}</small>
             <ChevronRight/></button></div>;
       })}
-      {full && (offset>0 || data.more) && <div className="db-pager">
+      {(offset>0 || data.more) && <div className="db-pager">
         <button disabled={!offset} onClick={()=>page(offset-limit)}>上一页</button>
         <span>第 {1+offset/limit} 页</span><button disabled={!data.more} onClick={()=>page(offset+limit)}>下一页</button>
       </div>}

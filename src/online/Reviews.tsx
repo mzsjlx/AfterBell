@@ -10,7 +10,7 @@ import { ReviewsSheet } from './ReviewsSheet';
 import { reviewLabel } from './ReviewPhoto';
 import { MobileReviewInbox, stage, type Selection } from './MobileReviewInbox';
 import { DesktopReviewBatch, DesktopReviewInbox } from './DesktopReviewInbox';
-import { PaperTop, AppearanceLink } from './MobilePaperUI';
+import { PaperTop } from './MobilePaperUI';
 import { useMobileViewport } from './mobile-navigation';
 import './review.css';
 
@@ -198,7 +198,6 @@ function Inbox(props: Props) {
   </>;
   return mobile ? <div className="mp-page ri-controls">
     <PaperTop title="按人查看" back={back}/>{people}
-    <div className="mp-tools"><AppearanceLink onAppearance={onAppearance}/></div>
   </div> : <DesktopReviewInbox {...props} {...{data,receipt,reload,overlay,people,reminder,setReminder}} start={openBatch}/>;
 }
 

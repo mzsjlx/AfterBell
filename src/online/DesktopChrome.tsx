@@ -2,28 +2,54 @@ import { useEffect, useRef, useState, type ReactNode } from 'react';
 import {
   BookOpen, ChartNoAxesColumn, ChevronDown, ChevronLeft, ChevronsLeft, ChevronsRight,
   Compass, FolderClosed, GraduationCap, House, IdCard, LogOut, MessageCircle, MessagesSquare,
-  MonitorPlay, Palette, Rabbit, Settings, Shield, SlidersHorizontal, SquarePen, UserRound, type LucideIcon,
+  MonitorPlay, Palette, Settings, Shield, SlidersHorizontal, SquarePen, UserRound, type LucideIcon,
 } from 'lucide-react';
+import { BunnyIcon } from '../components/assistant/Bunny';
 import { ThemeButton, type Appearance } from './Appearance';
 import type { User } from './auth';
 import bell from './bell.svg';
 import './desktop-chrome.css';
 
-// Keep DesktopShell's order and icons. Account owns the authenticated destinations
-// and the decisions about leaving a draft, switching identities or signing out.
+// Account owns the authenticated destinations and guards for drafts and identity changes.
 export type DesktopTarget =
   | 'home' | 'courses' | 'materials' | 'reviews' | 'papers' | 'history' | 'ledger'
   | 'research' | 'messages' | 'agent' | 'settings' | 'appearance'
   | 'profile' | 'spaces' | 'security' | 'preferences' | 'logout';
-type Item = [DesktopTarget, string, LucideIcon, number?];
+type Item = [DesktopTarget, string, LucideIcon | typeof BunnyIcon, number?];
 const accountItems: Item[] = [
   ['profile', '个人中心', UserRound],
   ['spaces', '身份管理', IdCard],
   ['security', '登录安全', Shield],
-  ['preferences', '通用设置', SlidersHorizontal],
+  ['settings', '设置', Settings],
   ['appearance', '个性化', Palette],
+  ['preferences', '通用设置', SlidersHorizontal],
   ['logout', '退出登录', LogOut],
 ];
+
+// The appearance preview renders the same role-specific navigation without badges or actions.
+export function desktopNavigation(teacher: boolean, pending?: number, unread?: number) {
+  const courses: Item[] = teacher ? [
+    ['materials', '我的资料', FolderClosed],
+    ['reviews', '作业批阅', SquarePen, pending],
+    ['history', '课堂复盘', MonitorPlay],
+    ['ledger', '平时分台账', ChartNoAxesColumn],
+  ] : [
+    ['papers', '我的作业', SquarePen],
+    ['history', '往期小结', BookOpen],
+    ['ledger', '我的学情', ChartNoAxesColumn],
+  ];
+  const primary: Item[] = [
+    ['home', '首页', House],
+    ['courses', '我的课程', GraduationCap],
+    ...courses,
+  ];
+  const secondary: Item[] = [
+    teacher ? ['research', '同问答疑', MessagesSquare] : ['research', '研学实践', Compass],
+    ['messages', '消息', MessageCircle, unread],
+    ['agent', '小铃', BunnyIcon],
+  ];
+  return { primary, secondary };
+}
 
 export function DesktopSidebar({ user, current, navigate, unread, pending, busy, roomRail, compactDefault }: {
   compactDefault?: boolean; roomRail?: (node: HTMLDivElement|null) => void;
@@ -49,16 +75,7 @@ export function DesktopSidebar({ user, current, navigate, unread, pending, busy,
     if (open) popup.current?.querySelector('button')?.focus({ preventScroll: true });
   }, [open]);
 
-  const primary: Item[] = teacher ? [
-    ['materials', '我的资料', FolderClosed],
-    ['reviews', '作业批阅', SquarePen, pending],
-    ['history', '课堂复盘', MonitorPlay],
-    ['ledger', '平时分台账', ChartNoAxesColumn],
-  ] : [
-    ['papers', '我的作业', SquarePen],
-    ['history', '往期小结', BookOpen],
-    ['ledger', '我的学情', ChartNoAxesColumn],
-  ];
+  const { primary, secondary } = desktopNavigation(teacher, pending, unread);
   function closeMenu() {
     setOpen(false);
     trigger.current?.focus({ preventScroll: true });
@@ -72,7 +89,7 @@ export function DesktopSidebar({ user, current, navigate, unread, pending, busy,
         if (open) closeMenu();
         navigate(target);
       }}>
-      <Icon />
+      <Icon size={24} />
       <span>{label}</span>
       {count > 0 && <b className={target === 'messages' ? 'pc-dot' : 'pc-count'}>{count > 99 ? '99+' : count}</b>}
     </button>;
@@ -87,21 +104,12 @@ export function DesktopSidebar({ user, current, navigate, unread, pending, busy,
       </button>
     </div>
     {roomRail ? <div className="pcr-slot" ref={roomRail}/> : <nav aria-label="主导航">
-      {item(['home', '首页', House])}
-      {item(['courses', '我的课程', GraduationCap])}
       {primary.map(item)}
       <hr />
-      {item(teacher ? ['research', '同问答疑', MessagesSquare] : ['research', '研学实践', Compass])}
-      {item(['messages', '消息', MessageCircle, unread])}
-      {item(['agent', '小铃', Rabbit])}
+      {secondary.map(item)}
     </nav>}
     <div className="pc-account">
       <hr />
-      <div className="pc-options">
-        {item(['settings', '设置', Settings])}
-        <button type="button" aria-label="个性化" title="个性化" disabled={busy}
-          onClick={() => navigate('appearance')}><Palette /></button>
-      </div>
       <div className="pc-identity"
         onBlur={event => {
           if (!event.currentTarget.contains(event.relatedTarget)) setOpen(false);

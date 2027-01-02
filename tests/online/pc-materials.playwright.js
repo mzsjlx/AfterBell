@@ -254,9 +254,11 @@ async page => {
     await button(s,assignment).waitFor();
     await shoot(s,'read',true);
     await click(s,'小铃导读');
+    await click(s,'小铃菜单');
     await field(s,'参考来源').waitFor();
     check(await field(s,'任务类型').inputValue()==='outline' &&
       await field(s,'参考来源').inputValue()===currentFile.id,'导读来源');
+    await click(s,'关闭菜单');
     await back(s);
     await button(s,assignment).waitFor();
     await click(s,'放大字号');
@@ -300,6 +302,7 @@ async page => {
     await shoot(s,'school');
     stage='资料检索和关联作业';
     await click(s.getByRole('navigation',{name:'主导航'}),'小铃');
+    await click(s,'小铃菜单');
     await click(s,'检索资料');
     await field(s,'检索关键词').fill('有效值');
     const hits=await read(s,'/materials/retrieve',()=>click(s,'检索'));

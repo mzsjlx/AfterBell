@@ -61,7 +61,7 @@
 .psj .psj-bookmark[aria-pressed=true] svg {color:#e79600}
 .online-pc[data-theme=studio] .psj .psj-bookmark[aria-pressed=true] svg {color:var(--hilite)}
 .psj-bar>strong {white-space:nowrap}
-.psj-bar>b,.psj-record :is(b,strong,small),.psj-meta>small,.psj-detail>.psj-line h1,.psj-hero h2 {
+.psj-bar>b,.psj-record strong,.psj-meta>small,.psj-detail>.psj-line h1,.psj-hero h2 {
   display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;min-width:0
 }
 .psj-hero {
@@ -94,7 +94,7 @@
 .psj .psj-month input {cursor:pointer;position:absolute;inset:0;opacity:0;width:100%;height:100%;min-width:0}
 .psj-month input::-webkit-calendar-picker-indicator {width:100%;position:absolute;inset:0;height:100%;cursor:pointer}
 .psj .psj-rows {overflow:auto;min-height:0;flex:1;display:flex;flex-direction:column}
-.psj-row {position:relative;border-bottom:1px solid var(--line);display:flex;min-height:3.85em;flex:1;max-height:11.4vh}
+.psj-row {position:relative;border-bottom:1px solid var(--line);display:flex;min-height:3.85em;flex:1;max-height:min(5em,11.4vh)}
 .psj-row:hover {background:var(--tint)}
 .online-pc .psj-row button.psj-record {
   display:grid;grid-template-columns:12% 14% minmax(0,1fr) 11%;width:100%;gap:0;text-align:left;line-height:1.3;padding:0 .67em
@@ -102,9 +102,7 @@
 .psj-record time {font:700 1.86em/1.2 var(--serif);font-variant-numeric:tabular-nums}
 .psj-record>span {text-align:center;border-left:1px solid #d4ced1;line-height:1.25}
 .psj-record>svg {justify-self:end}
-.psj-record>div {min-width:0}
 .psj-record strong {font-size:1.14em;font-weight:670}
-.psj-record small {margin-top:.1em}
 .psj-row>.psj-bookmark {position:absolute;top:50%;right:5.4%;transform:translateY(-50%);font-size:1.16em!important}
 .psj .psj-pages {justify-content:center;min-height:9.8vh;gap:.5em}
 .online-pc .psj .psj-pages button {width:1.87em;min-height:1.82em;border-radius:.52em;font-size:.93em}

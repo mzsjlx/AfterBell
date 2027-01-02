@@ -8,7 +8,7 @@ type Reply = { answer:string; checklist:string[]; questions?:Input[]; mode:strin
 const tasks:Record<string,string> = {
   ask:'回答当前课程中的学习问题。区分原文与推断，资料不足时说明缺少什么。',
   outline:'按先后顺序给出教学或学习提纲，列出可核对的依据。',
-  quiz:'根据主题设计两道不同的简答题，每题附可核对的参考答案与评分依据。仅依据摘要时不要杜撰正文。',
+  quiz:'根据主题设计两道不同的简答题，每题附可核对的参考答案与评分依据。课次中先从幻灯片或正文提炼要点，再围绕教师快问、互动题面和复盘设计变式题。参与人数和节奏仅用于调整难度，不作题面或答案。仅依据摘要时不要杜撰正文。',
   review:'为教师提出批改建议。核对题面、作答与依据。不打分、不代替教师确认，不推断图片内容。',
   plan:'生成个人复习清单，优先安排失分知识点，每一项都可单独完成。',
   hint:'提供研学问题的分析思路。只给学习提示，不代替教师回复或提问者反馈。',
@@ -62,14 +62,41 @@ function template({kind,title,text,prompt,label}:RequestData):Reply {
   // no sample subject is silently substituted when a source is missing.
   const excerpt = (value:string,max:number) =>
     !value || instruction.test(value) || unsafe.test(value) ? '' : Array.from(value.trim()).slice(0,max).join('');
-  const topic = excerpt(title,100) || '本次学习';
-  const details = text.split(/[\n。！？]+/).map(line=>excerpt(line,128)).filter(Boolean).slice(0,3);
-  const focus = details[0] || excerpt(prompt,80) || topic;
+  const lesson = kind==='quiz' && label.startsWith('本节课');
+  const topic = excerpt(lesson ? title.split(' · ')[0] : title,100) || '本次学习';
+  const details = lesson ? [] : text.split(/[\n。！？]+/).map(line=>excerpt(line,128)).filter(Boolean).slice(0,3);
+  const focus = lesson ? topic : details[0] || excerpt(prompt,80) || topic;
   const draft = (answer:string,checklist:string[],questions?:Input[]) =>
     validate({answer:'本地模板 · '+(excerpt(label,60) || '学习参考')+'\n'+answer,checklist,
       ...(questions && {questions})},kind,'template',0);
   switch(kind) {
     case 'quiz':
+      if (lesson) {
+        const take=(prefix:string)=>text.split('\n')
+          .filter(line=>line.startsWith(prefix))
+          .flatMap(line=>line.slice(prefix.length).split(/[。！？]+/))
+          .map(line=>excerpt(line,140)).filter(Boolean);
+        const material=[...take('【幻灯片】'),...take('【资料正文】'),...take('【资料摘要】')];
+        const quiz=take('【快问】'),hand=take('【互动】'),recap=take('【复盘】');
+        const point=material[0] || recap[0];
+        const question=quiz[0] || hand[0];
+        const followUp=hand.find(s=>s!==question) || quiz[1] || material[1] || recap[0];
+        if (point || question) {
+          const reference=point || question;
+          const exercise=question && point ? question : followUp || reference;
+          return draft('已拟好两道简答题，请按本节讲解核对答案和评分标准。',
+            ['核对题面与课堂内容','补全参考答案和给分点'],[
+              {prompt:point?'结合课堂中的「'+point+'」，说明它的含义，并举一个适用的例子。':
+                '回到课堂提问「'+question+'」。请给出结论，并按顺序写出理由。',
+                answer:'以「'+reference+'」为依据，写出关键条件，解释这些条件怎样支持自己的结论。',
+                rubric:'关键条件 4 分，解释准确 4 分，举例或结论合理 2 分。'},
+              {prompt:'围绕「'+exercise+'」，改变一个条件，原先的结论是否仍然成立？请说明理由。'+
+                  (followUp && followUp!==exercise && followUp!==reference?'可结合「'+followUp+'」思考。':''),
+                answer:'明确改变的条件，对照「'+reference+'」说明原有依据是否仍适用，再验证新的判断。',
+                rubric:'说明条件变化 3 分，论证有据 5 分，结论清晰 2 分。'},
+            ]);
+        }
+      }
       return draft('围绕「'+topic+'」拟了两道简答题。请核对答案与评分依据后再使用。',
         ['核对题意和参考答案','检查评分标准'],[
           {prompt:'请概括「'+topic+'」的核心内容，并举出支持这一概括的依据。',

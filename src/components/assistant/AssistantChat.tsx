@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
-import { ArrowUp, Calculator, Workflow, AudioWaveform, Plus, ArrowUpRight, BookOpen, ListRestart, PencilLine, ClipboardList, Presentation, ChartNoAxesColumn, Copy, Check } from 'lucide-react';
+import { ArrowUp, Calculator, Workflow, AudioWaveform, Plus, Mic, ArrowUpRight, BookOpen, ListRestart, PencilLine, ClipboardList, Presentation, ChartNoAxesColumn, Copy, Check } from 'lucide-react';
 import { softPress } from '../shared/SoftPress';
 import { Bunny } from './Bunny';
 import { Reply, SoftReply } from './SoftReply';
@@ -7,8 +7,8 @@ import { Dictation } from './Dictation';
 
 interface AssistantChatProps {
   audience: 'student' | 'teacher';
-  greeting: string;
-  subtitle: string;
+  greeting?: string;
+  subtitle?: string;
   prompts: string[];
   messages: { id: string; role: 'user' | 'assistant'; content: string; action?: ReactNode }[];
   busy: boolean;
@@ -16,15 +16,15 @@ interface AssistantChatProps {
   onDraft: (text: string) => void;
   onSend: (text: string) => void;
   live?: {
-    course: ReactNode;
     notice?: ReactNode;
+    context?: ReactNode;
     cancel: () => void;
     blocked: boolean;
     limit: number;
   };
 }
 
-export function AssistantChat({ audience, greeting, subtitle, prompts, messages, busy, draft, onDraft, onSend, live }: AssistantChatProps) {
+export function AssistantChat({ audience, greeting, subtitle='', prompts, messages, busy, draft, onDraft, onSend, live }: AssistantChatProps) {
   const [showPrompts, setShowPrompts] = useState(false);
   const [voiceError, setVoiceError] = useState(false);
   const input = useRef<HTMLTextAreaElement>(null);
@@ -106,22 +106,23 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
       : [BookOpen, ListRestart, PencilLine];
   const choices = (
     <div className="bell-choices">
+      {live?.context}
       {prompts.map((p,i) => {
         const Icon = icons[i%icons.length];
         return <button key={p} type="button" onClick={() => submit(p)} disabled={busy || live?.blocked}>
-          <span><Icon size={20} strokeWidth={1.75}/></span>{p}<ArrowUpRight size={16}/>
+          {!live && <span><Icon size={20} strokeWidth={1.75}/></span>}{p}{!live && <ArrowUpRight size={16}/>}
         </button>;
       })}
     </div>
   );
   return (
-    <section className="bell-chat bell-mobile" aria-label="小铃对话" data-started={started} data-audience={audience}
+    <section className={live ? 'bell-chat bell-live-chat' : 'bell-chat bell-mobile'} aria-label="小铃对话" data-started={started} data-audience={audience}
       onClickCapture={event => {
         const btn = (event.target as Element).closest('button');
         if (btn && !btn.classList.contains('bell-bunny')) softPress(btn, btn.closest('.bell-choices') ? .4 : 1);
       }}>
       <div className="bell-intro">
-        {!started && <svg className="listen-flight" viewBox="0 0 390 225" fill="none" aria-hidden="true">
+        {!live && !started && <svg className="listen-flight" viewBox="0 0 390 225" fill="none" aria-hidden="true">
           <path d="M-16 153C23 186 105 141 64 119C26 98 39 193 116 155C199 108 244 172 290 139Q320 118 323 85" stroke="white" strokeWidth="2" strokeLinecap="round" strokeDasharray="3 7"/>
           <g transform="translate(302,50) rotate(-16)">
             <path d="M0 10L39 2L22 27L15 18Z" fill="#fff"/>
@@ -130,9 +131,8 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
           </g>
           <circle cx="75" cy="75" r="4" fill="#fff"/><circle cx="321" cy="167" r="3" fill="#fff"/>
         </svg>}
-        {live?.course}
         <Bunny mood={mood} compact={started} />
-        {started
+        {live ? <strong>小铃</strong> : started
           ? <strong>{busy ? '思考中' : '小铃'}</strong>
           : <>
               <h2>{greeting}</h2>
@@ -166,14 +166,15 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
       <div className="bell-compose">
         {copyFailed && <div className="bell-note" role="status">请长按回答，选择文字后复制。</div>}
         {voiceError && <div className="bell-note" role="status">语音暂不可用，请检查麦克风权限或用键盘输入。</div>}
-        {(!started || showPrompts) && choices}
+        {((!live && !started) || showPrompts) && choices}
         {live?.notice}
         <div className="bell-field">
-          {started && <button type="button" className="bell-plus" aria-label="常用提问" aria-expanded={showPrompts}
+          {(live || started) && <button type="button" className="bell-plus" aria-label="常用提问" aria-expanded={showPrompts}
             onClick={() => setShowPrompts(open => !open)}><Plus size={25} /></button>}
           <textarea ref={input} rows={1} maxLength={live?.limit} readOnly={live && busy} value={draft}
             onChange={e => onDraft(e.target.value)}
-            aria-label="给小铃发消息" placeholder={audience === 'teacher' ? '和小铃聊聊教学…' : '给小铃发消息…'}
+            aria-label="给小铃发消息" placeholder={live ? '消息' : audience === 'teacher' ? '和小铃聊聊教学…' : '给小铃发消息…'}
+            onFocus={live ? () => setShowPrompts(false) : undefined}
             enterKeyHint="send"
             onKeyDown={e => {
               if (e.key === 'Escape') setShowPrompts(false);
@@ -191,7 +192,8 @@ export function AssistantChat({ audience, greeting, subtitle, prompts, messages,
             : revealing
               ? <button type="button" className="bell-send" aria-label="立即显示完整回复" title="立即显示完整回复"
                   onClick={finish}><span className="bell-finish" /></button>
-              : <Dictation onText={live ? text=>onDraft(text.slice(0,live.limit)) : onDraft} onUnavailable={() => setVoiceError(true)} />}
+              : <Dictation icon={live ? <Mic size={23}/> : undefined}
+                  onText={live ? text=>onDraft(text.slice(0,live.limit)) : onDraft} onUnavailable={() => setVoiceError(true)} />}
         </div>
       </div>
     </section>

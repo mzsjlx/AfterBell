@@ -49,7 +49,7 @@ const postPaths = new Set([
   ...['context','history','result','sources','memory','start','cancel','check','memory-save','memory-delete',
     'approval-preview','approval-confirm','approval-receipt','finish-preview','finish-confirm','finish-receipt','weekly-list','weekly-create','weekly-pause',
     'weekly-resume','weekly-cancel'].map(a=>'/agent/'+a),
-  ...['message-list','message-detail','message-preview','message-send','message-team','message-remind','message-update',
+  ...['message-list','message-detail','message-media','message-preview','message-send','message-team','message-remind','message-update',
     'research-projects','research-resource','research-questions','research-create','research-book','research-cancel',
     'research-post','research-vote','research-answer','research-feedback','preference-get','preference-help','preference-tickets',
     'preference-queue','preference-save','preference-vote','preference-submit','preference-handle'].map(a=>'/community/'+a),
@@ -87,7 +87,7 @@ export function gateway(authority, peerAllowed, files, apiPort) {
     res.setHeader('X-Content-Type-Options', 'nosniff');
     // Same-origin POSTs must still carry an Origin for the API's CSRF checks.
     res.setHeader('Referrer-Policy', 'same-origin');
-    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'");
+    res.setHeader('Content-Security-Policy', "default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' blob:; frame-ancestors 'none'; base-uri 'none'; object-src 'none'; form-action 'self'");
     const { method, url, headers } = req;
     if (headers.host !== authority || !peerAllowed(req.socket.remoteAddress) ||
         ((method === 'POST' || headers.origin) && headers.origin !== 'http://' + authority)) {
@@ -101,6 +101,7 @@ export function gateway(authority, peerAllowed, files, apiPort) {
       return res.writeHead(404).end();
     }
     const max = url === '/materials/upload' ? 13 * 1024 * 1024 :
+      url === '/community/message-send' ? 700 * 1024 :
       url === '/papers/image' ? 6 * 1024 * 1024 : (url.startsWith('/papers/') || url.startsWith('/grades/')) ? 3 * 1024 * 1024 : 32768;
     if (headers['transfer-encoding'] || Number(headers['content-length'] || 0) > (method === 'POST' ? max : 0)) {
       return res.writeHead(413).end();

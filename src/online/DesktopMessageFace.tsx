@@ -12,9 +12,9 @@ export function DesktopMessageFace({name,kind='direct',size}:{
   name:string;kind?:Room['kind'];size?:number;
 }) {
   const image = useContext(SampleFaces) && kind==='direct' && pictures.get(name);
-  const style = size ? {width:size,height:size,fontSize:size*.32} : undefined;
+  const style = size ? {width:size,height:size,fontSize:size*.38} : undefined;
   return image ? <img alt="" className="pmi-face" src={image} style={style}/> :
     <span className="pmi-face" style={style} aria-hidden="true" data-kind={kind} data-tone={name.charCodeAt(0)%3}>
-      {kind==='direct' ? Array.from(name.trim()).slice(-2).join('') : ''}
+      {kind==='direct' ? Array.from(name.trim()).at(-1) : Array.from(name.trim())[0]}
     </span>;
 }

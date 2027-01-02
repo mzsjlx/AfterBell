@@ -50,7 +50,12 @@ async page => {
       });
       await tab.goto(origin);
       await click(tab, '密码登录');
-      if (studio) await click(tab, '切换外观');
+      if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
       await fill(tab, '账号', identity);
       await fill(tab, '密码', proof);
       await field(tab, '已阅读并同意体验须知').check();
@@ -117,28 +122,48 @@ async page => {
       await click(tab.viewportSize().width < 1024 ? tab : tab.locator('.edu-board'),'小铃');
       if(tab.viewportSize().width<1024){
         await field(tab,'给小铃发消息').waitFor();
+        check(!await tab.locator('.bell-choices button').count(),'手机小铃首屏不应展开提问');
+        await click(tab,'常用提问');
         check(await tab.locator('.bell-choices button').count()===3,'手机未直达小铃提问');
+        if (await field(tab,'当前教学班').count()) await field(tab,'当前教学班').waitFor();
+        await click(tab,'常用提问');
+        await click(tab,'小铃菜单');
+        await field(tab,'搜索对话').waitFor();
+        check(!await field(tab,'当前教学班').count(),'抽屉出现班级选择');
+        await tab.getByRole('button',{name:'对话历史',exact:true}).waitFor();
+        await tab.keyboard.press('Escape');
+        await click(tab,'小铃菜单');
       }
       const result = await read(tab,'context','小铃工作台');
       const selected = result.groups.find(g=>g.name===first);
       check(selected && result.mode==='template', '找不到测试班级或未采用本地模板');
-      await field(tab,'当前教学班').selectOption(selected.id);
+      if(tab.viewportSize().width>=1024) {
+        await click(tab,'小铃菜单');
+        const picker=field(tab,'当前教学班');
+        if(await picker.inputValue()!==selected.id) await picker.selectOption(selected.id);
+        else await click(tab,'关闭菜单');
+        await tab.locator('.db-drawer').waitFor({state:'hidden'});
+      } else await field(tab,'当前教学班').selectOption(selected.id);
       return selected.id;
     };
     stage = '合班课结束前核对实际范围';
     const groupId = await workbench(t);
     const otherId=(await api(t,'/agent/context')).groups.find(g=>g.name===second).id;
     const live=await api(t,'/lessons/start',{groupIds:[groupId,otherId]});
+    await click(t,'小铃菜单');
     await click(t,'课堂结束');
     const pending=await read(t,'finish-preview','预览下课');
     check(pending.lessonId===live.id && pending.targets.length===2 && pending.total===4 &&
       !pending.endedAt,'下课预览未覆盖完整合班范围');
     const ended=await read(t,'finish-confirm','确认下课');
     check(ended.lessonId===live.id && ended.status==='completed' && !!ended.endedAt,'未结束目标课堂');
+    await click(t,'小铃菜单');
     await click(t,'问小铃');
     stage='使用刚结束的课次为两班拟题';
+    await click(t,'小铃菜单');
     await field(t,'任务类型').selectOption('quiz');
     await field(t,'参考来源').selectOption(live.id);
+    await click(t,'关闭菜单');
     const date=new Date(Date.now()+3*86400000).toISOString().slice(0,10);
     await fill(t,'给小铃的要求','请根据这节课拟两道题，发给电气 2401 和自动化 2402，截止时间 '+date+' 20:00。');
     const draft = await read(t,'start','生成草稿');
@@ -237,6 +262,7 @@ async page => {
     check(notices.length===1 && notices[0].kind==='class' && notices[0].groupId===groupId, '班级通知未送达');
 
     stage='仅教师本人的周报授权与暂停、恢复、取消';
+    await click(t,'小铃菜单');
     await read(t,'weekly-list','私有周报');
     const weekly=t.locator('.weekly-panel');
     await button(weekly,'授权并开启周报').waitFor();

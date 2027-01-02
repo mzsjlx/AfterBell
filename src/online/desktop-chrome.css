@@ -111,9 +111,6 @@
 .online-pc .pc-sidebar .pc-count { margin-left: auto; color: var(--hot); }
 .online-pc .pc-sidebar .pc-dot { border-radius: 100%; background: #ff890a; width: 9px; height: 9px; font-size: 0; }
 .online-pc .pc-account { flex: none; margin-top: auto; position: relative; }
-.online-pc .pc-account .pc-options { display: flex; }
-.online-pc .pc-account .pc-options button:first-child { flex: 1; }
-.online-pc .pc-account .pc-options button:last-child { width: 2.8em; padding: 0; justify-content: center; }
 .online-pc .pc-account .pc-identity > button { padding: 0 .6em; gap: .6em; margin-top: .3em; }
 .online-pc .pc-account .pc-identity > button svg { width: 1em; }
 .online-pc .pc-identity > button span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
@@ -137,7 +134,7 @@
   left: 0;
   bottom: 100%;
   width: max(100%, 220px);
-  max-height: min(62dvh, calc(100dvh - 12em));
+  max-height: calc(100dvh - 7em);
   overflow: auto;
   overscroll-behavior: contain;
   box-shadow: 0 10px 38px #2026341a, 0 1px 5px #18191b0a;
@@ -209,20 +206,16 @@
 .online-pc [data-rail="small"] .pc-brand { padding: 0; justify-content: center; position: relative; }
 .online-pc [data-rail="small"] .pc-brand strong,
 .online-pc [data-rail="small"] nav button span,
-.online-pc [data-rail="small"] .pc-options span,
 .online-pc [data-rail="small"] .pc-identity > button :is(span, svg) { display: none; }
 .online-pc [data-rail="small"] .pc-brand button { position: absolute; width: 100%; height: 100%; opacity: 0; }
 .online-pc [data-rail="small"] .pc-brand:is(:hover, :focus-within) .pc-logo { opacity: .22; }
 .online-pc [data-rail="small"] .pc-brand:is(:hover, :focus-within) button { opacity: 1; }
 .online-pc .pc-sidebar[data-rail="small"] nav button,
-.online-pc .pc-sidebar[data-rail="small"] .pc-identity > button,
-.online-pc .pc-sidebar[data-rail="small"] .pc-options button {
+.online-pc .pc-sidebar[data-rail="small"] .pc-identity > button {
   position: relative;
   justify-content: center;
   padding: 0;
   width: 100%;
 }
-.online-pc [data-rail="small"] .pc-account .pc-options { display: block; }
-.online-pc [data-rail="small"] .pc-account .pc-options button { height: 2.8em; }
 .online-pc [data-rail="small"] nav b { position: absolute; top: 3px; right: 4px; }
 .online-pc [data-rail="small"] nav .pc-count { font-size: .8em; }

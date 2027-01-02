@@ -80,7 +80,7 @@ function Directory(props: MessageProps) {
   const { route, drafts, auth } = props;
   const notices = route.messageTab === 'notifications';
   const result = useMessages<MailList>(auth, 'list', notices ?
-    {notifications:true,q:route.q,offset:route.offset,limit:PAGE_SIZE} : {});
+    {notifications:true,q:route.q,offset:route.offset,limit:PAGE_SIZE} : props.mobile ? {notifications:true,limit:1} : {});
   const { data, denied, reload, error } = result;
   useEffect(() => {
     if (denied) drafts.clear();
@@ -89,7 +89,13 @@ function Directory(props: MessageProps) {
     for (const key of drafts.keys()) {
       if (key.endsWith(':request')) continue;
       const [room, purpose] = JSON.parse(key);
-      if (purpose !== 'remind' && !rooms.has(room)) forget(drafts, room);
+      if (purpose !== 'remind' && !rooms.has(room)) {
+        // Revoked class membership also retires its unpublished posts and replies.
+        if (purpose==='post' || purpose.startsWith('reply-')) {
+          drafts.delete(key);
+          drafts.delete(key+':request');
+        } else forget(drafts, room);
+      }
     }
   }, [data, denied, drafts]);
   const leave = props.mobile && !props.rootTab && <button className="mail-return" data-trial-back="page"

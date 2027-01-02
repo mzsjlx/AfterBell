@@ -14,6 +14,9 @@ async function start(ctx: LessonContext, body: Input) {
   if (ctx.role !== 'teacher') throw new ForbiddenException();
   if (!Array.isArray(body.groupIds) || !body.groupIds.length || body.groupIds.length > 20)
     throw new BadRequestException();
+  const kind = body.kind;
+  if (kind!==undefined && (typeof kind!=='string' || !['讲授课','习题课','实验课','实践课','讨论课','其他'].includes(kind)))
+    throw new BadRequestException();
   const groupIds = [...new Set(body.groupIds.map(identifier))].sort();
   const { rows } = await db.query(`SELECT g.id,a.id AS assignment,g.offering_id,
       (clock_timestamp() AT TIME ZONE 'Asia/Shanghai')::date BETWEEN t.starts_on AND t.ends_on AS current
@@ -37,8 +40,8 @@ async function start(ctx: LessonContext, body: Input) {
       return { id: existing.id, changed: false };
     conflict('所选班级已有进行中的课堂，请先核对授课安排。');
   }
-  const { rows: [lesson] } = await db.query(`INSERT INTO lessons(workspace_id,teacher_id,expires_at)
-    VALUES ($1,$2,clock_timestamp()+${lifetime}) RETURNING id`, [workspaceId, memberId]);
+  const { rows: [lesson] } = await db.query(`INSERT INTO lessons(workspace_id,teacher_id,expires_at,launch_kind)
+    VALUES ($1,$2,clock_timestamp()+${lifetime},$3) RETURNING id`, [workspaceId, memberId, kind ?? null]);
   for (const group of rows) {
     await db.query(`INSERT INTO lesson_groups(workspace_id,lesson_id,group_id,assignment_id)
       VALUES ($1,$2,$3,$4)`, [workspaceId, lesson.id, group.id, group.assignment]);

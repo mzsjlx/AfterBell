@@ -1,9 +1,10 @@
+import {useMobileEnd} from './useMobileEnd';
 import { useState, type ReactNode } from 'react';
 import {
   Award, BookOpen, Check, ChevronRight, Download, FileSpreadsheet, ListFilter,
   MessageCircleQuestion, Printer, RefreshCw, Search, SlidersHorizontal, X,
 } from 'lucide-react';
-import { AppearanceLink, PaperSheet, PaperTop } from './MobilePaperUI';
+import { PaperSheet, PaperTop } from './MobilePaperUI';
 import { Pager } from './StudyTools';
 import type { Navigate, Route } from './study';
 import { recordStates, type LedgerDto, type LedgerRowDto } from './ledger-api';
@@ -103,6 +104,7 @@ function Weights({book,open}:{book:LedgerDto;open:()=>void}) {
 }
 
 export function MobileTeacherGrades({book,route,go,back,reload,release,exportRows,error,saving,onAppearance,preferences}:Props) {
+  useMobileEnd(reload,!!book && !saving);
   const [sheet,show] = useState<'sort'|'weights'|'export'|LedgerRowDto|undefined>(route.gradeExport && book.canEdit?'export':undefined);
   const [query,setQuery] = useState(route.q??'');
   const close = ()=>{
@@ -176,12 +178,11 @@ export function MobileTeacherGrades({book,route,go,back,reload,release,exportRow
     <div className="tg-tools">
       <button onClick={rules}><ListFilter size={17}/>计分规则</button>
       <button onClick={()=>go({...route,groupId,ledgerTab:'topics',offset:0})}><BookOpen size={17}/>知识点分析</button>
-      <button aria-label="刷新成绩" onClick={reload}><RefreshCw size={17}/></button>
+
     </div>
     {book.canEdit && <button className="tg-primary" disabled={!book.releasableIds.length || saving}
       onClick={release}>发布已确认成绩（{book.releasableIds.length} 人）</button>}
     {preferences}
-    <AppearanceLink onAppearance={onAppearance}/>
     {typeof sheet==='object' && <Individual {...{book,go}} row={sheet} dismiss={close}/>}
     {sheet==='weights' && <PaperSheet title="评分构成" dismiss={close}><Weights book={book} open={rules}/></PaperSheet>}
     {sheet==='sort' && <PaperSheet title="排序与筛选" dismiss={close}>

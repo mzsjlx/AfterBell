@@ -2,7 +2,7 @@
 // from the same MVCC snapshot even when another tab submits an answer concurrently.
 export const isSaved = `EXISTS(SELECT FROM lesson_bookmarks b WHERE b.lesson_id=l.id
   AND b.member_id=$2 AND b.saved)`;
-export const lessonKind = '(SELECT kind FROM lesson_recaps c WHERE c.lesson_id=l.id)';
+export const lessonKind = 'COALESCE((SELECT kind FROM lesson_recaps c WHERE c.lesson_id=l.id),l.launch_kind)';
 
 export function activityView(teacher: boolean) {
   return `jsonb_build_object(

@@ -1,23 +1,21 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import {
-  ArrowUp, ArrowUpRight, Bell, BellOff, ChevronDown, ChevronLeft, ChevronRight,
-  CirclePlus, CloudOff, Ellipsis, FileText, Megaphone, PenLine, Pin, RefreshCw,
-  Search, Send, Trash2, UsersRound, X, type LucideIcon,
+  ArrowUpRight, BellOff, ChevronDown, ChevronLeft, ChevronRight, Ellipsis, Megaphone,
+  PenLine, Pin, RefreshCw, Search, Trash2, UsersRound, X,
 } from 'lucide-react';
 import { DesktopMessageFace as Face } from './DesktopMessageFace';
-import { box, canNotify, forbidden, useMessages, type Detail, type MessageProps,
-  type Room, type useDraft } from './message-data';
+import { roomName } from './MobileMessageFace';
+import { messageTag, notices } from './MobileMessageRoom';
+import { box, canNotify, forbidden, useMessages, type Detail, type MessageProps } from './message-data';
 import { useMutation } from './study';
 import { Pager, Pending } from './StudyTools';
 import './desktop-message-room.css';
 
-type Item = Detail['items'][number];
 type Member = Detail['members'][number];
 type Live = MessageProps & {
   room:string; data:Detail; deny:()=>void; reload:()=>void; refreshList?:()=>void;
 };
 type Panel = 'info'|'history'|'members'|'shared';
-type Tools = readonly (readonly [LucideIcon,string,string])[];
 const local = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',
   day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
 function when(iso:string) {
@@ -57,87 +55,6 @@ function Modal({title,close,closeLabel,children,className,busy=false}:{
     <header><h3>{title}</h3><button aria-label={closeLabel} disabled={busy} onClick={close}><X/></button></header>
     {children}
   </dialog>;
-}
-
-export function DesktopEntry({draft,room,submit,replies,tools}:{
-  draft:ReturnType<typeof useDraft>;room:Room;submit:()=>void;replies:string[];tools:Tools;
-}) {
-  const [opened,show]=useState(false);
-  const text=useRef<HTMLTextAreaElement>(null);
-  const {value,error,saving}=draft;
-  function insert(content:string) {
-    const input=text.current;
-    const start=input?.selectionStart??value.length,end=input?.selectionEnd??start;
-    draft.change(value.slice(0,start)+content+value.slice(end));
-    show(false);
-    requestAnimationFrame(()=>{
-      text.current?.focus();
-      text.current?.setSelectionRange(start+content.length,start+content.length);
-    });
-  }
-  return <div className="msg-compose pmr-compose">
-    {error && <p role="alert" className="pmr-alert"><CloudOff/>{error} 消息仍在草稿中。</p>}
-    <section>
-      <button className="pmr-quick" aria-label="快捷回复与工具" aria-expanded={opened}
-        disabled={saving} onClick={()=>show(true)}><CirclePlus/>快捷回复<ChevronDown/></button>
-      <textarea ref={text} aria-label="消息内容" placeholder={room.kind==='direct'?'发消息给 '+room.title+'…':'发一条群消息…'}
-        value={value} rows={2} disabled={saving} maxLength={2000} onChange={e=>draft.change(e.target.value)}
-        onKeyDown={e=>{
-          if(e.key==='Enter' && !e.shiftKey && !e.nativeEvent.isComposing && e.nativeEvent.keyCode!==229) {
-            e.preventDefault();
-            if(!e.repeat)submit();
-          }
-        }}/>
-      <footer><small>Shift + Enter 换行</small>{value.length>=1800 && <small>{value.length} / 2000</small>}
-        <button className="pmr-send" disabled={!value.trim()||saving} onClick={submit}>
-          {saving?'发送中':error?'重试发送':'发送'}<ArrowUp/>
-        </button>
-      </footer>
-    </section>
-    {opened && <Modal title="消息工具" closeLabel="关闭工具" close={()=>show(false)} className="msg-tools pmr-tools">
-      <div>{tools.map(([Icon,label,body])=>
-        (body!=='【课堂通知】'||room.kind!=='class'||canNotify(room)) &&
-        <button key={label} disabled={saving || body.length+value.length>2000} onClick={()=>insert(body)}>
-          <Icon/>{label}
-        </button>)}</div>
-      <section><h4>快捷回复</h4><small>点击填入草稿</small></section>
-      {replies.map(reply=><button key={reply} disabled={saving || reply.length+value.length>2000}
-        onClick={()=>insert(reply)}>{reply}<Send/></button>)}
-    </Modal>}
-  </div>;
-}
-
-const notices = {notice:'班级通知',lesson:'课堂通知',task:'作业提醒',text:''};
-function headingOf(item:Item) {
-  const label=item.body.match(/^【([^】]{2,12})】(?=.+)/)?.[1];
-  return notices[item.kind] || label;
-}
-export function DesktopBubble({item,previous,mine,focused,go,user,showShared}:{
-  item:Item;previous?:Item;mine:boolean;focused:boolean;showShared:()=>void;
-} & Pick<MessageProps,'go'|'user'>) {
-  const {day,time}=when(item.createdAt);
-  const newDay=!previous||when(previous.createdAt).day!==day;
-  const compact=!!previous && previous.senderId===item.senderId && !newDay && when(previous.createdAt).time===time;
-  const tag=headingOf(item);
-  // Keep the original share prefix as part of its message when selecting or copying.
-  const prefix=tag && item.body.startsWith('【'+tag+'】')?'【'+tag+'】':'';
-  const open=!mine&&item.recipientId&&user.active?.role==='student';
-  const Icon=item.kind==='task'?Bell:item.kind==='text'?FileText:Megaphone;
-  return <>
-    {newDay && <time className="pmr-day" dateTime={item.createdAt}>{day}</time>}
-    <article data-own={mine} data-found={focused} data-grouped={compact}>
-      <Face name={item.sender} size={44}/>
-      <section>
-        {!compact && <header>{!mine && <b>{item.sender}</b>}<time dateTime={item.createdAt}>{time}</time></header>}
-        {tag?<button className="pmr-card" aria-label={open?'打开作业':'查看通知与分享'}
-          onClick={()=>open?go({page:'answer',recipientId:item.recipientId}):showShared()}>
-          {!prefix && <strong><Icon/>{tag}<ChevronRight/></strong>}
-          <p>{prefix && <strong><Icon/>{prefix}<ChevronRight/></strong>}{item.body.slice(prefix.length)}</p>
-          {open && <span>打开作业<ArrowUpRight/></span>}
-        </button>:<p className="pmr-text">{item.body}</p>}
-      </section>
-    </article>
-  </>;
 }
 
 type SideProps = {p:Live;change:(value:Panel|undefined)=>void};
@@ -188,9 +105,10 @@ function Details({p,change}:SideProps) {
     <button className="pmr-row" onClick={()=>change('history')}><Search/>查找聊天记录<ChevronRight/></button>
     <button className="pmr-row" aria-label="通知与分享" onClick={()=>change('shared')}>
       <Megaphone/>通知与分享
-      {data.items.length===data.total && <small>{data.items.filter(headingOf).length} 条</small>}
+      {data.items.length===data.total && <small>{data.items.filter(messageTag).length} 条</small>}
       <ChevronRight/>
     </button>
+    <button className="pmr-row" onClick={reload}><RefreshCw/>刷新会话</button>
     <button className="pmr-row pmr-break" aria-label="置顶会话" aria-pressed={pinned} disabled={saving}
       onClick={()=>update({pinned:!pinned})}><Pin/>置顶聊天<i/></button>
     <button className="pmr-row" aria-label="消息免打扰" aria-pressed={muted} disabled={saving}
@@ -199,7 +117,7 @@ function Details({p,change}:SideProps) {
     <button className="pmr-row pmr-danger pmr-break" disabled={saving||!lastSeq}
       onClick={()=>{fail('');setClear(lastSeq);}}><Trash2/>清空聊天记录</button>
     {user.active?.role==='student' && <button className="pmr-row"
-      onClick={()=>go({page:'research',researchTab:'ask',groupId})}><PenLine/>发起同问<ChevronRight/></button>}
+      onClick={()=>go({page:'research',researchTab:'ask',groupId,chooseResearchGroup:true})}><PenLine/>发起同问<ChevronRight/></button>}
     {canNotify(data.room) && user.active?.role==='teacher' && <button className="pmr-row"
       onClick={()=>go({page:'messages',messageTab:'notice',groupId})}><Megaphone/>发通知<ChevronRight/></button>}
     {clear!==undefined && <Modal title="清空聊天记录？" closeLabel="关闭确认" className="pmr-clear" busy={saving}
@@ -318,12 +236,12 @@ function Records({p,change,shared}:{shared:boolean}&SideProps) {
 export function DesktopMessageRoom({pager,composer,timeline,...p}:Live & {
   pager:ReactNode;composer:ReactNode;timeline:(showShared:()=>void,searching:boolean)=>ReactNode;
 }) {
-  const {route,data,back,user,reload,go}=p;
+  const {route,data,back,user,go}=p;
   const initial=route.inboxMembers?'members':route.messageTab;
   const [panel,change]=useState<Panel|undefined>(
     initial==='info'||initial==='history'||initial==='shared'||initial==='members'?initial:undefined);
   const group=data.room.kind!=='direct';
-  const {title,detail}=heading(p);
+  const title=roomName(data.room);
   const label=panel==='history'?'查找聊天记录':panel==='shared'?'通知与分享':
     panel==='members'?(group?user.active?.role==='teacher'?'班级成员':'群成员':'会话成员'):
     group?'群聊详情':'聊天详情';
@@ -334,17 +252,18 @@ export function DesktopMessageRoom({pager,composer,timeline,...p}:Live & {
   const top=!!route.offset || !!route.focusSeq;
   const original=route.inboxRecord;
   const returnToSearch=()=>change(original?.shared?'shared':'history');
-  return <div className="pmi-room" data-pmi-inspect={!!panel} onKeyDown={e=>{
+  return <div className="pmi-room msg-mobile" data-pmi-inspect={!!panel} onKeyDown={e=>{
     if (panel && e.key==='Escape' && !e.nativeEvent.isComposing && !e.currentTarget.querySelector('dialog[open]')) close();
   }}>
-    <section className="pmr-thread">
+    <section className="pmr-thread lt-room" data-page="thread">
       <header className="pmr-top">
         <button className="pmr-up" aria-label="返回" onClick={panel?close:original?returnToSearch:back}><ChevronLeft/></button>
-        <div><h2>{title}</h2><small>{detail}</small></div>
-        <button aria-label="刷新会话" title="刷新会话" onClick={reload}><RefreshCw/></button>
-        <button aria-label={panel?'在会话中查找':'查找聊天记录'} title="查找聊天记录"
-          onClick={()=>change('history')}><Search/></button>
-        <button aria-label="会话详情" title="会话详情" aria-expanded={!!panel} onClick={()=>change('info')}><Ellipsis/></button>
+        <h2 title={title}>{title}</h2>
+        <div>
+          <button aria-label={panel?'在会话中查找':'查找聊天记录'} title="查找聊天记录"
+            onClick={()=>change('history')}><Search/></button>
+          <button aria-label="会话详情" title="会话详情" aria-expanded={!!panel} onClick={()=>change('info')}><Ellipsis/></button>
+        </div>
       </header>
       {pager}
       {timeline(()=>change('shared'),panel==='history'||panel==='shared')}

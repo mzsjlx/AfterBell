@@ -1,8 +1,6 @@
-/* 012, 056, 064, 072. Share the original mobile layers, gestures and assets. */
+/* Online only. The demo keeps the original .bell-mobile welcome screen. */
 @import '../components/assistant/chat.css';
 @import '../components/assistant/bunny.css';
-@import '../components/assistant/sun-listener.css';
-@import '../nova-social.css';
 @import '../line-icons.css';
 
 .fusion-mobile[data-dock=true] .account-body:has(.live-bell) {
@@ -17,63 +15,152 @@
   width:100%;padding:0;margin:0;overflow:hidden;
 }
 .live-bell .mobile-chat-surface {
-  --nova-bg:white;--nova-ink:#1d1d20;--nova-muted:#68686f;--nova-line:#e9eaee;
-  --nova-gold:#a2541d;--nova-pet:url('../../public/student-assets/desktop/sun-poses.webp');
-  --line-icon:var(--fusion-icon);
+  --line-icon:var(--fusion-ink);--bubble:#f1efec;--outgoing:#ffedcb;--ring:#bc7939;
   padding-top:env(safe-area-inset-top,0px);
   color:var(--fusion-ink);
 }
-.live-bell .mobile-chat-surface .bell-mobile .bunny-pose {
-  background-image:url('../../public/student-assets/desktop/sun-poses.webp');
+.live-bell[data-theme=studio] .mobile-chat-surface {--bubble:#eceef1;--outgoing:#e4efff;--ring:#537bc4}
+
+/* Drawer stays outside the scrolling conversation, including during a context refresh. */
+.live-bell .bell-menu {
+  position:absolute;top:calc(13px + env(safe-area-inset-top,0px));left:16px;z-index:3;
+  width:46px;height:46px;display:grid;place-items:center;border-radius:50%;padding:0;
+  background:#fffffff2;border:1px solid #403a3314;box-shadow:0 2px 12px #231c1206;
 }
-.live-bell[data-theme=sunny] .bell-mobile .bell-bunny[data-state=listening] .bunny-pose,
-.live-bell[data-theme=sunny] .bell-mobile:has(.bell-voice[aria-pressed=true]) .bell-bunny:not([data-state=wave]) .bunny-pose {
+.live-bell dialog.bell-drawer {
+  position:fixed;inset:0 auto 0 0;width:min(86vw,330px);max-width:none;height:100%;max-height:100%;
+  margin:0;border:0;padding:0;border-radius:0 25px 25px 0;background:var(--canvas,#fff);
+  color:var(--fusion-ink);font-size:var(--fusion-size);overscroll-behavior:contain;
+}
+.live-bell .bell-drawer::backdrop {background:#15172140}
+.live-bell .bell-drawer-body {
+  min-height:100%;display:flex;flex-direction:column;
+  padding:calc(14px + env(safe-area-inset-top,0px)) 18px calc(16px + var(--fusion-safe)) max(18px,var(--fusion-gutter));
+}
+.live-bell .bell-drawer header,.live-bell .bell-course span {
+  display:flex;align-items:center;justify-content:space-between;
+}
+.live-bell .bell-drawer header {font-size:1.25em;padding-left:12px}
+.live-bell .bell-drawer button {
+  display:flex;align-items:center;justify-content:flex-start;gap:6px;min-height:48px;border-radius:14px;border:0;
+  font:inherit;font-weight:500;padding:0 12px;color:inherit;background:transparent;
+}
+.live-bell .bell-drawer button:active,.live-bell .bell-menu:active {background:var(--bubble)}
+.live-bell .bell-drawer .bell-leave {margin-top:auto;padding-left:6px;color:var(--fusion-muted)}
+.live-bell .bell-course {display:grid;gap:8px;margin:24px 0 16px}
+.live-bell .bell-course span {padding:0 12px;color:var(--fusion-muted);font-size:.875em}
+.live-bell .bell-course small {font-size:inherit}
+.live-bell .bell-course select {
+  border:0;border-radius:14px;background:var(--bubble);padding:12px;min-height:48px;width:100%;min-width:0;
+  color:inherit;font:inherit;cursor:pointer;text-overflow:ellipsis;
+}
+@media (prefers-reduced-motion:no-preference) {
+  .live-bell .bell-drawer[open] {animation:bell-slide-in var(--fusion-motion)}
+  @keyframes bell-slide-in {from{transform:translateX(-100%)}}
+}
+
+/* The mascot occupies the blank canvas until the first message, then floats above the thread. */
+.live-bell .bell-live-chat {
+  --ink:var(--fusion-ink);--width:calc(100% - 32px);
+  color:var(--ink);background:transparent;font-family:inherit;
+}
+.live-bell .bell-chat::before {display:none}
+.live-bell .bell-chat .bell-intro {--pet:clamp(78px,min(32cqw,20cqh),142px);padding:0;min-width:0}
+.live-bell .bell-chat .bell-bunny {
+  background:none;box-shadow:none;border:none;padding:0;min-height:0;
+}
+.live-bell .bell-chat .bunny-pose {background-image:url('../../public/student-assets/desktop/sun-poses.webp')}
+.live-bell[data-theme=sunny] .bell-chat .bell-bunny[data-state=listening] .bunny-pose,
+.live-bell[data-theme=sunny] .bell-chat:has(.bell-voice[aria-pressed=true]) .bell-bunny:not([data-state=wave]) .bunny-pose {
   background-image:url('../../public/student-assets/desktop/inside-poses.webp');
+  background-position:100% 0;animation:bunny-listen 2.6s ease-in-out infinite;
 }
-.live-bell .mobile-chat-surface :is(.bell-more,.bell-back) {
-  position:absolute;top:calc(12px + env(safe-area-inset-top,0px));width:43px;height:43px;
-  display:grid;place-items:center;z-index:4;background:none;box-shadow:none;
-  color:var(--fusion-icon);padding:0;
+.live-bell .bell-intro strong {margin-top:5px;font-size:1.125em;font-weight:650;padding:5px 14px}
+.live-bell .bell-live-chat[data-started=true] .bell-intro {--pet:clamp(54px,10cqh,82px);top:9px}
+.live-bell .bell-live-chat[data-started=true] .bell-intro strong {font-size:1em;margin-top:1px}
+.live-bell .bell-log {
+  --head-space:calc(clamp(54px,10cqh,82px) + 3.6em);
+  scrollbar-width:none;mask-image:linear-gradient(transparent,#0003 32px,#000 var(--head-space));
+  scroll-padding-top:var(--head-space);
 }
-.live-bell .bell-more {right:13px}
-.live-bell .bell-chat h2,.live-bell .bell-chat p {margin-block-end:0}
-.live-bell .bell-chat .bell-field textarea {border:0;border-radius:0;box-shadow:none;min-height:0;font-size:max(16px,var(--fusion-size))}
-.live-bell .bell-chat .bell-bunny,.live-bell .bell-voice,.live-bell .bell-plus {padding:0;border:none}
-.live-bell .bell-chat .bell-bunny {background:none}
-.live-bell .bell-chat .bell-choices button {box-shadow:none;}
-.live-bell .bell-chat .bell-intro {min-width:0}
-.live-bell .bell-chat .bell-intro p {overflow-wrap:anywhere;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
-.live-bell .bell-course {
-  position:absolute;z-index:3;pointer-events:auto;
-  display:grid;place-items:center;top:11px;right:55px;width:42px;height:44px;
-  color:var(--fusion-icon);cursor:pointer;
+.live-bell .bell-thread {padding:var(--head-space) 0 5px;gap:15px}
+.live-bell .bell-message {
+  border-radius:22px;padding:13px 17px;color:inherit;background:var(--bubble);
+  font-size:max(16px,var(--fusion-size));line-height:1.58;max-width:92%;user-select:text;-webkit-user-select:text;
 }
-.live-bell .bell-course select {cursor:pointer;opacity:0;position:absolute;inset:0;width:100%;height:100%;min-width:0}
-.live-bell .bell-course:focus-within {outline:2px solid #a66826;border-radius:18px}
-.live-bell .bell-evidence {margin:12px 0 0;line-height:1.65;font-size:.875em;color:var(--fusion-muted);white-space:normal}
+.live-bell .bell-user {background:var(--outgoing);max-width:82%}
+.live-bell .bell-pending {background:var(--bubble)}
+.live-bell .bell-pending i {background:var(--ring)}
+.live-bell .bell-chat .listen-copy {
+  display:flex;align-items:center;gap:4px;color:var(--fusion-muted);--line-icon:currentColor;
+  font-size:13px;min-height:36px;margin:0 0 -7px;padding:0 10px 0 0;background:none;border:0;
+}
+
+/* Suggestions are opt-in, leaving the input and voice control in the same position. */
+.live-bell .bell-compose {padding:10px 0 16px}
+.live-bell .bell-chat .bell-choices {
+  flex-direction:column;flex-wrap:nowrap;justify-content:flex-start;gap:8px;margin:0 0 12px;
+  width:100%;padding:12px;max-height:min(38cqh,255px);background:var(--bubble);border-radius:22px;
+}
+.live-bell .bell-chat .bell-choices button {
+  min-height:44px;padding:10px 14px;border-radius:12px;background:none;border:1px dashed #86837e8c;
+  color:inherit;font-size:.94em;box-shadow:none;
+}
+.live-bell .bell-chat .bell-choices button:active {background:#fff9}
+.live-bell .bell-chat .bell-field {
+  padding:4px;gap:4px;border-radius:28px;background:var(--bubble);border:0;box-shadow:none;
+}
+.live-bell .bell-chat .bell-field:focus-within {box-shadow:inset 0 0 0 1px var(--ring)}
+.live-bell .bell-chat .bell-field textarea {
+  border:0;box-shadow:none;padding:0;min-height:0;font-size:max(16px,var(--fusion-size));
+  color:inherit;caret-color:var(--ring);background:none;
+}
+.live-bell .bell-chat .bell-field textarea::placeholder {color:var(--fusion-muted)}
+.live-bell .bell-chat .bell-field button {
+  width:44px;height:44px;border:none;background:none;margin:0;padding:0;box-shadow:none;
+}
+.live-bell .bell-chat .bell-field .bell-send {
+  background:var(--ink);color:white;--line-icon:white;border-radius:50%;
+}
+.live-bell .bell-chat .bell-voice[aria-pressed=true] {
+  --line-icon:var(--ring);background:white;
+}
+.live-bell .bell-chat .bell-voice[aria-pressed=true] path {animation:none;color:inherit}
+.live-bell .bell-chat .bell-note {max-width:100%;text-align:center}
+.live-bell .bell-evidence {margin:10px 0 0;line-height:1.6;font-size:.875em;color:var(--fusion-muted);white-space:normal}
 .live-bell .bell-evidence small {font-size:13px}
-.live-bell .bell-evidence details {margin-top:7px;border-top:1px solid var(--fusion-line);padding-top:8px}
-.live-bell .bell-evidence summary {cursor:pointer;font-weight:550;color:var(--fusion-ink);min-height:30px}
+.live-bell .bell-evidence summary {cursor:pointer;font-weight:550;color:var(--fusion-ink);padding:6px 0}
 .live-bell .bell-evidence p {white-space:pre-wrap;margin:6px 0}
 .live-bell .bell-evidence button,.live-bell .bell-evidence label {display:flex;align-items:center;gap:9px;padding:9px 0;min-height:40px}
 .live-bell .bell-evidence input {width:17px;height:17px;flex:none;accent-color:var(--accent)}
-.live-bell .bell-warning {font-size:13px;line-height:1.4;color:#9f401e;max-height:4.2em;overflow:auto;text-align:center;padding:0 0 7px}
+.live-bell .bell-warning {font-size:13px;line-height:1.4;color:#9f401e;max-height:4.2em;overflow:auto;text-align:center;margin:0;padding:0 0 7px}
 .live-bell .edu-empty {margin:auto;display:grid;gap:14px;justify-items:center}
-.live-bell .mobile-chat-surface .bell-chat.bell-mobile .bell-compose {padding-bottom:16px}
-@container (height < 560px) {
-  .live-bell .mobile-chat-surface .bell-chat.bell-mobile .bell-compose {padding-bottom:7px}
-  .live-bell .mobile-chat-surface .bell-chat.bell-mobile .bell-choices {margin-bottom:8px;max-height:30cqh}
-  .live-bell .mobile-chat-surface .bell-chat.bell-mobile .bell-intro p {display:none}
+@container (height < 470px) {
+  .live-bell .bell-chat .bell-intro {--pet:60px}
+  .live-bell .bell-live-chat[data-started=true] .bell-intro {--pet:44px;flex-direction:row}
+  .live-bell .bell-log {--head-space:72px}
+  .live-bell .bell-compose {padding:5px 0 7px}
+  .live-bell .bell-chat .bell-choices {margin-bottom:8px;max-height:30cqh}
 }
-@container (height < 370px) {
-  .live-bell .mobile-viewport .mobile-chat-surface .bell-chat.bell-mobile[data-started=false] .bell-intro {padding-top:40px;--pet:min(18cqh,58px)}
-  .live-bell .mobile-viewport .mobile-chat-surface .bell-chat.bell-mobile[data-started=false] h2 {display:none}
-  .live-bell .mobile-viewport .mobile-chat-surface .bell-chat.bell-mobile .bell-choices {max-height:20cqh}
+@container (height < 300px) {
+  .live-bell .bell-chat .bell-intro {--pet:44px;flex-direction:row}
 }
-
 .live-bell .bell-steps {color:var(--fusion-ink);font-size:max(16px,var(--fusion-size));margin:16px 0 12px}
 .live-bell .bell-steps strong {display:inline-block;margin:2px 0 9px}
 .live-bell .bell-steps label {cursor:pointer;gap:5px;line-height:1.75;align-items:baseline;position:relative;padding-right:28px}
 .live-bell .bell-steps label input {position:absolute;right:2px;top:14px;margin:0}
 .live-bell .bell-steps label:has(:checked) {text-decoration:line-through;color:var(--fusion-muted)}
 .live-bell .bell-steps span {font-variant-numeric:tabular-nums}
+
+.live-bell .bell-drawer-body {min-width:0;gap:3px}
+.live-bell .bell-drawer button{gap:12px}
+.live-bell .bell-drawer .bell-new{background:var(--bubble);margin-block:12px 6px}
+.live-bell .bell-recent {min-width:0;padding:10px 0 20px}
+.live-bell .bell-recent label{display:flex;align-items:center;gap:7px;min-height:42px;padding-inline:12px;border-radius:16px;background:var(--bubble);color:var(--fusion-muted)}
+.live-bell .bell-recent input{flex:1;min-width:0;background:none;border:0;font:inherit;color:var(--fusion-ink)}
+.live-bell .bell-recent h3,.live-bell .bell-recent p{font-size:.84em;font-weight:500;margin:19px 12px 5px;color:var(--fusion-muted)}
+.live-bell .bell-recent button {font-size:.94em;min-height:42px;width:100%;text-align:left}
+.live-bell .bell-recent span{white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+.live-bell .bell-chat .bell-choices{overflow-y:auto;overscroll-behavior:contain}
+.live-bell .bell-chat .bell-course{margin:0;flex:none}
+.live-bell .bell-chat .bell-course select{background:var(--canvas);font-size:.93em}

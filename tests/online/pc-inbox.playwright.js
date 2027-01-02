@@ -125,18 +125,51 @@ async page => {
     await show(log(p),answer);
     return group;
   }
+  async function directory(p,role) {
+    stage=role+' 通讯录、加号、发现和会话草稿';
+    await p.setViewportSize({width:1051,height:889});
+    const capture=view=>p.screenshot({path:'output/playwright/messages-'+role+'-'+view+'.png',animations:'disabled'});
+    const inbox=list(p);
+    check((await inbox.locator('nav button').allTextContents()).map(t=>t.replace(/\d+\+?/g,'')).join('/')==='全部/通讯录/发现','消息导航异常');
+    await click(inbox,'通讯录');
+    await inbox.locator('.mail-heading').first().waitFor();
+    check(!await button(inbox,'系统通知').count(),'通讯录包含系统通知');
+    await click(inbox,'添加');
+    await button(inbox,'新建小组').waitFor();
+    await capture('contacts');
+    await click(inbox,'添加联系人');
+    const add=p.locator('.mail-add');
+    await fill(add,'搜索联系人',peer(role));
+    check(await add.locator('.mail-contact').count()===1,'联系人姓名查找或跨班去重异常');
+    await click(add,'返回');
+    await show(log(p),answer);
+    await read(p,mail('feed'),()=>click(list(p),'发现'));
+    check(!await button(list(p),'系统通知').count(),'发现包含系统通知');
+    await click(p,'发动态');
+    const sheet=p.locator('.moment-sheet');
+    await button(sheet,'关闭').waitFor();
+    await capture('discover');
+    await click(sheet,'关闭');
+    await click(list(p),'全部');
+    await button(list(p),'系统通知').waitFor();
+    await show(log(p),answer);
+    check(await field(room(p),'消息内容').inputValue()===draft[role],'离开会话后草稿丢失');
+    await capture('chat');
+    await p.setViewportSize(mainSize);
+  }
   async function unread(p,role) {
     stage=role+' 未读、清词与无匹配';
-    await click(list(p),'未读');
+    await click(list(p),'搜索会话');
+    await field(list(p),'筛选类型').selectOption('unread');
     await row(p,'沈知行').waitFor();
     check(await list(p).locator('.msg-preview').count()===1,'未读范围错误');
     await shoot(p,role+'-unread');
     await fill(list(p),'搜索会话或最新消息','期末安排');
-    await show(list(p),'没找到相关会话');
+    await show(list(p),'没有匹配的会话');
     await shoot(p,role+'-empty');
-    await click(list(p),'清除搜索');
+    await click(list(p),'清空搜索');
     await row(p,'沈知行').waitFor();
-    check(await button(list(p),'未读').getAttribute('aria-pressed')==='true','清词丢失未读类型');
+    check(await field(list(p),'筛选类型').inputValue()==='unread','清词丢失未读类型');
     await click(list(p),'全部');
   }
   async function conversation(p,role) {
@@ -145,6 +178,7 @@ async page => {
     stage=role+' 私信与快捷工具';
     const editor=field(room(p),'消息内容');
     await editor.fill(draft[role]);
+    await directory(p,role);
     await shoot(p,role+'-chat',student);
     check(await editor.inputValue()===draft[role],'换肤后输入丢失');
     const composing=await editor.evaluate(input=>{
@@ -160,12 +194,10 @@ async page => {
     await editor.press('Shift+Enter');
     check(!composing && (await editor.inputValue()).includes('\n'),'输入法或换行意外发送');
     await editor.fill(draft[role]);
-    await click(room(p),'快捷回复与工具');
-    const modal=p.getByRole('dialog',{name:'消息工具'});
-    await modal.waitFor();
-    check(await p.locator('dialog.msg-tools > div button').count()===4,'工具入口数量异常');
+    await click(room(p),'更多功能');
+    check(await room(p).locator('.chat-tray button').count()===4,'聊天工具入口数量异常');
     await shoot(p,role+'-tools');
-    await click(modal,'关闭工具');
+    await click(room(p),'更多功能');
     if(student) await unread(p,role);
     check(await editor.inputValue()===draft[role],'筛选或工具覆盖编辑内容');
     stage=role+' 班群消息';
@@ -195,7 +227,7 @@ async page => {
     await click(side(p),target);
     await click(side(p),'发私信');
     await show(log(p),answer);
-    check(await row(p,peer(role)).getAttribute('aria-pressed')==='true' &&
+    check(await row(p,peer(role)).getAttribute('aria-current')==='true' &&
       await editor.inputValue()===draft[role],'从群成员打开的私信身份或班级不符');
     await click(room(p),'返回');
     await show(log(p),notice);
@@ -257,7 +289,8 @@ async page => {
 
   async function studentActions(s,group) {
     stage='班群发起同问、匿名和返回';
-    const data=await read(s,'/community/research-questions',()=>click(list(s),'发起同问'));
+    await click(room(s),'会话详情');
+    const data=await read(s,'/community/research-questions',()=>click(side(s),'发起同问'));
     check(data.groupId===group.groupId,'同问丢失班级');
     const ask=s.locator('.prf-ask');
     await fill(ask,'知识点','一阶暂态');
@@ -311,6 +344,7 @@ async page => {
 
   async function compose(t) {
     stage='新建小组、筛选成员与取消';
+    await click(list(t),'添加');
     await click(list(t),'新建小组');
     const panel=t.locator('.pmc');
     await click(panel,course);
@@ -322,7 +356,8 @@ async page => {
     await click(panel,'返回');
     await show(log(t),notice);
     stage='班级通知与预览';
-    await click(list(t),'发通知');
+    await click(room(t),'会话详情');
+    await click(side(t),'发通知');
     await click(panel,course);
     const body='明天 14:00 在实验楼 B204 做 RC 阶跃响应实验，请提前读完实验讲义第 3 页。';
     await fill(panel,'通知内容',body);
@@ -396,7 +431,9 @@ async page => {
     check(await log(s).locator('article').count()===1,'未仅保留新消息');
     check(await field(room(s),'消息内容').inputValue()==='保留我的未发草稿','清空会话影响草稿');
     await t.bringToFront();
-    await click(room(t),'刷新会话');
+    await click(room(t),'会话详情');
+    await click(side(t),'刷新会话');
+    await click(side(t),'关闭详情');
     await show(log(t),notice);
     check(await log(t).locator('article').count()===4,'清空影响其他成员');
   }
@@ -405,7 +442,9 @@ async page => {
     stage='小铃预览、核对与定向私信';
     await t.bringToFront();
     await click(nav(t),'小铃');
+    await click(t,'小铃菜单');
     await field(t,'当前教学班').selectOption(group.groupId);
+    if(!await t.locator('.db-drawer').isVisible()) await click(t,'小铃菜单');
     await click(t,'审批执行');
     await click(t,'定向私信');
     const targets=['沈知行','谢明川'];
@@ -432,7 +471,8 @@ async page => {
 
   async function changedRoster(s,t,group) {
     stage='通知预览后退课必须重新核对';
-    await click(list(t),'发通知');
+    await click(room(t),'会话详情');
+    await click(side(t),'发通知');
     const panel=t.locator('.pmc');
     await click(panel,course);
     const text='实验分组调整后再通知。';
@@ -480,7 +520,7 @@ async page => {
     await changedRoster(s,t,teacherGroup);
     check(pictures.size===80,'实拍数 '+pictures.size+'/80');
     check(!issues.length,issues[0]);
-    return 'PC07-D 双主题 30 个状态共 80 张，私信与班群六尺寸。检索词与定位返回、开关失败重试、中文组词与换行、成员私信及返回、未读与无匹配、清空取消及保留新消息、通知定位、班群同问、失败重试、小组选择、班级通知预览后退课阻断、两人催交与小铃按名单投递通过。';
+    return 'PC07-D 双主题 30 个状态共 80 张，私信与班群六尺寸，另有批注尺寸 6 张，通讯录、添加联系人、发现和草稿返回通过。检索词与定位返回、开关失败重试、中文组词与换行、成员私信及返回、未读与无匹配、清空取消及保留新消息、通知定位、班群同问、失败重试、小组选择、班级通知预览后退课阻断、两人催交与小铃按名单投递通过。';
   } catch(error) {
     throw Error('PC07-D · '+issues.slice(0,1).join('/')+' · '+stage+' · '+action+' · '+error.name+' · '+error.stack?.match(/<anonymous>:\d+:\d+/g)?.join(' '));
   } finally {

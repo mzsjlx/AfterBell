@@ -21,7 +21,7 @@ export function useRecap(room:RecapRoom) {
   const recap=lesson.activity.recap;
   const revision=recap?.revision ?? 0;
   const text=draft?.text ?? recap?.summary ?? '';
-  const kind=draft?.kind || recap?.kind || classKinds[0];
+  const kind=draft?.kind || recap?.kind || lesson.kind || classKinds[0];
   const dirty=!!draft && (text.trim()!==recap?.summary || kind!==recap?.kind);
   const stale=dirty && draft.revision!==revision;
   const [review,open]=useState(false);

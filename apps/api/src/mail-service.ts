@@ -2,11 +2,12 @@ import { BadRequestException, ForbiddenException, NotFoundException } from '@nes
 import { AcademicContext as Context, identifier, Input, label, numberIn, page } from './academic-context';
 import { AuthError, digest } from './auth-store';
 import { flag, teacher, text } from './paper-bank';
+import { feed } from './mail-feed';
 import { classes, directThread, requireRoom, roomKey, rooms, teamThread, type Room } from './mail-rooms';
 import type { MailDetailDto, MailListDto, ReminderTargetDto } from './mail-types';
 
-export const mailReads=['message-list','message-detail','message-preview'];
-export const mailWrites=['message-team','message-send','message-update','message-remind'];
+export const mailReads=['message-feed','message-list','message-detail','message-media','message-preview'];
+export const mailWrites=['message-post','message-like','message-remove','message-team','message-send','message-update','message-remind'];
 
 // Only structured notifications in the caller's current rooms. A text prefix
 // or a mention never turns a chat message into an official notification.
@@ -48,7 +49,7 @@ async function detail(ctx:Context,entry:Room,input:Input):Promise<MailDetailDto>
   const {thread,group,info:room,people,cleared}=entry;
   const {rows:[result]}=await ctx.db.query(`
     WITH visible AS (
-      SELECT m.id,m.seq,m.member_id AS "senderId",m.body,m.kind,m.created_at AS "createdAt",
+      SELECT m.id,m.seq,m.member_id AS "senderId",m.body,m.kind,m.media_type AS "mediaType",m.created_at AS "createdAt",
         CASE WHEN m.member_id=$2 THEN NULL ELSE m.recipient_id END AS "recipientId",t.assignment_id AS "assignmentId"
       FROM mail_messages m LEFT JOIN assignment_recipients r ON r.id=m.recipient_id
         LEFT JOIN assignment_targets t ON t.id=r.target_id
@@ -96,7 +97,9 @@ async function createTeam(ctx:Context,input:Input,replay?:Input) {
 
 async function update(ctx:Context,entry:Room,input:Input) {
   const {info,revision}=entry;
-  if (['pinned','muted','readSeq','clearSeq'].every(key=>input[key]===undefined)) throw new BadRequestException();
+  if (['pinned','muted','readSeq','clearSeq','contact'].every(key=>input[key]===undefined)) throw new BadRequestException();
+  if (input.contact!==undefined && info.kind!=='direct') throw new BadRequestException();
+  const contact=input.contact===undefined?!!info.contact:flag(input.contact);
   const seq=(key:string)=>{
     if (input[key]===undefined) return 0;
     const value=numberIn(input[key],0,2147483647);
@@ -107,9 +110,9 @@ async function update(ctx:Context,entry:Room,input:Input) {
   const cleared=Math.max(entry.cleared,seq('clearSeq'));
   const read=Math.max(entry.read,cleared,seq('readSeq'));
   const pinned=flag(input.pinned??info.pinned),muted=flag(input.muted??info.muted);
-  if (read!==entry.read || cleared!==entry.cleared || pinned!==info.pinned || muted!==info.muted)
-    await ctx.db.query(`INSERT INTO mail_states(workspace_id,member_id,room,revision,read_seq,clear_seq,pinned,muted)
-      VALUES ($1,$2,$3,$4,$5,$6,$7,$8)`,[ctx.workspaceId,ctx.memberId,info.room,revision+1,read,cleared,pinned,muted]);
+  if (read!==entry.read || cleared!==entry.cleared || pinned!==info.pinned || muted!==info.muted || contact!==!!info.contact)
+    await ctx.db.query(`INSERT INTO mail_states(workspace_id,member_id,room,revision,read_seq,clear_seq,pinned,muted,contact)
+      VALUES ($1,$2,$3,$4,$5,$6,$7,$8,$9)`,[ctx.workspaceId,ctx.memberId,info.room,revision+1,read,cleared,pinned,muted,contact]);
   return {room:info.room,seq:read};
 }
 
@@ -161,13 +164,45 @@ async function remind(ctx:Context,input:Input,send:boolean,replay?:Input) {
   return {sent:items.length,scope};
 }
 
+async function attachment(ctx:Context,input:Input) {
+  const {media,mediaType}=input;
+  if (media===undefined && mediaType===undefined)
+    return {body:text(input.body,2000,true).trim(),format:null,bytes:null};
+  if (input.body!==undefined || (input.kind??'text')!=='text' || typeof media!=='string' ||
+      media.length>699052 || typeof mediaType!=='string') throw new BadRequestException();
+  const bytes=Buffer.from(media,'base64');
+  if (bytes.length>524288 || bytes.length<16 || bytes.toString('base64')!==media) throw new BadRequestException();
+  const {fileTypeFromBuffer}=await import('file-type');
+  const ext=(await fileTypeFromBuffer(bytes).catch(()=>undefined))?.ext;
+  const photo=mediaType==='image/jpeg' && ext==='jpg' && bytes.readUInt16BE(bytes.length-2)===0xffd9;
+  const opus=bytes.subarray(0,4096).includes('OpusHead');
+  const voice=(mediaType==='audio/webm' && ext==='webm' && opus) ||
+    (mediaType==='audio/ogg' && ext==='opus' && opus) ||
+    (mediaType==='audio/mp4' && (ext==='mp4'||ext==='m4a') && bytes.includes('soun'));
+  if (!photo && !voice) throw new BadRequestException();
+  // The workspace write lock also serializes quota checks across senders.
+  const {rows:[usage]}=await ctx.db.query(`SELECT sum(octet_length(media)) AS total
+    FROM mail_messages WHERE workspace_id=$1 AND media_type IS NOT NULL`,[ctx.workspaceId]);
+  if (Number(usage.total)+bytes.length>512*1024*1024)
+    throw new AuthError('FILE_LIMIT','聊天附件空间不足，请联系管理员。',413);
+  return {body:photo?'[图片]':'[语音]',format:mediaType,bytes};
+}
+
 export async function mail(ctx:Context,action:string,input:Input,replay?:Input) {
+  if (['message-feed','message-post','message-like','message-remove'].includes(action)) return feed(ctx,action,input,replay);
   if (action==='message-list') return list(ctx,input);
   if (action==='message-team') return createTeam(ctx,input,replay);
   if (action==='message-remind' || action==='message-preview') return remind(ctx,input,action==='message-remind',replay);
   const entry=await requireRoom(ctx,input.room);
   if (action==='message-detail') return detail(ctx,entry,input);
   const {info,group,thread}=entry;
+  if (action==='message-media') {
+    const {rows:[file]}=await ctx.db.query(`SELECT media_type,media FROM mail_messages
+      WHERE workspace_id=$1 AND thread=$2 AND id=$3 AND seq>$4 AND created_at>=$5 AND media_type IS NOT NULL`,
+      [ctx.workspaceId,thread,identifier(input.id),entry.cleared,group.me.since]);
+    if (!file) throw new NotFoundException();
+    return {mediaType:file.media_type as string,media:(file.media as Buffer).toString('base64')};
+  }
   if (action==='message-update') return replay??update(ctx,entry,input);
   if (action!=='message-send') throw new NotFoundException();
   const kind=input.kind??'text';
@@ -175,8 +210,9 @@ export async function mail(ctx:Context,action:string,input:Input,replay?:Input) 
   if (kind!=='text' && (info.kind!=='class' || ctx.role!=='teacher' || !group.me.publish))
     throw new ForbiddenException();
   if (replay) return replay;
-  const {rows:[row]}=await ctx.db.query(`INSERT INTO mail_messages(workspace_id,member_id,thread,seq,group_id,body,kind)
-    SELECT $1,$2,$3,coalesce(max(seq),0)+1,$4,$5,$6 FROM mail_messages WHERE workspace_id=$1 AND thread=$3
-    RETURNING seq`,[ctx.workspaceId,ctx.memberId,thread,group.id,text(input.body,2000,true).trim(),kind]);
+  const {body,format,bytes}=await attachment(ctx,input);
+  const {rows:[row]}=await ctx.db.query(`INSERT INTO mail_messages(workspace_id,member_id,thread,seq,group_id,body,kind,media_type,media)
+    SELECT $1,$2,$3,coalesce(max(seq),0)+1,$4,$5,$6,$7,$8 FROM mail_messages WHERE workspace_id=$1 AND thread=$3
+    RETURNING seq`,[ctx.workspaceId,ctx.memberId,thread,group.id,body,kind,format,bytes]);
   return {room:info.room,seq:row.seq};
 }

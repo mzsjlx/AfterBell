@@ -30,7 +30,12 @@ async page => {
     await p.goto(origin);
     await field(p, '账号').waitFor();
     assert(!await button(p,'验证码登录').count(), 'Wrong login channel');
-    if (theme === 'studio') await click(p,'切换外观');
+    if (theme === 'studio') await p.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
     const res = await page.request.post(origin + '/__browser-inbox', {headers:{'x-test-inbox':user}});
     assert(res.ok(), 'Private fixture unavailable');
     await field(p,'账号').fill(user);
@@ -144,6 +149,7 @@ async page => {
 
     await course(teacher);
     await click(teacher,'开始上课');
+    await click(teacher,'确认开课');
     const code = (await teacher.locator('[data-lesson-code]').innerText()).replace(/\s/g,'');
     assert(/^\d{4}$/.test(code), 'Check-in unavailable');
     await course(student);

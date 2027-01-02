@@ -136,12 +136,9 @@ function Archive(props:Props) {
           return <div className="psj-row" key={item.id}>
             <button type="button" className="psj-record" data-lesson={item.id}
               aria-label={['查看课堂记录',stamp.day,stamp.time,group.name,group.groupName,lecture(group),topic(group)].join(' ')}
-              title={item.preview || '老师还未发布小结'} onClick={()=>read(item)}>
+              title={stamp.time+' '+group.groupName+'\n'+(item.preview || '老师还未发布小结')} onClick={()=>read(item)}>
               <time dateTime={item.startedAt}>{stamp.short}</time><span>{lecture(group)}</span>
-              <div><strong>{topic(group)}</strong>
-                <small>{[!groupId && group.groupName,stamp.time,duration(item),'资料 '+(item.materialCount ?? '—'),
-                  '巩固 '+(item.taskCount ?? '—'),!!item.score && bonus(item.score)].filter(Boolean).join('  ·  ')}</small>
-              </div>
+              <strong>{topic(group)}</strong>
               <ChevronRight/>
             </button>
             <button type="button" className="psj-bookmark" aria-pressed={item.saved} disabled={saving}

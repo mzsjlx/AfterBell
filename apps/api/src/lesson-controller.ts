@@ -130,7 +130,7 @@ export class LessonController {
     '学生查已下课时可传 journal=true，附小结节选、本人出勤与互动分、指定班或首个可见班的资料与练习数量。',
     '开课教师查已下课时可传 teaching=true，附开课时讲次、同频、待跟进疑问与符合筛选条件的统计。',
     'watch 传 lessonId 和已读 version，变更或约 4 秒后返回本身份最新快照，重连可直接续读。',
-    'start 提交同一学期开课下的 groupIds。check-in 传 lessonId、四位字符串 code。',
+    'start 提交同一学期开课下的 groupIds，可选 kind 记录开课课型。check-in 传 lessonId、四位字符串 code。',
     'command 使用 lessonId、command。教师可提交原 version。approve、reject、mark 需 memberId，mark 另传 status。',
     'interact 传 lessonId、action。launch 使用 kind 和 prompt。raise、call、answer、collect 按 activityId 操作。',
     'withdraw、approve、confirm 和 evaluate 使用 responseId 与 revision。首次 answer 或 recap 传 revision=0。',

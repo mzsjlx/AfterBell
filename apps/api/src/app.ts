@@ -69,8 +69,10 @@ export async function createApp(config: AppConfig) {
   app.use(traceRequest);
   // A named wrapper keeps Nest's default JSON parser registered for other routes.
   const parsePaper = json({ limit: '3mb' });
-  app.use(['/papers','/grades'], function paperBody(req: Request, res: Response, next: NextFunction) {
-    parsePaper(req, res, error => {
+  const parseMessage = json({ limit: '700kb' });
+  app.use(['/papers','/grades','/community/message-send'], function appBody(req: Request, res: Response, next: NextFunction) {
+    const parse = req.originalUrl.startsWith('/community/') ? parseMessage : parsePaper;
+    parse(req, res, error => {
       if (!error) return next();
       next(error.status === 413 ? new PayloadTooLargeException() : new BadRequestException());
     });

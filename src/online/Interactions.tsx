@@ -208,7 +208,7 @@ function paceText(stats?: Feedback) {
     : paceOptions.map(([key, label]) => label + ' ' + stats[key] + ' 人').join(' · ');
 }
 
-function Discussion({ lesson, teacher, saving, interact }: Panel) {
+function Discussion({ lesson, teacher, saving, interact,questionsOnly }: Panel & {questionsOnly?:boolean}) {
   const { activity } = lesson;
   const round = currentRound(activity);
   const stats = activity.feedback.find(f => f.round === round);
@@ -222,7 +222,7 @@ function Discussion({ lesson, teacher, saving, interact }: Panel) {
   const questions = activity.questions.filter(q => !unresolved || !q.resolved).sort((a, b) => b.votes - a.votes);
   return <>
     <div className="ia-column">
-      <section className="ia-card">
+      {!questionsOnly && <section className="ia-card">
         <div className="ia-heading"><strong>课堂节奏</strong><small>{round ? '第 ' + round + ' 轮' : '课前'}</small></div>
         {teacher || !live ? answered && stats ? paceOptions.map(([pace, label]) =>
           <div key={pace} className="ia-bar">
@@ -231,7 +231,7 @@ function Discussion({ lesson, teacher, saving, interact }: Panel) {
           <div className="ia-actions ia-pace">{paceOptions.map(([pace, label]) =>
             <button type="button" key={pace} className="ia-button" disabled={saving} aria-pressed={stats?.mine === pace}
               onClick={() => interact('pace', { round, pace })}>{label}</button>)}</div>}
-      </section>
+      </section>}
       {!teacher && live && <section className="ia-card">
         <div className="ia-heading"><strong>向老师提问</strong><small>{text.length} / 500</small></div>
         <textarea value={text} aria-label="我的问题" maxLength={500} readOnly={saving} rows={3}
@@ -243,7 +243,7 @@ function Discussion({ lesson, teacher, saving, interact }: Panel) {
       </section>}
     </div>
     <section className="ia-card">
-      <div className="ia-heading"><strong>课堂疑问 · {questions.length}</strong>
+      <div className="ia-heading"><strong>{questionsOnly?'课堂疑问':'课堂疑问 · '+questions.length}</strong>
         <button type="button" aria-pressed={unresolved} className="ia-control" onClick={() => filter(!unresolved)}>
           {unresolved ? '查看全部' : '只看待讲'}</button>
       </div>
@@ -299,7 +299,7 @@ export function summarise(lesson: Lesson) {
 function Recap({ lesson, teacher, saving, interact, links, mobile }: Panel & { links: ReactNode; mobile?: boolean }) {
   const { recap, saved, score } = lesson.activity;
   const [draft, write] = useDraft(lesson.id + ':recap');
-  const kind = draft?.kind || recap?.kind || classKinds[0];
+  const kind = draft?.kind || recap?.kind || lesson.kind || classKinds[0];
   const revision = recap?.revision || 0;
   const text = draft?.text ?? recap?.summary ?? '';
   const stale = !!draft && draft.revision !== revision;
@@ -391,7 +391,7 @@ export function Interactions(props: Panel & {
     if (active === 'hand') return <MobileHand {...props} feedback={()=>choose('feedback')}
       composer={<Compose {...props} kind="hand"/>}
       response={(reply,closed,number)=><Response key={reply.id} {...props} {...{reply,closed,number}} ended={!!lesson.endedAt}/>}/>;
-    const discussion=<Discussion {...props} saving={props.saving || (!teacher && lesson.status!=='present')}/>;
+    const discussion=<Discussion {...props} questionsOnly={active==='recap'} saving={props.saving || (!teacher && lesson.status!=='present')}/>;
     if (active==='feedback') return <div className="md-panel">
       <div className="dl-row"><h2>课堂反馈</h2>
         <button type="button" className="dl-link" onClick={()=>choose('hand')}><Hand size={17}/>抢答</button>

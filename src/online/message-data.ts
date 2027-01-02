@@ -81,7 +81,7 @@ export function useDraft({ drafts, auth }: MessageProps, key: string, initial = 
 
 // Refetch in the foreground. Abort old reads on navigation, manual refresh or
 // mutation so late responses cannot restore a cleared or inaccessible room.
-export function useMessages<T>(auth: Controls, name: 'list' | 'detail', body: object) {
+export function useMessages<T>(auth: Controls, name: 'list' | 'detail' | 'feed', body: object) {
   const key = JSON.stringify([name, body]);
   const [version, refresh] = useState(0);
   const [state, set] = useState<{ key: string; data?: T; error?: string; denied?: boolean }>({ key: '' });
@@ -112,7 +112,7 @@ export function useMessages<T>(auth: Controls, name: 'list' | 'detail', body: ob
         loading = false;
         if (!signal.aborted) timer = window.setTimeout(() => {
           if (!document.hidden) void load();
-        }, 5000);
+        }, method==='feed' && params.offset ? 60000 : 5000);
       }
     }
     function resume() { if (!document.hidden) void load(); }

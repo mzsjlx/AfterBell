@@ -2,6 +2,38 @@ import assert from 'node:assert/strict';
 import { test } from 'node:test';
 import { generateReply, modelMode } from '../dist/agent-model.js';
 import { redactAgentText } from '../dist/agent-source.js';
+import { fileTypeFromBuffer } from 'file-type';
+import { slideText } from '../dist/agent-pptx.js';
+import { deck } from './agent-slides.mjs';
+
+test('P10 课堂 PPTX 按演示顺序提取可见页，排除隐藏页、未引用页和讲者备注',async()=>{
+  const file=deck();
+  assert.equal((await fileTypeFromBuffer(file)).ext,'pptx');
+  assert.equal(await slideText(file),'电阻与电流\nR & I');
+  assert.equal(await slideText(file,2),'电阻');
+});
+
+test('P10 损坏、异常或超出限制的 PPTX 不会进入模型',async()=>{
+  assert.equal(await slideText(Buffer.from('非课件')),'');
+  assert.equal(await slideText(deck('A'.repeat(2*1024*1024))),'');
+  assert.equal(await slideText(deck('测试',{'ppt/slides/slide2.xml':'<!DOCTYPE a [<!ENTITY b "x">]><a>&b;</a>'})), '');
+  assert.equal(await slideText(deck('测试',{'ppt/slides/slide2.xml':'<wrong>'})), '');
+});
+
+test('P10 本节课模板围绕课件、快问和互动出题，不拿人数或节奏当知识点',async t=>{
+  const fetch=provider(t);
+  delete process.env.AGENT_MODEL_MODE;
+  const lesson={...quiz,title:'实验方法 · 2027年1月1日',label:'本节课参考 1 份课件、1 轮快问、1 轮互动'};
+  const pace='【节奏】太快 2\n【参与】第1轮快问，共 19 人';
+  const result=await generateReply({...lesson,text:'【快问】为什么要使用对照组？\n【互动】怎样排除其他影响因素？\n【幻灯片】控制变量法。\n'+pace});
+  assert.match(result.questions[0].prompt,/控制变量法/);
+  assert.match(result.questions[1].prompt,/对照组/);
+  assert.match(result.questions[1].prompt,/其他影响因素/);
+  const fallback=await generateReply({...lesson,text:pace,label:'本节课仅有课程主题'});
+  assert.match(fallback.questions[0].prompt,/实验方法/);
+  assert.doesNotMatch(JSON.stringify([result,fallback]),/太快|19 人|2027年/);
+  assert.equal(fetch.mock.callCount(),0);
+});
 
 const quiz = { kind:'quiz', prompt:'按资料设计两道题', title:'大学语文 · 叙述视角',
   text:'第一人称叙述使读者更贴近叙述者的感受。观察范围会受到限制。',

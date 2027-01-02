@@ -1,8 +1,9 @@
+import { useMobileEnd } from './useMobileEnd';
 import { useState, type CSSProperties, type ReactNode } from 'react';
 import { BookOpen, ChevronRight, Layers, Plus, RefreshCw, Search, SlidersHorizontal, Users } from 'lucide-react';
 import type { ReviewRoster, ReviewRow } from './grade-api';
 import type { Assignment } from './paper-api';
-import { AppearanceLink, IssuedOriginal, PaperSheet, PaperTop } from './MobilePaperUI';
+import { IssuedOriginal, PaperSheet, PaperTop } from './MobilePaperUI';
 import { ReviewPhoto, reviewLabel } from './ReviewPhoto';
 import { useAcademic, type Route } from './study';
 import { PAGE_SIZE, Pager, Pending } from './StudyTools';
@@ -87,13 +88,11 @@ function Tools({ props, rows }: { props: Props; rows: ReviewRow[] }) {
     <button className="ri-more" type="button" onClick={() => show(true)}>更多操作</button>
     {open && <PaperSheet title="更多操作" dismiss={() => show(false)}>
     <div className="mp-tools ri-tools">
-    <button type="button" onClick={reload} aria-label="刷新批阅"><RefreshCw size={15}/>刷新</button>
     <button type="button" onClick={() => go({ ...route, reviewPeople: true, offset: 0 })}><Users size={15}/>按人查看</button>
     <button type="button" disabled={!rows.length} onClick={() => start({ items: rows, source: 'ai' })}>
       <Layers size={15}/>批量采纳</button>
     {route.assignmentId && <button type="button" onClick={() => go({ page: 'issued', assignmentId: route.assignmentId,
       groupId: route.groupId })}>发放详情</button>}
-    <AppearanceLink onAppearance={() => {show(false); onAppearance?.();}}/>
     </div></PaperSheet>}
   </>;
 }
@@ -241,6 +240,7 @@ function Queue(props: Props) {
 }
 
 export function MobileReviewInbox(props: Props) {
+  useMobileEnd(props.reload);
   const { route, data } = props;
   const single = route.assignmentId && data.items.length &&
     data.items.every(row => row.groupId === data.items[0].groupId);

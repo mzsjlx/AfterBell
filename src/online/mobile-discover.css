@@ -1,0 +1,35 @@
+.msg-mobile .moments{padding:14px 18px 32px;color:var(--fusion-ink)}
+[data-theme=studio] .msg-mobile .moments{padding-inline:0}
+.msg-mobile .moments .sun-letter-pic{align-self:flex-start;width:40px;height:40px;font-size:16px;display:grid;place-items:center;background:#e2edfa;color:#395581;flex:none}
+.msg-mobile .moment-new,.msg-mobile .moment{display:flex;align-items:center;gap:12px}
+.msg-mobile .moment-new{width:100%;text-align:left;padding:3px 0 14px;color:var(--fusion-muted);border-bottom:1px solid var(--line)}
+.msg-mobile .moment-new span:nth-child(2){font-weight:400;flex:1}
+.msg-mobile .moment-new svg{color:var(--fusion-ink);margin-right:6px}
+.msg-mobile .moment{padding:18px 0 4px;align-items:flex-start}
+.msg-mobile .moment+.moment{border-top:1px solid var(--line)}
+.msg-mobile .moment>div{flex:1;min-width:0;overflow-wrap:anywhere}
+.msg-mobile .moment strong{font-weight:620;line-height:1.36}
+.msg-mobile .moment small,.msg-mobile .moment-replies time{display:block;color:var(--fusion-muted);font-size:.8em;line-height:1.5;margin-top:2px}
+.msg-mobile .moment p,.msg-mobile .moment-replies p{line-height:1.62;margin:9px 0 0;white-space:pre-wrap;overflow-wrap:anywhere}
+.msg-mobile .moment-actions{display:flex;align-items:center;justify-content:flex-end;gap:12px;flex-wrap:wrap}
+.msg-mobile .moment-actions button,.msg-mobile .moment-replies button{min-height:44px;min-width:44px;display:flex;justify-content:center;align-items:center;gap:5px;color:var(--fusion-muted);font-size:.86em;font-weight:400}
+.msg-mobile .moment-actions button[aria-pressed=true]{color:#bd532f}
+.msg-mobile .moment-actions .moment-delete{margin-right:auto;justify-content:start}
+.msg-mobile .moment-empty{display:flex;flex-direction:column;align-items:center;color:var(--fusion-muted);margin:8vh auto 24px;gap:12px;font-size:.94em}
+.msg-mobile .moment-empty i{width:95px;aspect-ratio:1}
+.msg-mobile .moment-sheet{padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+.msg-mobile .moment-target,.msg-mobile .moment-submit,.msg-mobile .moment-replies article>div{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.msg-mobile .moment-target{width:100%;min-height:54px;border-top:1px solid var(--line);text-align:left}
+.msg-mobile .moment-target span,.msg-mobile .moment-submit span{color:var(--fusion-muted);font-size:.85em;overflow-wrap:anywhere}
+.msg-mobile .moment-submit button{background:#ffcf64;color:#432c10;border-radius:22px;min-height:44px;padding:0 23px;font-weight:580;flex:none}
+[data-theme=studio] .msg-mobile .moment-submit button{background:var(--nova-ink);color:white}
+.msg-mobile .moment-sheet textarea{font:inherit;width:100%;resize:vertical;max-height:33dvh;border:0;background:var(--nova-panel);border-radius:16px;padding:14px;margin:8px 0 12px;line-height:1.62;color:inherit}
+.msg-mobile .moment-replies{max-height:33dvh;overflow-y:auto;overscroll-behavior:contain}
+.msg-mobile .moment-replies .moment-empty{margin:22px auto}
+.msg-mobile .moment-replies time{margin-right:auto}
+.msg-mobile .moment-replies article{padding:12px 0}
+.msg-mobile .moment-replies article+article{border-top:1px solid var(--line)}
+.msg-mobile .moment-replies button{min-height:32px}
+.msg-mobile .moment-retry{min-height:50px;color:var(--fusion-ink)}
+
+.msg-mobile .moment > :first-child{align-self:flex-start}

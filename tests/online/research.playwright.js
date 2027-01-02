@@ -44,7 +44,12 @@ async page => {
       });
       await tab.goto(origin);
       await click(tab, '密码登录');
-      if (studio) await click(tab, '切换外观');
+      if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
       await fill(tab, '账号', identity);
       await fill(tab, '密码', proof);
       await field(tab, '已阅读并同意体验须知').check();
@@ -80,15 +85,24 @@ async page => {
   const perform = async (tab, action, trigger, expected) => {
     const path = action.startsWith('/') ? action : '/community/research-' + action;
     const [response] = await Promise.all([
-      tab.waitForResponse(r => r.url() === origin + path && r.request().method() === 'POST'),
+      // The class hub also requests a one-item preview. Only consume the opened library.
+      tab.waitForResponse(r => r.url() === origin + path && r.request().method() === 'POST' &&
+        (path!=='/materials/list' || r.request().postDataJSON().limit>1)),
       typeof trigger === 'string' ? click(tab, trigger) : trigger(),
     ]);
     check(expected ? response.status() === expected : response.ok(), action + ' 返回 ' + response.status());
     return response;
   };
+  const toEnd = tab => () => tab.locator('.account-body').evaluate(view=>{
+    document.activeElement?.blur();
+    const scroller=view.closest('[data-dock=true]')?view:document.scrollingElement;
+    scroller.scrollTop=scroller.scrollHeight;
+    view.dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true}));
+  });
   const read = async (tab, action, trigger) => (await perform(tab, action, trigger)).json();
 
   const group = async tab => {
+    if (tab.viewportSize().width < 1024) await click(tab,'我的');
     const data = await read(tab,'projects','实验与研学');
     const id = data.groups.find(g=>g.name==='电气 2401')?.id;
     check(!!id,'找不到目标班级');
@@ -207,7 +221,12 @@ async page => {
     await field(s,'匿名提问').check();
     const original = await s.locator('main').getAttribute('data-theme');
     for (const theme of [original==='sunny'?'studio':'sunny',original]) {
-      await click(s,'切换外观');
+      await s.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
       step='检查提问页换肤 '+theme;
       await s.locator('main[data-theme="'+theme+'"]').waitFor();
       step='核对提问内容与匿名设置';
@@ -217,7 +236,7 @@ async page => {
     await read(s,'post','发布问题');
     step='检查发布后的提问';
     await show(s,body);
-    const fresh=await read(peer,'questions','刷新研学');
+    const fresh=await read(peer,'questions',toEnd(peer));
     check(fresh.questions.length===1 && fresh.questions[0].author==='匿名同学' && !fresh.questions[0].mine,'匿名身份错误');
     await peer.getByText(body,{exact:true}).click();
     await read(peer,'vote','同问 0');
@@ -236,7 +255,12 @@ async page => {
     const reply='保证仪器、时间与测量高度一致，再多次测量取平均值。';
     await fill(t,'教师解答',reply);
     for (const theme of ['sunny','studio']) {
-      await click(t,'切换外观');
+      await t.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
       await t.locator('main[data-theme="'+theme+'"]').waitFor();
       check(await field(t,'教师解答').inputValue()===reply,'教师解答换肤丢失草稿');
       await shot(t,(theme==='sunny'?'sunny-':'')+'mentor',390);
@@ -256,10 +280,10 @@ async page => {
     await show(t,reply);
     check(!await field(t,'教师解答').count(),'取消修改后仍可编辑');
     await shot(t,'response',320);
-    await read(peer,'questions','刷新答疑');
+    await read(peer,'questions',toEnd(peer));
     await show(peer,'已解答');
     check(!await button(peer,'仍有疑问').count(),'同学可以修改他人反馈');
-    await read(s,'questions','刷新答疑');
+    await read(s,'questions',toEnd(s));
     await s.locator('.mobile-lab.lab-detail .lab-response').filter({hasText:'教师权威解答'}).waitFor();
     await button(s,'看小铃思路').waitFor();
     check(!await s.locator('.fusion-dock').count(),'答疑详情仍显示底部导航');

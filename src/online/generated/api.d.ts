@@ -463,7 +463,7 @@ export interface paths {
          *     学生查已下课时可传 journal=true，附小结节选、本人出勤与互动分、指定班或首个可见班的资料与练习数量。
          *     开课教师查已下课时可传 teaching=true，附开课时讲次、同频、待跟进疑问与符合筛选条件的统计。
          *     watch 传 lessonId 和已读 version，变更或约 4 秒后返回本身份最新快照，重连可直接续读。
-         *     start 提交同一学期开课下的 groupIds。check-in 传 lessonId、四位字符串 code。
+         *     start 提交同一学期开课下的 groupIds，可选 kind 记录开课课型。check-in 传 lessonId、四位字符串 code。
          *     command 使用 lessonId、command。教师可提交原 version。approve、reject、mark 需 memberId，mark 另传 status。
          *     interact 传 lessonId、action。launch 使用 kind 和 prompt。raise、call、answer、collect 按 activityId 操作。
          *     withdraw、approve、confirm 和 evaluate 使用 responseId 与 revision。首次 answer 或 recap 传 revision=0。
@@ -635,7 +635,7 @@ export interface paths {
         put?: never;
         /**
          * 会话、定向提醒、实验预约、课后答疑、偏好和反馈
-         * @description message-list 返回可访问班群、联系人与小组。message-detail 从最新一页开始，页内按序号升序。 notifications 可附带可见的班级、课堂及作业通知。focusSeq 定位会话原文所在页，原文不可见时返回空页。 message-preview 读取未交范围，message-remind 携带对应凭据和正文。范围改变返回 409，须重新预览。 research 系列按当前教学班授权，preference 系列按当前空间身份授权。
+         * @description message-feed 返回当前教学班动态。message-post 发布至指定 groupId，附带 parentId 可评论。message-like 按 active 设置点赞，message-remove 删除自己的动态或评论。 message-list 返回可访问班群、联系人与小组。message-detail 从最新一页开始，页内按序号升序。 message-send 可单独发送一张 JPEG 或一条语音，限 512 KiB。message-media 按 room 和 id 读取可见附件。 notifications 可附带可见的班级、课堂及作业通知。focusSeq 定位会话原文所在页，原文不可见时返回空页。 message-preview 读取未交范围，message-remind 携带对应凭据和正文。范围改变返回 409，须重新预览。 research 系列按当前教学班授权，preference 系列按当前空间身份授权。
          */
         post: operations["CommunityController_handle"];
         delete?: never;
@@ -1713,6 +1713,24 @@ export interface components {
             total: number;
             serverTime: string;
         };
+        FeedPostDto: {
+            id: string;
+            groupId: string;
+            body: string;
+            author: string;
+            mine: boolean;
+            createdAt: string;
+            likes: number;
+            replies: number;
+            liked: boolean;
+        };
+        FeedPageDto: {
+            items: components["schemas"]["FeedPostDto"][];
+            more: boolean;
+        };
+        FeedReceiptDto: {
+            id: string;
+        };
         MailRoomDto: {
             room: string;
             /** @enum {string} */
@@ -1726,6 +1744,7 @@ export interface components {
             role?: "teacher" | "student";
             unread: number;
             pinned: boolean;
+            contact?: boolean;
             muted: boolean;
             lastSeq: number;
             lastText: string;
@@ -1757,6 +1776,8 @@ export interface components {
             role: "teacher" | "student";
         };
         MailItemDto: {
+            /** @enum {string} */
+            mediaType?: "image/jpeg" | "audio/webm" | "audio/ogg" | "audio/mp4";
             id: string;
             seq: number;
             senderId: string;
@@ -1778,6 +1799,11 @@ export interface components {
         MailReceiptDto: {
             room: string;
             seq: number;
+        };
+        MailMediaDto: {
+            mediaType: string;
+            /** Format: byte */
+            media: string;
         };
         ReminderTargetDto: {
             recipientId: string;
@@ -4598,7 +4624,7 @@ export interface operations {
                 "X-Workspace-Id": string;
             };
             path: {
-                action: "message-list" | "message-detail" | "message-preview" | "research-projects" | "research-resource" | "research-questions" | "preference-get" | "preference-help" | "preference-tickets" | "preference-queue" | "message-team" | "message-send" | "message-update" | "message-remind" | "research-create" | "research-book" | "research-cancel" | "research-post" | "research-vote" | "research-answer" | "research-feedback" | "preference-save" | "preference-vote" | "preference-submit" | "preference-handle";
+                action: "message-feed" | "message-list" | "message-detail" | "message-media" | "message-preview" | "research-projects" | "research-resource" | "research-questions" | "preference-get" | "preference-help" | "preference-tickets" | "preference-queue" | "message-post" | "message-like" | "message-remove" | "message-team" | "message-send" | "message-update" | "message-remind" | "research-create" | "research-book" | "research-cancel" | "research-post" | "research-vote" | "research-answer" | "research-feedback" | "preference-save" | "preference-vote" | "preference-submit" | "preference-handle";
             };
             cookie?: never;
         };
@@ -4607,6 +4633,8 @@ export interface operations {
                 "application/json": {
                     /** Format: uuid */
                     groupId?: string;
+                    /** Format: uuid */
+                    parentId?: string;
                     /** Format: uuid */
                     assignmentId?: string;
                     /** Format: uuid */
@@ -4629,11 +4657,16 @@ export interface operations {
                     alertsOnly?: boolean;
                     notifications?: boolean;
                     focusSeq?: number;
+                    /** @enum {string} */
+                    mediaType?: "image/jpeg" | "audio/webm" | "audio/ogg" | "audio/mp4";
+                    /** Format: byte */
+                    media?: string;
                     token?: string;
                     readSeq?: number;
                     clearSeq?: number;
                     pinned?: boolean;
                     muted?: boolean;
+                    contact?: boolean;
                     topic?: string;
                     order?: string;
                     url?: string;
@@ -4672,7 +4705,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["MailListDto"] | components["schemas"]["MailDetailDto"] | components["schemas"]["MailReceiptDto"] | components["schemas"]["ReminderPreviewDto"] | components["schemas"]["ReminderSentDto"] | components["schemas"]["ResearchPageDto"] | components["schemas"]["ResearchResourceDto"] | components["schemas"]["ResearchReceiptDto"] | components["schemas"]["PreferenceDto"] | components["schemas"]["HelpListDto"] | components["schemas"]["SupportListDto"] | components["schemas"]["PreferenceReceiptDto"];
+                    "application/json": components["schemas"]["FeedPageDto"] | components["schemas"]["FeedReceiptDto"] | components["schemas"]["MailListDto"] | components["schemas"]["MailDetailDto"] | components["schemas"]["MailReceiptDto"] | components["schemas"]["MailMediaDto"] | components["schemas"]["ReminderPreviewDto"] | components["schemas"]["ReminderSentDto"] | components["schemas"]["ResearchPageDto"] | components["schemas"]["ResearchResourceDto"] | components["schemas"]["ResearchReceiptDto"] | components["schemas"]["PreferenceDto"] | components["schemas"]["HelpListDto"] | components["schemas"]["SupportListDto"] | components["schemas"]["PreferenceReceiptDto"];
                 };
             };
             400: {

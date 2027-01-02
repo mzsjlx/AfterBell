@@ -305,7 +305,8 @@ export function Account({ auth, user, appearance }: {
     if (!route) setEntry(page);
     setRoutes(history => {
       const rest = replace ? history.slice(0, -1) : history;
-      const nested = (desktop && teacher && next.page==='courses' && !!next.offeringId && !route?.offeringId) ||
+      const nested = (mobile && route?.scheduleTerm && next.page==='detail' && !next.scheduleTerm) ||
+        ((desktop || mobile) && teacher && next.page==='courses' && !!next.offeringId && !route?.offeringId) ||
         ['assistant','reviews','ledger','messages','research','preferences'].includes(next.page) ||
         ((desktop || teacherLearning || studentLearning) && next.page==='history');
       return [...(rest.at(-1)?.page === next.page && !nested ? rest.slice(0, -1) : rest), next];
@@ -583,8 +584,8 @@ export function Account({ auth, user, appearance }: {
   const studentCatalog = catalog && user.active?.role === 'student' ? route : undefined;
   const courseTools = mobile && (page==='detail' || page==='roster');
   const agenda = page==='courses' && user.active?.role==='teacher' ? route : undefined;
-  const courseTitle = course ? user.active?.role==='teacher' ? course.groupName : course.name :
-    catalog ? '我的课程' : undefined;
+  const courseTitle = mobile && route?.scheduleTerm ? '课程详情' : mobile && page==='schedule' ? '我的课表' : course ? user.active?.role==='teacher' ? course.groupName : course.name :
+    mobile && agenda ? (route?.offeringId ? route.topic || '课程' : '我教的课') : catalog ? '我的课程' : undefined;
   const shortcut = studying && !start && !(desktop && landing) && !['lesson', 'detail', 'answer', 'compose'].includes(page) && !(mobile && page==='reviews' && route?.recipientId) &&
     <LiveShortcut auth={auth} go={returnToLesson} />;
   const profileShell = profile || (accountDetail && page!=='preferences');
@@ -631,14 +632,13 @@ export function Account({ auth, user, appearance }: {
         !(user.active?.role==='student' && (page==='papers' || page==='answer')) &&
         !(user.active?.role==='teacher' && (page==='compose' || page==='issued')) && <MobilePageBar title={title} onBack={back} disabled={auth.busy}
         heading={courseTitle}
-        subtitle={course && user.active?.role==='student' ? course.groupName+' · '+course.memberCount+' 人' : undefined}
-        actions={page==='roster' ? <span id="roster-export"/> : agenda ?
-          <button type="button" className="mc-all-reviews" onClick={()=>go({page:'reviews'})} disabled={auth.busy}>全部批阅</button> :
+        subtitle={course && !route?.scheduleTerm && user.active?.role==='student' ? course.groupName+' · '+course.memberCount+' 人' : undefined}
+        actions={agenda ? <span id="mc-teacher-action"/> : page==='roster' ? <span id="roster-export"/> :
           catalog && <button type="button" aria-label={page==='courses'?'每周课表':'学期书架'} disabled={auth.busy}
           onClick={()=>go({...route,page:page==='courses'?'schedule':'courses',offset:0},true)}>
           {page==='courses'?<CalendarDays size={20}/>:<LayoutGrid size={20}/>}
         </button>}
-        onAppearance={studentCatalog || agenda || courseTools || accountDetail ? undefined : toggleAppearance} /> : <header className="page-title">
+        /> : <header className="page-title">
         {!home && <button type="button" aria-label="返回" data-trial-back={trialVersion && 'page'} disabled={auth.busy} onClick={back}>
           <ChevronLeft size={22} />
         </button>}
@@ -667,8 +667,7 @@ export function Account({ auth, user, appearance }: {
         <Drafts.Provider value={drafts}>
           <Suspense fallback={<div className="edu-quiet" role="status">正在加载…</div>}>{view()}</Suspense>
         </Drafts.Provider>
-        {courseTools && <button className="mc-appearance" type="button" disabled={auth.busy}
-          onClick={toggleAppearance}><SwatchBook size={17}/>切换外观</button>}
+
       </div>
       {!dock && !researchDock && !bell && shortcut}
       {mobile && sheet && <MobilePicker {...{auth,appearance,choice,choose,go}} initial={sheet} catalog={studentCatalog || agenda} agenda={!!agenda}

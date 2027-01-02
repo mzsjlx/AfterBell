@@ -136,7 +136,7 @@ async page => {
     await p.locator('main[data-state="signed-in"][data-theme="'+theme+'"]').waitFor();
     await dock.waitFor();
     await btn(p,'切换课程').waitFor();
-    await p.locator('.edu-board .edu-card,.edu-board .edu-time').first().waitFor();
+    await p.locator('.edu-board .fs-cover .fs-title').waitFor();
     check(!await side(p).count() && await dock.getByRole('button').count()===4,'桌面导航残留或底栏缺失');
     for (const name of ['首页','消息','小铃','我的']) await btn(dock,name).waitFor();
     check(await btn(dock,'首页').getAttribute('aria-current')==='page','手机分流选中非首页');
@@ -194,6 +194,10 @@ async page => {
       await home(p,role,theme);
       await tabTo(p,button('首页'),'首页');
       await tabTo(p,button(role==='teacher'?'作业批阅':'我的作业'),'作业');
+      await tabTo(p,button('账户菜单'),'账户菜单');
+      await press('Enter');
+      await focused(button('个人中心'),'打开账户菜单');
+      await tabTo(p,button('设置'),'设置');
       await tabTo(p,button('个性化'),'个性化');
       await press('Enter');
       const dialog = p.getByRole('dialog',{name:'个性化'});
@@ -205,9 +209,7 @@ async page => {
       await focused(btn(dialog,'查看大图'),'收起大图');
       await press('Escape');
       await dialog.waitFor({state:'hidden'});
-      await focused(button('个性化'),'退出外观预览');
-      await press('Tab');
-      await focused(button('账户菜单'),'账户菜单');
+      await focused(button('账户菜单'),'退出外观预览返回头像');
       await press('Enter');
       await focused(button('个人中心'),'个人中心');
       await press('ArrowDown');

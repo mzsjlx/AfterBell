@@ -1,0 +1,50 @@
+.fusion-mobile .mp-sheet:is(.lesson-start,.lesson-end,.lesson-files){--lesson-tint:#ffce61;--lesson-ink:#442c0c;--lesson-fill:#fff4da;max-height:88dvh;padding-bottom:calc(18px + env(safe-area-inset-bottom,0px))}
+[data-theme=studio] .fusion-mobile .mp-sheet:is(.lesson-start,.lesson-end,.lesson-files){--lesson-tint:#24252b;--lesson-ink:#fff;--lesson-fill:#f2f3f6}
+.fusion-mobile .mp-sheet .lesson-primary{display:flex;align-items:center;justify-content:center;background:var(--lesson-tint);color:var(--lesson-ink);height:48px;font-size:1em;font-weight:640;width:100%;margin-top:16px;border-radius:25px}
+.mp-sheet .launch-type,.mp-sheet .launch-label,.mp-sheet .launch-choices label{display:flex;align-items:center;justify-content:space-between;gap:12px;min-height:50px}
+.mp-sheet .launch-type{border-bottom:1px solid var(--fusion-line);font-size:.95em}
+.mp-sheet .launch-label{font-size:.9em;font-weight:620}
+.mp-sheet .launch-choices{max-height:42dvh;overflow-y:auto;overscroll-behavior:contain}
+.mp-sheet .launch-type select{color:inherit;background:transparent;border:0;text-align:right;font-size:1em;min-height:44px;max-width:68%}
+.mp-sheet .launch-choices label{cursor:pointer;border-radius:14px;position:relative;padding:4px 14px;line-height:1.5;margin:3px 0}
+.mp-sheet .launch-choices label:has(:checked){background:var(--lesson-fill)}
+.launch-choices input{position:absolute;opacity:0;width:1px}
+.launch-choices input:focus-visible+i{outline:2px solid currentColor;outline-offset:3px}
+.launch-choices input:disabled~span{opacity:.5}
+.launch-choices label i{display:grid;place-items:center;width:21px;height:21px;background:var(--paper,#fff);border:1px solid #8887;border-radius:50%;flex:none}
+.launch-choices input:checked+i{background:var(--lesson-tint);color:var(--lesson-ink);border-color:transparent}
+.launch-choices label span{flex:1;overflow-wrap:anywhere;font-size:.95em}
+.launch-choices small,.launch-label span{color:var(--fusion-muted);font-weight:400;font-size:.86em}
+.lesson-start [role=alert]{color:#ac381e;font-size:.88em}
+
+
+.mr-room .mr-actions button:first-child{font-weight:580;font-size:.95em}
+.mr-room .lesson-library{min-width:0;padding-block:6px;display:grid;gap:8px;grid-template-columns:minmax(0,1fr)}
+.mr-room .lesson-library .launch-type{display:flex;align-items:center;justify-content:space-between;min-height:42px}
+.lesson-library .launch-type select{border:0;background:none;max-width:65%;color:inherit;text-align:right;font:inherit}
+.mr-room .lesson-upload{border-radius:22px;background:#ffce61;color:#432b07;min-height:44px;font-weight:620;width:100%}
+[data-theme=studio] .mr-room .lesson-upload{background:#26272d;color:white}
+.mr-room .lesson-document{display:flex;align-items:center;gap:10px;border-bottom:1px solid var(--fusion-line);padding:8px 0}
+.mr-room .lesson-document button:first-child{display:flex;flex:1;align-items:center;justify-content:flex-start;min-width:0;gap:10px;text-align:left}
+.lesson-document svg{flex:none;color:var(--fusion-muted)}
+.mr-room .lesson-document span{display:grid;min-width:0;gap:3px}
+.lesson-document b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:.96em;font-weight:570}
+.lesson-document small,.lesson-summary small,.lesson-sources dt,.lesson-quiet{font-size:.85em;color:var(--fusion-muted)}
+.lesson-quiet {text-align:center;margin:12px 0;line-height:1.65}
+.mr-room .lesson-show,.mr-room .lesson-small-links button{font-weight:550;font-size:.9em;color:var(--fusion-accent,#915224);min-height:42px}
+.mr-room .lesson-show{padding:0 9px}
+.mr-room .lesson-small-links{display:flex;gap:20px;align-items:center;justify-content:center;margin-top:10px}
+.mr-room .lesson-summary{display:flex;gap:12px;align-items:center;padding-block:10px}
+.mr-room .lesson-summary .pet{width:60px;height:64px;background:url('../../public/student-assets/desktop/sun-poses.webp') left bottom/200% 200% no-repeat;flex:none}
+.lesson-summary div{display:grid;gap:6px;overflow-wrap:anywhere}
+.lesson-sources{margin:12px 0 0;display:grid;gap:13px;background:var(--lesson-fill);border-radius:17px;padding:16px}
+.lesson-sources div{display:flex;align-items:baseline;justify-content:space-between;gap:10px}
+.lesson-sources dt{flex:none}
+.lesson-sources dd{margin:0;text-align:right;line-height:1.6;font-size:.9em;overflow-wrap:anywhere;max-height:18vh;overflow:auto}
+.lesson-end .lesson-small-links{margin:2px 0 0}
+.lesson-end .lesson-draft{background:var(--lesson-fill);border-radius:15px;padding:16px;margin-block:12px}
+.lesson-draft span{float:right}
+.lesson-draft p{font-size:.89em;margin:8px 0 0;line-height:1.6}
+.lesson-end .lesson-quiet+.lesson-primary{margin-top:0}
+
+[data-theme=studio] .mr-room :is(.lesson-small-links button,.lesson-show){color:#465879}

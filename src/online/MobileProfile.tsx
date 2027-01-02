@@ -1,9 +1,9 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import {
-  ArrowUpRight, Bell, BookOpen, ChartNoAxesCombined, ChartPie, ChevronRight, CircleHelp,
+  ArrowUpRight, Bell, BookOpen, ChartPie, ChevronRight, CircleHelp,
   ClipboardCheck, Copy, FileText, FlaskConical, FolderOpen, GraduationCap, Headphones, Info, KeyRound,
-  History, MessageCircle, NotebookPen, PanelsTopLeft, Lock, MonitorSmartphone, NotepadText, Repeat2, Settings2, Shield, ShieldCheck, Sliders, Smartphone,
-  SwatchBook, Target, UserCheck, UserRoundMinus, UsersRound, type LucideIcon,
+  History, MessageCircle, NotebookPen, PanelsTopLeft, Lock, MonitorSmartphone, Repeat2, Settings2, Shield, ShieldCheck, Sliders, Smartphone,
+  SwatchBook, Target, UserCheck, UserRoundMinus, type LucideIcon,
 } from 'lucide-react';
 import { AndroidTrialInfo, trialVersion } from './AndroidTrial';
 import { actionable } from './MobileFeed';
@@ -70,14 +70,14 @@ function Mine({props}:{props:Props}) {
       ['我的作业',tasks.data?.items.length,()=>go({page:'papers',paperAll:true})] as const,
     ]),
   ];
-  const shortcuts:Link[]=teacher?[
-    {icon:ClipboardCheck,label:'作业与批阅',open:reviews},
-    {icon:ChartNoAxesCombined,label:'班级数据',open:()=>go({page:'ledger',groupId:group?.id})},
-    {icon:UsersRound,label:'班级成员',open:()=>group?go({page:'roster',groupId:group.id}):courses()},
+  const shortcuts=teacher?[
+    {art:'check',label:'作业与批阅',open:reviews},
+    {art:'chart',label:'班级数据',open:()=>go({page:'ledger',groupId:group?.id})},
+    {art:'book',label:'班级成员',open:()=>group?go({page:'roster',groupId:group.id}):courses()},
   ]:[
-    {icon:FolderOpen,label:'课程资料',open:()=>group?go({page:'materials',library:'course',groupId:group.id}):courses()},
-    {icon:NotepadText,label:'已批改答卷',open:()=>go({page:'papers',paperStage:'graded'})},
-    {icon:ChartNoAxesCombined,label:'平时分与学情',open:ledger},
+    {art:'book',label:'课程资料',open:()=>group?go({page:'materials',library:'course',groupId:group.id}):courses()},
+    {art:'check',label:'已批改答卷',open:()=>go({page:'papers',paperStage:'graded'})},
+    {art:'chart',label:'平时分与学情',open:ledger},
   ];
   const preference=(preferenceTab?:string)=>()=>go({page:'preferences',preferenceTab});
   const links:Link[]=[
@@ -102,7 +102,7 @@ function Mine({props}:{props:Props}) {
           <button type="button" aria-label="个人资料" className="mp-pass-link" onClick={()=>move('personal')}><Avatar name={user.name}/></button>
           <div>
             <b>{user.name}{studio && role}</b>
-            <span>{group ? teacher?group.name+' · 教师':group.groupName : member.workspaceName}</span>
+            <span>{group ? teacher?group.name:group.groupName : member.workspaceName}</span>
             {member.number && <div><span>{teacher?'工号':'学号'} {member.number}</span><NumberCopy {...{auth,member}}/></div>}
           </div>
           {!studio && role}
@@ -115,11 +115,13 @@ function Mine({props}:{props:Props}) {
       </div>
       <button type="button" className="campus-report" aria-label={teacher?'平时分台账':'我的学情档案'} onClick={ledger}>
         <div><b>{teacher?'平时分台账':'我的学情档案'}</b>
-          <span>{teacher?(catalog.data?.people==null?'':catalog.data.people+' 名学生 · ')+'成绩导出':'平时分 · 知识掌握 · 课堂记录'}</span></div>
+          <span>{teacher?(catalog.data?.people==null?'成绩导出':catalog.data.people+' 名学生'):'平时分与课堂记录'}</span></div>
         <div className="letter-pet pose-medal"/><i><ArrowUpRight size={18}/></i>
       </button>
       <section className="campus-links">
-        {shortcuts.map(({icon:Icon,label,open})=><button type="button" key={label} onClick={open}><Icon/>{label}</button>)}
+        {shortcuts.map(({art,label,open})=><button type="button" key={label} onClick={open}>
+          <i aria-hidden="true" data-art={art}/>{label}
+        </button>)}
       </section>
       {!!failed.length && <button type="button" className="acc-link" onClick={()=>failed.forEach(r=>r.reload())}>部分数据未加载，点击重试</button>}
       <section className="campus-services">
@@ -127,11 +129,12 @@ function Mine({props}:{props:Props}) {
           <Icon size={19}/>{label}{value && <small>{value}</small>}<ChevronRight size={16}/>
         </button>)}
       </section>
-      <h2 className="mp-space">{member.workspaceName} · {teacher?'教师':'学生'}</h2>
+      <h2 className="mp-space">{member.workspaceName}</h2>
       <section className="campus-services">
-        <Row label="切换身份" icon={Repeat2} open={()=>move('spaces')}/>
-        <Row label="切换外观" icon={SwatchBook} open={()=>appearance.choose(studio?'sunny':'studio')}/>
+        {teacher ? <Row label="题库与作业" icon={NotebookPen} open={()=>go({page:'papers'})}/> :
+          <Row label="学校资料" icon={FolderOpen} open={()=>go({page:'materials',library:'school'})}/>}
         <Row label="实验与研学" icon={FlaskConical} open={()=>go({page:'research'})}/>
+        <Row label="切换身份" icon={Repeat2} open={()=>move('spaces')}/>
         <AndroidTrialInfo account/>
       </section>
       <div className="mobile-logout">{logout}</div>
@@ -159,7 +162,7 @@ function Settings(props:Props) {
     <div className="acc-group"><SwitchSpace {...props}/></div>
     <h2>使用偏好</h2>
     <section className="acc-group">
-      <Row icon={SwatchBook} label="个性化" value={appearance.label} open={theme}/>
+
       <Row icon={Bell} label="消息通知" value={data && (data.message||data.lesson||data.task?'已开启':'已关闭')} open={pref('notices')}/>
       <Row icon={Sliders} label="通用设置" value={data && ({compact:'紧凑',standard:'标准',comfortable:'舒适'})[data.density]} open={pref()}/>
       {teacher?<Row icon={ChartPie} label="评分权重与助教规则" open={pref('rules')}/>:

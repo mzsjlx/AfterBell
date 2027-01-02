@@ -4,6 +4,7 @@ import { type AcademicContext, type Input, identifier, numberIn, page } from './
 import { AuthError, digest } from './auth-store';
 import { detail, roster } from './grade-review';
 import { listLessons, snapshot } from './lesson-state';
+import { lessonQuiz, type LessonFile } from './agent-lesson';
 import { base, visible, optionalId } from './material-read';
 import { research } from './research-service';
 import { taskJoin } from './paper-student';
@@ -14,7 +15,7 @@ type Choice = {
   lessonId?: string; questionId?: string; recipientId?: string;
 };
 type List = { items: Choice[]; total: number };
-type Source = { title: string; text: string; label: string; fingerprint: string };
+type Source = { title: string; text: string; label: string; fingerprint: string; lessonFiles?:LessonFile[] };
 
 // Bind stored references to the actual assignment/enrollment. Dropping and
 // rejoining the same group must not make old conversations readable again.
@@ -139,13 +140,14 @@ async function answerSource(ctx:AcademicContext,groupId:string,id:string) {
     text:fragments.join('\n\n'),version:[id,latest.submissionId,row.revision]};
 }
 
-export async function resolveSource(ctx:AcademicContext,groupId:string,kind:string,input:Input):Promise<Source> {
+export async function resolveSource(ctx:AcademicContext,groupId:string,kind:string,input:Input,starting=false):Promise<Source> {
   const group = await scope(ctx,groupId,kind);
   const {materialId,lessonId,questionId,recipientId} = input;
   const [file,lesson,question,recipient] = [materialId,lessonId,questionId,recipientId].map(optionalId);
   if ([file,lesson,question,recipient].filter(Boolean).length>1 || (!file && input.revision!=null))
     throw new BadRequestException();
   let raw:{title:string;text:string;label:string;version:unknown};
+  let lessonFiles:LessonFile[]|undefined;
   if (kind==='hint') {
     if (!question) throw new BadRequestException();
     const page = await research(ctx,'research-questions',{groupId,id:question}) as ResearchPageDto;
@@ -168,16 +170,26 @@ export async function resolveSource(ctx:AcademicContext,groupId:string,kind:stri
   } else if (lesson) {
     const row = await snapshot({...ctx,requestId:randomUUID()},lesson);
     if (!row.endedAt || !row.groups.some((g:{id:string})=>g.id===groupId)) throw new NotFoundException();
-    const prompts = row.activity.rounds.map((r:{prompt:string})=>r.prompt).filter(Boolean);
-    raw = {title:lessonTitle(group.course,row.startedAt),text:[...prompts,row.activity.recap?.summary].filter(Boolean).join('\n'),
-      label:prompts.length?'已结束课次 · 课堂题面':'已结束课次 · 课堂摘要',version:[lesson,row.version]};
+    const title=lessonTitle(group.course,row.startedAt);
+    // Older runs used only the teacher prompts. Keep their original source
+    // signature and do not retroactively include new courseware.
+    if (kind==='quiz' && (starting || Array.isArray(input.lessonFiles))) {
+      const source=await lessonQuiz(ctx,groupId,lesson,row.activity,starting?undefined:input.lessonFiles as LessonFile[]);
+      lessonFiles=source.files;
+      raw={title,text:source.text,label:source.label,version:[lesson,row.version,source.versions]};
+    } else {
+      const prompts = row.activity.rounds.map((r:{prompt:string})=>r.prompt).filter(Boolean);
+      raw = {title,text:[...prompts,row.activity.recap?.summary].filter(Boolean).join('\n'),
+        label:prompts.length?'已结束课次 · 课堂题面':'已结束课次 · 课堂摘要',version:[lesson,row.version]};
+    }
   } else {
     raw = {title:group.course,text:'',label:'课程主题',version:null};
   }
-  const fingerprint = digest(JSON.stringify([ctx.workspaceId,ctx.memberId,ctx.role,groupId,group.id,group.started_at,kind,raw]));
+  const signature=lessonFiles ? {title:raw.title,label:raw.label,version:raw.version} : raw;
+  const fingerprint = digest(JSON.stringify([ctx.workspaceId,ctx.memberId,ctx.role,groupId,group.id,group.started_at,kind,signature]));
   const title = await redactAgentText(ctx,raw.title);
   const text = await redactAgentText(ctx,raw.text);
   if (input.fingerprint!=null && input.fingerprint!==fingerprint)
     throw new AuthError('AGENT_SOURCE_CHANGED','来源已更新，请重新选择。',409);
-  return {title,text,label:raw.label,fingerprint};
+  return {title,text,label:raw.label,fingerprint,lessonFiles};
 }

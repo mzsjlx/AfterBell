@@ -6,6 +6,13 @@ async page => {
   let stage = '开始教务联调';
   let step = '';
   const check = (ok, message) => { if (!ok) { stage += ' · ' + message; throw Error(); } };
+  // A semester may begin halfway through a week, before the first scheduled Monday.
+  const fullWeek=async tab=>{
+    const week=tab.getByLabel('选择周次',{exact:true});
+    await week.waitFor();
+    await week.selectOption('2');
+    await tab.locator('.tt-course').first().waitFor();
+  };
   const button = (tab, name) => tab.getByRole('button', { name, exact: typeof name === 'string' });
   const field = (tab, name) => tab.getByLabel(name, { exact: true });
   const click = (tab, name) => {
@@ -58,7 +65,12 @@ async page => {
     });
     await tab.goto(origin + '/#teacher');
     await click(tab, '密码登录');
-    if (studio) await click(tab, '切换外观');
+    if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
     const message = await page.request.post(origin + '/__browser-inbox', { headers: { 'x-test-inbox': account } });
     check(message.status() === 200, '未收到测试身份');
     await field(tab, '账号').fill(account);
@@ -83,7 +95,7 @@ async page => {
     const student = await login('student01', 390);
     stage = '学生首页和本学期课程';
     await see(student, '学习首页');
-    await student.locator('.edu-board .edu-card, .edu-board .edu-time').first().waitFor();
+    await student.locator('.fs-cover .fs-title').waitFor();
     await shot(student, 390, 'home');
     const list = await perform(student, '查看全部课程', 'catalog');
     const original = list.items.find(g => g.code === 'CIR101');
@@ -108,8 +120,9 @@ async page => {
     await click(student, '返回');
 
     stage = '学生课表与书架定位';
-    const schedule = await perform(student, '我的课表', 'schedule');
+    const schedule = await perform(student, '查看课表', 'schedule');
     check(schedule.items.some(g => g.id === original.id), '缺少上课安排');
+    await fullWeek(student);
     await button(student, circuit).waitFor();
     await shot(student, 390, 'schedule');
     const selected = await perform(student, circuit, 'detail');
@@ -123,8 +136,14 @@ async page => {
     const tools = await perform(student, '小铃', 'tool');
     check(tools.total === list.total && tools.items.every(g => list.items.some(x => x.id === g.id)), '工具返回越界');
     await field(student,'给小铃发消息').waitFor();
+    await click(student,'小铃菜单');
     await click(student,'小铃工作台');
-    await click(student, '切换外观');
+    await student.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
     await click(student, '查询我的课程');
     await button(student, '打开指定课程 ' + circuit).waitFor();
     await shot(student, 390, 'assistant');
@@ -135,7 +154,8 @@ async page => {
     const other = await login('student05', 320);
     stage = '另一学校同学号同课同班';
     await click(other, '我的');
-    await see(other, '晴川理工学院 · 学生');
+    await other.getByRole('heading',{name:'晴川理工学院',exact:true}).waitFor();
+    await see(other.locator('.campus-id'), '学生');
     await see(other, '学号 20240103');
     await click(other, '首页');
     const foreign = await perform(other, '查看全部课程', 'catalog');
@@ -180,7 +200,8 @@ async page => {
     const restricted = await perform(teacher, '查看全部课程', 'catalog');
     check(restricted.total === 1 && restricted.items[0].id === original.id &&
       !restricted.items[0].canPublish, '普通教师看到了未授课的班级');
-    await click(teacher, '创建课程');
+    await click(teacher.locator('.pc-catalog'), '创建课程');
+    step = '填写开课申请';
     await field(teacher, '课程名称').fill('中国古代文学');
     await field(teacher, '课程编号').fill('WEB301');
     await field(teacher, '教学班名称').fill('阅读研习班');
@@ -236,6 +257,7 @@ async page => {
     const { invite } = await perform(teacher, '邀请学生', 'invite');
     stage = '学生接受邀请后退课';
     await student.reload();
+    await perform(student, '查看全部课程', 'catalog');
     await click(student, '加入课程');
     await field(student, '选课邀请码').fill(invite);
     const joined = await perform(student, '确认选课', 'enroll');

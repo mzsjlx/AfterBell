@@ -59,6 +59,8 @@ model WorkspaceMember {
   mailParticipantLinks MailParticipant[]
   mailMessageLinks MailMessage[]
   mailStateLinks MailState[]
+  feedPosts FeedPost[]
+  feedLikes FeedLike[]
   researchProjectLinks ResearchProject[]
   researchResponseLinks ResearchResponse[]
   researchVoteLinks ResearchVote[]
@@ -314,6 +316,7 @@ model TeachingGroup {
   agentRuns AgentRun[]
   mailTeamLinks MailTeam[]
   mailMessageLinks MailMessage[]
+  feedPosts FeedPost[]
   researchProjectLinks ResearchProject[]
   researchQuestionLinks ResearchQuestion[]
   rosters      LessonRoster[]
@@ -425,6 +428,7 @@ model LessonRoster {
 }
 
 model Lesson {
+  launchKind  String?         @map("launch_kind")
   id          String          @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
   workspaceId String          @map("workspace_id") @db.Uuid
   teacherId   String          @map("teacher_id") @db.Uuid
@@ -1186,6 +1190,8 @@ model MailMessage {
   seq Int
   kind String
   body String
+  mediaType String? @map("media_type")
+  media Bytes?
   recipientId String? @map("recipient_id") @db.Uuid
   recipient AssignmentRecipient? @relation(fields:[workspaceId,recipientId],references:[workspaceId,id],onDelete:Restrict,onUpdate:Restrict)
   @@unique([workspaceId,thread,seq])
@@ -1205,6 +1211,7 @@ model MailState {
   clearSeq Int @map("clear_seq")
   pinned Boolean
   muted Boolean
+  contact Boolean @default(false)
   @@unique([workspaceId,memberId,room,revision])
   @@map("mail_states")
 }
@@ -1529,4 +1536,37 @@ model PilotAccessEvent {
 
   @@id([workspaceId, revision])
   @@map("pilot_access_events")
+}
+
+model FeedPost {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  groupId String @map("group_id") @db.Uuid
+  memberId String @map("member_id") @db.Uuid
+  linkId String @map("link_id") @db.Uuid
+  parentId String? @map("parent_id") @db.Uuid
+  body String?
+  createdAt DateTime @default(dbgenerated("clock_timestamp()")) @map("created_at") @db.Timestamptz(3)
+  member WorkspaceMember @relation(fields:[workspaceId,memberId],references:[workspaceId,id],onDelete:Restrict,onUpdate:Restrict)
+  group TeachingGroup @relation(fields:[workspaceId,groupId],references:[workspaceId,id],onDelete:Restrict,onUpdate:Restrict)
+  parent FeedPost? @relation("Comments",fields:[workspaceId,groupId,parentId],references:[workspaceId,groupId,id],onDelete:Restrict,onUpdate:Restrict)
+  comments FeedPost[] @relation("Comments")
+  likes FeedLike[]
+  @@unique([workspaceId,groupId,id])
+  @@index([workspaceId,groupId,parentId,createdAt])
+  @@map("feed_posts")
+}
+
+model FeedLike {
+  id String @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  workspaceId String @map("workspace_id") @db.Uuid
+  groupId String @map("group_id") @db.Uuid
+  postId String @map("post_id") @db.Uuid
+  memberId String @map("member_id") @db.Uuid
+  linkId String @map("link_id") @db.Uuid
+  active Boolean
+  member WorkspaceMember @relation(fields:[workspaceId,memberId],references:[workspaceId,id],onDelete:Restrict,onUpdate:Restrict)
+  post FeedPost @relation(fields:[workspaceId,groupId,postId],references:[workspaceId,groupId,id],onDelete:Restrict,onUpdate:Restrict)
+  @@unique([workspaceId,postId,linkId])
+  @@map("feed_likes")
 }

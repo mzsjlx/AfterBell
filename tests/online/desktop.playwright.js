@@ -93,6 +93,12 @@ async page => {
     const teacher = role === 'teacher';
     const nav = p.getByRole('navigation', {name:'主导航',exact:true});
     const sidebar = p.locator('.pc-sidebar');
+    const menu = sidebar.locator('.pc-identity .pc-pop');
+    async function account(name) {
+      await click(sidebar,'账户菜单');
+      await click(menu,name);
+      await menu.waitFor({state:'hidden'});
+    }
     const header = p.locator('.pc-head');
     const search = field(p,'搜索课程、作业或资料');
     const result = p.getByRole('group', {name:'搜索结果',exact:true});
@@ -114,7 +120,9 @@ async page => {
         expected.join('/'), '主导航顺序或角色错误');
       check(await nav.locator('[aria-current="page"]').getAttribute('aria-label') === '首页' &&
         !await p.locator('.profile').count(), '首页仍挂在个人中心');
-      for (const name of ['设置','个性化','账户菜单']) await button(sidebar,name).waitFor();
+      check(await button(sidebar,'账户菜单').getAttribute('aria-expanded')==='false' &&
+        !await button(sidebar,'设置').count() && !await button(sidebar,'个性化').count(),
+        '头像菜单未收起或设置、个性化仍在侧栏常驻');
       action = '等待正式课表及课程入口';
       await p.locator(teacher ? '.pc-teach .pc-teach-action' : '.pc-student-action').first().waitFor();
       if (!teacher) await p.locator('.pc-shelf button[data-group]').first().waitFor();
@@ -137,24 +145,34 @@ async page => {
       await layout(p,1024,640,false);
       await click(sidebar,'折叠导航');
       await layout(p,1024,640,true);
+      stage = key + '折叠导航的账户菜单';
+      await account('设置');
+      await major(p,'设置');
+      await click(header,'返回');
+      await home();
+      await account('个性化');
+      await dialog.waitFor();
+      await p.keyboard.press('Escape');
+      await dialog.waitFor({state:'hidden'});
+      check(await focus(button(sidebar,'账户菜单')), '折叠导航退出预览后未回到头像');
+      const bell = await button(nav,'小铃').locator('svg').evaluate(icon=>icon.outerHTML);
       stage = key + '跨越手机分界';
       await p.setViewportSize({width:1023,height:768});
       const dock = p.locator('nav.fusion-dock');
       await dock.waitFor();
       check(await dock.getByRole('button').count() === 4 && !await sidebar.count(), '手机底栏或菜单分流错误');
+      check(await button(dock,'小铃').locator('svg').evaluate(icon=>icon.outerHTML)===bell, '桌面与手机小铃图标不一致');
       await layout(p,1024,768);
       await layout(p,1440,900);
       await home();
       stage = key + '账户和返回';
       await click(sidebar,'账户菜单');
-      const menu=sidebar.locator('.pc-identity .pc-pop');
-      for (const name of ['个人中心','身份管理','登录安全','通用设置','退出登录']) await button(menu,name).waitFor();
+      for (const name of ['个人中心','身份管理','登录安全','设置','个性化','通用设置','退出登录']) await button(menu,name).waitFor();
       await shot(p,key+'account');
       await p.keyboard.press('Escape');
       await menu.waitFor({state:'hidden'});
       check(await focus(button(sidebar,'账户菜单')), '账户菜单关闭后焦点丢失');
-      await click(sidebar,'账户菜单');
-      await click(menu,'个人中心');
+      await account('个人中心');
       await major(p,'个人中心');
       await button(p,'复制编号').waitFor();
       check(await button(sidebar,'账户菜单').getAttribute('aria-current')==='page' &&
@@ -188,9 +206,10 @@ async page => {
       await click(nav,'首页');
       await home();
       stage = key + '设置预览取消';
-      await click(sidebar,'设置');
+      await account('设置');
       await major(p,'设置');
-      check(await button(sidebar,'设置').getAttribute('aria-current')==='page','设置未高亮');
+      check(await button(sidebar,'账户菜单').getAttribute('aria-current')==='page' &&
+        !await nav.locator('[aria-current]').count(),'设置页未高亮头像或主导航误选');
       await button(p.locator('.pc-settings'),'消息通知').getByText(/已开启|已关闭|仅保留课堂|\d+:\d+/).waitFor();
       await shot(p,key+'settings');
       await click(p.locator('.acc-root'),'个性化');
@@ -240,8 +259,8 @@ async page => {
       stage = key + '课详跨端保留班级';
       const sameClass = await p.locator('.edu-hero span').innerText();
       await p.setViewportSize({width:1023,height:768});
-      await p.locator('.fusion-mobile [data-academic-page="detail"] .mc-facts')
-        .getByText('教学班 · '+sameClass,{exact:true}).waitFor();
+      await p.locator(teacher?'.fusion-mobile .fusion-pagebar':'.fusion-mobile [data-academic-page="detail"] .mc-facts')
+        .getByText(teacher?sameClass:'教学班 · '+sameClass,{exact:true}).waitFor();
       await layout(p,1440,900);
       await major(p,'课程详情');
       check(await p.locator('.edu-hero span').innerText()===sameClass,'跨端后进入不同教学班');
@@ -251,8 +270,10 @@ async page => {
       check(await search.inputValue()==='电路原理','返回未保留搜索词');
       await search.fill('');
       stage = key + '个性化';
-      await click(sidebar,'个性化');
+      await account('个性化');
       await dialog.waitFor();
+      check(await dialog.locator('.pc-mini > div:first-child > span').allTextContents().then(items=>items.join('/')===expected.join('/')),
+        '个性化预览中的侧栏与当前身份不一致');
       await shot(p,key+'appearance');
       await click(dialog,'查看大图');
       await click(dialog,'收起大图');
@@ -263,7 +284,7 @@ async page => {
       await p.locator('.online-pc[data-theme="' + (theme==='sunny'?'studio':'sunny') + '"]').waitFor();
     }
     stage = role + ' · 外观查看全部课程';
-    await click(sidebar,'个性化');
+    await account('个性化');
     await click(dialog,'查看全部课程');
     await major(p,'我的课程');
     await click(header,'返回');
@@ -311,7 +332,8 @@ async page => {
     const draft='未发送的中文提问，请保留这段文字';
     await prompt.fill(draft);
     await click(sidebar,'折叠导航');
-    await click(header,'切换外观');
+    await click(p,'小铃菜单');
+    await click(p,'切换外观');
     await p.setViewportSize({width:1023,height:768});
     await sidebar.waitFor({state:'detached'});
     check(await prompt.inputValue()===draft,'缩到手机丢失提问');
@@ -321,6 +343,7 @@ async page => {
     await home();
     await ask('未命中关键词乙');
     check(await prompt.inputValue()===draft,'再次搜索覆盖了草稿');
+    await click(p,'小铃菜单');
     await p.getByText('已保留本班未发送的提问',{exact:true}).waitFor();
     check(!issues.length,issues[0]);
   }

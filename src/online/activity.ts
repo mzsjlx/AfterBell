@@ -11,7 +11,7 @@ export type ActivityState = Schemas['ClassroomActivityDto'];
 export type ActivityAction = NonNullable<operations['LessonController_handle']['requestBody']['content']['application/json']['action']>;
 export type Interact = (action: ActivityAction, body: object, done?: (activity: ActivityState) => void) => void;
 export const activityTime = new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
-export const classKinds = ['讲授课', '实验课', '讨论课', '习题课', '其他'];
+export const classKinds = ['讲授课', '习题课', '实验课', '实践课', '讨论课', '其他'];
 
 // This map belongs to one mounted account. It survives moving between pages in
 // that tab, never going into browser storage or outliving the current identity.

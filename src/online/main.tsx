@@ -5,6 +5,7 @@ import hero from '../../public/student-assets/desktop/sun-student.webp?url';
 import { Account } from './Account';
 import { AndroidTrialInfo, useAndroidBack } from './AndroidTrial';
 import { Brand, ThemeButton, useAppearance } from './Appearance';
+import { useMobileViewport } from './mobile-navigation';
 import { Login } from './Login';
 import { QrReceiver } from './QrLogin';
 import { identity, useSession } from './auth';
@@ -15,6 +16,7 @@ import './mobile-recovery.css';
 
 function OnlineEntry() {
   useAndroidBack();
+  const mobile=useMobileViewport();
   const { me, failed, verifying, reconnect, controls } = useSession();
   const appearance = useAppearance(me?.user && !me.user.personal ? me.user.sessionId : undefined);
   const state = me?.user ? 'signed-in' : me ? 'signed-out' : failed ? 'error' : 'loading';
@@ -36,7 +38,7 @@ function OnlineEntry() {
             </div>
             <header>
               <Brand />
-              <ThemeButton appearance={appearance} />
+              {!mobile && <ThemeButton appearance={appearance} />}
             </header>
             <section className="entry-panel">
               <div className="connection" role="status" aria-live="polite">

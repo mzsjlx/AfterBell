@@ -47,7 +47,12 @@ async page => {
       });
       await tab.goto(origin);
       await click(tab, '密码登录');
-      if (studio) await click(tab, '切换外观');
+      if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
       await fill(tab, '账号', identity);
       await fill(tab, '密码', proof);
       await field(tab, '已阅读并同意体验须知').check();
@@ -285,7 +290,12 @@ async page => {
     await fill(t, '总评', feedback);
     stage = '手机换肤、切换桌面保留整卷与逐题草稿';
     await click(t, '批阅选项');
-    await click(t, '切换外观');
+    await t.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
     await t.locator('main[data-theme="sunny"]').waitFor();
     if (await t.getByRole('dialog').count()) await click(t.getByRole('dialog'), '关闭');
     check(await field(t, '总评').inputValue() === feedback, '手机切换外观后总评丢失');

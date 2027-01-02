@@ -1,8 +1,9 @@
+import { useMobileEnd } from './useMobileEnd';
 import { useLayoutEffect, useRef } from 'react';
 import { ArrowLeft, BookOpen, Calendar, ChevronDown, ChevronLeft, ChevronRight, CirclePlay, ExternalLink, FlaskConical, Layers, Plus, RefreshCw, UsersRound } from 'lucide-react';
 import type { Route } from './study';
 import { Pager, SearchField } from './StudyTools';
-import { AppearanceLink } from './MobilePaperUI';
+
 import { stamp } from './MaterialTools';
 import { localDeadline } from './teacher-paper';
 import { useProjectBooking, useProjectResource } from './ResearchProjects';
@@ -176,6 +177,7 @@ function Forum(props: ListProps) {
 
 export function MobileResearch(props: ResearchProps & { onAppearance?: () => void }) {
   const { data, route, go, group, teacher, reload, onAppearance } = props;
+  useMobileEnd(reload);
   const forum = route.researchTab === 'questions', mine = !teacher && route.researchOrder === 'mine';
   const common: Route = { page:'research', groupId:group.id, lessonId:route.lessonId };
   const update = (patch: Partial<Route>) => go({ ...route, groupId: group.id, offset:0, ...patch }, true);
@@ -186,7 +188,7 @@ export function MobileResearch(props: ResearchProps & { onAppearance?: () => voi
       {forum ? '暂无匹配的提问' : mine ? '暂无匹配的预约' : '暂无匹配的研学项目'}
     </div>}
     <Pager route={route} go={go} total={data.total}/>
-    <div className="lab-tools">
+    {!teacher && <div className="lab-tools">
       {!teacher && !forum && <SearchField route={route} go={go} label="搜索实验或项目"/>}
       <div className="lab-line">
         {!teacher && (forum ? <select aria-label="排序与状态" value={route.researchOrder ?? 'hot'}
@@ -195,9 +197,7 @@ export function MobileResearch(props: ResearchProps & { onAppearance?: () => voi
           {Object.entries(answers).map(([key,title]) => <option key={key} value={key}>{title}</option>)}
         </select> : <button className="lab-option" aria-pressed={mine}
           onClick={() => update({ researchOrder: mine ? undefined : 'mine' })}>我的预约</button>)}
-        <button className="lab-refresh" aria-label="刷新研学" onClick={reload}><RefreshCw size={15}/>刷新</button>
-        <AppearanceLink onAppearance={onAppearance}/>
       </div>
-    </div>
+    </div>}
   </div>;
 }

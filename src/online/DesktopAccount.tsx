@@ -1,5 +1,6 @@
 import { lazy, Suspense, useLayoutEffect, useRef, useState } from 'react';
-import {ArrowLeft, ChevronRight, Circle, CircleCheck, Maximize2, Minimize2, Monitor, Settings, House, BookOpen, ClipboardCheck, History, ChartNoAxesCombined, MessageCircle, Rabbit} from 'lucide-react';
+import {ArrowLeft, ChevronRight, Circle, CircleCheck, Maximize2, Minimize2, Monitor} from 'lucide-react';
+import { desktopNavigation } from './DesktopChrome';
 import type { Appearance } from './Appearance';
 import type { User } from './auth';
 import bell from './bell.svg';
@@ -48,7 +49,7 @@ export function DesktopAppearance({user,appearance,close,courses}:{
   const [theme,select] = useState(appearance.theme);
   const [large,zoom] = useState(false);
   const ref=useRef<HTMLDialogElement>(null);
-  const teacher=user.active?.role==='teacher';
+  const {primary,secondary}=desktopNavigation(user.active?.role==='teacher');
   useLayoutEffect(()=>{
     const modal=ref.current!;
     modal.showModal();
@@ -61,12 +62,8 @@ export function DesktopAppearance({user,appearance,close,courses}:{
       <div>
         <div className="pc-mini" inert aria-hidden="true">
           <div><strong><img src={bell} alt=""/>铃后</strong>
-            <span><House/>首页</span><span><BookOpen/>我的课程</span>
-            <span><ClipboardCheck/>{teacher?'我的资料':'我的作业'}</span>
-            <span><History/>{teacher?'作业批阅':'往期小结'}</span>
-            <span><ChartNoAxesCombined/>{teacher?'平时分台账':'我的学情'}</span>
-            <span><MessageCircle/>消息</span><span><Rabbit/>小铃</span>
-            <span><Settings/>设置</span><b>{user.name}</b>
+            {[...primary,...secondary].map(([key,label,Icon])=><span key={key}><Icon/>{label}</span>)}
+            <b>{user.name}</b>
           </div>
           <Suspense fallback={null}><PreviewCard user={user} studio={theme==='studio'}/></Suspense>
         </div>

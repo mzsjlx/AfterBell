@@ -1,7 +1,7 @@
 import { useLayoutEffect, useRef, type ReactNode } from 'react';
 import {
-  BookOpen, BookOpenText, ChartNoAxesCombined, Check, ChevronRight, CircuitBoard, LibraryBig,
-  SlidersHorizontal, SquarePen, X,
+  BookOpen, BookOpenText, ChartNoAxesCombined, Check, CircuitBoard, LibraryBig,
+  SquarePen, X,
 } from 'lucide-react';
 import type { Appearance } from './Appearance';
 import type { Group } from './study';
@@ -21,7 +21,6 @@ type Props = {
   onRetry: () => void;
   onSelect: (group: Group) => void;
   onAll: () => void;
-  onAppearance: () => void;
   onClose: () => void;
 };
 
@@ -86,7 +85,7 @@ function CourseList({ groups, selected, error, offset, limit, total, onSelect, o
 // One native modal for both steps. The Android host dispatches a cancel event to the
 // open dialog first. Theme changes and course paging must never remount its opener.
 export function MobileSheets(props: Props) {
-  const { sheet, appearance, selected, onClose, onAll, onAppearance } = props;
+  const { sheet, appearance, selected, onClose, onAll } = props;
   const personalizing = sheet === 'appearance';
   const title = personalizing ? '个性化' : '切换课程';
   const dialog = useRef<HTMLDialogElement>(null);
@@ -123,11 +122,7 @@ export function MobileSheets(props: Props) {
         {personalizing && <ThemePreviews appearance={appearance} selected={selected} />}
         <CourseList {...props} />
       </div>
-      {personalizing
-        ? <button className="ms-done" type="button" onClick={onClose}>完成</button>
-        : <button className="ms-open" type="button" aria-label="个性化" onClick={onAppearance}>
-          <SlidersHorizontal size={19} />个性化<span>{appearance.label}</span><ChevronRight size={15} />
-        </button>}
+      {personalizing && <button className="ms-done" type="button" onClick={onClose}>完成</button>}
     </div>
   </dialog>;
 }

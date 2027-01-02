@@ -1,5 +1,5 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowUpRight, Award, BookOpen, Bookmark, Check, ChevronRight, FileText, Flag, Hand, History,
+import { ArrowUpRight, Award, BookOpen, Bookmark, Check, ChevronRight, Flag, Hand, History,
   MessageCircle, NotebookPen, Rewind, Search, Shuffle, Smile, UserRoundCheck } from 'lucide-react';
 import type { Panel } from './Interactions';
 import type { Controls } from './auth';
@@ -7,7 +7,7 @@ import type { Reply, Round } from './activity';
 import type { LessonList } from './lesson';
 import { attendance, lectureTitle, pacePercent } from './classroom-summary';
 import type { MaterialList } from './material-api';
-import { fileSize } from './MaterialTools';
+import { LessonFiles } from './LessonFiles';
 import { useAcademic, type Group, type Navigate } from './study';
 import './mobile-discussion.css';
 
@@ -286,20 +286,16 @@ export function MobileRecap(props:Panel & {
       </button>
       <div className="md-panel">
         {!teacher && lesson.activity.recap && <small>课型 · {lesson.activity.recap.kind}</small>}
-        {details}
+        {!!(rounds.length || feedback.some(f=>f.fast+f.slow+f.good)) && details}
       </div>
+      {links}
     </>}
-    {tab==='questions' && <div className="md-panel">{discussion}</div>}
-    {tab==='library' && files && <section>
-      <h3 className="dl-heading">本节课件</h3>
-      {!files.total && <p className="dl-empty">本节暂无课件</p>}
-      {files.items.map(item=><button type="button" key={item.id} className="dl-file" disabled={props.saving}
-        onClick={()=>go({page:'material',materialId:item.id,groupId:item.groupId || undefined})}>
-        <i><FileText size={19}/></i>
-        <span><b>{item.title}</b><small>{item.format.toUpperCase()} · {fileSize(item.byteSize)}</small></span>
-        <ChevronRight size={17}/>
-      </button>)}
-    </section>}
-    <div className="md-links">{links}</div>
+    {tab==='questions' && <div className="md-panel">{discussion}
+      {lesson.endedAt && <div className="lesson-small-links"><button type="button" disabled={props.saving}
+        onClick={()=>go({page:'research',researchTab:teacher?'questions':'ask',lessonId:lesson.id,groupId})}>
+        课后答疑
+      </button></div>}
+    </div>}
+    {tab==='library' && <LessonFiles {...{auth,go,lesson,teacher}}/>}
   </>;
 }

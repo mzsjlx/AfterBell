@@ -145,7 +145,6 @@ export function MobilePaperRelease(props: Props) {
       {invalid && <p role="alert" className="pr-error">请设置有效的未来截止时间。</p>}
       <div className="pr-actions">
         <button type="button" onClick={refresh}><RefreshCw size={16}/>重新读取班级</button>
-        {onAppearance && <button type="button" onClick={()=>{ show(false); onAppearance(); }}><SwatchBook size={16}/>切换外观</button>}
       </div>
       <button type="button" className="mp-primary" onClick={()=>show(false)}>完成</button>
     </PaperSheet>}

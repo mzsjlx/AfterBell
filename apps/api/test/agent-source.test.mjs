@@ -3,6 +3,7 @@ import { randomUUID } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { test } from 'node:test';
 import { signIn, withAcademicDatabase } from './academic-fixture.mjs';
+import { deck } from './agent-slides.mjs';
 
 function setting(t,name,value) {
   const key='AGENT_MODEL_'+name;
@@ -30,7 +31,10 @@ function capture(t,workspaceId) {
     }
     const request=JSON.parse(options.body);
     messages.push(JSON.parse(request.messages[1].content));
-    const content=JSON.stringify({answer:'请对照题面核对论证依据。',checklist:['标出关键条件']});
+    const questions=messages.at(-1).kind==='quiz'?[1,2].map(n=>({
+      prompt:'列出第'+n+'个条件。',answer:'可据课件内容作答。',rubric:'条件正确。',
+    })):undefined;
+    const content=JSON.stringify({answer:'请对照题面核对论证依据。',checklist:['标出关键条件'],questions});
     return Response.json({choices:[{finish_reason:'stop',message:{role:'assistant',content}}],
       usage:{total_tokens:64}});
   });
@@ -138,6 +142,42 @@ test('P10 小铃逐次复核当前课程、来源版本和收件人',async t=>{
       assert.ok(sent[0].text.includes(prompt));
       assert.doesNotMatch(sent[0].text,/memberId|roster|responses|number|签到口令/);
       assert.ok(!sent[0].text.includes(student.user.name));
+    });
+
+    await t.test('合班课后出题只读当前班授权课件、教师题面与汇总，回读核对原授权',async sub=>{
+      const {id:lessonId,code}=await teacher.lesson('start',{groupIds:[groupId,otherId]});
+      await student.lesson('check-in',{lessonId,code});
+      const launch=(kind,prompt)=>teacher.lesson('interact',{lessonId,action:'launch',kind,prompt});
+      const round=(await launch('quiz','为什么要使用对照组？')).activity.rounds.at(-1);
+      await student.lesson('interact',{lessonId,action:'answer',activityId:round.id,answer:'这是学生的私有回答',revision:0});
+      await student.lesson('interact',{lessonId,action:'pace',round:round.round,pace:'slow'});
+      await launch('hand','怎样排除其他影响因素？');
+      const ref={library:'course',groupId,lessonId};
+      const slide=await upload('实验课','',deck('控制变量法。'+student.user.name),'实验课.pptx',ref);
+      await upload('另一个班','','另一个班的练习','练习.txt',{...ref,groupId:otherId});
+      await upload('未授权','','禁止检索的讲义','讲义.txt',{...ref,retrieve:false});
+      await upload('不允许出题','','不允许出题的资料','资料.txt',{...ref,quiz:false});
+      await start(teacher,'quiz',{lessonId},404);
+      await teacher.lesson('command',{lessonId,command:'finish'});
+      const run=await finished(teacher,'quiz',{lessonId});
+      assert.match(run.answer,/本地模板/);
+      const paper=await teacher.paper('paper',{paperId:run.paperId});
+      assert.deepEqual(paper.materials,[{id:slide.id,groupId,revision:1}]);
+      assert.match(paper.questions[0].prompt,/控制变量法/);
+      assert.match(paper.questions[1].prompt,/对照组/);
+      assert.match(paper.questions[1].prompt,/其他影响因素/);
+      const sent=capture(sub,teacher.user.active.workspaceId);
+      const second=await finished(teacher,'quiz',{lessonId});
+      const source=sent[0].text;
+      for (const phrase of ['控制变量法','对照组','其他影响因素','太慢 1']) assert.ok(source.includes(phrase));
+      assert.doesNotMatch(source,/学生的私有回答|另一个班|禁止检索|不允许出题|隐藏答案|私人备注|已删除页面/);
+      assert.ok(!source.includes(student.user.name));
+      await upload('课后补充','','稍后上传的内容','补充.txt',ref);
+      assert.equal((await teacher.agent('result',{id:run.id})).state,'completed');
+      await teacher.material('grant',{...rights,groupId,id:slide.id,revision:1,active:true,retrieve:false});
+      await denied(teacher,run.id);
+      await denied(teacher,second.id);
+      assert.equal(sent.length,1);
     });
 
     await t.test('匿名同问只传原始提问和主题，提示不修改教师回复与提问人反馈',async sub=>{

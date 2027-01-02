@@ -86,7 +86,7 @@ export async function rooms(ctx:Context,only?:unknown) {
   const allowed=[...(policy.message?['text','notice']:[]),...(policy.task?['task']:[]),...(policy.lesson?['lesson']:[])];
   // Only count unseen inbound items. A mute affects the badge, never the inbox.
   const rows=await ctx.db.query(`
-    SELECT x.room,s.revision,s.pinned,s.muted,s.read_seq,s.clear_seq,
+    SELECT x.room,s.revision,s.pinned,s.muted,s.contact,s.read_seq,s.clear_seq,
       recent.seq,recent.created_at,recent.body,recent.kind,unseen.unread,unseen.alerts
     FROM jsonb_to_recordset($3::jsonb) x(room text, thread text, since timestamptz)
     LEFT JOIN LATERAL (SELECT * FROM mail_states
@@ -107,6 +107,7 @@ export async function rooms(ctx:Context,only?:unknown) {
     entry.revision=r.revision??0;
     entry.read=r.read_seq??0;
     entry.cleared=r.clear_seq??0;
+    if (r.contact && entry.info.kind==='direct') entry.info.contact=true;
     entry.alerts=policy.quiet || r.muted ? 0 : r.alerts;
     Object.assign(entry.info,{unread:r.unread,muted:!!r.muted,pinned:!!r.pinned,lastText:r.body??'',
       ...(r.kind && {lastKind:r.kind}),lastSeq:r.seq??0,lastAt:r.created_at?.toISOString()??null});

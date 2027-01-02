@@ -1,14 +1,15 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { BookOpenText, CalendarDays, ChartNoAxesCombined, ChevronRight, ClipboardCheck,
-  FlaskConical, FolderOpen, LibraryBig, NotebookPen, NotebookTabs, Plus, Search, SquarePen, SwatchBook } from 'lucide-react';
+  FolderOpen, LibraryBig, NotebookTabs, Plus, Search, SquarePen } from 'lucide-react';
 import { MobileHomeBar, type MobileTab } from './MobileChrome';
 import { MobileSheets } from './MobileSheets';
 import type { Appearance } from './Appearance';
 import type { Controls, User } from './auth';
-import { dayNames, timeText, useAcademic, type Catalog, type Group, type Navigate, type Route } from './study';
+import { useAcademic, type Catalog, type Group, type Navigate, type Route } from './study';
+import { scheduledOn, schoolClock, useSchoolSchedule } from './student-schedule';
 import { useLessons, type Lesson, type LessonSummary } from './lesson';
-import { MobileCover } from './MobileCover';
-import { MobileFeed, useMobileFeed, type MobileFeedData } from './MobileFeed';
+import { MobileCover, type Today } from './MobileCover';
+import { MobileFeed, useMobileFeed } from './MobileFeed';
 import { Pending } from './StudyTools';
 import './mobile-start.css';
 
@@ -21,24 +22,25 @@ type Props = {
 };
 const pageSize = 100;
 
-function weekday() {
-  const date = new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai'}).format(new Date());
-  return new Date(date+'T00:00:00Z').getUTCDay() || 7;
-}
+const pageOffset = (groups:Group[], id?:string) => {
+  const index=groups.findIndex(g=>g.id===id);
+  return index<0 ? 0 : Math.floor(index/pageSize)*pageSize;
+};
 
 // Paging through a drawer must not switch the class on the cover behind it.
 export function MobilePicker({ auth, appearance, choice, choose, go, initial, close, catalog, agenda }:
   Pick<Props, 'auth'|'appearance'|'choice'|'choose'|'go'> & {initial:'courses'|'appearance';close:()=>void;catalog?:Route;agenda?:boolean}) {
-  const [sheet, open] = useState(initial);
+  const sheet = initial;
   const [offset, setOffset] = useState(catalog?.termId ? 0 : choice.offset);
   // Personalization selects a current home course, even from a past catalog.
   const termId = sheet==='courses' ? catalog?.termId : undefined;
   const schedule = useAcademic<Catalog>(auth, 'schedule', {offset,limit:pageSize,termId});
   const {data} = schedule;
-  const today = weekday();
+  const {today} = schoolClock();
+  const term=data?.terms.find(t=>t.id===data.termId);
   const selected = agenda && sheet==='courses' ? data?.items.find(g=>g.offeringId===catalog?.offeringId) :
     data?.items.find(g=>g.id===choice.id) ??
-    (choice.id || offset ? undefined : data?.items.find(g=>g.weekday===today) ?? data?.items[0]);
+    (choice.id || offset ? undefined : data?.items.find(g=>scheduledOn(g,today,term)) ?? data?.items[0]);
   return <MobileSheets sheet={sheet} appearance={appearance} groups={data?.items} selected={selected}
     tools={catalog && <div className="mc-switch-tools" data-agenda={agenda}>
       {agenda && <>
@@ -49,30 +51,28 @@ export function MobilePicker({ auth, appearance, choice, choose, go, initial, cl
         <Search size={18}/>查找课程</button>
       <button type="button" onClick={()=>{close();go({page:agenda?'create':'enroll',termId:catalog.termId || data?.termId || undefined});}}>
         <Plus size={19}/>{agenda?'创建课程':'加入课程'}</button>
-      <button type="button" onClick={()=>{appearance.choose(appearance.theme==='studio'?'sunny':'studio');close();}}>
-        <SwatchBook size={18}/>切换外观</button>
     </div>}
     error={schedule.error} offset={offset} total={data?.total??0} limit={pageSize} onOffset={setOffset}
     onRetry={schedule.reload} onClose={close} onAll={()=>{close(); go({page:'courses'});}}
-    onAppearance={()=>{if(catalog) setOffset(choice.offset);open('appearance');}} onSelect={group=>{
+    onSelect={group=>{
       if(!catalog || group.termCurrent) choose({offset,id:group.id});
       if(sheet==='courses') {
         close();
-        if(agenda) go({page:'courses',offeringId:group.offeringId,termId:group.termId},true);
+        if(agenda) go({page:'courses',offeringId:group.offeringId,termId:group.termId,topic:group.name},true);
         else if(catalog) go({page:'detail',groupId:group.id});
       }
     }}/>;
 }
 
 type LandingProps = Pick<Props,'auth'|'go'|'choice'|'choose'> & {
-  group: Group; teacher: boolean; today: number; items: Group[]; live: ReturnType<typeof useLessons>;
+  group: Group; teacher: boolean; today: Today; items: Group[]; live: ReturnType<typeof useLessons>;
   banner: ReactNode;
 };
 
 // The list is scoped to the viewer, but its attendance count is for the whole class.
 // Read the student's own state only on a new lesson version. A zero-version watch
 // returns immediately and, like the list, does not extend the login session.
-function LiveBanner({ auth, go, teacher, current, items }: Pick<LandingProps,'auth'|'go'|'teacher'|'items'> & {
+function LiveBanner({ auth, go, teacher, current }: Pick<LandingProps,'auth'|'go'|'teacher'> & {
   current:LessonSummary;
 }) {
   const [snapshot, setSnapshot] = useState<Lesson>();
@@ -96,21 +96,20 @@ function LiveBanner({ auth, go, teacher, current, items }: Pick<LandingProps,'au
   const quiz = rounds.some(r=>r.kind==='quiz' && !r.responses.length);
   const checkIn = current.expiresAt && lesson?.expiresAt && !signed && lesson.status!=='pending';
   const names = groups.map(g=>g.groupName).join('、');
-  const room = items.find(item=>item.id===groups[0].id)?.room;
-  const line = teacher ? names+' · 授课中' : hand ? '老师已同意你的抢答' : quiz ? '收到随堂快答问题' :
-    groups[0].name+' · '+(signed ? '已签到' : checkIn ? '签到进行中' : '授课中');
+  const line = teacher ? names+' 授课中' : hand ? '老师已同意你的抢答' : quiz ? '收到随堂快答问题' :
+    groups[0].name+' '+(signed ? '已签到' : checkIn ? '签到进行中' : '授课中');
   const action = teacher ? '回到课堂' : hand ? '去发言' : quiz ? '去快答' : checkIn ? '去签到' : '进入课堂';
   return <button type="button" className="fs-live" onClick={()=>go({page:'lesson',lessonId:id,
     lessonTool:hand?'hand':quiz?'quiz':'attendance'})}>
     <span className="fs-bars" aria-hidden><i/><i/><i/></span>
     <span className="fs-now"><strong>{line}</strong>
-      {!teacher && <small>{names}{room && ' · '+room}</small>}
+      {!teacher && <small>{names}</small>}
     </span>
     <span className="fs-resume">{action}{!teacher && <ChevronRight size={13}/>}</span>
   </button>;
 }
 
-function HomeLive({live, group, selection, select, ...props}: Pick<LandingProps,'auth'|'teacher'|'items'|'live'|'go'> & {
+function HomeLive({live, group, selection, select, ...props}: Pick<LandingProps,'auth'|'teacher'|'live'|'go'> & {
   group?:Group; selection:string; select:(id:string)=>void;
 }) {
   const all = live.list?.items;
@@ -119,7 +118,7 @@ function HomeLive({live, group, selection, select, ...props}: Pick<LandingProps,
   return <>
     {all.length>1 && <select className="fs-rooms" aria-label="选择进行中的课堂" value={current.id}
       onChange={e=>select(e.target.value)}>
-      {all.map(l=><option key={l.id} value={l.id}>{l.groups[0].name} · {l.groups.map(g=>g.groupName).join('、')}</option>)}
+      {all.map(l=><option key={l.id} value={l.id}>{l.groups[0].name} {l.groups.map(g=>g.groupName).join('、')}</option>)}
     </select>}
     <LiveBanner {...props} current={current}/>
   </>;
@@ -134,24 +133,24 @@ function Landing({ auth, go, group, teacher, today, items, choice, choose, live,
   const index=teacher ? choice.overview ? classes.length : classes.findIndex(g=>g.id===group.id)
     : choice.id===group.id ? choice.slide??0 : 0;
   function setIndex(next:number) {
-    choose(teacher ? {offset:choice.offset,id:classes[next]?.id ?? group.id,anchor:first.id,overview:next===classes.length}
+    const id=classes[next]?.id ?? group.id;
+    choose(teacher ? {offset:pageOffset(items,id),id,anchor:first.id,overview:next===classes.length}
       : {offset:choice.offset,id:group.id,slide:next});
   }
   return <>
     <MobileCover {...{auth,group,teacher,today,go,feed,live,index,classes,setIndex}}/>
     <div className="fs-main">
       {banner}
-      <Links {...{auth,go,teacher}} offeringId={teacher?group.offeringId:undefined}/>
+      <Links {...{auth,go,teacher}}/>
       <MobileFeed {...{feed,group,teacher,go}}/>
-      <More {...{auth,go,teacher,items,today}} summary={feed.summary}/>
     </div>
   </>;
 }
 
 type Shortcuts = Pick<Props,'auth'|'go'> & {teacher:boolean};
-function Links({ auth, go, teacher, offeringId }:Shortcuts & {offeringId?:string}) {
+function Links({ auth, go, teacher }:Shortcuts) {
   const links = [
-    { name:'我的课程', label:'查看全部课程', Icon:LibraryBig, run:()=>auth.refresh(()=>go({page:'courses',offeringId})) },
+    { name:'我的课程', label:'查看全部课程', Icon:LibraryBig, run:()=>auth.refresh(()=>go({page:'courses'})) },
     teacher ? { name:'我的资料', Icon:FolderOpen, run:()=>go({page:'materials',library:'personal'}) } :
       { name:'我的作业', Icon:SquarePen, run:()=>go({page:'papers'}) },
     { name:teacher?'课堂复盘':'往期小结', label:teacher?'复盘档案':'往期小结', Icon:teacher?NotebookTabs:BookOpenText,
@@ -164,59 +163,27 @@ function Links({ auth, go, teacher, offeringId }:Shortcuts & {offeringId?:string
       <i aria-hidden="true"/><Icon size={25}/>{name}
     </button>)}</div>;
 }
-function More({ go, teacher, items, today, summary }:Shortcuts & {
-  items:Group[];today:number;summary?:MobileFeedData['summary'];
-}) {
-  const shown=items.filter(g=>g.weekday===today);
-  return <div className="fs-more">
-    <div className="fs-heading">
-      <strong>{shown.length ? (teacher?'今日授课':'今日课程') : '本学期'}</strong>
-      <button type="button" aria-label="我的课表" onClick={()=>go({page:'schedule'})}>我的课表<ChevronRight size={16}/></button>
-    </div>
-    {!items.length && <p className="fs-none">暂无课程</p>}
-    {(shown.length ? shown : items.slice(0,2)).map(g=>
-      <button type="button" className="edu-time fs-time" key={g.id} onClick={()=>go({page:'detail',groupId:g.id})}
-        aria-label={g.name+' · '+g.groupName}>
-        <CalendarDays size={20}/>
-        <span className="fs-number">{teacher?g.memberCount:timeText(g.startMin)}<small>{teacher?'人':dayNames[g.weekday]}</small></span>
-        <span><strong>{g.name}</strong><small>{g.groupName}{g.room && ' · '+g.room}</small></span>
-        <span className="fs-hour">{dayNames[g.weekday]} {timeText(g.startMin)}</span><ChevronRight size={16}/>
-      </button>)}
-    {teacher && <div className="fs-teacher-tools">
-      <button type="button" aria-label="全部批阅进度" onClick={()=>go({page:'reviews'})}>
-        <ClipboardCheck size={19}/>批阅进度<small>{summary && summary.pending+' 份待过目'}</small><ChevronRight size={16}/>
-      </button>
-      <button type="button" onClick={()=>go({page:'materials',library:'personal'})}>
-        <FolderOpen size={19}/>个人资料库<small>{summary && summary.personalMaterials+' 份'}</small><ChevronRight size={16}/>
-      </button>
-    </div>}
-    <div className="fs-extra">
-      <button type="button" onClick={()=>go({page:teacher?'create':'enroll'})}><Plus/>{teacher?'创建课程':'加入课程'}</button>
-      <button type="button" onClick={()=>go({page:'research'})}><FlaskConical/>实验与研学</button>
-      {teacher ? <>
-        <button type="button" onClick={()=>go({page:'ledger'})}><ChartNoAxesCombined/>班级成绩</button>
-        <button type="button" onClick={()=>go({page:'papers'})}><NotebookPen/>题库与作业</button>
-      </> : <button type="button" onClick={()=>go({page:'materials',library:'school'})}><FolderOpen/>资料库</button>}
-    </div>
-  </div>;
-}
 
 export function MobileStart({ user, auth, unread, choice, choose, go, selectTab, onSearch, onAppearance, onCourses }: Props) {
   const teacher = user.active?.role === 'teacher';
-  const today = weekday();
-  const {offset} = choice;
   const live = useLessons(auth);
   const [selection, select] = useState('');
-  const schedule = useAcademic<Catalog>(auth, 'schedule', {offset,limit:pageSize});
-  const {data} = schedule;
-  const items = data?.items.filter(group=>group.status==='approved') ?? [];
+  const schedule = useSchoolSchedule(auth);
+  const {school, today:day, minute} = schedule;
+  // Match the weekly timetable, including rescheduled lectures. The drawer's
+  // page and the current cover slide must never limit today's list.
+  const items = school?.groups ?? [];
+  const slots = items.filter(g=>scheduledOn(g,day,school?.term)).sort((a,b)=>a.startMin-b.startMin);
+  const today = {day,slots};
   const selected = items.find(group=>group.id===choice.id) ??
-    items.find(group=>group.weekday===today) ?? items[0];
-  const banner = <HomeLive group={selected} {...{auth,go,teacher,items,live,selection,select}}/>;
+    slots.find(g=>g.endMin>minute) ?? slots[0] ?? items[0];
+  const offset=pageOffset(items,selected?.id);
+  const banner = <HomeLive group={selected} {...{auth,go,teacher,live,selection,select}}/>;
   useEffect(()=>{
-    if (data && offset && offset>=data.total) choose({offset:0});
-    else if (data && choice.id !== selected?.id) choose({offset,id:selected?.id});
-  },[data,offset,choice.id,choose,selected?.id]);
+    if (!school) return;
+    if (choice.id!==selected?.id) choose({offset,id:selected?.id});
+    else if (choice.offset!==offset) choose({...choice,offset});
+  },[school,offset,choice,choose,selected?.id]);
   return <div className="fusion-start">
     <MobileHomeBar title={teacher?'教学首页':'学习首页'} teacher={teacher} name={user.name} unread={unread}
       course={selected?.name ?? ''} onCourses={onCourses} onSearch={onSearch}
@@ -227,7 +194,7 @@ export function MobileStart({ user, auth, unread, choice, choose, go, selectTab,
         <>
           <div className="fs-empty">
             <i className="fs-sky" aria-hidden="true"/><i className="fs-companion" aria-hidden="true"/>
-            {data ? <div className="fs-story">
+            {school ? <div className="fs-story">
               <div>我的课程</div>
               <strong>{teacher?'准备授课':'开始学习'}</strong>
               <button type="button" className="primary" onClick={()=>go({page:teacher?'create':'enroll'})}>
@@ -237,7 +204,6 @@ export function MobileStart({ user, auth, unread, choice, choose, go, selectTab,
           <div className="fs-main">
             {banner}
             <Links {...{auth,go,teacher}}/>
-            {data && <More {...{auth,go,teacher,items,today}}/>}
           </div>
         </>}
     </div>

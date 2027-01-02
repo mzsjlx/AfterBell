@@ -47,7 +47,12 @@ async page => {
     contexts.push(context);
     const tab = await open(context);
     await click(tab, '密码登录');
-    if (studio) await click(tab, '切换外观');
+    if (studio) await tab.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
     const inbox = await page.request.post(origin + '/__browser-inbox', { headers: { 'x-test-inbox': account } });
     check(inbox.ok(), '未收到临时测试身份');
     await fill(tab, '账号', account);
@@ -87,6 +92,12 @@ async page => {
     check(status ? reply.status() === status : reply.ok(), action + ' 返回 ' + reply.status());
     return reply;
   };
+  const toEnd = tab => () => tab.locator('.account-body').evaluate(view=>{
+    document.activeElement?.blur();
+    const scroller=view.closest('[data-dock=true]')?view:document.scrollingElement;
+    scroller.scrollTop=scroller.scrollHeight;
+    view.dispatchEvent(new WheelEvent('wheel',{deltaY:80,bubbles:true}));
+  });
   const read = async (tab, action, trigger) => (await perform(tab, action, trigger)).json();
   const reader = tab => tab.getByRole('dialog', { name: '资料详情', exact: true });
   const leaveReader = (tab, action = 'list') => read(tab, action, () => click(reader(tab), '返回'));
@@ -288,15 +299,22 @@ async page => {
 
     stage = '同一学生在另一标签页用小铃检索';
     const tool = await open(student.context());
-    await click(tool.viewportSize().width < 1024 ? tool : tool.locator('.edu-board'), '小铃');
-    if (tool.viewportSize().width < 1024) await click(tool, '小铃工作台');
+    const mobileTool = tool.viewportSize().width < 1024;
+    await click(mobileTool ? tool : tool.getByRole('navigation',{name:'主导航'}), '小铃');
+    await click(tool, '小铃菜单');
+    if (mobileTool) await click(tool, '小铃工作台');
     await click(tool, '检索资料');
     await fill(tool, '检索关键词', '干路电流');
     const found = await read(tool, 'retrieve', '检索');
     check(found.items.length === 1 && found.items[0].id === lecture.id && found.items[0].excerpt.includes('0.45 A'),
       '小铃未查到指定资料');
     await button(tool, openTitle).waitFor();
-    await click(tool, '切换外观');
+    await tool.evaluate(()=>{
+        const key='afterbell.mobile.appearance.v1';
+        const newValue=localStorage.getItem(key)==='studio'?'sunny':'studio';
+        localStorage.setItem(key,newValue);
+        window.dispatchEvent(new StorageEvent('storage',{key,newValue}));
+      });
     await tool.locator('main[data-theme="studio"]').waitFor();
     await shot(tool, 'retrieval', 320);
 
@@ -386,7 +404,7 @@ async page => {
     for (const permission of ['允许下载', '允许小铃检索', '允许出题']) await field(pc, permission).uncheck();
     await perform(pc, 'grant', '下发到班级');
     await button(pc, '解除共享').waitFor();
-    const shared = await options(student, sheet => read(student, 'list', () => click(sheet, '刷新资料')));
+    const shared = await read(student, 'list', toEnd(student));
     check(shared.total === 4 && shared.items.some(item => item.id === privateItem.id), '下发后课程缺少共享资料');
     const old = await read(student, 'detail', openGuide);
     check(old.download && !old.manage && old.groupId === groupId && old.revision === 1, '首班共享权限异常');

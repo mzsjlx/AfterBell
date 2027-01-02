@@ -1,7 +1,7 @@
+import {useMobileEnd} from './useMobileEnd';
 import { useEffect, useRef, useState } from 'react';
 import {
-  ArrowRight, Bookmark, BookOpen, ChevronDown, ChevronRight, ClipboardList, Ellipsis, FileCheck2,
-  FileLock2, FlaskConical, Folder, FolderOpen, Library, LibraryBig, List, NotepadText, Plus, Presentation,
+  ArrowRight, Bookmark, ChevronDown, ChevronRight, Ellipsis, Folder, FolderOpen, Library, List, Plus,
   RefreshCw, SlidersHorizontal, SwatchBook,
 } from 'lucide-react';
 import { SoftBackIcon } from '../components/mobile/MuseIcons';
@@ -9,19 +9,16 @@ import { MuseFileTypeIcon } from '../components/mobile/MuseFileIcon';
 import { BookCoverArt } from '../components/mobile/BookCoverArt';
 import { errorText, useMutation, type Route } from './study';
 import { PAGE_SIZE, Pager, Pending, SearchField } from './StudyTools';
-import { accessChanged, groupName, libraries, QuizCheck, refFor, stamp, useLibraryRead,
+import { accessChanged, fileSize, libraries, QuizCheck, refFor, stamp, useLibraryRead,
   type MaterialProps } from './MaterialTools';
 import type { MaterialItem, MaterialList } from './material-api';
 import './mobile-material-list.css';
 
-const groups = [
-  ['全部资料', LibraryBig], ['课堂课件', Presentation], ['平时补充', NotepadText], ['习题试卷', ClipboardList],
-  ['实验指导', FlaskConical], ['拓展阅读', BookOpen], ['参考答案', FileCheck2], ['私人草稿', FileLock2],
-] as const;
-const labels = [['全部资料',undefined],['课件讲义','slides'],['习题参考','practice'],['已收藏','saved']] as const;
+const categories = ['课堂课件','平时补充','习题试卷','实验指导','拓展阅读','参考答案','私人草稿'];
+const labels = [['全部',undefined],['课件讲义','slides'],['习题参考','practice'],['已收藏','saved']] as const;
 const size = (n: number) => n >= 1048576 ? (n / 1048576).toFixed(1) + 'MB' :
   n >= 1024 ? Math.ceil(n / 1024) + 'KB' : n + 'B';
-const meta = (item: MaterialItem) => item.format.toUpperCase() + ' · ' + size(item.byteSize);
+const meta = (item: MaterialItem) => item.format.toUpperCase() + '  ' + size(item.byteSize);
 function FileIcon({ item, width }: {item:MaterialItem; width:number}) {
   const format = item.format.toLowerCase();
   const type = format === 'pptx' ? 'PPT' : format === 'xlsx' ? '实践案例' :
@@ -43,6 +40,7 @@ function LibraryOptions({ route, go, user, data, reload, done, onAppearance }: O
     go({ page:'materials', library, groupId, limit },true);
   const filter = (patch:Partial<Route>) => go({...route,offset:0,...patch},true);
   const course = library === 'course';
+  const choices = library === 'personal' ? [...new Set([...categories,...(data?.categories || [])])] : data?.categories || [];
   return <dialog ref={ref} className="ml-options" aria-label="资料选项"
     onCancel={event=>{event.preventDefault();done();}} onClick={event=>{
       if (event.target===ref.current && event.clientY < ref.current.getBoundingClientRect().top) done();
@@ -58,12 +56,12 @@ function LibraryOptions({ route, go, user, data, reload, done, onAppearance }: O
       {course && <label>教学班<select aria-label="选择教学班" value={groupId || ''}
         onChange={e=>scope('course',e.target.value || undefined)}>
         <option value="">选择教学班</option>
-        {data.groups.map(g=><option key={g.id} value={g.id}>{groupName(g)}</option>)}
+        {data.groups.map(g=><option key={g.id} value={g.id}>{g.name.includes(g.course)?g.name:g.course+'　'+g.name}</option>)}
       </select></label>}
       {(!course || groupId) && <>
         {course && user.active?.role==='teacher' &&
           <SearchField label="搜索资料" route={route} go={go}/>}
-        {([['folder','目录',data.folders],['category','分类',data.categories],['format','格式',data.formats]] as const)
+        {([['folder','目录',data.folders],['category','分类',choices],['format','格式',data.formats]] as const)
           .map(([field,title,choices])=><label key={field}>{title}
             <select aria-label={'筛选'+title} value={route[field] || ''} onChange={e=>filter({
               [field]:e.target.value || undefined, ...(field==='category' && {categorySet:undefined}),
@@ -88,10 +86,6 @@ function LibraryOptions({ route, go, user, data, reload, done, onAppearance }: O
             {route.orderBy==='lesson'?'按分类':'按课次'}</button>}
       </>}
     </>}
-    <div className="ml-option-head">
-      <button onClick={reload}><RefreshCw size={16}/>刷新资料</button>
-      <button onClick={onAppearance}><SwatchBook size={17}/>切换外观</button>
-    </div>
   </dialog>;
 }
 
@@ -143,10 +137,12 @@ function FileRows({ route, user, auth, go, data, reload }: MaterialProps & {data
       <button className="ml-item" aria-label={'打开资料 '+item.title} onClick={open}>
         <FileIcon item={item} width={personal ? 39 : archive ? 35 : 33}/>
         <span><strong>{item.title}</strong>
-          <small>{personal && (item.category || '未分类')+' · '}{meta(item)}
-            {!teacher && item.opened!==undefined && (item.opened?' · 已学习':' · 未读')}
-            {archive && item.audienceCount!=null && ' · '+item.viewerCount+'/'+item.audienceCount+' 已看'}
-            {archive && item.library==='personal' && ' · 个人共享'}
+          <small>
+            {personal && <span>{item.category || '未分类'}</span>}
+            <span>{fileSize(item.byteSize)}</span>
+            {!teacher && item.opened!==undefined && <span>{item.opened?'已学习':'未读'}</span>}
+            {archive && item.audienceCount!=null && <span>{item.viewerCount}/{item.audienceCount} 已看</span>}
+            {archive && item.library==='personal' && <span>个人共享</span>}
           </small>
           {personal && item.sharedCount!=null && <small>{item.sharedCount ? '已共享 '+item.sharedCount+' 班':'仅自己可见'}</small>}
           {teacher && !item.quiz && <small>未开放出题</small>}
@@ -199,11 +195,10 @@ export function MobileMaterialList(props: MaterialProps & {backdrop?:boolean}) {
   const {data,reload}=result;
   const group=data?.groups.find(g=>g.id===groupId);
   const title=personal?'我的资料':course?'课程资料':'学校资料';
+  useMobileEnd(result.reload,!!data && !selecting && !backdrop);
   const filtered=!!(lessonId || folder || category || format || categorySet || q || savedOnly);
   const patch=(update:Partial<Route>)=>go({...route,offset:0,...update},true);
   const heading=teacher && course ? group?.name : group?.course;
-  const counts=data?.categoryCounts || {};
-  const total=Object.values(counts).reduce((n,value)=>n+value,0);
   const tab=savedOnly?'saved':categorySet;
   useEffect(()=>{
     if (!data || !selected.length || backdrop) return;
@@ -234,30 +229,22 @@ export function MobileMaterialList(props: MaterialProps & {backdrop?:boolean}) {
         {data.groups.length?'选择教学班后查看课程资料':'暂无可查看的教学班'}</button> : <>
       {!archive && <SearchField route={route} go={(r,replace)=>r.q===q && !offset ? reload() : go(r,replace)}
         label="搜索资料" placeholder={teacher?'搜索资料、章节或课程':'搜索课件、例题或章节'}/>}
-      {!teacher && <>
-        {!filtered && !compactShelf && !offset && !!data.recent?.length &&
+      {!teacher && !filtered && !compactShelf && !offset && !!data.recent?.length &&
           <Recent data={data} circuits={!!group?.course.includes('电路')} open={item=>go({
             page:'material',materialId:item.id,groupId,
           })}/>}
-        <div className="ml-tabs">{labels.map(([label,key])=>
+      {(!teacher || personal) && <nav className="ml-tabs" aria-label="资料分类">{labels.map(([label,key])=>
           <button key={label} aria-pressed={tab===key && !category}
             onClick={()=>patch({category:undefined,categorySet:key==='saved'?undefined:key,savedOnly:key==='saved'})}>
-            {label}</button>)}</div>
-      </>}
-      {personal && <div className="ml-grid">{groups.map(([label,Icon],i)=>{
-        const value=i===0?undefined:label;
-        return <button key={label} aria-pressed={category===value} onClick={()=>patch({category:value})}>
-          <span><Icon size={24} strokeWidth={1.8}/><b>{i===0?total:counts[label] || 0}</b></span>{label}
-        </button>;
-      })}</div>}
+            {label}</button>)}</nav>}
       {archive && <div className="ml-switch">
         <button aria-pressed={orderBy==='lesson'} onClick={()=>patch({orderBy:'lesson'})}>按课次进度</button>
         <button aria-pressed={orderBy==='category'} onClick={()=>patch({orderBy:'category'})}>按资料类别</button>
       </div>}
-      {(filtered || personal) && <div className="ml-total">
-        <span>{category || (filtered?'筛选结果':'全部文件')}（{data.total}）</span>
-        {filtered && <button onClick={()=>patch({q:undefined,category:undefined,categorySet:undefined,folder:undefined,
-          format:undefined,savedOnly:undefined,lessonId:undefined})}>清除筛选</button>}
+      {(lessonId || folder || category || format || q || (teacher && !personal && savedOnly)) && <div className="ml-total">
+        <span>{category || '筛选结果'}（{data.total}）</span>
+        <button onClick={()=>patch({q:undefined,category:undefined,categorySet:undefined,folder:undefined,
+          format:undefined,savedOnly:undefined,lessonId:undefined})}>清除筛选</button>
       </div>}
       {teacher && selecting && <div className="mat-selection">
         <strong>已选 {selected.length} 份</strong>

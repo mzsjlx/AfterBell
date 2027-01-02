@@ -24,33 +24,63 @@
 .msg-mobile .sun-inbox nav {gap:0}
 .msg-mobile .sun-inbox nav button {padding:0;min-height:0;gap:0}
 .msg-mobile .sun-inbox nav sup {position:relative}
+.mobile-appearance[data-theme=studio] .msg-mobile .sun-inbox nav {grid-template-columns:repeat(3,1fr)}
 .msg-mobile .sun-inbox-bar h1 {flex:none}
-.msg-mobile .sun-inbox-bar>button {flex:none}
-.msg-mobile .sun-inbox-bar>button[aria-label="返回"] {margin-left:-13px;background:none;box-shadow:none}
-.msg-mobile .sun-inbox-bar .inbox-create {white-space:nowrap}
-[data-theme=sunny] .msg-mobile .mail-row:not(:last-child) .sun-letter-copy {border-bottom:1px solid var(--line)}
-.msg-mobile .sun-letter-copy time {margin-left:auto}
-.msg-mobile .sun-letter-copy strong,.msg-mobile .sun-letter-copy>span>span {min-width:0}
-.msg-mobile .sun-letter-copy>span>span {flex:0 1 auto}
-.msg-mobile .sun-letter-copy>span>i {margin-left:auto}
-.msg-mobile .sun-letter-copy>span>span,.msg-mobile .sun-letter-copy strong {overflow-wrap:anywhere}
+.msg-mobile .sun-inbox-bar>button {flex:none;background:none;box-shadow:none}
+.msg-mobile .sun-inbox-bar>button[aria-label="添加"] svg {width:25px;height:25px}
+.msg-mobile .sun-inbox-bar>button[aria-label="返回"] {margin-left:-13px}
+.msg-mobile .mail-plus {
+  position:fixed;inset:auto;margin:0;border:none;border-radius:14px;width:146px;
+  padding:4px 16px;background:#fff;color:var(--brown);box-shadow:0 5px 30px #19151126;
+}
+.msg-mobile .mail-plus::backdrop {background:#19151112}
+.msg-mobile .mail-plus button {
+  display:block;width:100%;min-height:48px;text-align:left;font-weight:500;font-size:15px;
+}
+.msg-mobile .mail-plus button+button {border-top:1px solid var(--line)}
+.msg-mobile .sun-inbox .mail-heading {
+  margin:14px 0 6px;padding-inline:20px;font-size:13px;font-weight:500;color:var(--dim);letter-spacing:0;
+}
+[data-theme=studio] .msg-mobile .sun-inbox .mail-heading {padding-inline:0}
+/* The endpoint returns the authorised directory in one response. Let offscreen
+   rows skip painting, retaining native scrolling and the full findable list. */
+.msg-mobile :is(.mail-row,.mail-contact) {content-visibility:auto;contain-intrinsic-block-size:auto 74px}
+.msg-mobile .mail-contact {display:flex;align-items:center;gap:12px;padding:12px 20px}
+[data-theme=studio] .msg-mobile .mail-contact {padding-inline:0}
+.msg-mobile .mail-contact div {display:grid;min-width:0;flex:1;gap:3px}
+.msg-mobile .mail-contact b {font-weight:600}
+.msg-mobile .mail-contact small {color:var(--dim);font-size:13px;overflow-wrap:anywhere}
+.msg-mobile .mail-contact button {
+  min-height:42px;padding:0 14px;border-radius:14px;font-size:14px;font-weight:550;color:#843e0b;background:#fff2d1;
+}
+[data-theme=studio] .msg-mobile .mail-contact button {color:#1d1d20;background:#f0f3f9}
+.msg-mobile .mail-contact button[aria-pressed=true] {background:transparent;color:var(--dim)}
+.msg-mobile .mail-add .sun-inbox-top p {margin:10px 20px;font-size:13px;color:var(--dim)}
+.msg-mobile .sun-inbox-list.msg-index {display:block}
 .msg-mobile .sun-letter {min-width:0;justify-content:start}
-.msg-mobile .sun-letter .sun-letter-pic {align-self:center}
-.msg-mobile .sun-inbox .msg-index {display:block}
-.msg-mobile .mail-actions,.msg-mobile .mail-subtabs {
-  margin: auto 5% 0;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap;
-  color:var(--dim);border-top:1px solid var(--line);padding-block:5px;
+.msg-mobile .sun-inbox .sun-letter-pic {
+  width:48px;height:48px;border-radius:50%;align-self:center;font-size:18px;line-height:1;
 }
-.msg-mobile .mail-actions button,.msg-mobile .mail-subtabs button {
-  font-size:max(13px,.8125em);min-height:44px;min-width:40px;gap:6px;
+.msg-mobile .sun-inbox .sun-letter-pic[data-tone="1"] {background:#ffebd8;color:#914e22}
+.msg-mobile .sun-inbox .sun-letter-pic[data-tone="2"] {background:#ede9ff;color:#625793}
+.msg-mobile .sun-letter .sun-letter-copy {min-height:74px;height:auto;gap:4px;padding-block:10px}
+.msg-mobile .sun-inbox .sun-letter-copy>span {line-height:1.32;min-width:0}
+.msg-mobile .sun-letter-copy :is(strong,span) {min-width:0}
+.msg-mobile .sun-letter-copy :is(time,i) {margin-left:auto}
+.msg-mobile .sun-letter-copy>span>svg {flex:none}
+.msg-mobile .sun-inbox .sun-letter-copy>span>span,
+.mobile-appearance[data-theme=studio] .msg-mobile .sun-letter-copy:has(i)>span:last-child>span {
+  white-space:nowrap;text-overflow:ellipsis;overflow:hidden;display:block;line-height:1.32;
 }
-.msg-mobile .mail-actions {font-weight:500;--line-icon:var(--dim)}
+.msg-mobile .sun-inbox .sun-letter.is-contact .sun-letter-copy {min-height:62px}
+.msg-mobile .sun-inbox .sun-letter.is-contact .sun-letter-pic {width:40px;height:40px;font-size:16px}
+.msg-mobile .mail-row:not(:last-child) .sun-letter-copy {border-bottom:1px solid var(--line)}
 .msg-mobile .sun-inbox-top:has(.inbox-search) {z-index:3}
-.msg-mobile .sun-inbox-top+.mail-actions {margin-block:0;border-top:0;border-bottom:1px solid var(--line)}
-.msg-mobile .mail-subtabs {margin-top:6px;border:0;justify-content:flex-start;gap:18px}
-.msg-mobile .mail-subtabs button[aria-pressed=true] {color:var(--brown);font-weight:650}
-.msg-mobile .mail-subtabs button:last-child {margin-left:auto;color:#984916}
 .msg-mobile .inbox-search button {width:35px;height:40px}
+.msg-mobile .inbox-search select {
+  flex:none;max-width:42%;height:40px;font-size:14px;outline-offset:0;background:transparent;
+  padding:0 4px 0 0;margin-left:-4px;color:var(--brown);
+}
 .msg-mobile .edu-pages {padding:0 16px 12px}
 .msg-mobile .edu-pages button {min-height:42px;min-width:42px}
 .msg-mobile .mail-return {min-height:48px;padding-inline:18px}
@@ -101,15 +131,13 @@ body[data-density=comfortable] .msg-mobile .sun-letter-copy strong,
 body[data-density=comfortable] .msg-mobile .lt-room :is(.lt-bubble,.lt-card p,.lt-row) {font-size:var(--fusion-size)}
 body[data-density=comfortable] .msg-mobile .sun-letter-copy>span:last-child {font-size:16px}
 body[data-density=comfortable] .msg-mobile .sun-letter-copy {min-height:89px;height:auto}
+body[data-density=comfortable] .msg-mobile .sun-letter:not(.is-contact) .sun-letter-pic {width:54px;height:54px}
 body[data-density=comfortable] .msg-mobile .lt-room .lt-title strong {font-size:18px}
 body[data-density=compact] .msg-mobile .sun-letter-copy {min-height:68px;height:auto}
 body[data-density=compact] .msg-mobile .lt-room :is(.lt-bubble,.lt-card p,.lt-row) {font-size:14px}
 @media(max-width:360px){
   .msg-mobile .sun-inbox-bar {gap:4px;padding-inline:14px}
   .msg-mobile .sun-inbox-bar .letter-pet {width:46px}
-  .msg-mobile .sun-inbox-bar .inbox-create {padding-inline:10px}
-  .msg-mobile .mail-actions {gap:2px;margin-inline:4%}
-  .msg-mobile .mail-actions button {gap:4px}
   .msg-mobile .sun-inbox nav button {font-size:13px}
   .msg-mobile .sun-inbox nav sup {font-size:10px;padding-inline:2px}
 }
@@ -118,3 +146,21 @@ body[data-density=compact] .msg-mobile .lt-room :is(.lt-bubble,.lt-card p,.lt-ro
   .msg-mobile .sun-inbox-bar .letter-pet {width:42px}
   .msg-mobile .sun-inbox-top:has(.inbox-search) {position:static}
 }
+
+.msg-mobile .mail-peer {
+  position:fixed;inset:auto 0 0;margin:auto auto 0;padding:0;border:0;
+  background:var(--canvas,#fff);color:var(--fusion-ink);width:min(100%,610px);
+  max-width:100%;max-height:70dvh;border-radius:22px 22px 0 0
+}
+.msg-mobile .mail-peer::backdrop {background:#19151130}
+.msg-mobile .mail-peer>div {padding:6px 20px calc(14px + env(safe-area-inset-bottom,0px))}
+.msg-mobile .mail-peer header,.msg-mobile .mail-peer>div>button {
+  display:flex;align-items:center;justify-content:space-between;width:100%;min-height:54px;gap:8px;
+  text-align:left;overflow-wrap:anywhere
+}
+.msg-mobile .mail-peer>div>button {border-top:1px solid var(--line);font-size:15px}
+.msg-mobile .mail-peer header button {width:44px;height:44px;display:grid;place-items:center;margin-right:-12px}
+.msg-mobile .mail-peer svg {flex:none}
+
+.msg-mobile .sun-inbox .sun-letter-pic.mail-bell{background:#ffebc1;color:#855113}
+[data-theme=studio] .msg-mobile .sun-inbox .sun-letter-pic.mail-bell{background:#e7eefc;color:#35598e}
